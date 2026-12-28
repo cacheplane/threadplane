@@ -15,7 +15,7 @@ import { playerPlaying } from './player';
 import { newResults } from './results';
 import { describeFrame } from './settings-report';
 
-// The fifteen tags that each draw one thing, in the page: the real compiler and
+// The tags that each draw one thing, in the page: the real compiler and
 // guest give the frames, the view draws them, and what a person does there
 // goes back to the guest as the page encodes it. What each draws in detail
 // is in the spec beside its own file.
@@ -958,7 +958,143 @@ describe('player', () => {
   });
 });
 
-describe('all fifteen', () => {
+describe('scales, fractions and listings', () => {
+  test('both neighbors are reachable when the supplied point is between stops', () => {
+    for (const [step, start, left, right] of [[0.1, 0.98, 0.9, 1], [1 / 3, 0.5, 1 / 3, 2 / 3]]) {
+      for (const direction of [-1, 1]) {
+        const d = desk(
+          '<numberline min={0} max={1} step={' + step + '} mark={n} onMark={setN} />',
+          'const [n,setN]=useState(' + start + ')'
+        );
+        const input = d.one<HTMLInputElement>('input[type="range"]');
+        expect(input.getAttribute('aria-valuetext')).toBe(String(start));
+        slide(input, input.valueAsNumber + direction);
+        expect(d.item('numberline').mark).toBe(direction < 0 ? left : right);
+        expect(input.max).toBe(String(Math.round(1 / step)));
+      }
+    }
+  });
+  test('keeps the thumb, tick positions and spoken bounds consistent at large offsets', () => {
+    const d = desk(
+      '<numberline label="Distance" min={100000000000} max={100000000001} step={0.1} interval={[100000000000,100000000001,"(]"]} mark={n} onMark={setN} />',
+      'const [n,setN]=useState(100000000000)'
+    );
+    const input = d.one<HTMLInputElement>('input[type="range"]');
+    expect(d.one('.nl-bounds').getAttribute('aria-label')).toBe('Interval from 100000000000 excluded to 100000000001 included');
+    expect(d.one('.nl-closed')).toBeTruthy();
+    expect(d.one('.nl-open')).toBeTruthy();
+    expect(parseFloat(d.one('.nl-division').style.left)).toBeCloseTo(10, 2);
+    slide(input, 1);
+    expect(input.valueAsNumber).toBe(1);
+    expect(input.getAttribute('aria-valuetext')).toBe('100000000000.1');
+    slide(input, 2);
+    expect(input.valueAsNumber).toBe(2);
+    expect(input.getAttribute('aria-valuetext')).toBe('100000000000.2');
+  });
+  test('keeps close ticks distinct and shows hundredths without a DOM node per piece', () => {
+    const d = desk(`<numberline min={0} max={1} ticks={[[2/3,"2/3"],[0.63,"0.63"]]} />
+      <strip fractions={[["A",75,100],["B",15,30]]} />`);
+    expect(d.all('.nl-name').map((n) => n.textContent)).toEqual(['2/3 · ≈0.666667', '0.63']);
+    expect(d.all('.strip-dense').map((n) => n.style.getPropertyValue('--share'))).toEqual(['75%', '50%']);
+  });
+  test('two editable parts can sum past 100 without losing the exact fraction or drawing extra rules', () => {
+    const d = desk(`<strip fractions={[["Blue",b,b+w],["White",w,b+w]]} />
+      <input type="number" label="Blue parts" min={1} max={100} value={b} onChange={setB} />
+      <input type="number" label="White parts" min={1} max={100} value={w} onChange={setW} />`,
+      'const [b,setB]=useState(3)\nconst [w,setW]=useState(5)');
+    const [blue, white] = d.all<HTMLInputElement>('input[type="number"]');
+    for (const [b, w] of [[100, 5], [100, 100], [3, 100], [3, 97]]) {
+      if (blue.valueAsNumber !== b) slide(blue, b);
+      if (white.valueAsNumber !== w) slide(white, w);
+      const total = b + w;
+      expect(partResults(d.item('strip'))).toEqual(['Blue · ' + b + '/' + total, 'White · ' + w + '/' + total]);
+      const bars = d.all('.strip-dense');
+      expect(bars).toHaveLength(2);
+      bars.forEach((bar, i) => {
+        expect(bar.childElementCount).toBe(0);
+        expect(parseFloat(bar.style.getPropertyValue('--share'))).toBeCloseTo(100 * [b, w][i] / total);
+        expect(bar.classList.contains('strip-ruled')).toBe(total === 100);
+        expect(bar.style.getPropertyValue('--piece')).toBe(total === 100 ? '1%' : '');
+      });
+    }
+    expect(d.refused).toEqual([]);
+  });
+  test('seven rows keep equal wholes and unreduced divisions, then return to six rows of pieces', () => {
+    const d = desk(`<strip fractions={[["A",2,4],["B",1,2],["Sum",9,4],["Zero",0,3],["C",2,7],["D",3,8],["Max",400,100]].slice(0,7-n)} />
+      <button onPress={() => setN(1-n)}>Toggle last row</button>`);
+    const compact = () => {
+      const tracks = d.all('.strip-compact .strip-track');
+      expect(tracks).toHaveLength(7);
+      expect(tracks.every((t) => t.children.length === 4 && t.getAttribute('aria-hidden') === 'true')).toBe(true);
+      const shares = (row: number) => Array.from(tracks[row].children, (whole) =>
+        (whole as HTMLElement).style.getPropertyValue('--share'));
+      expect(shares(0)).toEqual(['50%', '0%', '0%', '0%']);
+      expect(shares(1)).toEqual(shares(0));
+      expect(shares(2)).toEqual(['100%', '100%', '25%', '0%']);
+      expect(shares(3)).toEqual(['0%', '0%', '0%', '0%']);
+      expect(shares(6)).toEqual(['100%', '100%', '100%', '100%']);
+      expect(d.all('.strip-whole:first-child').slice(0, 2).map((el) => el.style.getPropertyValue('--piece')))
+        .toEqual(['25%', '50%']);
+    };
+    compact();
+    d.one<HTMLButtonElement>('button').click();
+    expect(d.all('.strip-compact')).toHaveLength(0);
+    expect(d.all('.strip-whole')).toHaveLength(6 * 3);
+    expect(d.all('.strip-filled')).toHaveLength(17);
+    d.one<HTMLButtonElement>('button').click();
+    compact();
+  });
+  test('24 labelled rows use at most one drawing element per whole, even with 24 divisions', () => {
+    const name = 'W'.repeat(60);
+    const rows = Array.from({ length: 24 }, (_, i) => [i ? 'Row ' + (i + 1) : name, i * 4 + 4, 24]);
+    const d = desk('<strip label="Totals" fractions={' + JSON.stringify(rows) + '} />');
+    const strip = d.one('.strip-compact');
+    expect(strip.querySelector('strong')?.textContent).toBe('Totals');
+    expect(d.all('.strip-track')).toHaveLength(24);
+    expect(d.all('.strip-dense')).toHaveLength(24 * 4);
+    expect(strip.querySelectorAll('*').length).toBeLessThanOrEqual(1 + 24 * (2 + 4));
+    expect(partResults(d.item('strip'))).toEqual(rows.map(([name, n]) => name + ' · ' + n + '/24'));
+    expect(strip.textContent).toContain(name + ' · 4/24');
+    expect(strip.textContent).toContain('Row 24 · 96/24');
+  });
+  test('shows a rounded endpoint and avoids repeating a name written with a minus sign', () => {
+    const d = desk('<numberline min={-5} max={30} ticks={[[-3,"−3"],[29.999999999999996,"End"]]} />');
+    expect(d.all('.nl-name').map((n) => n.textContent)).toEqual(['-3', 'End · 30']);
+  });
+  test('keeps the unit on a rescaled interval and distinguishes a mark just below the upper bound', () => {
+    const d = desk(`<numberline min={0} max={2e12} unit="m" interval={[1e12, 2e12, "[)"]}
+      ticks={[[1e12, "1000000000000 m"], [2e12, "2000000000000"]]} mark={1999999999999.9998} />`);
+    expect(d.one('.nl-bounds').textContent).toBe('[1, 2) ×10¹² m');
+    expect(d.all('.nl-name').map((el) => el.textContent)).toEqual(['1 ×10¹² m', '2 ×10¹² m']);
+    expect(d.one('.nl-value').textContent).toBe('1.9999999999999998 ×10¹² m');
+    expect(describePart(d.item('numberline'))).toContain('Interval [1, 2) ×10¹² m');
+  });
+  test('keeps the slider focused while a single edit updates all linked representations', () => {
+    const d = desk(`<numberline label="Sixths" min={0} max={12} step={1} ticks={[[6,"One whole"]]} mark={n} onMark={setN} />
+      <strip label="Parts" fractions={[["Total",n,6],["Half",1,2]]} />
+      <code lines={["n = read()", "print(n)"]} skip={[2]} notes={[[2, "n = " + n]]} />`);
+    const input = d.one<HTMLInputElement>('input[type="range"]');
+    input.focus();
+    slide(input, 7);
+    expect(document.activeElement).toBe(input);
+    expect(d.refused).toEqual([]);
+    expect(input.getAttribute('aria-valuetext')).toBe('7');
+    expect(input.style.getPropertyValue('--filled')).toBe(String(7 / 12));
+    expect(partSettings(d.item('numberline'))).toEqual([['Sixths', '7']]);
+    expect(describePart(d.item('strip'))).toContain('7/6');
+    expect(d.all('.strip-whole')).toHaveLength(4);
+    expect(d.all('.strip-filled')).toHaveLength(8);
+    expect(d.one('.listing-note').textContent).toBe('n = 7');
+    expect(describePart(d.item('code'))).toContain('n = 7');
+    expect(d.item('code').lines).toEqual(['n = read()', 'print(n)']);
+    slide(input, 0);
+    expect(d.all('.strip-whole')).toHaveLength(2);
+    expect(d.one('.listing-note').textContent).toBe('n = 0');
+    expect(desk('<numberline min={-1} max={1} mark={n} onMark={setN} />', undefined, true).one<HTMLInputElement>('input').disabled).toBe(true);
+  });
+});
+
+describe('all figures', () => {
   const everything = `<tokens label="METAR" parts={[["KBFI", "Station"], [" ", ""], ["18012G22KT", "Wind", "warn"]]} mark={part} onMark={setPart} />
 <box>
   <meter label="Crosswind" value={11.6} max={25} unit="kt" />
@@ -983,6 +1119,9 @@ describe('all fifteen', () => {
 <vectors label="Wind" unit="kt" arrows={[["Wind", wind[0], wind[1], "signal", "from"]]} resolve={140} step={10} lengthStep={1} onChange={(b, l) => setWind([b, l])} />
 <runway label="Takeoff" name="14R" length={10000} spans={[[0, 1800, "Ground roll"]]} mark={roll} onMark={setRoll} />
 <player label="Leg" step={leg} count={3} onChange={setLeg} />
+<numberline min={0} max={2} mark={leg} />
+<strip fractions={[["Done",leg,3]]} />
+<distribution label="Distance" kind="box" values={[5,10,10,20]} />
 <input type="range" label="Gust" min={0} max={40} value={gust} onChange={setGust} />
 <button onPress={() => setBank(0)}>Level</button>`;
   const state = `const [part,setPart]=useState(2); const [bank,setBank]=useState(30); const [cg,setCg]=useState([41, 2000]); const [at,setAt]=useState(900)
@@ -991,10 +1130,26 @@ const [pos,setPos]=useState([90,8]); const [leg,setLeg]=useState(1); const [cour
   test('stand together in one view, each drawn by its own part and each sending from its own place', () => {
     const d = desk(everything, state);
     const tags = Object.keys(tagParts);
-    expect(tags).toHaveLength(15);
+    // Private tools live in a separate view. Adding one to the main
+    // example would (correctly) suppress the settings report below.
+    const local = desk(`
+<lineage records={[["A",12],["B",8]]} matches={[["A","red"],["A","blue"],["B","red"]]} />
+<equation original="2(x+3)=10" attempt="2x+3=10" />
+<traces before="a@1" after="b@1" />
+<edits original="Hello world" changes={[["Hello","Hi"]]} />
+<regions before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]} />
+<slice offset={1.5} />
+<unicode original="café" />
+<motion mode="velocity" points={[[0,6],[4,-2]]} />
+<counterexample limit={2} length={3} />
+<balance total={90} terms={[["Talks",6,12],["Breaks",5,3],["Questions",1,3]]} />
+`, '');
+    expect(local.report()).toEqual({ controls: [], shows: [] });
+    expect(tags).toHaveLength(28);
     for (const tag of tags) {
       expect(isPart({ tag } as ViewItem)).toBe(true);
-      expect(d.all(`[data-primitive="${tag}"]`).length).toBeGreaterThan(0);
+      const selector = `[data-primitive="${tag}"]`;
+      expect(d.all(selector).length + local.all(selector).length).toBeGreaterThan(0);
     }
     expect(isPart({ tag: 'chart' } as ViewItem)).toBe(false);
     const made = d.all('[data-primitive]');

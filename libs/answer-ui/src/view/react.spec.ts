@@ -282,27 +282,29 @@ test('a frame drawn after a move that it does not answer leaves the shape in the
 
 test('a part is provisional until it completes, and an incomplete part is a labelled fallback', async () => {
   const h = runtime();
-  const options = { loadRuntime: h.loadRuntime };
-  const { container, rerender } = render(
-    createElement(AnswerUiBlock, { part: block('closed'), options })
+  const settings = createAnswerUiSettings();
+  const rendered = () => settings.rendered?.({ messages: [{ id: 'a', role: 'assistant' }] });
+  const view = (phase: AnswerUiPart['phase']) => createElement(
+    AnswerUiBlock,
+    { part: block(phase), options: { loadRuntime: h.loadRuntime }, rowId: 'a', settings }
   );
+  const { container, rerender } = render(view('closed'));
   await screen.findByRole('slider', { name: 'Copies' }, slow);
   const wrapper = must(container.querySelector('.tp-answer-ui'));
   // Closed, with the run still going: live, and announced as not final.
   expect(wrapper.getAttribute('aria-busy')).toBe('true');
   expect(wrapper.getAttribute('data-phase')).toBe('closed');
-  rerender(
-    createElement(AnswerUiBlock, { part: block('complete'), options })
-  );
+  expect(rendered()).toBeUndefined();
+  rerender(view('complete'));
   await waitFor(() => expect(wrapper.getAttribute('aria-busy')).toBe('false'));
+  await waitFor(() => expect(rendered()?.controls).toEqual(['number']));
   expect(h.answers).toHaveLength(1);
 
-  rerender(
-    createElement(AnswerUiBlock, { part: block('incomplete'), options })
-  );
+  rerender(view('incomplete'));
   await waitFor(() =>
     expect(statuses()).toEqual(['This interactive block did not finish.'])
   );
+  expect(rendered()).toBeUndefined();
   expect(screen.queryByRole('slider')).toBeNull();
   expect(screen.queryByRole('button')).toBeNull();
   expect(request).not.toHaveBeenCalled();
@@ -849,6 +851,8 @@ test('a used block is listed with its values until it starts over or leaves, and
     );
   const { rerender, unmount } = render(row('a1'));
   await screen.findByRole('slider', { name: 'Copies' }, slow);
+  const rendered = (id: string) => settings.rendered?.({ messages: [{ id, role: 'assistant' }] });
+  await waitFor(() => expect(rendered('a1')?.controls).toEqual(['number']), slow);
   expect(settings.read()).toEqual([]);
   const use = () =>
     fireEvent.input(screen.getByRole('slider', { name: 'Copies' }), {
@@ -861,12 +865,39 @@ test('a used block is listed with its values until it starts over or leaves, and
   // The same key in another message is another block.
   rerender(row('a2'));
   await screen.findByRole('slider', { name: 'Copies' }, slow);
+  expect(rendered('a1')).toBeUndefined();
+  await waitFor(() => expect(rendered('a2')?.controls).toEqual(['number']), slow);
   expect(settings.read()).toEqual([]);
   use();
   expect(settings.read().map((b) => b.message)).toEqual(['a2']);
   unmount();
   expect(settings.read()).toEqual([]);
+  expect(rendered('a2')).toBeUndefined();
   expect(request).not.toHaveBeenCalled();
+});
+
+test('a clock update after an ignored press is not a result of that press', async () => {
+  const settings = createAnswerUiSettings();
+  const turn = { messages: [{ id: 'a', role: 'assistant' }] };
+  const counter = (value: string): Frame => ({
+    revision: 1,
+    nodes: [{ type: 'button', label: 'Add', disabled: false }, { type: 'text', value }],
+  });
+  const initial = counter('0');
+  const h = runtime(() => initial);
+  render(createElement(AnswerUiBlock, {
+    part: block('complete'), rowId: 'a', settings, options: { loadRuntime: h.loadRuntime },
+  }));
+  const changed = () => settings.rendered?.(turn)?.changed;
+  await waitFor(() => expect(changed()).toBe(false), slow);
+  const add = screen.getByRole('button', { name: 'Add' });
+  fireEvent.click(add);
+  act(() => h.answers[0].show(initial));
+  act(() => h.answers[0].show(counter('1')));
+  expect(changed()).toBe(false);
+  fireEvent.click(add);
+  act(() => h.answers[0].show(counter('2')));
+  expect(changed()).toBe(true);
 });
 
 test('a control the person moved says how many messages came after', async () => {
@@ -884,6 +915,8 @@ test('a control the person moved says how many messages came after', async () =>
   range.value = '40';
   range.dispatchEvent(new Event('input', { bubbles: true }));
   act(() => must(h.created.at(-1)).onFrame({ ...slider(40), revision: 2 }));
+  const turn = { messages: [{ role: 'assistant', id: 'a1' }] };
+  await waitFor(() => expect(settings.rendered?.(turn)?.changed).toBe(true), slow);
   const said = (id: string) => ({ id, role: 'user' });
   const controls = (...messages: ReturnType<typeof said>[]) =>
     settings.read({ messages }).flatMap((block) => block.controls);

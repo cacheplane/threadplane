@@ -339,25 +339,37 @@ This node is experimental. Its signature may change in a later release. It works
 `@threadplane/answer-ui`, which is on npm from the release after `0.5.0-rc.5`. The
 `@threadplane/answer-ui/compiler` import and the `answer-ui` command below come from
 that package.
-`answerUiNode` itself has no dependency on that package: `instructions` is a
-string and `compile` is any function you pass.
+`answerUiNode` itself has no dependency on that package. It accepts a string or
+a synchronous function for `instructions` and an optional `compile` callback.
 
-Add a dedicated final node. Generate `answer-instructions.txt` at build time with
-`npx @threadplane/answer-ui instructions --message`, from the version your chat uses. Use an unbound chat model.
+Add a dedicated final node with an unbound chat model. Pass `messageInstructions`
+itself to select instructions for each answer.
 
 ```ts
-import { readFileSync } from 'node:fs';
 import { answerUiNode } from '@threadplane/middleware/langgraph';
-import { compileMessage } from '@threadplane/answer-ui/compiler';
+import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
 
-const instructions = readFileSync('answer-instructions.txt', 'utf8');
-const answer = answerUiNode(model, instructions, { compile: compileMessage });
+const answer = answerUiNode(model, messageInstructions, { compile: compileMessage });
 // Register answer as a node in a graph with a messages reducer.
 ```
 
-The node invokes the model with the instructions and history and returns the
-original assistant message, so the message keeps the ID its tokens streamed under. The
-instructions are never checkpointed. The node adds one callback handler to the config it
+On each invocation the node calls the function with an array of strings from
+the last three user turns, oldest first. Each turn contributes up to its last
+8,192 Unicode code points of text. If the preceding turn ended with a complete
+AI message containing a closed interactive fence, the function also receives
+`{ previousBlock: true }`. This format hint omits assistant text and source.
+The node skips the hint for tool calls and messages over 65,536 UTF-16 units.
+`messageInstructions` selects the instructions locally, with no extra network
+call. The model receives the selected instructions and the full message history.
+
+For the same instructions on every turn, pass `messageInstructions()` as the
+second argument. You can also pass the text generated at build time by
+`npx @threadplane/answer-ui instructions --message` from the version your chat
+uses. Both forms use the same optional `compile` callback.
+
+The node returns the original assistant message, so the message keeps the ID
+its tokens streamed under. The instructions are never checkpointed.
+The node adds one callback handler to the config it
 passes to the model, to learn the model's run ID. When the provider sent no message ID and
 the run is not streaming messages (`graph.invoke()`, or `values` or `updates` streaming
 only), `@langchain/core` returns the message with no ID, so the node sets it to

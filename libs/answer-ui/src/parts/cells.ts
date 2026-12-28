@@ -333,8 +333,10 @@ export const cellsGuest = /* @__PURE__ */ (() => String.raw`(rest,children,handl
     if(first!==undefined)rest.index=Math.max(-1e6,Math.min(1e6,first));
   }
   const wide=whole(columns);
-  if(wide>16)fail("columns is at most 16, not "+wide+". Leave it out, and the cells wrap where they must");
-  if(wide>=1)rest.columns=wide;
+  if(wide>16){
+    // A single row given its own length as a width can wrap without changing a grid.
+    if(rows.length!==1||Number(columns)!==longest)fail("columns is at most 16, not "+wide+". Leave it out, and the cells wrap where they must");
+  }else if(wide>=1)rest.columns=wide;
   const group=whole(take("group","groups","groupSize","groupBy","chunk"));
   if(group>=2&&group<=64)rest.group=group;
   const still=take("disabled");

@@ -299,10 +299,12 @@ test('the style sheet is scoped to the formula, and covers every reader', () => 
   for (const rule of rules) expect(rule.startsWith(".tp-answer-ui-view [data-primitive='formula']"), rule).toBe(true);
   expect(formulaStyles).toContain('@media (forced-colors: active)');
   expect(formulaStyles).toContain('@media (prefers-reduced-motion: no-preference)');
+  expect(formulaStyles).not.toContain('border-inline-start');
+  expect(formulaStyles).toMatch(/\.formula-line\[data-mark\] \{[^}]*background:[^}]*box-shadow: inset/);
   // A wide formula scrolls in its own box.
   expect(formulaStyles).toMatch(/\.formula-box \{ overflow: auto hidden;/);
   const paints = new Set(formulaStyles.match(/--tp-answer-ui-[a-z-]+/g));
-  expect([...paints].sort()).toEqual(['ink', 'muted', 'paper', 'tint'].map((name) => `--tp-answer-ui-${name}-used`));
+  expect([...paints].sort()).toEqual(['ink', 'line', 'mark', 'muted', 'paper', 'radius', 'tint'].map((name) => `--tp-answer-ui-${name}-used`));
 });
 test('whatever is typed is drawn: a thousand lines of chance never throw', () => {
   const bits = ['a', 'x', '2', '1,000', ' ', '(', ')', '[', ']', '{', '}', '|', '/', '*', '^', '_', '**', '+', '-', '=', '<=', 'sqrt(', 'abs(', 'sum_', 'lim_', '\\frac', '\\sqrt', '\\left', '\\', '$', '"', 'text(', 'kt', '°', '%', '!', "'", '½', '√', 'rho', 'log', 'binom(', ',', '→', '∑', '\t', '²', '₁'];

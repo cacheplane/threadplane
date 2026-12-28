@@ -53,6 +53,27 @@ const dispositions = {
 } satisfies Record<MarkdownNode['type'], string>;
 
 describe('MarkdownComponent', () => {
+  it('keeps a focused link in the same table row through streamed updates', async () => {
+    const content = '| Name | Cost |\n| --- | ---: |\n| [Pro](/pro) | **3** |\n| New |';
+    const stream = createMarkdown({ generation: 'a', phase: 'streaming', content });
+    const { root, fixture, update } = mount(stream.getSnapshot());
+    const link = root.querySelector('a')!;
+    link.focus();
+    const first = root.querySelector('tbody tr');
+    const partial = root.querySelector('tbody tr:last-child');
+    await fixture.whenStable();
+    await vi.dynamicImportSettled();
+    stream.update({ generation: 'a', phase: 'complete', content: content + ' 42 |\n' });
+    update(stream.getSnapshot());
+    expect(root.querySelector('tbody tr')).toBe(first);
+    expect(root.querySelector('tbody tr:last-child')).toBe(partial);
+    expect(document.activeElement).toBe(link);
+    expect(root.querySelector('strong')?.textContent).toBe('3');
+    expect(root.querySelector('tbody tr:last-child td:last-child')?.textContent).toBe('42');
+    expect(root.querySelectorAll('th[scope="col"]')).toHaveLength(2);
+    stream.dispose();
+  });
+
   it('preserves native paragraph and preformatted whitespace with long-token wrapping', () => {
     const { root } = mount(
       snapshot('Space   test line\nSecond soft line\n\n```\nlongtoken\n```')

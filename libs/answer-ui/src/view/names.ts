@@ -46,6 +46,49 @@ function extent(p: ViewItem, group: Group) {
       : [cx - r, cy - r, cx + r, cy + r]
   );
 }
+/**
+ * Nudge a short caption only where a later handle and another label obscure
+ * it together. Keep the authored position if neither side has room.
+ */
+export function labelOffsets(items: readonly ViewItem[], groups: readonly Group[], size: number) {
+  if (!items.some((p) => p.tag === 'circle' && p.drag)) return;
+  let hiddenDepth = Infinity;
+  const boxes = items.flatMap((p, i) => {
+    if (p.depth > hiddenDepth) return [];
+    hiddenDepth = p.opacity === 0 ? p.depth : Infinity;
+    if (p.opacity === 0) return [];
+    if (p.tag === 'text' && p.text?.trim()) {
+      const font = size / grown(groups[i]);
+      return [{ i, box: boxIn(groups[i], wordsBox(p, font * 0.6, font * 0.85, font * 0.25)) }];
+    }
+    if (p.tag === 'circle' && p.drag) return [{ i, box: extent(p, groups[i]) }];
+    return [];
+  });
+  const offsets = new Map<number, number>();
+  for (const { i, box } of boxes) {
+    const p = items[i];
+    const [a, b] = groups[i];
+    if (p.tag !== 'text' || p.rotate || a !== 1 || b !== 0 || p.press || p.drag) continue;
+    const [left, top, right, bottom] = box;
+    if (right - left > 2 * size) continue;
+    const intersects = (b: typeof box, dx = 0) =>
+      left + dx < b[2] && right + dx > b[0] && top < b[3] && bottom > b[1];
+    const handle = boxes.find((b) => b.i > i && items[b.i].tag === 'circle' && intersects(b.box));
+    if (!handle || !boxes.some((b) => b.i !== i && items[b.i].tag === 'text' && intersects(b.box))) continue;
+    const gap = size / 2;
+    const sides = [handle.box[0] - right - gap, handle.box[2] - left + gap];
+    const dx = sides.sort((a, b) => Math.abs(a) - Math.abs(b)).find((shift) =>
+      Math.abs(shift) <= size * 2 && left + shift >= 0 && right + shift <= (items[0].width ?? 0) &&
+      !boxes.some((b) => b.i !== i && intersects(b.box, shift))
+    );
+    if (dx === undefined) continue;
+    offsets.set(i, dx);
+    box[0] += dx;
+    box[2] += dx;
+  }
+  return offsets;
+}
+
 /** Mark the words on a shape to press or to point at, which leave it the pointer. */
 export function markNames(items: readonly ViewItem[], elements: readonly Element[]) {
   const groups = groupsOf(items);

@@ -1,0 +1,277 @@
+{
+  "domain": "science",
+  "area": "control-revisions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "harbor-09",
+      "persona": "Physics student revising a worksheet",
+      "register": "direct",
+      "need": "Explore direction changes in a toy cart's movement.",
+      "primitives": [
+        "motion",
+        "text",
+        "input",
+        "metric"
+      ],
+      "turns": [
+        {
+          "say": "Just the graphs for this toy cart, please. Its position goes from 2 m at 0 s to 8 m at 3 s and back to 4 m at 5 s, straight lines between points. I want to slide through time and watch the velocity too.",
+          "intent": "Scrub through linked position and velocity graphs.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The request is for the interactive graphs alone.",
+            "layout": "A time control with synchronized position and velocity graphs.",
+            "elements": [
+              {
+                "kind": "motion",
+                "purpose": "Link position and velocity at a shared time."
+              }
+            ],
+            "interactions": [
+              "Move across three seconds and check that the velocity changes direction."
+            ],
+            "defaults": "Use position samples [0,2], [3,8] and [5,4].",
+            "mustBeTrue": [
+              "The first slope is 2 m/s and the second is -2 m/s.",
+              "Position at 4 s is 6 m.",
+              "The velocity at the abrupt reversal is not defined by a single slope."
+            ]
+          }
+        },
+        {
+          "say": "I'm stopped at 4 seconds. How far has it actually traveled? Include the unit.",
+          "intent": "Read cumulative distance at the reported time.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single distance follows from the chosen time.",
+            "layout": "Give a distance in meters.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report distance traveled."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Interpret stopped as pausing the time control at 4 s.",
+            "mustBeTrue": [
+              "Distance is 8 m.",
+              "The cart moved 6 m outward and 2 m back."
+            ]
+          }
+        },
+        {
+          "say": "Why is that different from displacement? Keep the cart but let me try a couple of different end positions at 5 seconds.",
+          "intent": "Explain the difference and vary the returning leg.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner asks for a cause and a change to the motion itself.",
+            "layout": "A short explanation with an editable final position and both distance and displacement.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish total path length from net change."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the final position."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compare distance and displacement."
+              }
+            ],
+            "interactions": [
+              "Move the last position to 8 m and check that the two readouts agree."
+            ],
+            "defaults": "Retain the start at 2 m and the 3 s position at 8 m. Start the final position at 4 m.",
+            "mustBeTrue": [
+              "At 4 s under the original motion the displacement is 4 m.",
+              "At the original endpoint total distance is 10 m and displacement is 2 m.",
+              "Ending at 8 m gives 6 m for both."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-11",
+      "persona": "Student reading a field journal",
+      "register": "informal",
+      "need": "Interpret change in daylight across a few observations.",
+      "primitives": [
+        "text",
+        "player",
+        "metric",
+        "chart"
+      ],
+      "turns": [
+        {
+          "say": "Our nature club logged daylight lengths of 602, 617, 627 and 642 minutes on four Mondays. How much did we gain from the first to the last?",
+          "intent": "Compute a fixed difference in daylight duration.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader wants one subtraction.",
+            "layout": "Give the difference with units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the net increase."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the first and last observation.",
+            "mustBeTrue": [
+              "Daylight increased by 40 minutes.",
+              "There are three intervals between the observations."
+            ]
+          }
+        },
+        {
+          "say": "Was the increase steady? Could I click through each week to check the change from the Monday before?",
+          "intent": "Explain variable weekly change and explore successive differences.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader asks for the conclusion and a way to inspect it.",
+            "layout": "Show the answer above selectable weeks and an interval readout.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer whether the gains were equal."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step across consecutive weeks."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the current change."
+              }
+            ],
+            "interactions": [
+              "Move through the comparisons and verify the middle gain is smaller."
+            ],
+            "defaults": "Preserve all four observations and their order.",
+            "mustBeTrue": [
+              "The gains are 15, 10 and 15 minutes.",
+              "The series increases throughout but the gains differ.",
+              "The first week has no preceding observation."
+            ]
+          }
+        },
+        {
+          "say": "Now just the weekly chart, with the same click-through, in hours and minutes instead of minutes.",
+          "intent": "Reformat the prior visualization and retain its navigation.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The desired result is the chart on its own.",
+            "layout": "Selectable weeks and an hours-and-minutes reading with the previous comparison.",
+            "elements": [
+              {
+                "kind": "chart",
+                "purpose": "Draw the daylight readings in order."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report selected time in hours and minutes."
+              }
+            ],
+            "interactions": [
+              "Select at least two weeks and verify the displayed reading changes."
+            ],
+            "defaults": "Show all four Mondays, preserving the previous interaction.",
+            "mustBeTrue": [
+              "Readings are 10 h 02 min, 10 h 17 min, 10 h 27 min and 10 h 42 min.",
+              "The conversion uses 60 minutes per hour."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-12",
+      "persona": "Teacher preparing a wave demonstration",
+      "register": "casual",
+      "need": "Relate the period of a repeating wave to frequency.",
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ],
+      "turns": [
+        {
+          "say": "My wave animation repeats every 0.4 seconds. What does that mean in hertz? I want the class to be able to stretch the period and see how the frequency changes.",
+          "intent": "Explain the reciprocal relationship and make the period adjustable.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The numerical explanation and a reusable demonstration are both needed.",
+            "layout": "One sentence and a positive period control linked to the frequency.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the reciprocal relationship."
+              },
+              {
+                "kind": "input",
+                "purpose": "Set the period."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report frequency in Hz."
+              }
+            ],
+            "interactions": [
+              "Change 0.4 s to 0.8 s and verify a reading of 1.25 Hz."
+            ],
+            "defaults": "Start the period at 0.4 s and exclude zero.",
+            "mustBeTrue": [
+              "Frequency starts at 2.5 Hz.",
+              "Doubling the period halves the frequency."
+            ]
+          }
+        },
+        {
+          "say": "I doubled it to 0.8 s. Would it be right to say the frequency doubled too? One short sentence.",
+          "intent": "Correct the direction of the change.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A brief conceptual verdict answers the follow-up.",
+            "layout": "One sentence giving the direction and size of the change.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that frequency halves."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the period of 0.8 s.",
+            "mustBeTrue": [
+              "The frequency is 1.25 Hz.",
+              "It halved relative to 2.5 Hz."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

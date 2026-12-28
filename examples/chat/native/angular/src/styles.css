@@ -20,7 +20,7 @@ native-composer .composer-pill {
   min-height: 56px;
   padding: 8px 8px 8px 16px;
   border: 1px solid var(--ds-border);
-  border-radius: 9999px;
+  border-radius: var(--ds-radius-full);
   background: var(--ds-surface);
 }
 native-composer .composer-pill:focus-within {
@@ -64,11 +64,11 @@ native-composer .composer-actions button {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--ds-text-primary);
-  color: var(--ds-bg);
+  background: var(--ds-accent);
+  color: var(--ds-accent-contrast);
 }
 native-composer .composer-actions button:hover:not(:disabled) {
-  background: var(--ds-text-primary);
+  background: var(--ds-accent-hover);
   border-color: transparent;
   transform: scale(1.05);
 }
@@ -204,7 +204,7 @@ native-composer {
 }
 .message threadplane-markdown pre {
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-lg);
   background: var(--native-code-fill);
   /* A frame that takes no layout space, so block spacing is unchanged. */
   box-shadow: inset 0 0 0 1px var(--ds-border);
@@ -226,7 +226,7 @@ native-composer {
   /* A titled block: the title row and the code share one framed card. */
   position: relative;
   margin: 0 0 12px;
-  border-radius: 8px;
+  border-radius: var(--ds-radius-lg);
   overflow: hidden;
 }
 .message threadplane-markdown .tp-markdown__code::after {
@@ -234,7 +234,7 @@ native-composer {
   position: absolute;
   inset: 0;
   border: 1px solid var(--ds-border);
-  border-radius: 8px;
+  border-radius: var(--ds-radius-lg);
   pointer-events: none;
 }
 .message threadplane-markdown .tp-markdown__code > pre {
@@ -334,8 +334,8 @@ native-composer {
 /* Formatted user content keeps the bubble's inverted pair; design-system
    aliases stay untouched so inherited variables cannot form cycles. */
 .message-user {
-  --native-user-bg: var(--ds-text-primary);
-  --native-user-text: var(--ds-surface);
+  --native-user-bg: var(--ds-accent);
+  --native-user-text: var(--ds-accent-contrast);
   --native-user-surface: color-mix(
     in srgb,
     var(--native-user-text) 10%,

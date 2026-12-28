@@ -630,7 +630,7 @@ comes from `var()`. So `chat/styles.css` names each default color once inside
 `@supports (color: light-dark(#000, #fff))`, which these tools leave alone, and uses
 `var(--tp-auto-name, #light)`, where older browsers get the light color. A test checks
 that no color is without a name.
-User bubbles use the neutral inverted palette; override `--tp-chat-user-bg` and
+User bubbles share the primary action colors. Override `--tp-chat-user-bg` and
 `--tp-chat-user-text` on the composed part to supply a different color pair.
 Custom message renderers retain their own layout and need their own integration.
 

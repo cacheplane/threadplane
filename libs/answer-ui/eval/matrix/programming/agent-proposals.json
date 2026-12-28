@@ -1,0 +1,403 @@
+{
+  "domain": "programming",
+  "area": "agent-proposals",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "signal-badge",
+      "persona": "A developer mentoring an Angular intern",
+      "register": "pair programming",
+      "need": "Explain how a badge reflects the current unread count.",
+      "turns": [
+        {
+          "say": "Search the demo docs for signals. Why would an Angular signal suit an unread badge? Give me the short version and a mock inbox where I can mark one message read at a time, starting with six unread.",
+          "intent": "explain-signals",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Seeing the badge change connects a reactive value to its display.",
+            "layout": "A brief explanation with a source followed by an inbox counter.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect signals to values that change over time."
+              },
+              {
+                "kind": "button",
+                "purpose": "Mark one message read."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the remaining unread count."
+              }
+            ],
+            "interactions": [
+              "Mark messages read until none remain."
+            ],
+            "defaults": "Begin with six unread messages.",
+            "mustBeTrue": [
+              "Signals represent changing values without manual subscriptions.",
+              "Marking one read changes six to five and the count stops at zero."
+            ]
+          }
+        },
+        {
+          "say": "Just the mock inbox this time. Add a way to receive one new message and start me at two unread instead.",
+          "intent": "revise-inbox",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Both actions belong in the same working example.",
+            "layout": "A standalone badge with two actions.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Receive a message or mark one read."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the current unread count."
+              }
+            ],
+            "interactions": [
+              "Receive one message, then mark one read."
+            ],
+            "defaults": "Start at two unread messages.",
+            "mustBeTrue": [
+              "Receiving a message increments the count.",
+              "Marking one read decrements it without going below zero."
+            ]
+          }
+        },
+        {
+          "say": "From that new starting point, three messages arrive and I read one. What number is on the badge? Just the digit.",
+          "intent": "read-badge",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The intern wants to check one outcome.",
+            "layout": "A single digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the final unread count."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Begin at the revised count of two.",
+            "mustBeTrue": [
+              "Two plus three minus one is four."
+            ],
+            "exactText": "4"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "button",
+        "metric"
+      ]
+    },
+    {
+      "id": "interop-dial",
+      "persona": "An Angular developer preparing a team exercise",
+      "register": "workshop notes",
+      "need": "Choose the right direction for an RxJS conversion.",
+      "turns": [
+        {
+          "say": "Could you search the demo docs for RxJS and tell me in one sentence what toSignal() and toObservable() are for?",
+          "intent": "define-interop",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The exercise needs a short sourced definition.",
+            "layout": "One sentence citing the interop guide.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the two types the helpers connect."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the Angular RxJS interop entry.",
+            "mustBeTrue": [
+              "The helpers bridge Observables and signals."
+            ]
+          }
+        },
+        {
+          "say": "I keep mixing up which one to use. Explain the naming trick, then let me switch the desired output between a signal and an Observable and see which helper to call.",
+          "intent": "choose-output",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The output type explains the name and lets a learner test both directions.",
+            "layout": "A short rule above a two-way selector.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that each name indicates the destination."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select the target type."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the corresponding helper."
+              }
+            ],
+            "interactions": [
+              "Switch the desired output in both directions."
+            ],
+            "defaults": "Offer signal and Observable as the two possible outputs.",
+            "mustBeTrue": [
+              "A signal output uses toSignal() and an Observable output uses toObservable()."
+            ]
+          }
+        },
+        {
+          "say": "For the workshop I want just that picker, but flip it around so I pick what I already have. Start with an Observable.",
+          "intent": "choose-source",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The workshop version starts from the source type.",
+            "layout": "One standalone picker and its recommendation.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select the source type."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the conversion helper for that source."
+              }
+            ],
+            "interactions": [
+              "Switch the source from Observable to signal."
+            ],
+            "defaults": "Select Observable as the initial source.",
+            "mustBeTrue": [
+              "An Observable input calls for toSignal() and a signal input calls for toObservable()."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "metric"
+      ]
+    },
+    {
+      "id": "template-banner",
+      "persona": "A developer updating a library demo",
+      "register": "template migration",
+      "need": "Show when a conditional library banner appears.",
+      "turns": [
+        {
+          "say": "Search the demo docs for control flow. What replaces *ngIf in Angular? Show me how that works with a switch I can flip to display a 'Library closed' banner when the library is closed.",
+          "intent": "explain-condition",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The syntax change makes sense alongside an example of both outcomes.",
+            "layout": "A sourced answer followed by a switch and banner preview.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the built-in conditional syntax."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change whether the library is closed."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Display the closed banner when applicable."
+              }
+            ],
+            "interactions": [
+              "Toggle the closed state."
+            ],
+            "defaults": "Use the words Library closed on the banner.",
+            "mustBeTrue": [
+              "The built-in conditional is @if.",
+              "The closed banner appears only when the library is closed."
+            ]
+          }
+        },
+        {
+          "say": "Now I need the Angular template snippet to paste into my project. Use the boolean property isClosed and the same banner text. Code only.",
+          "intent": "copy-template",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer needs a reusable snippet.",
+            "layout": "One ordinary code fence containing Angular template syntax.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Wrap the banner in an Angular conditional."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a boolean property named isClosed.",
+            "mustBeTrue": [
+              "The snippet uses @if (isClosed) and the text Library closed."
+            ]
+          }
+        },
+        {
+          "say": "Back to the preview. Start closed, and when I flip the switch to open, show 'Welcome' in place of the banner. Just the working preview, please.",
+          "intent": "revise-preview",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The two messages should be visible in mutually exclusive states.",
+            "layout": "A standalone switch with a live message.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Toggle whether the library is closed."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Show the message for the current state."
+              }
+            ],
+            "interactions": [
+              "Open the library and close it again."
+            ],
+            "defaults": "Start with isClosed true.",
+            "mustBeTrue": [
+              "The initial message is Library closed.",
+              "The open state shows Welcome instead."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "badge",
+        "code"
+      ]
+    },
+    {
+      "id": "standalone-imports",
+      "persona": "A developer teaching Angular component imports",
+      "register": "onboarding exercise",
+      "need": "Track missing imports for a component that uses standalone dependencies.",
+      "turns": [
+        {
+          "say": "Search the demo docs for 'standalone'. In one sentence, where does a standalone Angular component declare the dependencies it uses in its template?",
+          "intent": "locate-imports",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The onboarding note calls for a single sourced fact.",
+            "layout": "A sentence citing the standalone component entry.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe direct dependency imports."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Consider a standalone Angular component.",
+            "mustBeTrue": [
+              "Standalone components import their template dependencies directly."
+            ]
+          }
+        },
+        {
+          "say": "My example uses two standalone dependencies, MapPin and CityLabel. Give me just a checklist where I can tick off each import and watch the number still missing. Neither is imported yet.",
+          "intent": "track-imports",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The trainee needs to track the remaining dependencies as each is added.",
+            "layout": "One checklist and a live missing count.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Check and uncheck the two imports."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count dependencies still missing."
+              }
+            ],
+            "interactions": [
+              "Tick MapPin, then CityLabel, and untick one."
+            ],
+            "defaults": "Start with both dependencies unchecked.",
+            "mustBeTrue": [
+              "The missing count goes from two to one to zero as the imports are checked."
+            ]
+          }
+        },
+        {
+          "say": "I've imported MapPin. The template now uses a third standalone component, ScaleBar. What am I still missing? Name them in a sentence and update the checklist so I can finish it.",
+          "intent": "add-dependency",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The current gap and the remaining work are both useful.",
+            "layout": "A short finding above the revised checklist and count.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the missing dependencies."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Track all three imports."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count the remaining imports."
+              }
+            ],
+            "interactions": [
+              "Check the two outstanding imports."
+            ],
+            "defaults": "Only MapPin is checked initially.",
+            "mustBeTrue": [
+              "CityLabel and ScaleBar are the two missing dependencies.",
+              "The count reaches zero when both are checked."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "steps",
+        "metric"
+      ]
+    }
+  ]
+}

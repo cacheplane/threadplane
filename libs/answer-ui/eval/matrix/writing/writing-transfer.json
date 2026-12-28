@@ -1,0 +1,345 @@
+{
+  "domain": "writing",
+  "area": "writing-transfer",
+  "suite": "transfer",
+  "threads": [
+    {
+      "id": "round2-writing-studio-visitors-4",
+      "persona": "Volunteer writing visitor notices",
+      "register": "friendly",
+      "need": "Adapt one schedule change for two channels and preserve the exception.",
+      "turns": [
+        {
+          "say": "Please make a preview where I can switch between a door sign and a text message about this change. “The pottery studio closes at 4 pm on Monday for inventory. The shop stays open until 6 pm.”",
+          "intent": "switch-channel",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A switchable preview is the complete requested artifact.",
+            "layout": "Use two channel choices and show just the selected version.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between door sign and text message."
+              },
+              {
+                "kind": "text",
+                "purpose": "Present a concise version suited to the selected channel."
+              }
+            ],
+            "interactions": [
+              "Switch twice and verify the shop exception is still explicit."
+            ],
+            "defaults": "Show the door sign first and keep both Monday closing times.",
+            "mustBeTrue": [
+              "The studio closes at 4 pm for inventory on Monday.",
+              "The shop remains open until 6 pm.",
+              "Changing channels changes wording or layout without changing the schedule."
+            ]
+          }
+        },
+        {
+          "say": "Now give me the text message by itself. Fit it in 90 characters, please.",
+          "intent": "finalize-message",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 90,
+            "why": "The author needs one copyable message within a hard limit.",
+            "layout": "Return a single text message with no heading.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return a single text message with no heading."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the Monday change and both times.",
+            "mustBeTrue": [
+              "The studio closes at 4 pm Monday for inventory.",
+              "The shop stays open until 6 pm."
+            ]
+          }
+        },
+        {
+          "say": "Would “We close at four” confuse anyone? Explain briefly and let me flip between that headline and a better one on the same sign.",
+          "intent": "review-headline",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The writer asks for editorial reasoning and a live comparison.",
+            "layout": "Explain the ambiguity above a switchable sign with a fixed body.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the shop could be mistaken for part of the closure and display the selected headline."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Compare the proposed headline with a studio-specific alternative."
+              }
+            ],
+            "interactions": [
+              "Change the headline and verify the sign body stays the same."
+            ],
+            "defaults": "Start with the proposed headline and retain the schedule underneath.",
+            "mustBeTrue": [
+              "The original headline can imply the shop closes early too.",
+              "The revised headline identifies the studio.",
+              "The body keeps Monday and both correct closing times."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "text"
+      ]
+    },
+    {
+      "id": "round2-writing-photo-credit-3",
+      "persona": "Newsletter editor checking a submission deadline",
+      "register": "collaborative",
+      "need": "Remove deadline ambiguity without changing the stated cutoff.",
+      "turns": [
+        {
+          "say": "Our form says “Send photo credits before Friday.” We actually accept them until noon on Friday. What's wrong with the wording? Explain and show a side-by-side edit with the changed words highlighted.",
+          "intent": "contrast-deadlines",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The editor needs a reason and a visual edit.",
+            "layout": "Explain the cutoff difference, then put the old and revised lines side by side with the time phrases marked.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the interpretation of before Friday."
+              },
+              {
+                "kind": "grid",
+                "purpose": "Keep the original and edited versions distinct."
+              },
+              {
+                "kind": "tokens",
+                "purpose": "Make the changed deadline phrases conspicuous."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the photo-credit request and replace its deadline with noon Friday.",
+            "mustBeTrue": [
+              "Before Friday can exclude Friday morning.",
+              "The corrected text permits submissions through noon Friday.",
+              "No earlier date or time zone is invented."
+            ]
+          }
+        },
+        {
+          "say": "Can I get the revised form line as a live preview with a picker for noon or 3 pm? Drop the old version.",
+          "intent": "adjust-cutoff",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested result is a single switchable line of form copy.",
+            "layout": "Place a time choice above only the revised sentence.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose noon or 3 pm."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show the revised photo-credit deadline."
+              }
+            ],
+            "interactions": [
+              "Change the cutoff to 3 pm and then back to noon."
+            ],
+            "defaults": "Default to noon Friday.",
+            "mustBeTrue": [
+              "Both settings retain Friday.",
+              "The sentence requests photo credits.",
+              "Only the selected cutoff appears in the preview sentence."
+            ]
+          }
+        },
+        {
+          "say": "The editor settled on 3 pm. Give me the final line for the form in ten words or fewer.",
+          "intent": "finalize-form",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 10,
+            "why": "The form needs one finished line.",
+            "layout": "Return a single instruction naming the deliverable and deadline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return a single instruction naming the deliverable and deadline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use Friday at 3 pm.",
+            "mustBeTrue": [
+              "The line asks for photo credits.",
+              "The deadline is 3 pm on Friday."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "grid",
+        "tokens",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "round2-writing-flyer-proof-2",
+      "persona": "Designer preparing a volunteer proofing email",
+      "register": "casual",
+      "need": "Convert three separate checks from email copy to a working list.",
+      "turns": [
+        {
+          "say": "Can you tidy this into three bullets for my email? “Check that the poster says Hall B. Make sure the map points to the east entrance. Check the footer lists room 14.”",
+          "intent": "edit-checks",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The user is asking for text that will be pasted into an email.",
+            "layout": "Write three parallel, action-led bullets.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write three parallel, action-led bullets."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the three checks in the supplied order.",
+            "mustBeTrue": [
+              "The poster should name Hall B.",
+              "The map points to the east entrance.",
+              "The footer lists room 14."
+            ]
+          }
+        },
+        {
+          "say": "Same three lines, but this time I want to tick them off here and see how many are left.",
+          "intent": "work-through-checks",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A working checklist requires live completion state.",
+            "layout": "Show three individually checkable tasks with a remaining-count readout.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Preserve the three proofing actions."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the number of unfinished tasks."
+              }
+            ],
+            "interactions": [
+              "Check the middle item, finish the others and reopen the middle one."
+            ],
+            "defaults": "Begin with all three items outstanding.",
+            "mustBeTrue": [
+              "The initial remaining count is three.",
+              "Each checked item lowers the count by one and undo raises it again.",
+              "The task wording retains Hall B, east entrance and room 14."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checklist",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-writing-audio-guide-3",
+      "persona": "Copywriter fitting a museum title into a mobile menu",
+      "register": "direct",
+      "need": "Shorten a menu label and inspect how edits affect its character budget.",
+      "turns": [
+        {
+          "say": "Shorten “A walking tour of the courtyard sculptures” to a menu label of at most 24 characters, spaces included. Keep the courtyard and sculpture references.",
+          "intent": "trim-label",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 24,
+            "why": "The menu field takes a finished label.",
+            "layout": "Give one short title without wrapper text.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give one short title without wrapper text."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a 24-character limit including spaces.",
+            "mustBeTrue": [
+              "The label retains the courtyard location.",
+              "The label still refers to sculpture."
+            ]
+          }
+        },
+        {
+          "say": "Why did the old title run over? Give me the character count and a little field where I can edit the original and see how many characters I have left.",
+          "intent": "check-length",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The author wants a count for the existing title and a tool for trying alternatives.",
+            "layout": "State the original length and overage, then provide an editable field and live length feedback.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the original count including spaces."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Preload the exact original title without the quote marks."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display remaining space or the amount over budget."
+              }
+            ],
+            "interactions": [
+              "Shorten the original, type a title exactly at the limit, then clear it."
+            ],
+            "defaults": "Use the original 42-character title and a limit of 24.",
+            "mustBeTrue": [
+              "The original has 42 characters including spaces and exceeds the limit by 18.",
+              "Exactly 24 characters leaves zero available.",
+              "An empty field leaves 24 characters available."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "text-field",
+        "metric"
+      ]
+    }
+  ]
+}

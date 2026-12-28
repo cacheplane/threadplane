@@ -1,3 +1,5 @@
+import { tonePaints } from './tone-styles.js';
+
 // The paints an answer can name. The first five are the theme of the page. The
 // four with a meaning have a color of their own for a page whose style sheet
 // does not have them yet. A needle in the color of the paper could not be seen.
@@ -8,13 +10,10 @@ const muted = used('muted');
 const paints: Record<string, string> = {
   ink,
   muted,
-  signal: `var(--tp-answer-ui-mark-used, ${used('signal')})`,
+  signal: `var(--tp-answer-ui-mark-used)`,
   tint: muted,
   paper: muted,
-  good: 'var(--tp-answer-ui-good-used, #1a7f4b)',
-  warn: 'var(--tp-answer-ui-warn-used, #b25e00)',
-  bad: 'var(--tp-answer-ui-bad-used, #c62f2f)',
-  info: 'var(--tp-answer-ui-info-used, #2563c9)',
+  ...tonePaints,
 };
 const c = '.tp-answer-ui-view .compass';
 // A sector in a color that is not one of the theme's grays.
@@ -28,7 +27,7 @@ ${c}-head { margin-bottom: 8px; font-weight: 600; overflow-wrap: break-word; }
 /* The drawing has one size. The names around it are words of the page, and the page says where they go. */
 ${c}-box { position: relative; height: 224px; }
 ${c}-face { position: absolute; left: 50%; top: 0; width: 220px; height: 100%; transform: translateX(-50%); overflow: visible; outline: none; user-select: none; -webkit-user-select: none; }
-${c}-face text { font: 500 calc(11px / var(--small, 1))/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; fill: ${muted}; }
+${c}-face text { font: 500 calc(11px / var(--small, 1))/1 var(--tp-answer-ui-sans-used, system-ui, sans-serif); font-variant-numeric: tabular-nums; text-anchor: middle; dominant-baseline: central; fill: ${muted}; }
 ${c}-face text.compass-point { font-size: calc(12px / var(--small, 1)); font-weight: 700; fill: ${ink}; }
 ${c}-rim { fill: none; stroke: color-mix(in srgb, ${ink} 45%, ${paper}); stroke-width: 1.5; }
 ${c}-ticks path { stroke: ${muted}; stroke-width: 1; }

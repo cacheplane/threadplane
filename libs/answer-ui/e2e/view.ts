@@ -4,6 +4,7 @@
 // style sheet and chat registrations in Chromium with a real mouse.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { build } from 'esbuild';
 import { chromium, type Page } from 'playwright';
 import { viewPointer } from '../src/view/codes';
@@ -396,6 +397,30 @@ async function looks(page: Page, framework: 'react' | 'angular') {
   const css = (name: string, key: string) =>
     button(name).evaluate((node, key) => getComputedStyle(node).getPropertyValue(key), key);
 
+  // An empty conditional leaves no grid track between the visible nodes.
+  const empty = root.locator('[data-primitive="stack"]:empty');
+  assert.equal(
+    await empty.evaluate((node) => node.parentElement?.getClientRects().length),
+    0,
+    framework + ' empty stack'
+  );
+  const metricRows = root.locator('[data-primitive="grid"] [data-primitive="row"]');
+  assert.deepEqual(
+    await metricRows.evaluateAll((items) => items.map((item) => item.scrollWidth - item.clientWidth)),
+    [0, 0, 0],
+    framework + ' metric rows fit their cards'
+  );
+  const size = await root.getByRole('spinbutton', { name: 'Persons' }).evaluate((input) => ({
+    font: parseFloat(getComputedStyle(input).fontSize),
+    height: input.getBoundingClientRect().height,
+  }));
+  assert.ok(size.font >= 16 && size.height >= 44, framework + ' number field on touch screens');
+  assert.equal(
+    await root.locator('.tokens').evaluate((node) => node.scrollWidth - node.clientWidth),
+    0,
+    framework + ' long token fits'
+  );
+
   // Words, times, names and amounts are whole.
   const broken = await root.evaluate((node) =>
     [...node.querySelectorAll('th, td, button span, .metric b')].flatMap((el) => {
@@ -453,6 +478,20 @@ async function looks(page: Page, framework: 'react' | 'angular') {
     // The days of a week are on one line where they fit.
     const lines = new Set(days.map(({ top }) => top)).size;
     assert.equal(lines > 1, width < 500, at + ' days');
+  }
+  // A fourth peer action should never be stranded on its own line.
+  for (const [width, columns] of [[180, 1], [343, 2], [640, 4]]) {
+    await root.evaluate((node, width) => (node.style.width = width + 'px'), width);
+    const cells = await button('Move up').locator('..').evaluate((row) =>
+      [...row.children].map((child) => {
+        const { left, top, width } = child.getBoundingClientRect();
+        return { left, top, width };
+      })
+    );
+    const at = framework + ' actions at ' + width;
+    assert.equal(new Set(cells.map(({ left }) => left)).size, columns, at);
+    assert.equal(new Set(cells.map(({ top }) => top)).size, 4 / columns, at);
+    assert.equal(new Set(cells.map(({ width }) => width)).size, 1, at);
   }
   // With room for it a sentence is on one line, also beside short columns.
   const lines = await root.evaluate((node) => {
@@ -700,6 +739,7 @@ async function check(page: Page, framework: 'react' | 'angular') {
   // Drag, in the coordinates of the SVG as the browser laid it out.
   const svg = scope('drag').locator('svg');
   await svg.waitFor();
+  await svg.scrollIntoViewIfNeeded();
   const box = await svg.boundingBox();
   assert.ok(box);
   // 200 by 100 units drawn 400 pixels wide: the style sheet scales it by two.
@@ -754,16 +794,16 @@ async function check(page: Page, framework: 'react' | 'angular') {
     ),
     sent.length
   );
-  // One accent for drawings and for buttons.
-  const accent = [[212, 127, 0]];
-  assert.deepEqual(await rgb(page, [await style('drag', 'circle', 'fill')]), accent);
+  // Standalone drawings use amber and primary actions use navy on light pages.
+  const mark = [[203, 120, 0]];
+  assert.deepEqual(await rgb(page, [await style('drag', 'circle', 'fill')]), mark);
   assert.equal(await style('drag', 'svg', 'touch-action'), 'none');
 
   // The ready-made block and the packaged style sheet.
   await scope('ready').getByRole('slider', { name: 'Copies' }).waitFor();
   assert.equal(
     await style('ready', '.tp-answer-ui-view label', 'background-color'),
-    'rgb(230, 235, 242)'
+    'rgb(246, 247, 249)'
   );
   assert.equal(await style('ready', '.tp-answer-ui', 'margin-top'), '12px');
   const skeleton = scope('pending').locator('.tp-answer-ui__skeleton');
@@ -786,7 +826,7 @@ async function check(page: Page, framework: 'react' | 'angular') {
   );
   assert.deepEqual(
     await rgb(page, [await style('failed', '.tp-answer-ui__retry', 'background-color')]),
-    accent
+    [[21, 37, 62]]
   );
 
   // The chat registration: lazy renderer, feed and compiler, themed by a token.
@@ -830,7 +870,7 @@ async function check(page: Page, framework: 'react' | 'angular') {
   assert.equal(await arriving.getByRole('status').count(), 0);
   assert.equal(await height(), 96, framework + ' does not jump back');
   // Still, for a person who asked for less motion, and there.
-  assert.deepEqual(await more(), ['rgb(96, 110, 130)', 'none', 'auto']);
+  assert.deepEqual(await more(), ['rgb(91, 98, 109)', 'none', 'auto']);
   await page.emulateMedia({ forcedColors: 'active' });
   // A drawn background vanishes there unless it keeps its own color.
   assert.deepEqual(await more(), ['rgb(0, 0, 0)', 'none', 'none']);
@@ -948,6 +988,149 @@ async function check(page: Page, framework: 'react' | 'angular') {
   await notice.waitFor({ state: 'detached', timeout: 10000 });
 }
 
+async function localAnswers(page: Page, framework: string) {
+  const appearances = [];
+  const root = page.locator('[data-case="' + framework + '-local"]');
+  const part = (tag: string) => root.locator('[data-primitive="' + tag + '"]');
+  const status = (tag: string) =>
+    part(tag).locator('[role=status]').first().innerText();
+  assert.match(await status('lineage'), /32/);
+  await part('lineage')
+    .getByRole('button', { name: 'Edit or paste tables' })
+    .click();
+  const inputs = part('lineage').locator('textarea');
+  await inputs.first().fill('Key\tUnits\nA\t12\nB\t12');
+  await inputs.last().fill('Key\tTag\nA\tRed\nA\tBlue');
+  await part('lineage').getByRole('button', { name: 'Apply tables' }).click();
+  assert.match(await status('lineage'), /24/);
+  assert.match(await part('lineage').innerText(), /B/);
+  await part('traces').locator('tbody button').last().click();
+  assert.match(await status('traces'), /run #2/);
+  await part('edits').locator('input').uncheck();
+  assert.equal(await part('edits').locator('pre').textContent(), 'Ship Fri.');
+  assert.match(await status('regions'), /unavailable/);
+  await part('equation').locator('input').fill('x+3=5');
+  assert.match(await status('equation'), /Equivalent/);
+  await part('slice').locator('input').press('End');
+  assert.match(await status('slice'), /point/i);
+  assert.match(await status('counterexample'), /3 of 15/);
+  await part('counterexample')
+    .locator('select')
+    .last()
+    .selectOption({ index: 4 });
+  assert.match(await status('counterexample'), /31/);
+  await part('balance').locator('input').last().fill('15');
+  assert.match(await status('balance'), /10 min each/);
+  assert.ok(await root.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+
+  const unicode = part('unicode').first();
+  const motion = part('motion').first();
+  const text = unicode.getByRole('textbox', { name: 'Text' });
+  const time = motion.getByRole('slider', { name: 'Time' });
+  for (const tag of ['unicode', 'motion']) {
+    const controls = part(tag).last().locator(':is(button,input,textarea):visible');
+    assert.ok(await controls.evaluateAll(
+      (nodes) => nodes.length && nodes.every((node) => node.matches(':disabled'))
+    ), framework + ' disabled ' + tag);
+  }
+  for (const scheme of ['light', 'dark']) {
+    for (const width of [320, 720]) {
+      const at = [framework, scheme, width].join(' ');
+      // Clear the host overrides so both adapters exercise the default palette.
+      await root.evaluate((el, { width, scheme }) => {
+        el.style.cssText = 'background:light-dark(#fff,#0b1622)';
+        el.style.colorScheme = scheme;
+        el.style.width = width + 'px';
+      }, { width, scheme });
+      await text.fill('Café');
+      await unicode.getByRole('button', { name: /^NFC/ }).press('Enter');
+      assert.match(await status('unicode'), /At the 5-byte limit/, at);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      assert.match(await status('unicode'), /1 byte over/, at);
+      assert.match(await unicode.locator('.tokens-now').innerText(), /U\+0065 U\+0301/, at);
+      assert.equal(await text.inputValue(), 'Café', at);
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Home');
+      assert.match(await unicode.locator('.tokens-now').innerText(), /U\+0043/, at);
+      await page.keyboard.press('End');
+      assert.match(await unicode.locator('.tokens-now').innerText(), /U\+0065 U\+0301/, at);
+      await page.keyboard.press('Tab');
+      assert.ok(await time.evaluate((el) => el.matches(':focus-visible') &&
+        getComputedStyle(el).outlineStyle === 'solid'), at + ' time focus');
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowRight');
+      assert.equal(await time.getAttribute('aria-valuetext'), '1 s', at);
+      assert.match(await status('motion'), /Displacement\s+1\.8 m/, at);
+      await page.keyboard.press('End');
+      assert.match(await status('motion'), /Displacement\s+0 m\s+Distance\s+10 m/, at);
+
+      const layout = await root.evaluate((el) => {
+        const [plots, readings] = ['.motion-plots', '[data-primitive="motion"] [role=status]'].map((selector) => {
+          const cells = el.querySelector(selector)?.children ?? [];
+          return new Set(Array.from(cells, (cell) => cell.getBoundingClientRect().top)).size;
+        });
+        const wide = [...el.querySelectorAll(
+          '[data-primitive="unicode"],[data-primitive="motion"],.motion-plots,.unicode-forms'
+        )].filter((node) => node.scrollWidth > node.clientWidth + 1);
+        return {
+          overflow: wide.map((node) => node.className),
+          plots,
+          readings,
+        };
+      });
+      assert.deepEqual(layout, {
+        overflow: [], plots: width === 320 ? 2 : 1, readings: width === 320 ? 3 : 2,
+      }, at);
+      const colors = await root.evaluate((el) => {
+        const [field, ...labels] = [
+          '.unicode textarea', '.unicode [role=status]', '.unicode [data-over]',
+          '[data-primitive="motion"] [role=status]',
+        ].map((selector) => {
+          const node = el.querySelector(selector);
+          if (!node) throw Error('Missing ' + selector);
+          return getComputedStyle(node);
+        });
+        return [
+          field.backgroundColor, field.color, field.borderTopColor,
+          getComputedStyle(el).backgroundColor,
+          ...labels.map((style) => style.color),
+        ];
+      });
+      const [paper, ink, edge, canvas, ...labels] = (await rgb(page, colors)).map(light);
+      const contrast = (a: number, b: number) =>
+        (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+      assert.equal(paper > ink, scheme === 'light', at + ' theme');
+      assert.ok(contrast(ink, paper) >= 4.5 && contrast(edge, paper) >= 3, at + ' field contrast');
+      assert.ok(labels.every((value) => contrast(value, canvas) >= 4.5), at + ' readout contrast');
+      // Compare layout boxes instead of screenshot pixels. A fractional page
+      // offset can change the crop by a pixel without changing the component.
+      appearances.push(await root.evaluate((el) => [
+        '.unicode', '.unicode textarea', '.unicode-forms', '.unicode [aria-pressed=true]',
+        '[data-primitive="motion"]', '.motion-plots', '.motion-plots svg',
+      ].map((selector) => {
+        const node = el.querySelector(selector);
+        if (!node) throw Error('Missing ' + selector);
+        const css = getComputedStyle(node);
+        const { width, height, gap, padding, borderRadius, color, backgroundColor } = css;
+        const { fontFamily, fontSize, fontWeight, lineHeight } = css;
+        return { selector, width, height, gap, padding, borderRadius, color, backgroundColor,
+          fontFamily, fontSize, fontWeight, lineHeight };
+      })));
+      const folder = process.env.ANSWER_UI_SCREENSHOTS;
+      if (folder) {
+        for (const [tag, element] of [['unicode', unicode], ['motion', motion]] as const) {
+          await element.screenshot({
+            animations: 'disabled',
+            path: join(folder, `${framework}-${tag}-${scheme}-${width}.png`),
+          });
+        }
+      }
+    }
+  }
+  return appearances;
+}
+
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({
@@ -991,6 +1174,11 @@ try {
     for (const scheme of ['light', 'dark'] as const)
       await forced(page, framework, scheme);
   }
+  // Compare the selected states after switching themes, outside the color transition.
+  await page.emulateMedia({ forcedColors: 'none', reducedMotion: 'reduce' });
+  const react = await localAnswers(page, 'react');
+  const angular = await localAnswers(page, 'angular');
+  assert.deepEqual(angular, react, 'Inspector layout, typography and colors agree across adapters');
   // One style element for every block of both frameworks.
   assert.equal(await page.locator('head style[data-tp-answer-ui]').count(), 1);
   assert.deepEqual(errors, []);

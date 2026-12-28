@@ -326,10 +326,13 @@ test('the style sheet is scoped to the steps, and covers every reader', () => {
   expect(stepsStyles).toContain('@media (forced-colors: active)');
   expect(stepsStyles).toContain('@media (prefers-reduced-motion: no-preference)');
   expect(stepsStyles).toContain('@media (hover: hover)');
-  // Only the theme's own paints, and the new ones with a color to fall back on.
-  const paints = new Set(stepsStyles.match(/--tp-answer-ui-[a-z-]+/g));
-  expect([...paints].sort()).toEqual(
-    ['good', 'ink', 'muted', 'paper', 'signal', 'tint'].map((name) => `--tp-answer-ui-${name}-used`)
+  const tokens = new Set(stepsStyles.match(/--tp-answer-ui-[a-z-]+/g));
+  expect([...tokens].sort()).toEqual(
+    ['good', 'ink', 'line', 'muted', 'paper', 'radius', 'signal', 'tint'].map((name) => `--tp-answer-ui-${name}-used`)
   );
-  expect(stepsStyles).toContain('var(--tp-answer-ui-good-used, #1a7f4b)');
+  expect(stepsStyles).toContain('var(--tp-answer-ui-good-used)');
+  expect(stepsStyles).toMatch(/\.steps-list \{[^}]*display: grid/);
+  expect(stepsStyles).toMatch(/\.steps-list \.step \{[^}]*grid-template-columns: 24px minmax\(0, 1fr\)/);
+  expect(stepsStyles).toMatch(/\.step:is\(button, label\) \{ min-height: 44px/);
+  expect(stepsStyles).toMatch(/\[data-current\] > \.step \{ outline: 2px solid CanvasText/);
 });

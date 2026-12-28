@@ -1,0 +1,309 @@
+{
+  "domain": "programming",
+  "area": "run-checks",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "retry-order",
+      "persona": "developer comparing two saved import runs",
+      "register": "pasted-data",
+      "need": "Find a changed value despite a retry and a reordered export.",
+      "turns": [
+        {
+          "say": "These are my import logs. Each row has operation, attempt, field, value.\nold [[\"load\",1,\"rows\",9],[\"save\",1,\"status\",200],[\"save\",1,\"body.kept\",9]]\nnew [[\"load\",1,\"rows\",9],[\"save\",2,\"status\",200],[\"save\",1,\"body.kept\",8],[\"save\",1,\"status\",200]]\nThe viewer sorts things weirdly. Which shared value changed first? Let me click through the evidence, including any extra attempts.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reordering and retries make a positional comparison unreliable.",
+            "layout": "Lead with the changed payload field and let the reader select the retry separately.",
+            "elements": [
+              {
+                "kind": "traces",
+                "purpose": "Match operation, attempt and path while preserving each recorded value."
+              }
+            ],
+            "interactions": [
+              "Select save attempt 2 to inspect the extra status.",
+              "Select load to verify both row counts."
+            ],
+            "defaults": "Open on save attempt 1, body.kept, from 9 to 8.",
+            "mustBeTrue": [
+              "The first save retained one fewer row.",
+              "Attempt 2 is present only in the new export.",
+              "The export order cannot establish when the retry ran."
+            ]
+          }
+        },
+        {
+          "say": "I got a cleaner new export. Use [[\"load\",1,\"rows\",9],[\"save\",1,\"status\",\"200\"],[\"save\",1,\"body.kept\",9]] against the original and keep the rows selectable. Same import now?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A number and the same digits as a string differ in a typed payload.",
+            "layout": "Identify the type change and show the revised comparison.",
+            "elements": [
+              {
+                "kind": "traces",
+                "purpose": "Distinguish numeric status from text containing the same digits."
+              }
+            ],
+            "interactions": [
+              "Select body.kept and confirm 9 in both runs.",
+              "Return to status and inspect the quotes."
+            ],
+            "defaults": "Use the original baseline and the revised three rows.",
+            "mustBeTrue": [
+              "The numeric status 200 became the string \"200\".",
+              "The revised export contains no second save attempt."
+            ]
+          }
+        },
+        {
+          "say": "Try this last export against that same original. [[\"save\",1,\"body.kept\",null],[\"load\",1,\"rows\",9]]\nJust the clickable comparison this time.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A recorded null and a missing field need distinct explanations.",
+            "layout": "Give the selectable field comparison alone.",
+            "elements": [
+              {
+                "kind": "traces",
+                "purpose": "Show a literal null beside the original count and leave the missing status unmatched."
+              }
+            ],
+            "interactions": [
+              "Select the status row to find the unmatched value."
+            ],
+            "defaults": "Open on body.kept with the original 9 and the new null.",
+            "mustBeTrue": [
+              "The missing status has no recorded value in the new run.",
+              "A null payload is present and different from 9."
+            ]
+          }
+        },
+        {
+          "say": "Can I say the retry caused a missing row in the first pair? Just give me a line for the issue.",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A causal conclusion requires evidence beyond matched fields.",
+            "layout": "Write one issue-ready sentence about the original two runs.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Separate the recorded discrepancy from its unknown cause."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The first pair shows an extra attempt and a count difference.",
+              "No causal link follows from these values."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "traces",
+        "text"
+      ]
+    },
+    {
+      "id": "retry-meaning",
+      "persona": "developer seeing a duplicate operation name",
+      "register": "novice",
+      "need": "Understand the role of an attempt number.",
+      "turns": [
+        {
+          "say": "Two log entries both say save, but one says attempt 2. In one sentence, why keep the number?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "There are no paired runs to investigate.",
+            "layout": "Explain the purpose in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the distinction between successive attempts."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A repeated operation can have multiple attempts.",
+              "An attempt number alone gives no information about success."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "prefix-order",
+      "persona": "maintainer reviewing a change to list pagination",
+      "register": "conversational",
+      "need": "See the smallest input on which filtering and taking records disagree.",
+      "turns": [
+        {
+          "say": "I moved “keep the first two” ahead of hiding archived tickets. Can you check every visible/archived list through size three? Start me on the shortest breakage and let me flip flags.",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single minimal input and an exhaustive result answer different parts of the review.",
+            "layout": "Show the coverage, editable flags and both outputs in original positions.",
+            "elements": [
+              {
+                "kind": "counterexample",
+                "purpose": "Enumerate shortest first, archived before visible, with a take limit of two."
+              }
+            ],
+            "interactions": [
+              "Toggle record 1 and compare the outputs again.",
+              "Make all three visible and check local agreement."
+            ],
+            "defaults": "Start with archived, archived, visible.",
+            "mustBeTrue": [
+              "Three of the 15 lists disagree.",
+              "Filtering first returns record 3 for the first failure. Taking first returns none.",
+              "No shorter list fails."
+            ]
+          }
+        },
+        {
+          "say": "Change the page to three tickets. Same search size for now, but let me push it up to four.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same rule can agree on one bounded domain and fail on a larger one.",
+            "layout": "State the current bound and leave the search controls available.",
+            "elements": [
+              {
+                "kind": "counterexample",
+                "purpose": "Repeat the comparison with a limit of three."
+              }
+            ],
+            "interactions": [
+              "Increase maximum length to four and inspect the first difference.",
+              "Return to three."
+            ],
+            "defaults": "Take three, lists through length three.",
+            "mustBeTrue": [
+              "All 15 lists through size three agree.",
+              "Seven of 31 disagree through size four.",
+              "The first size-four failure returns ticket 4 only when filtering first."
+            ]
+          }
+        },
+        {
+          "say": "Actually this endpoint skips two tickets instead of taking them. Recheck through size four and let me cycle the failures.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Dropping a prefix changes which order returns the extra visible record.",
+            "layout": "Name the changed operation and give the two results for the first witness.",
+            "elements": [
+              {
+                "kind": "counterexample",
+                "purpose": "Enumerate the same flags while dropping the first two records."
+              }
+            ],
+            "interactions": [
+              "Browse to a second differing input and compare original ticket positions."
+            ],
+            "defaults": "Drop two, lists through length four.",
+            "mustBeTrue": [
+              "There are 12 disagreements among 31 lists.",
+              "For archived, archived, visible, filtering first returns nothing and dropping first returns ticket 3."
+            ]
+          }
+        },
+        {
+          "say": "Does that settle whether the production query is safe to ship? Two sentences, please.",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The finite comparison covers only the specified model.",
+            "layout": "State the demonstrated difference and the limit of the check.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish tested flags and lengths from the production query."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One counterexample disproves equivalence for these modeled rules.",
+              "The comparison does not run the production query."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "counterexample",
+        "text"
+      ]
+    },
+    {
+      "id": "filter-basics",
+      "persona": "code reviewer drafting a comment",
+      "register": "terse",
+      "need": "Find one concrete failure without a search tool.",
+      "turns": [
+        {
+          "say": "one tiny example where filtering visible before take(1) matters. just list the input and both outputs in words",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The request is for one example with a fixed order.",
+            "layout": "Give a two-record list and both outcomes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Show the archived first record taking the only slot."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "An archived ticket followed by a visible ticket suffices.",
+              "Filtering first returns the second ticket and taking first gives none."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

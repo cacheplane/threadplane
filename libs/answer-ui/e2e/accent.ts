@@ -29,6 +29,7 @@ new Function('module', 'exports', await bundled('../angular/chat/shared/src/chat
   tokens.exports
 );
 const angular = tokens.exports.ROOT_TOKEN_STYLES;
+const brand = await readFile(resolve(root, '../angular/chat/src/themes/threadplane.css'), 'utf8');
 
 type Color = readonly number[];
 const linear = (color: Color) =>
@@ -86,7 +87,8 @@ const laidOn = (page: Color, color: Color) =>
 /** The same but for rounding. */
 const same = (a: Color, b: Color) => a.slice(0, 3).every((part, i) => Math.abs(part - b[i]) <= 1);
 
-const amber = '#d47f00';
+const amber = '#cb7800';
+const markTarget = contrast(hex(amber), hex('#ffffff'));
 // Those that count as no color: a drawing takes the amber.
 const plain = ['#000000', '#ffffff', '#15253e', '#1c1c1c', 'CanvasText'];
 const colored = [
@@ -127,10 +129,22 @@ async function check(page: Page, engine: string) {
   };
   /** The accent, as it is or moved only as far as a drawing needs. */
   const follows = (seen: Look, accent: Color, where: string) => {
-    if (contrast(accent, seen.paper) >= 3.08)
+    if (contrast(accent, seen.paper) >= markTarget + 0.01)
       return assert.ok(same(seen.bar, accent), `${where}: ${seen.bar} is not ${accent}`);
     const found = contrast(seen.bar, seen.paper);
-    assert.ok(found < 3.2, `${where}: ${found} is further than needed`);
+    assert.ok(found < markTarget + 0.08, `${where}: ${found} is further than needed`);
+    // Once a channel reaches full brightness, the renderer adds white. This
+    // shifts the OKLab hue of saturated blues. Check the linear RGB ratios
+    // after subtracting the white shared by all three channels.
+    if (Math.max(...seen.bar.slice(0, 3)) === 255) {
+      const hue = (color: Color) => {
+        const rgb = linear(color);
+        const low = Math.min(...rgb);
+        return rgb.map((part) => (part - low) / (Math.max(...rgb) - low));
+      };
+      const expected = hue(accent);
+      return assert.ok(hue(seen.bar).every((value, i) => Math.abs(value - expected[i]) < 0.03), where + ' hue');
+    }
     const [a, b] = [seen.bar, accent].map((color) => lab(color));
     const turn = Math.abs(Math.atan2(a[2], a[1]) - Math.atan2(b[2], b[1]));
     assert.ok(Math.min(turn, 2 * Math.PI - turn) < 0.2, `${where}: ${seen.bar} is another hue`);
@@ -140,8 +154,8 @@ async function check(page: Page, engine: string) {
     const page0 = `:root { color-scheme: ${scheme} }`;
     const bare = await dress(page0);
     holds(bare, 'no theme ' + scheme);
-    assert.ok(same(bare.button, hex(amber)), 'one amber: ' + bare.button);
-    for (const [i, color] of [amber, '#2f6fdb', '#1a9a86', '#9457cf'].entries())
+    assert.ok(same(bare.button, hex(scheme === 'light' ? '#15253e' : '#ffaf00')), 'Threadplane primary: ' + bare.button);
+    for (const [i, color] of [scheme === 'light' ? amber : '#ffaf00', '#2f6fdb', '#1a9a86', '#9457cf'].entries())
       assert.ok(same(bare.series[i], hex(color)), 'line ' + i + ': ' + bare.series[i]);
     for (const accent of [...plain, ...colored]) {
       const where = `${engine} ${accent} ${scheme}`;
@@ -152,7 +166,7 @@ async function check(page: Page, engine: string) {
       else follows(seen, hex(accent), where);
     }
 
-    // The chats as they are, and with an accent. Angular names no scheme.
+    // Both chat adapters should give the same colors with and without a custom accent.
     const chat = { class: 'tp-chat', 'data-theme': scheme };
     const pageOf = { react: react + page0, angular };
     const own = scheme === 'light' ? hex(amber) : hex('#ffaf00');
@@ -160,11 +174,28 @@ async function check(page: Page, engine: string) {
       const where = `${engine} ${name} ${scheme}`;
       const seen = await dress(theme, chat);
       holds(seen, where);
-      assert.ok(same(seen.bar, name === 'react' ? hex(amber) : own), where + ' ' + seen.bar);
+      assert.ok(same(seen.bar, own), where + ' ' + seen.bar);
       const blue = await dress(theme + 'main.tp-chat { --tplane-chat-primary: #1d4ed8 }', chat);
       holds(blue, where + ' blue');
       assert.ok(same(blue.button, hex('#1d4ed8')), where + ' button ' + blue.button);
       follows(blue, hex('#1d4ed8'), where + ' blue');
+
+      const preset = await dress(theme + brand, chat);
+      holds(preset, where + ' Threadplane');
+      assert.ok(same(preset.button, bare.button), where + ' primary ' + preset.button);
+      assert.ok(same(preset.bar, bare.bar), where + ' mark ' + preset.bar);
+      const metrics = await page.evaluate(() => {
+        const root = document.querySelector('.tp-answer-ui-view');
+        const action = root?.querySelector('button');
+        if (!root || !action) throw Error('Expected a rendered action');
+        const view = getComputedStyle(root);
+        const button = getComputedStyle(action);
+        return [view.fontFamily, view.fontSize, button.fontFamily, view.getPropertyValue('--tp-answer-ui-line-used').trim()];
+      });
+      assert.match(metrics[0], /Hanken Grotesk/, where);
+      assert.equal(metrics[1], '15px', where);
+      assert.equal(metrics[2], metrics[0], where);
+      assert.equal(metrics[3], scheme === 'light' ? '#e7e9ed' : '#ffffff1f', where);
     }
 
     // The words of an Angular chat belong to its accent, under either name.

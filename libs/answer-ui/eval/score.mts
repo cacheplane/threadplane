@@ -7,13 +7,21 @@
  *   npx tsx eval/score.mts <answers.json> [--quiet]
  *
  * ENGINE points at another checkout of this project to score the same
- * answers with its compiler and runtime. --quiet prints totals only, for
- * questions nobody should tune against.
+ * answers with its compiler and runtime. --quiet prints totals only. Any
+ * run containing a held question always uses this mode.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import type { Answer } from './generate.mts';
+import { isHeld, loadMatrix } from './matrix.mts';
+import { blocksOf } from './reply';
+import { controlOutput } from './control-output';
+import { deferredTextResults, type Change } from './deferred-text';
+import { localReader } from './local-probes';
+import { localFields } from '../src/parts/local';
+import { brokenText, reviewText, type Observe } from './text-review';
 import { middle, reached, summarize } from './timing';
 import { boxIn, groupsOf, wordsBox } from '../src/view/group';
 import { arcPoints, pathPoints } from '../src/view/path';
@@ -32,13 +40,17 @@ import {
 } from './agreement';
 
 const [, , file, ...flags] = process.argv;
-const quiet = flags.includes('--quiet');
 const root = process.env['ENGINE'] ?? resolve(import.meta.dirname, '..');
 const load = (path: string) => import(pathToFileURL(resolve(root, path)).href);
 const { createCompiler } = await load('src/compiler.ts');
 const { createRuntime } = await load('src/runtime.ts');
 const { mergeUpdate } = await load('src/protocol.ts');
 const codes = await load('src/view/codes.ts');
+// An older ENGINE may have no renderer registry. Never borrow a missing
+// part from this checkout when comparing another compiler and runtime.
+const renderers = existsSync(resolve(root, 'src/view/parts.ts'))
+  ? (await load('src/view/parts.ts')).tagParts ?? {}
+  : {};
 const engine = await createRuntime();
 
 const STEPS = 80;
@@ -99,6 +111,10 @@ const partTags = [
   'vectors',
   'runway',
   'player',
+  'numberline',
+  'strip',
+  'distribution',
+  ...Object.keys(localFields),
 ];
 const isPart = (p: Item) => partTags.includes(p?.tag);
 
@@ -139,7 +155,7 @@ function edits(frame: Frame, next: () => number): Edit[] {
           add(codes.viewChart(i, at, p.done?.[at] ? 0 : 1));
         } else if (p.tag === 'steps' && p.scrub) add(codes.viewMark(i, any(p.items.length)));
         if (p.tag === 'graph' && p.press) add(codes.viewMark(i, any(p.nodes.length)));
-        if (p.tag === 'timeline' && p.scrub)
+        if ((p.tag === 'timeline' || p.tag === 'numberline') && p.scrub)
           add(codes.viewMark(i, any(codes.stepCount(p.min, p.max, p.step) + 1)));
         if (p.tag === 'plot' && p.scrub) add(codes.viewMark(i, any(p.slide[2] + 1)));
         if (p.tag === 'plot' && p.drag)
@@ -330,7 +346,7 @@ function used(frame: Frame, clocks: number) {
         p.tag === 'player' && p.play && 'player to play',
         p.arrow && 'arrow',
         p.tag === 'chart' && p.change && 'chart values',
-        p.total && 'chart total',
+        p.tag === 'chart' && p.total && 'chart total',
         p.tag === 'table' && p.marks && 'table marks',
         p.tones && 'table tones',
         p.tag === 'table' && p.scrub && 'table rows to press',
@@ -426,9 +442,16 @@ interface Block {
   failure?: 'compile' | 'install' | 'edit';
   why?: string;
   steps: number;
+  localEdits: number;
+  localChanges: number;
   refused: number;
   broken?: string;
+  literalOnly?: true;
   idle: string[];
+  /** Historical idle warnings that have a result inside the edited table. */
+  tableResults: number;
+  /** Idle fields whose drafts are shown separately after a button press. */
+  deferredText: number;
   /** Shapes that mostly do not go toward the place they are dragged to. */
   stray: string[];
   /** Shapes no arrow key moves, wherever they were left. */
@@ -446,13 +469,18 @@ interface Block {
 function scoreBlock(
   id: string,
   source: string,
-  when: (offset: number) => number | undefined
+  when: (offset: number) => number | undefined,
+  observe?: Observe
 ): Block {
   const block: Block = {
     id,
     steps: 0,
+    localEdits: 0,
+    localChanges: 0,
     refused: 0,
     idle: [],
+    tableResults: 0,
+    deferredText: 0,
     stray: [],
     stuck: [],
     slips: [],
@@ -486,11 +514,15 @@ function scoreBlock(
       };
     }
     let frame!: Frame;
+    const local = localReader(renderers);
     try {
       let control: number | undefined;
       programs.forEach((p, i) => {
         frame = guest.install(p);
-        if (edits(frame, () => 0).length) control ??= ready[i];
+        if (control === undefined && (
+          edits(frame, () => 0).length ||
+          frame.nodes.some((node) => node.items?.some((item: Item) => local(item, true)?.probe))
+        )) control = ready[i];
       });
       // A block that ends as a refusal was never of use.
       block.firstMs = ready[0];
@@ -502,29 +534,47 @@ function scoreBlock(
         why: (error as Error).message.replace(/\s+/g, ' ').slice(0, 200),
       };
     }
+    const first = frame;
     const next = random(id);
     const seen = used(frame, guest.clocks().length);
     const unseen = new Set<string>();
     const slips = new Set<string>();
     const look = () => {
       lookOver(frame, unseen);
-      const bad = texts(frame).find(
-        (t) =>
-          typeof t === 'string' &&
-          // Not a sentence the program itself spells out.
-          !(t.includes(' ') && source.includes(t)) &&
-          /\b(NaN|Infinity|undefined|\[object)\b/.test(t)
-      );
-      if (bad) block.broken ??= bad.slice(0, 80);
+      observe?.(frame.nodes);
+      block.broken ??= brokenText(source, texts(frame));
     };
     look();
     const moved = new Map<string, boolean>();
+    const tableResults = new Set<string>();
     // As the client does it, a clock that failed waits for the next edit.
     const still = new Set<string>();
     const drags = new Map<string, { good: number; bad: number }>();
     try {
+      // A local edit never generates a guest message. Use the same real
+      // controls and visible results as describe, once per opening item.
+      const names = new Set<string>();
+      controls.set(source, names);
+      frame.nodes.forEach((node, n) => {
+        node.items?.forEach((p: Item, i: number) => {
+          if (p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' ||
+              p.press || p.drag || (p.scrub && p.tag !== 'chart'))
+            names.add(p.label ?? p.text);
+          if (block.steps >= STEPS) return;
+          const probe = local(p, true)?.probe;
+          if (!probe) return;
+          names.add(p.tag + '/' + (p.label ?? ''));
+          block.steps++;
+          block.localEdits++;
+          if (probe.refused) block.refused++;
+          else {
+            moved.set(`${n}/${i}/${p.label ?? p.tag}`, !!probe.outputChanged);
+            if (probe.outputChanged) block.localChanges++;
+          }
+        });
+      });
       for (; block.steps < STEPS; block.steps++) {
-        const clocks = guest.clocks().filter((c) => !still.has(c.place));
+        const clocks = guest.clocks().filter((c: { place: string }) => !still.has(c.place));
         if (clocks.length) seen.add('clock');
         if (clocks.length && next() < 0.5) {
           const reply = guest.tick(frame.revision, clocks[0].id);
@@ -552,7 +602,8 @@ function scoreBlock(
               : n
           )
         );
-        const own = JSON.stringify(frame.nodes[edit.node].items[edit.item]);
+        const previous = frame.nodes[edit.node].items[edit.item];
+        const own = JSON.stringify(previous);
         frame = mergeUpdate(frame, reply);
         const after = JSON.stringify(
           frame.nodes.map((n, i) =>
@@ -562,7 +613,7 @@ function scoreBlock(
           )
         );
         const item = frame.nodes[edit.node].items[edit.item];
-        if (item?.tag === 'chart' && edit.code < 0) {
+        if (item?.tag === 'chart' && typeof edit.code === 'number' && edit.code < 0) {
           const [at, value] = codes.chartValue(edit.code);
           const list: number[] = item.series[0][1];
           if (Math.abs(list[at] - value) > (item.step ?? 1) / 2 + 1e-6)
@@ -589,12 +640,20 @@ function scoreBlock(
         // listing, a plot and the like say about the part that is marked.
         if (
           before !== after ||
-          item?.total ||
+          (item?.tag === 'chart' && item.total) ||
           (isPart(item) && changed) ||
           guest.clocks().length !== running
         )
           moved.set(key, true);
-        else if (changed && !moved.has(key)) moved.set(key, false);
+        else if (changed) {
+          if (!moved.has(key)) moved.set(key, false);
+          if (
+            previous.tag === 'table' &&
+            item?.tag === 'table' &&
+            !isDeepStrictEqual(controlOutput(previous), controlOutput(item))
+          )
+            tableResults.add(key);
+        }
         for (const part of used(frame, 0)) seen.add(part);
         look();
       }
@@ -633,9 +692,13 @@ function scoreBlock(
             : [p.label];
         })
       );
-    block.idle = [...moved]
-      .filter(([, did]) => !did)
-      .map(([key]) => key.split('/').slice(2).join('/'));
+    const idle = [...moved].filter(([, did]) => !did);
+    block.idle = idle.map(([key]) => key.split('/').slice(2).join('/'));
+    block.tableResults = idle.filter(([key]) => tableResults.has(key)).length;
+    if (!block.failure && idle.length > block.tableResults) {
+      const pending = new Set(idle.map(([key]) => key).filter(key => !tableResults.has(key)));
+      block.deferredText = deferredTextResults(first, pending, changes => frameAfter(programs, changes));
+    }
     block.parts = [...seen];
     block.slips = [...slips];
     block.drawing = [...unseen];
@@ -657,7 +720,6 @@ function compile(source: string) {
     return [];
   }
 }
-type Change = [node: number, code: number];
 /** What a block shows after some changes, or nothing when one is refused. */
 function frameAfter(
   programs: any[],
@@ -670,7 +732,7 @@ function frameAfter(
     for (const change of changes) {
       if (!frame) return undefined;
       const reply = guest.inputMessage(frame.revision, ...change);
-      if (reply.type === 'rejected') return undefined;
+      if (reply.type === 'rejected' || reply.type === 'stalled') return undefined;
       frame = mergeUpdate(frame, reply);
     }
     return frame;
@@ -735,19 +797,19 @@ function agreement(
     },
   });
 }
-/** The names of everything a person can set in a block. */
-const controls = (source: string) =>
-  new Set(
-    (frameAfter(compile(source))?.nodes ?? []).flatMap((n) =>
-      (n.items ?? []).flatMap((p: Item) =>
-        p.tag === 'input' || p.tag === 'select' || p.tag === 'choice' || p.press || p.drag || (p.scrub && p.tag !== 'chart')
-          ? [p.label ?? p.text]
-          : []
-      )
-    )
-  );
+/** The controls observed in each installed block, reused across follow-ups. */
+const controls = new Map<string, Set<string>>();
 
-const answers: Answer[] = JSON.parse(readFileSync(file, 'utf8'));
+function readAnswers(file: string): Answer[] {
+  const json = readFileSync(file, 'utf8');
+  try {
+    return JSON.parse(json);
+  } catch {
+    // A parser diagnostic can include a fragment of a held answer.
+    throw Error('Invalid answers file');
+  }
+}
+const answers = readAnswers(file);
 const blocks: Block[] = [];
 let wanted = 0,
   answered = 0,
@@ -768,16 +830,15 @@ const followUps: {
   /** Every control was already there: only starting values are new. */
   sameControls?: boolean;
 }[] = [];
-const blocksOf = (text: string) => [
-  ...text.matchAll(/^```(?:answer|threadplane)-ui-v1\n([\s\S]*?)\n```$/gm),
-];
+const matrix = new Map(loadMatrix().map((t) => [t.id, t]));
+const quiet = flags.includes('--quiet') || answers.some((a) => isHeld(a.id));
 const wordCount = (text: string) =>
   withoutPrograms(text).split(/\s+/).filter(Boolean).length;
 const interactive: Answer['replies'] = [];
 for (const a of answers)
   a.replies.forEach((r, t) => {
     const found = blocksOf(r.text);
-    const sources = found.map((m) => m[1]);
+    const sources = found.map((m) => m.source);
     if (sources.length)
       compared.push({
         id: `${a.id}/${t + 1}`,
@@ -788,11 +849,27 @@ for (const a of answers)
           a.replies.slice(0, t).map((x) => withoutPrograms(x.text))
         ),
       });
+    found.forEach((m, i) => {
+      blocks.push(
+        reviewText(m.source, (source, observe) =>
+          scoreBlock(
+            `${a.id}/${t + 1}/${i + 1}`,
+            source,
+            (o) => {
+              const at = m.offset(o);
+              return at === undefined ? undefined : reached(r.marks, at);
+            },
+            observe
+          )
+        )
+      );
+    });
     if (t) {
       const earlier = a.replies.slice(0, t).map((x) => x.text);
-      const before = earlier.flatMap((x) => blocksOf(x).map((m) => m[1]));
-      const old = new Set(before.flatMap((x) => [...controls(x)]));
-      const now = sources.flatMap((x) => [...controls(x)]);
+      const before = earlier.flatMap((x) => blocksOf(x).map((m) => m.source));
+      const names = (source: string) => Array.from(controls.get(source) ?? []);
+      const old = new Set(before.flatMap(names));
+      const now = sources.flatMap(names);
       followUps.push({
         id: `${a.id}/${t + 1}`,
         example: !!sources.length,
@@ -816,7 +893,8 @@ for (const a of answers)
           }),
       });
     }
-    if (a.need === 'plain') {
+    const turn = matrix.get(a.id)?.turns[t];
+    if (turn?.say === r.question ? turn.ideal.format === 'prose' : a.need === 'plain') {
       plain++;
       if (!found.length) plainKept++;
     } else {
@@ -826,16 +904,6 @@ for (const a of answers)
     if (found.length) interactive.push(r);
     tokens += r.tokens ?? 0;
     total.push(r.ms);
-    found.forEach((m, i) => {
-      const at = m.index + m[0].indexOf('\n') + 1;
-      blocks.push(
-        scoreBlock(
-          `${a.id}/${t + 1}/${i + 1}`,
-          m[1],
-          (o) => reached(r.marks, at + o)
-        )
-      );
-    });
   });
 const count = (test: (b: Block) => unknown) => blocks.filter(test).length;
 const mix = parts.map((p) => count((b) => b.parts.includes(p)));
@@ -856,12 +924,29 @@ const summary = {
   installFailures: count((b) => b.failure === 'install'),
   endedByAnEdit: count((b) => b.failure === 'edit'),
   showedBrokenText: count((b) => b.broken),
+  textWarnings: {
+    literalOnly: count((b) => b.literalOnly),
+    unresolved: count((b) => b.broken && !b.literalOnly),
+  },
   withIdleControl: count((b) => b.idle.length),
+  idleWarnings: {
+    tableResultsOnly: count(
+      (b) => b.idle.length && b.tableResults === b.idle.length
+    ),
+    deferredTextResults: count(
+      (b) => b.deferredText && b.idle.length === b.tableResults + b.deferredText
+    ),
+    unresolved: count((b) => b.idle.length > b.tableResults + b.deferredText),
+  },
   withStrayShape: count((b) => b.stray.length || b.stuck.length),
   withLostAmount: count((b) => b.slips.length),
   withUnreadableDrawing: count((b) => b.drawing.length),
   refusedEdits: blocks.reduce((n, b) => n + b.refused, 0),
   edits: blocks.reduce((n, b) => n + b.steps, 0),
+  localEdits: {
+    attempted: blocks.reduce((n, b) => n + b.localEdits, 0),
+    outputChanged: blocks.reduce((n, b) => n + b.localChanges, 0),
+  },
   answerUiWhenUseful: `${answered}/${wanted}`,
   wordsWhenPlain: `${plainKept}/${plain}`,
   variety: Number(variety.toFixed(2)),
@@ -911,8 +996,9 @@ if (!quiet) {
         '|',
         b.failure ?? '',
         b.why ?? '',
-        b.broken ? `shows ${b.broken}` : '',
-        b.idle.length ? `idle: ${b.idle.join('; ')}` : '',
+        b.broken ? `${b.literalOnly ? 'literal' : 'shows'} ${b.broken}` : '',
+        b.idle.length ? `no external change: ${b.idle.join('; ')}` : '',
+        b.tableResults ? `results in table: ${b.tableResults}` : '',
         b.stray.length ? `stray: ${b.stray.join('; ')}` : '',
         b.stuck.length ? `stuck: ${b.stuck.join('; ')}` : '',
         b.slips.length ? `lost amount: ${b.slips.join('; ')}` : '',

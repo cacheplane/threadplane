@@ -4,9 +4,9 @@
      libs/react/src/chat/styles.css. */
   @supports (color: light-dark(#000, #fff)) {
     .tp-render-pending {
-      --tp-auto-pending-border: light-dark(#e5e5e5, #2d2d2d);
-      --tp-auto-pending-surface: light-dark(#fbfbfb, #2c2c2c);
-      --tp-auto-pending-text: light-dark(#464646, #c8c8c8);
+      --tp-auto-pending-border: light-dark(#e7e9ed, #ffffff1f);
+      --tp-auto-pending-surface: light-dark(#f6f7f9, #1b2e4d);
+      --tp-auto-pending-text: light-dark(#5b626d, #a0a0a0);
     }
   }
   .tp-render-pending {
@@ -14,35 +14,36 @@
     box-sizing: border-box;
     min-inline-size: 0;
     inline-size: 100%;
-    padding: 0.875rem;
+    padding: var(--tplane-chat-space-4, var(--ds-space-4, 16px));
     border: 1px solid
       var(
-        --tplane-chat-separator,
-        var(--ds-border, var(--tp-auto-pending-border, #e5e5e5))
+        --tp-chat-border,
+        var(--tplane-chat-separator, var(--ds-border, var(--tp-auto-pending-border, #e7e9ed)))
       );
-    border-radius: var(--tplane-chat-radius-card, 0.5rem);
+    border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
     background: var(
-      --tplane-chat-surface-alt,
-      var(--ds-surface-tinted, var(--tp-auto-pending-surface, #fbfbfb))
+      --tp-chat-surface-alt,
+      var(--tplane-chat-surface-alt, var(--ds-surface-tinted, var(--tp-auto-pending-surface, #f6f7f9)))
     );
     color: var(
-      --tplane-chat-text-muted,
-      var(--ds-text-secondary, var(--tp-auto-pending-text, #464646))
+      --tp-chat-muted,
+      var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-pending-text, #5b626d))))
     );
+    font-family: var(--tp-chat-font-family, var(--tplane-chat-font-family, var(--ds-font-sans, "Hanken Grotesk", system-ui, -apple-system, sans-serif)));
   }
   .tp-render-pending .tp-genui-skeleton__label {
     display: block;
-    margin-block-end: 0.625rem;
+    margin-block-end: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
     font-size: var(--tplane-chat-font-size-xs, 0.75rem);
     overflow-wrap: anywhere;
   }
   .tp-render-pending .tp-genui-skeleton__rows {
     display: grid;
-    gap: 0.5rem;
+    gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   }
   .tp-render-pending .tp-genui-skeleton__row {
     block-size: 0.625rem;
-    border-radius: var(--tplane-chat-radius-sm, 0.25rem);
+    border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
     background: currentColor;
     opacity: 0.2;
   }

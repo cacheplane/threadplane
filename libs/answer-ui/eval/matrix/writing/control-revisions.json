@@ -1,0 +1,260 @@
+{
+  "domain": "writing",
+  "area": "control-revisions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "harbor-13",
+      "persona": "Library volunteer updating an announcement",
+      "register": "conversational",
+      "need": "Polish a deadline notice for a neighborhood event.",
+      "primitives": [
+        "text",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "Trim this for our library newsletter, 12 words max. “In order to participate in the zine swap, please register by noon on Friday.”",
+          "intent": "Deliver a concise announcement with its deadline intact.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The newsletter needs the finished sentence.",
+            "layout": "One line of publishable copy.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the action, event and deadline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep registration, the zine swap and Friday noon.",
+            "mustBeTrue": [
+              "The deadline remains Friday at noon.",
+              "The action is to register."
+            ],
+            "maxWords": 12
+          }
+        },
+        {
+          "say": "Can you say what you'd change to make that friendlier and let me switch between a neutral and a warmer version?",
+          "intent": "Explain a tone edit and compare two drafts.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader asks for the reasoning and a switchable preview.",
+            "layout": "Short explanation with a tone choice above the selected copy.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the tone change."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Preview either tone."
+              }
+            ],
+            "interactions": [
+              "Switch tone and verify the preview changes while the deadline remains."
+            ],
+            "defaults": "Keep the 12-word limit on both drafts and preserve the event and deadline.",
+            "mustBeTrue": [
+              "The two versions use distinct wording.",
+              "Both request registration for the zine swap by Friday noon."
+            ]
+          }
+        },
+        {
+          "say": "Use the warmer one. Move the deadline to Thursday at noon and give me the final line only, still 12 words max.",
+          "intent": "Apply one deadline edit to the chosen draft.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user wants final copy only.",
+            "layout": "A single line without labels.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Deliver the edited warmer draft."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the warmer option and replace Friday with Thursday.",
+            "mustBeTrue": [
+              "Registration is due by Thursday at noon.",
+              "The line mentions the zine swap and omits Friday."
+            ],
+            "maxWords": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-14",
+      "persona": "Editor organizing a photo essay",
+      "register": "direct",
+      "need": "Keep a short publishing checklist up to date.",
+      "primitives": [
+        "steps",
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "Make me a checklist I can tick off here for the photo essay. Verify names, add captions, check credits and send the proof. Just the list.",
+          "intent": "Build a usable checklist from the four actions.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The requested answer is the working checklist alone.",
+            "layout": "Four checkable actions in their supplied order.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Toggle each of the four publication tasks."
+              }
+            ],
+            "interactions": [
+              "Toggle the second task and verify only that item changes."
+            ],
+            "defaults": "Begin with all four tasks unchecked.",
+            "mustBeTrue": [
+              "The four tasks are separate.",
+              "Sending the proof is last."
+            ]
+          }
+        },
+        {
+          "say": "Names and captions are done. Slip in a check for alt text before credits, same list please.",
+          "intent": "Revise the checklist and preserve two completed tasks.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user asks to update the existing list in the same form.",
+            "layout": "Keep the checkable list and insert the new task before credits.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Represent completion and insert alt text review."
+              }
+            ],
+            "interactions": [
+              "Tick alt text and confirm the two prior completions remain."
+            ],
+            "defaults": "Names and captions start checked. Alt text, credits and proof are open.",
+            "mustBeTrue": [
+              "The revised list contains five tasks.",
+              "The first two are complete.",
+              "Alt text comes immediately before credits."
+            ]
+          }
+        },
+        {
+          "say": "I just checked alt text too. Write a one-line handoff for Sam with only what's left, under 70 characters.",
+          "intent": "Convert the current checklist state into a short handoff.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Sam needs one line of copy.",
+            "layout": "One concise line addressed to Sam.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Mention credits and sending the proof."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use all three reported completions.",
+            "mustBeTrue": [
+              "Only reviewing credits and sending the proof remain.",
+              "Do not include the three completed tasks."
+            ],
+            "maxCharacters": 69
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-15",
+      "persona": "Product writer revising onboarding text",
+      "register": "casual",
+      "need": "Review two independent edits to a button instruction.",
+      "primitives": [
+        "text",
+        "edits",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "“Simply click the green button to begin your journey.” Why does that sound off? I'd like to try dropping “Simply” and replacing “begin your journey” with “start” separately.",
+          "intent": "Explain the wording concerns and make the two edits independently reviewable.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader wants a critique as well as an editable comparison.",
+            "layout": "Brief critique above two independent changes and a live preview.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain filler and vagueness."
+              },
+              {
+                "kind": "edits",
+                "purpose": "Toggle the opening and closing edits separately."
+              }
+            ],
+            "interactions": [
+              "Apply each edit on its own and then both together."
+            ],
+            "defaults": "Begin with the exact sentence. Keep both changes independent.",
+            "mustBeTrue": [
+              "Removing the opener should leave a capitalized Click.",
+              "The two changes together produce Click the green button to start.",
+              "The button's color is unchanged."
+            ]
+          }
+        },
+        {
+          "say": "Keep both edits. Just give me the preview this time, with a toggle between “green button” and “Start button”.",
+          "intent": "Update the editable preview to compare two button references.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user requests the preview on its own.",
+            "layout": "A single switch controlling the button reference in the edited sentence.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch the label used for the button."
+              },
+              {
+                "kind": "text",
+                "purpose": "Render the updated sentence."
+              }
+            ],
+            "interactions": [
+              "Switch to Start button and back while checking the surrounding sentence."
+            ],
+            "defaults": "Apply both previous edits first. Open on green button.",
+            "mustBeTrue": [
+              "The preview starts with Click and ends with to start.",
+              "Only the button reference changes.",
+              "Neither Simply nor journey reappears."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

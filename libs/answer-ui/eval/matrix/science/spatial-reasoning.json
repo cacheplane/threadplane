@@ -1,0 +1,280 @@
+{
+  "domain": "science",
+  "area": "spatial-reasoning",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "slice-keyboard",
+      "persona": "student navigating with a keyboard",
+      "register": "conversational",
+      "need": "Distinguish an edge-on view from a collapsed section.",
+      "turns": [
+        {
+          "say": "I only have a keyboard. Show me the cut x + y + z = 1.4 in a unit cube and let me turn it. Can turning it make the cut a line?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The projection can hide the area.",
+            "layout": "Explain the projection and let me rotate the cube beside the section.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Show a cutaway and its true section at the same offset."
+              }
+            ],
+            "interactions": [
+              "Use arrows to turn the solid.",
+              "Reset the view without changing the offset."
+            ],
+            "defaults": "Start at 1.4.",
+            "mustBeTrue": [
+              "Only the projection can collapse to a line.",
+              "The hexagon has sides alternating between 0.4√2 and 0.6√2."
+            ]
+          }
+        },
+        {
+          "say": "Set it to 1.6 instead. How far did the plane actually travel? Keep the model.",
+          "intent": "revise",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Parallel planes move along their common normal.",
+            "layout": "Give the distance and update the cut.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Show a cutaway and its true section at the same offset."
+              }
+            ],
+            "interactions": [
+              "Move back to 1.4 to compare the sections."
+            ],
+            "defaults": "Open at 1.6.",
+            "mustBeTrue": [
+              "The plane moved 0.2/√3 units.",
+              "The two sections have the same side lengths."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slice"
+      ]
+    },
+    {
+      "id": "slice-phone",
+      "persona": "learner rotating a diagram on a phone",
+      "register": "conversational",
+      "need": "Explore one cut without moving it.",
+      "turns": [
+        {
+          "say": "Just the model please. On my phone I want to turn a unit cube cut at x + y + z = 0.35 and see the actual face beside it.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The reader requested a standalone visual.",
+            "layout": "Keep the two views on screen together.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Show a cutaway and its true section at the same offset."
+              }
+            ],
+            "interactions": [
+              "Drag the cube to view the cut from behind."
+            ],
+            "defaults": "Use 0.35.",
+            "mustBeTrue": [
+              "The triangle has side 0.35√2."
+            ]
+          }
+        },
+        {
+          "say": "I turned it upside down. Does that mean the offset is now 2.65? One sentence.",
+          "intent": "clarify",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The camera is independent of the plane.",
+            "layout": "Answer the question without another model.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the geometric distinction in words."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Retain 0.35.",
+            "mustBeTrue": [
+              "Changing the view leaves the offset at 0.35."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slice",
+        "text"
+      ]
+    },
+    {
+      "id": "cube-projection",
+      "persona": "student extending a coordinate sketch to three dimensions",
+      "register": "conversational",
+      "need": "Move from a half-plane in a square to a section of a cube.",
+      "turns": [
+        {
+          "say": "In a unit square, show x + y = 0.7 and shade the part below the line. Let me change the number. Which corner is shaded?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The inequality selects a region of a flat square.",
+            "layout": "Name the corner and show an adjustable line and region.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Draw the planar geometry at the correct scale."
+              }
+            ],
+            "interactions": [
+              "Adjust the intercept and inspect the shading."
+            ],
+            "defaults": "Use 0.7.",
+            "mustBeTrue": [
+              "The region contains the origin.",
+              "At 0.7 the intercepts are (0.7,0) and (0,0.7)."
+            ]
+          }
+        },
+        {
+          "say": "Now make that a unit cube and add z to the sum. Keep 0.7 and let me turn the solid. What shape is the cut?",
+          "intent": "extend",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The dimension changes while the offset stays fixed.",
+            "layout": "Name the shape and show both views.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Show a cutaway and its true section at the same offset."
+              }
+            ],
+            "interactions": [
+              "Rotate without changing the offset."
+            ],
+            "defaults": "Open at 0.7.",
+            "mustBeTrue": [
+              "The triangle is equilateral with side 0.7√2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "slice"
+      ]
+    },
+    {
+      "id": "tilted-plane",
+      "persona": "student comparing two different plane normals",
+      "register": "conversational",
+      "need": "Avoid applying a diagonal section to a different plane.",
+      "turns": [
+        {
+          "say": "My unit cube is cut by x + 2y + z = 2. Give me a flat drawing of the section and its side length.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The y coefficient changes the shape.",
+            "layout": "Give the side length and draw the rhombus straight on.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Draw the planar geometry at the correct scale."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the stated plane.",
+            "mustBeTrue": [
+              "The section is a rhombus with side √5/2.",
+              "Its diagonals have lengths √2 and √3.",
+              "A triangle at the same offset would use the wrong normal."
+            ]
+          }
+        },
+        {
+          "say": "Actually use x + y + z = 2. Only the rotatable model and its linked face this time.",
+          "intent": "revise",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The normal now points along the cube diagonal.",
+            "layout": "Use the linked views alone.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Show a cutaway and its true section at the same offset."
+              }
+            ],
+            "interactions": [
+              "Rotate the cube and count the vertices."
+            ],
+            "defaults": "Open at 2.",
+            "mustBeTrue": [
+              "The section is an equilateral triangle with side √2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "slice"
+      ]
+    },
+    {
+      "id": "viewpoint",
+      "persona": "reader checking geometry vocabulary",
+      "register": "conversational",
+      "need": "Define a projection.",
+      "turns": [
+        {
+          "say": "What does it mean to view a flat face edge on? One sentence, no picture.",
+          "intent": "define",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the definition was requested.",
+            "layout": "Use one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the geometric distinction in words."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No diagram.",
+            "mustBeTrue": [
+              "The direction of view is parallel to the plane of the face."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

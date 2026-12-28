@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, DestroyRef, inject, input, Pipe, type PipeTransform } from '@angular/core';
+import { createMarkdownTable } from '@threadplane/answer-ui/tables';
 import {
   codeBlockTitle,
   markdownUrl,
@@ -10,6 +11,23 @@ import {
   MarkdownNodesDirective,
   MarkdownOutletDirective,
 } from './markdown-template.directive';
+
+type TableRow = Extract<MarkdownNode, { type: 'table-row' }>;
+
+/** Each instance of the recursive table template owns its own row model. */
+@Pipe({ name: 'markdownTable', standalone: true })
+class MarkdownTablePipe implements PipeTransform {
+  private readonly table = createMarkdownTable<TableRow>();
+
+  constructor() {
+    afterNextRender(() => { void this.table.connect(); });
+    inject(DestroyRef).onDestroy(this.table.dispose);
+  }
+
+  transform(rows: readonly TableRow[]) {
+    return this.table.rows(rows);
+  }
+}
 
 /**
  * Renders an owned Markdown snapshot as Angular elements, filtering URLs and displaying raw HTML as
@@ -26,6 +44,7 @@ import {
     MarkdownNodesDirective,
     MarkdownOutletDirective,
     MarkdownImageComponent,
+    MarkdownTablePipe,
   ],
   template: `
     @for (document of [snapshot().document]; track document.generation) { @if
@@ -238,6 +257,7 @@ import {
       {<ng-container>{{ '\\n' }}</ng-container
       >} @case ('hard-break') { <br />
       } @case ('table') {
+      @let rows = node.children | markdownTable;
       <div
         class="tp-markdown__table-scroll"
         role="group"
@@ -249,7 +269,7 @@ import {
             <ng-container
               [markdownOutlet]="nodesView"
               [markdownContext]="{
-                $implicit: tableRows(node, true),
+                $implicit: rows.head,
                 root,
                 anchor,
                 header: true
@@ -260,7 +280,7 @@ import {
             <ng-container
               [markdownOutlet]="nodesView"
               [markdownContext]="{
-                $implicit: tableRows(node, false),
+                $implicit: rows.body,
                 root,
                 anchor,
                 header: false
@@ -282,7 +302,7 @@ import {
         />
       </tr>
       } @case ('table-cell') { @if (header) {
-      <th [style.text-align]="node.alignment">
+      <th scope="col" [style.text-align]="node.alignment">
         <ng-container
           [markdownOutlet]="nodesView"
           [markdownContext]="{ $implicit: node.children, root, anchor, header }"
@@ -365,12 +385,6 @@ export class MarkdownComponent {
     node: Extract<MarkdownNode, { type: 'code-block' }>
   ): string | undefined {
     return codeBlockTitle(node.meta);
-  }
-  protected tableRows(
-    node: Extract<MarkdownNode, { type: 'table' }>,
-    header: boolean
-  ): readonly MarkdownNode[] {
-    return node.children.filter((row) => row.isHeader === header);
   }
   protected referenceSuffix(
     node: Extract<MarkdownNode, { type: 'link-reference' }>

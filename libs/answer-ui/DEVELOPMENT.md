@@ -51,6 +51,300 @@ See the [package guide](README.md) and its [reference](REFERENCE.md) for the sup
 
 ## Evaluate natural questions
 
+For visual review, run `ANSWER_UI_SCREENSHOTS="$PWD/output/playwright/answer-ui" npx nx run answer-ui:e2e-view`. The browser check saves the two inspectors at 320 and 720 pixels in each theme and framework. It also checks keyboard navigation, disabled controls, readout changes, contrast and overflow without requiring screenshots.
+
+For a paired test, freeze one catalog and one question export. Use separate outputs for each policy. `--catalog` runs the default rules, `--catalog --agent-intent` delegates every turn to the answering model with the core instructions, and `--catalog --model-intent` runs the older hybrid. Keep the model and reasoning effort fixed. The `--agent-intent` comparison measures the default when no host proposal exists. It cannot measure a separate intent prediction or isolate the effect of removing specialized component hints.
+
+### Follow an edit through chat
+
+The [panel fixture](../../fixtures/generative-ui/answer-ui-trajectory.json) changes a slider before or after a typed width. The last question asks about three panels, while the UI displays two. Check that changing the order changes the answer only when the message supplied a different width.
+
+1. Run the [shared client scenarios](demo/panel-trajectory.ts) with `npx nx test examples-chat-react --testFile=src/answer-ui-trajectory.spec.tsx` and `npx nx test examples-chat-angular --testFile=src/app/shell/demo-shell.component.spec.ts`. Both mount the actual view with QuickJS in jsdom. Inspect the recorded submission. An extra `read(turn)` changes the send count.
+2. Run `npx nx test examples-chat-python`. A fake model captures the instructions and the settings attached to the request. Check `messages_since_moved` even when the immediately preceding reply had no controls. The [Python guide](../../examples/chat/python/README.md) covers the opt-in paid continuation.
+3. Identify the first mismatch. If the browser sent the wrong count, check event order. If the count changed before reaching the model, check the adapter. With a correct input, grade the actual reply. Only grade a separate format decision when the planner made one.
+
+### Control evaluation costs
+
+Use the [offline reference check](#run-the-everyday-conversations) for rendering and interaction changes. Reuse saved answer files for scorer changes. A recorded reply cannot measure a change to the instructions the model saw.
+
+For new generations, export a small set of complete open conversations first. The Python collectors default to a dry run. Pass `--dry-run` to `eval/generate.mts` or `eval/revise.mts` for the same preview. These four commands require `--max-calls N` for paid generation. Python also requires `--live`. The limit applies separately to each command and includes every turn, even if a conversation might stop early.
+
+| Collector | Maximum model calls per turn |
+| --- | ---: |
+| Direct TypeScript generation | 1 |
+| TypeScript revision with a screenshot | 1 per saved reply |
+| Python chat without a planner | 5 |
+| Python chat with a planner | 6 |
+| Python frozen comparison including the anchor and four samples | 10 |
+
+The Python limits include possible search rounds. These bounds exclude SDK retries and do not limit token usage or charges. Review the total before running a loop or multiple policies. The [collector guide](../../examples/chat/python/README.md) covers recovery after an API interruption.
+
+### Score agent proposals
+
+Use the [Python chat collector](../../examples/chat/python/scripts/answer_ui_eval.py) to compare `rules`, `semantic-tool` and `semantic`. It runs before repair and supplies no client edits. The [chat guide](../../examples/chat/python/README.md) covers the paid calls and limits. Each policy builds its own transcript from the same user messages. The two semantic policies use the same search schema. Only `semantic` calls the router before answering. For an explicit format proposal use `tool` or `planned` instead.
+
+For the semantic comparison, export the 12 open threads with `node eval/matrix.mts questions "$OUT/questions.json" --suite everyday --part open --area semantic-intent`. They cover all three formats in each subject, follow-up changes and local searches. The [intent labels](eval/semantic-labels.json) stay with the scorer. Freeze the policy before exporting the full held set with `--part held` and no suite or area filter.
+
+For explicit format proposals use `--suite everyday --part open --area agent-proposals`. For a smaller development panel, add `--ids signal-badge,interop-dial,template-banner,standalone-imports,gallery-grid,workshop-rotation,ribbon-kits,spinner-chances`. The other eight threads cover science and writing. After collecting two runs per policy, run the offline comparison from `libs/answer-ui`.
+
+```sh
+for policy in rules semantic-tool semantic
+do
+  for run in 1 2
+  do
+    node --import tsx eval/describe.mts "$OUT/$policy-$run.json" "$OUT/$policy-$run-desc.json"
+  done
+  node --import tsx eval/proposals.mts "$OUT/questions.json" \
+    "$OUT/$policy-1.json" "$OUT/$policy-1-desc.json" \
+    "$OUT/$policy-2.json" "$OUT/$policy-2-desc.json" > "$OUT/$policy-scores.json"
+done
+```
+
+Read `golden.passedEveryRun` for the number of distinct turns passing twice. The `total` and `bySource` sections count each attempt separately. Only a proposal bound to the final answer invocation counts toward accuracy.
+
+- **Intent.** `semantic.observed` counts answers with accepted facts. On the open panels, divide `primaryGoal`, `subjects` and `interaction` by `labeled`. Any listed primary goal is acceptable. The subjects must match as a set. The test expects one interaction even when two descriptions might be reasonable. In `inferredInteraction`, the outer keys are expected actions and the inner keys are predictions. Compare `constraints` against `constraintsLabeled` for turns with an expected set of output constraints. The held suite has no independent intent labels.
+- **Capabilities.** The scorer replays each observation through the TypeScript host and checks the Python group selection. `mappedGroups` compares those groups with the groups implied by the labeled subjects. This checks agreement with that mapping. It cannot tell you which components were necessary. `changedGroups` counts planner-to-tool handoffs where the offered groups changed.
+- **Presentation.** A semantic proposal leaves presentation open. Read `golden.formatConsistency` and `golden.outcomes` for the delivered result. For explicit format proposals only, adherence compares the observed format with the accepted proposal. A wrong proposal followed faithfully can fail selection alone. A correct proposal followed by a broken block fails generation. A valid answer that overrides a wrong proposal counts as rescued.
+
+When a text field maps several unknown values to one fallback, the standard probes may miss a change. For open replies, use `await probeText(block.source, fieldLabel, values)` from [describe.mts](eval/describe.mts). Each value runs from the initial state. Record these supplemental observations separately so the baseline comparisons stay reproducible.
+
+The `handoff` counts compare the initial planner choice and the final tool choice when both exist. The tool-using model has already seen the planner's guidance, so agreement is not independent confirmation. Check `collection` for planner errors, stopped tool calls and searches without a usable proposal. Missing or conflicting suggestions have no scorable decision. The rules benchmark has no explicit proposal. Compare its delivered format and final outcomes under `golden`.
+
+### Measure the interaction phrase
+
+Use `--suite everyday --part open --area interaction-evidence` for twelve three-turn conversations. Each includes an explicit request for a static answer, a request to manipulate something and a turn that leaves interaction unspecified. The six orders each occur twice. Some unspecified turns need a single result and others benefit from a working example. The [independent labels](eval/interaction-labels.json) stay with the scorer.
+
+To test **inference**, collect normal conversations with `rules`, `semantic` and `semantic-explicit`. Compare the labels and the delivered answers separately. Only the two semantic policies report observations. Their planning and search schemas differ, so their conversations may diverge.
+
+To test **presentation**, run the following from the repository root. The first invocation of the Python script validates the open export and prints the maximum request count. The second makes paid calls.
+
+```sh
+OUT=$(mktemp -d)
+node libs/answer-ui/eval/matrix.mts questions "$OUT/questions.json" \
+  --part open --suite everyday --area interaction-evidence
+uv run --directory examples/chat/python \
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay"
+uv run --directory examples/chat/python \
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --live --max-calls 360
+node --import tsx libs/answer-ui/eval/interaction.mts "$OUT/questions.json" \
+  "$OUT/replay/kept1.json" "$OUT/replay/omitted1.json" \
+  "$OUT/replay/kept2.json" "$OUT/replay/omitted2.json"
+```
+
+An ordinary `semantic` conversation establishes the history. Each final invocation gets two fresh pairs of answers with the same messages, search results, goals, subjects, constraints and component instructions. The second pair reverses the call order. One condition sets the inferred action to `unspecified`, which emits no phrase. For already unspecified or absent observations the two prompts are identical. Those pairs measure variation between samples.
+
+Both the collector and the scorer reject held questions. The scorer verifies the context digest and capabilities for each pair across repeats. A new tool request stops only that sample. Missing contexts and stopped samples count as failures. Only pairs with two usable answers enter the format comparison. Use `paired.passedEveryRun` for repeated success and `attempts.byInteraction` for per-pair comparisons. These results describe the final call given the saved history. They cannot measure effects on earlier tool decisions or whole conversations.
+
+### Compare specialist groups
+
+Use the same frozen conversation to test which component instructions to offer. The planner and local search establish the transcript and the original observation. One condition keeps the inferred subjects. The other maps the [independent subject labels](eval/capability-labels.json) to groups. Subjects select catalog sections without entering the prose sent to the model. Both conditions retain the original goal, interaction, constraints and presentation policy. A missing observation stays absent, even when the labeled condition offers specialist groups.
+
+From the repository root, omit `--live` for a dry run. Use all three areas below or just `capability-evidence` for 36 turns balanced across prose, examples with explanations and standalone tools.
+
+```sh
+OUT=$(mktemp -d)
+node libs/answer-ui/eval/matrix.mts questions "$OUT/questions.json" \
+  --part open --suite everyday --area semantic-intent,interaction-evidence,capability-evidence
+uv run --directory examples/chat/python \
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --groups --live --max-calls 1080
+node --import tsx libs/answer-ui/eval/groups.mts "$OUT/questions.json" \
+  "$OUT/replay/inferred1.json" "$OUT/replay/labeled1.json" \
+  "$OUT/replay/inferred2.json" "$OUT/replay/labeled2.json"
+```
+
+Read `byChange.same` as a check on sampling variation. Different subject keys can select identical sections. `changedExamples` counts changed offers on turns expecting a block. Its subset `addedExamples` requires a newly offered group with observable components. A pair with a missing reply counts against strict passes. Only pairs with two usable replies enter the format and component comparison.
+
+Within each condition, `offeredTarget` and `usedTarget` count replies with at least one observable group from the labels offered or rendered, respectively. `usedAdded` counts replies displaying any newly offered group. The [component check](eval/group-usage.mts) reads successful initial frames. It cannot observe guidance alone, such as color formatting, or components revealed only by later actions. Core controls may fully answer a question. Specialist use is a diagnostic and has no weight in the golden score.
+
+### Compare presentation guidance
+
+The `presentation-choice` panel has 12 open conversations and 36 turns. It covers developer questions, science, math and writing. The user can ask for an explanation with an example, a standalone control or plain text, including an exact reply. For sentence completions with `completionPrefix`, the word limit applies to the new words after that opening. A reply that repeats only the opening fails.
+
+To isolate the final instruction, run the following from the repository root. Leave off `--live` to validate the export without paid requests.
+
+```sh
+OUT=$(mktemp -d)
+node libs/answer-ui/eval/matrix.mts questions "$OUT/questions.json" \
+  --part open --suite everyday --area presentation-choice
+uv run --directory examples/chat/python \
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --presentation --live --max-calls 360
+node --import tsx libs/answer-ui/eval/presentation.mts "$OUT/questions.json" \
+  "$OUT/replay/free1.json" "$OUT/replay/routed1.json" \
+  "$OUT/replay/free2.json" "$OUT/replay/routed2.json"
+```
+
+An ordinary `semantic` run supplies the history, local search results, intent and available component groups. The free condition lets the model choose the format. The routed condition substitutes the host's presentation instruction. Even plain mode retains the core component instructions. Some modes leave the model a choice. The scorer checks the recorded `ruleMode` against the conversation and `previousBlock`, then grades the actual answer.
+
+Each final call gets two pairs in opposite order. No experimental answer advances the conversation. The replay simulates no control edits and stops a sample if it requests another tool. Read `total.passedEveryRun` for strict turn counts including interrupted samples. Only pairs with two usable answers contribute to `total.correctFormat`. Check each condition's repeated omissions and unwanted blocks separately.
+
+To measure the effect across a conversation, use the [agent proposal comparison](#score-agent-proposals) with `rules`, `semantic` and `semantic-routed`. Each policy now carries its own replies and searches forward. The two semantic policies have the same planner and search schema. The routed variant applies host guidance at each answer invocation. The scorer checks the recorded modes on every invocation and counts final answers by mode in `ruleModes`.
+
+### Run the everyday conversations
+
+Use `--suite everyday --part open --area intent-continuity` for eight three-turn conversations moving between explanations, controls and plain answers. A turn with `exactText` requires that value after trimming outer whitespace. Expectations stay out of the exported questions.
+
+The [everyday suite](eval/matrix) adds 319 original conversations with 826 turns. Of these, 280 conversations have follow-ups. Each turn records what a reader needs, which earlier turns matter, the ideal format and layout, starting values, interactions and facts to verify. The model sees the user's words and the conversation so far. Keep `--suite everyday` on the export to select only the screened additions. The full matrix includes separate specialist collections.
+
+We started with code reading, tests, UI state and data transformations. Writing and debugging code, testing, documentation and review all feature in the [Stack Overflow developer survey](https://survey.stackoverflow.co/2026/knowledge/data). For the remaining questions we sampled everyday guidance, information seeking and writing, which together account for nearly 80% of conversations in [OpenAI's usage study](https://openai.com/index/how-people-are-using-chatgpt/). These are use cases. The specific subjects below are a selection for this renderer, without a claim that they rank highest worldwide.
+
+- In math and science, [frequent learning use](https://openai.com/index/new-ways-to-learn-math-and-science-in-chatgpt/) gives us questions that benefit from diagrams, comparisons and live controls. Test a fraction as a distance on a [number line](https://ies.ed.gov/ncee/rel/fractions-grade-6) and as pieces of equal wholes. For [distributions](https://www.amstat.org/docs/default-source/amstat-documents/gaiseiiprek-12_full.pdf), keep the observations fixed when a learner changes bin width. Check the counts independently.
+- For astronomy, weather, measurements, light, sound and motion, use classroom observations and explanatory models. A change should reveal its consequence at the point of interest, following [PhET's interview findings](https://phet.colorado.edu/publications/PhET_Interviews_I.pdf). Test the same controls by keyboard using the [WAI slider pattern](https://www.w3.org/WAI/ARIA/apg/patterns/slider/).
+- For writing, [transforming supplied text is common](https://cdn.openai.com/pdf/a253471f-8260-40c6-a2cc-aa93fe9f142e/economic-research-chatgpt-usage-paper.pdf). Include edits and summaries that should stay plain text alongside requests for a working checklist. Check that an owner, deadline or condition survives each rewrite.
+
+Keep new examples appropriate for work and low risk. Use fictional inputs, ordinary local code and observations. Exclude sensitive personal information, dangerous procedures, high-stakes advice and offensive security tasks. Review the full conversation, including what a follow-up could imply in context.
+
+### Choose a composition
+
+The 826 turns include 420 that ask for an interaction. Three conversations pair a question about a setting the reader changed with a request for a new control. These combinations cover the needs named in the suite. The counts in `matrix.mts stats` are mentions in the authored ideals. Several elements can belong to one answer.
+
+| Reader’s task | Compose the answer with | Check after editing |
+| --- | --- | --- |
+| Trace code or explain a failure | `player`, `code` with `mark` and `notes`, and `cells` or `facts` for state | A repeated line can have a different value each time. Stepping back restores it. Copy omits notes. |
+| Inspect how text is encoded | `unicode` with the original string and an optional UTF-8 byte limit | Compare composed and decomposed accents. Check joined emoji as graphemes, code points and UTF-16 units. |
+| Compare data transformations or handlers | A `choice` and linked tables with highlighted rows | Check empty cells separately from zero. Switch back to the original handler and compare both final values. |
+| Locate a point or test a boundary | A `numberline` with named ticks, interval ends and a movable mark | Keep endpoints fixed. Test both directions from a point between steps. |
+| Understand equal shares or a sum | A `strip` with equal wholes and a shared denominator, or a `numberline` for the distance from zero | Equivalent shares align. An improper fraction extends beyond one whole. |
+| Explore the spread of observations | `distribution` with the original values and a bin width input, or its box plot | The count and sample stay fixed when bins change. Verify quartiles and outliers independently. |
+| Relate time, motion and measurement | `motion` for position or velocity samples, linked `plot` or `svg` views for other measurements | Move through zero, the turning points and both extremes. Check signed changes and units. |
+| Reuse the result | Plain copyable prose or code for a rewrite, `steps` for a working checklist | Preserve deadlines and earlier edits. Toggling one item leaves the others alone. |
+| Investigate records | `lineage` for an inner join or `traces` for two recorded runs | Check for an omitted row even when totals agree. Match retries by operation, attempt and field. |
+| Test a step or a rule | `equation` for linear equations in x or `counterexample` for filtering before or after taking or dropping records | Try a different valid step. Increase the maximum list length until the rules diverge. |
+| Inspect a revision | `edits` for independent text changes or `regions` for host-provided images | Check the copied whitespace and repeated words. Compare different viewport sizes separately. |
+| Explore a constraint | `balance` for a fixed sum or `slice` for a plane through a unit cube | Change the unknown and check that other values stay fixed. Compare the six side lengths off center. |
+
+### Replay the references
+
+From `libs/answer-ui` on Node 24, start with the [hand-written reference answers](eval/reference.mts). This **offline** check replays 126 turns in 43 open conversations spanning all 32 areas and renders pictures at desktop and phone widths. See the [reference tests](src/reference.spec.ts) for multi-step checks and the [local controls tests](src/local-reference.spec.ts) for examples such as changing a skip count while keeping the same list.
+
+For the ten [local interactions](eval/reference/local.mts) and their plain-answer counterparts, export `--suite everyday --part open --area run-checks,practice,lab-checks,revision-review,text-encoding,linked-motion`. The 22 conversations contain 52 turns. The offline probes use [synthetic newsletter captures](eval/local-sources.ts) for the screenshot comparison. The first two have matching dimensions. The third tests a narrower viewport.
+
+```sh
+OUT=$(mktemp -d)
+node --import tsx eval/reference.mts "$OUT/open.json" "$OUT/reference.json"
+node --import tsx eval/describe.mts "$OUT/reference.json" "$OUT/ref-desc.json"
+node --import tsx eval/golden.mts "$OUT/open.json" "$OUT/ref-desc.json" --strict
+node --import tsx eval/gallery.mts "$OUT/reference.json" "$OUT/reference-gallery"
+```
+
+To compare a model, export a small, repeatable open sample. Inspect the turn count before generating.
+
+```sh
+OUT=$(mktemp -d)
+node eval/matrix.mts stats --suite everyday
+node eval/matrix.mts questions "$OUT/questions.json" --suite everyday --part open \
+  --ids code-reading-02,testing-07,fractions-ratios-03,data-probability-04,science-cloud-cover,editing-clarity-01
+node --import tsx package/cli.ts instructions --catalog > "$OUT/catalog.json"
+```
+
+The [capability selection conversations](eval/matrix/programming/capability-selection.json) pair a request to explore a problem with requests for a single value, code or a standalone view. Export them separately with `--suite everyday --part open --area capability-selection`. The [paired follow-ups](eval/matrix/programming/conversation-routing.json) repeat the same final question after two different requests. Use `--suite everyday --part open --area conversation-routing` to compare each pair. The first question may ask for a test value, a demonstration, or a standalone tool.
+
+For a change of format within the same task, export `--ids followup-empty-tags,followup-wave-spacing,followup-card-layers,followup-patch-sizes`. These four open conversations cover all six switches between prose, a standalone block and a block with an explanation. In the wave comparison, check that doubling the adjustable frequency halves its crest spacing while the 2 Hz reference stays fixed.
+
+Freeze the catalog before collecting any answers. The generator uses up to three user turns. For a catalog with rendered rules it runs the preceding reply's complete blocks in the isolated guest and checks the enabled controls on their initial frames. Failed blocks provide no controls. Scoring edits never feed back into generation. The saved conversations measure untouched frames. The renderer tests exercise changes between messages. Ordinary generation never reads the target format or interaction rubric. When comparing catalogs, rerun the entire conversation if a selection changes. The generator records the length of the selected instructions for each turn as `instructionUnits` in UTF-16 code units. For the full static baseline, generate `instructions --message` into a text file, pass that file instead and omit `--catalog`.
+
+With `OPENAI_API_KEY` set, the loop below makes **two paid requests per turn** plus any provider retries. It uses the playground model and effort. For the chat example's default model, use `EVAL_MODEL=gpt-6.2-sol` and omit `--effort low`. This measures first replies before the chat server's optional correction pass. Everything after generation runs offline. Keep raw answers and pictures outside the repository.
+
+```sh
+for run in 1 2
+do
+  EVAL_MODEL=gpt-5.4-mini node --import tsx eval/generate.mts "$OUT/questions.json" "$OUT/catalog.json" "$OUT/$run.json" --catalog --effort low --max-calls 17
+  node --import tsx eval/describe.mts "$OUT/$run.json" "$OUT/$run-desc.json"
+done
+node --import tsx eval/golden.mts "$OUT/questions.json" "$OUT/1-desc.json" "$OUT/2-desc.json"
+node --import tsx eval/score.mts "$OUT/1.json" --quiet
+node --import tsx eval/gallery.mts "$OUT/1.json" "$OUT/gallery"
+node --import tsx eval/pack.mts pack "$OUT/1-desc.json" "$OUT/review"
+```
+
+Before paying for another open run, compare two frozen catalogs against saved conversations.
+
+```sh
+node --import tsx eval/reach.mts "$OUT/catalog.json" "$OUT/candidate.json" "$OUT/1.json" "$OUT/2.json"
+```
+
+The command compares the actual instructions selected at each turn using the same saved history for both catalogs. `direct` counts changes on either run. `downstreamOnly` counts later turns where the instructions match but the conversation could have changed. `replayThreads` counts whole conversations to rerun. With two matching open matrix runs, `recurring` shows how many repeated omissions and unwanted blocks the change could affect. Omit the second run to check selection alone. The counts measure which turns a change reaches. Use fresh generations and `golden.mts` to measure quality.
+
+`passedEveryRun` counts turns meeting the format, length, execution and interaction checks in every run. For short plain-text deliverables, `maxWords` counts whitespace-separated words containing letters or digits and `maxCharacters` counts Unicode code points. Both use the trimmed reply. Missing replies count as failures. Add `--strict` to return a failing exit status on any miss. Use `kindsToReview` to find unusual compositions. A different component can meet the same need. Check each open pack against `mustBeTrue`, the initial values, every requested edit and the narrow-screen rendering. For code traces, check repeated visits to the same line and that Copy returns only the source.
+
+The probe budget covers up to 24 edits per block. A range also gets a middle step when there is room, because a cycle can look identical at its ends. If no single edit changes a result, the remaining budget can cover successive field edits and one unambiguous submit action after typing. A changed field value or row highlight alone does not count.
+
+To check particular programming outcomes, export `--ids code-reading-08,data-shaping-06,testing-03,ui-state-05` in an open run. After generation run `node --import tsx eval/scenarios.mts "$OUT/1.json" "$OUT/2.json"`. This exercises negative and positive offsets, label versus position, the timing of two assertions and a computed list size after mutation or replacement. It reads the selected state and the resulting values. Unrecognized layouts need manual review. These checks supplement the score and accept open runs only.
+
+The hash of each conversation ID assigns it to the open or held set. After freezing a candidate, export with `--part held` and use only the aggregate comparator. Skip the gallery and individual review for held runs. Keep all turns of a conversation together when sampling. For the full 600 turns in 234 conversations, export with `--part held` and omit `--suite`. Two passes cost 1,200 model requests.
+
+Four independent suites cover programming, math, science and writing. Each conversation ID hashes into the held group and stays out of the open export. Freeze the instructions before exporting each suite separately.
+
+| Suite | Conversations | Turns |
+| --- | ---: | ---: |
+| `challenge` | 25 | 61 |
+| `validation` | 27 | 65 |
+| `acceptance` | 30 | 73 |
+| `transfer` | 24 | 60 |
+
+The transfer suite has 20 turns per format and includes all six ways a follow-up can change format. Half the conversations are about programming.
+
+```sh
+node --import tsx eval/matrix.mts questions "$OUT/held.json" --suite everyday --part held
+node --import tsx eval/matrix.mts questions "$OUT/challenge.json" --suite challenge --part held
+node --import tsx eval/matrix.mts questions "$OUT/validation.json" --suite validation --part held
+node --import tsx eval/matrix.mts questions "$OUT/acceptance.json" --suite acceptance --part held
+node --import tsx eval/matrix.mts questions "$OUT/transfer.json" --suite transfer --part held
+```
+
+Use the same generation and description commands for each export, saving each run separately. For two passes over the challenge suite, budget for 122 model requests. Compare both descriptions in one `golden.mts` invocation. A run with even one held conversation omits per-turn diagnostics. Read `coverage` for missing or rejected answers, `stages` for first turns and follow-ups and `formatMisses` for expected versus received formats. Under `interactions`, `noBlock` counts replies that omitted a required example and `unchangedBlock` counts examples where no accepted edit visibly changed the result. A missing example can also fail the format check. Use `passedEveryRun` to count successes without counting a turn twice.
+
+For repeated runs, `formatConsistency` counts each turn once. Check `repeatedMisses` for the same wrong selection every time and `varied` for changes in either direction. An empty, missing or rejected answer in any run puts the turn in `unavailable`. A consistently correct format can still fail another check.
+
+For turns targeting prose and a block, `mixedOmissions` counts turns where every run returned only prose. For prose-only targets, `unwantedBlocks` counts turns where every run included a block, even if the surrounding prose varied. Both group comparable turns by domain, stage, interaction requirement and previous format. Only follow-ups have a previous format.
+
+Use `formatHistory` to compare first turns with follow-ups where the desired format stayed the same or changed. Within each group, `matchedPrevious` counts recurring misses where every run repeated its own previous answer format. It does not establish why the model made that choice.
+
+In the output of `eval/score.mts`, keep `showedBrokenText` for comparisons across runs. For triage, `textWarnings.literalOnly` counts warnings explained by quoted strings under a second replay. A programming lesson can intentionally show `undefined`. Check `textWarnings.unresolved` for anything the replay could not explain. A literal can still be incorrect for the question.
+
+`withIdleControl` retains the original count. `idleWarnings.tableResultsOnly` counts cases where the result changes inside the table. `idleWarnings.deferredTextResults` counts blocks where submitting two different drafts confirms the remaining flagged fields. Each draft must appear in the same separate text or metric after submission. The check replays up to two flagged text fields and three buttons outside the original 80 random edits. Check `idleWarnings.unresolved` for anything still unexplained.
+
+### Isolate selection and generation
+
+For the agent policy, first collect an ordinary open run with `--catalog --agent-intent`. Repeat that command twice using new output names and the same saved run. Add `--history "$OUT/1.json" --diagnose replay` on one run and `--history "$OUT/1.json" --diagnose routed` on the other. This costs two additional requests per turn plus provider retries. Each condition sees the same earlier messages and core component instructions, even on prose turns. Only the final directive changes. The routed version uses the rules benchmark's choice, including any initial control evidence. Neither version sees the expected format. Describe and score each output separately. These scores measure individual answers given a fixed history.
+
+#### Older hybrid policy
+
+Start with two ordinary open collections made with `--catalog --model-intent` in the loop above. Keep the catalog, model and reasoning effort fixed. For a mix of changed requirements and short readouts use `--suite everyday --part open --area control-revisions,answer-transitions`. These 24 conversations cover 62 turns, including 35 required interactions.
+
+The following experiment makes **six more paid requests per turn** plus any provider retries. For each turn, all three conditions receive the same earlier replies from the corresponding ordinary run. This prevents an earlier assisted answer from changing the context of a later comparison.
+
+```sh
+for arm in replay format capabilities
+do
+  for run in 1 2
+  do
+    EVAL_MODEL=gpt-5.4-mini node --import tsx eval/generate.mts \
+      "$OUT/questions.json" "$OUT/catalog.json" "$OUT/$arm-$run.json" \
+      --catalog --model-intent --effort low --diagnose "$arm" --history "$OUT/$run.json" --max-calls 62
+    node --import tsx eval/describe.mts "$OUT/$arm-$run.json" "$OUT/$arm-$run-desc.json"
+  done
+  node --import tsx eval/golden.mts "$OUT/questions.json" "$OUT/$arm-1-desc.json" "$OUT/$arm-2-desc.json"
+done
+```
+
+- `replay` repeats the ordinary decision with the saved history.
+- `format` replaces just the final format guidance with the target. The original component instructions stay fixed, including when a plain reply had no JSX instructions.
+- `capabilities` also names supported components from the target and enables their catalog groups. Neither condition supplies example answers, starting values or scoring criteria.
+
+Use only complete open histories from ordinary model requests. The [diagnostic checks](eval/diagnose.ts) reject held conversations, mismatched turns and assisted histories before collection. New collections record the requested model, effort and a digest of the policy and frozen instruction file. Diagnostics check these fields when present. The scorer rejects runs with different recorded digests. Score each condition separately. Use ordinary runs for whole-thread results. A gain with supplied format estimates how much better guidance could help on that sample. An incorrect format alone cannot tell us what the model intended. For example, `answersInCode` flags likely interactive answers that arrived as text.
+
+In `outcomes`, each turn counts once across all runs. `formatOnly` includes a missing control when the whole block was omitted. `generationOnly` includes failed execution, length violations and controls with no observable effect. `both` requires evidence of each. `unavailable` covers unusable or missing replies. `conflictingTarget` flags an interaction required on a prose-only turn. The original pass criteria and denominator still apply. Two such targets in the full held matrix currently cap the automated score at 598/600.
+
+### Check the open follow-ups
+
+Export the [paired questions](eval/open-language.mts) with `node --import tsx eval/open-language.mts --questions > "$OUT/pairs.json"`. Generate answers as above (eight requests per run) and score them with `node --import tsx eval/open-language.mts "$OUT/pairs-1.json" "$OUT/pairs-2.json" --strict`. Each run checks both opening schedules and four follow-ups. Review unfamiliar wording manually. The pairs distinguish a bare number from a number with units and a valid step from the name of the operation.
+
+For camera tests, export `--suite everyday --part open --area spatial-reasoning`. Check that rotating the solid leaves the true section unchanged and that moving the plane by 0.2 in offset changes the perpendicular distance by 0.2/√3. The comparator checks format and visible interaction. To check explicitly marked decimal approximations for the keyboard question, use `node --import tsx eval/open-language.mts --travel --strict "$OUT/spatial-answers.json"`. Review symbolic answers manually.
+
+For mixed replies, `proseOrder.afterOnly` counts required explanations that appear only after the first block. `proseOrder.checked` excludes older descriptions without order information. `proseWithInteraction` counts conflicting targets in older collections that require both plain prose and an observable block change. These diagnostics leave the established pass criteria intact.
+
+### Run the original contract study
+
 Run from the workspace root. First collection makes **42 paid requests** across the [original seven questions and seven additional questions](e2e/questions.ts), three rounds each. Use `pilot` instead of `current` for one round of the original seven. The legacy four-condition study uses a different request count, so set the profile explicitly.
 
 ```sh
@@ -93,9 +387,9 @@ EXPERIMENT_PHASE=score npx nx run answer-ui:experiment-contract
 ## Verification
 
 ```sh
-npx nx test answer-ui --maxWorkers=1 --isolate=false
+npx nx test answer-ui --maxWorkers=2
 npx nx run-many -p answer-ui -t lint,build,check-package
 npx nx run-many -p answer-ui -t e2e-view,e2e-browsers,e2e --parallel=1
 ```
 
-The last line needs Chromium, Firefox and WebKit from Playwright. CI runs all of these when the engine or a library it uses changes. A failed browser check leaves a picture and the page's HTML in `output/playwright/answer-ui`.
+Keep Vitest's file isolation enabled. The lifecycle, worker and lazy-loading tests install different module mocks. The last line needs Chromium, Firefox and WebKit from Playwright. CI runs all of these when the engine or a library it uses changes. A failed browser check leaves a picture and the page's HTML in `output/playwright/answer-ui`.

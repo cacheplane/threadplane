@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { middle, moments, spread, summarize } from '../eval/timing';
+import { blocksOf } from '../eval/reply';
 
 const fence = '```answer-ui-v1\n';
 const text = `Hello.\n\n${fence}code\n\`\`\`\nBye.`;
@@ -24,6 +25,17 @@ it('does not count blank text as a word, or a block that never came', () => {
     moments({ text: '\n\nYes', ms: 50, marks: [[10, 2], [20, 5]] })
   ).toEqual({ word: 20, block: undefined, end: 50 });
   expect(moments({ text: '', ms: 5, marks: [] }).word).toBeUndefined();
+});
+
+it('uses raw streaming offsets for CRLF and ignores examples inside Markdown code', () => {
+  const content = 'Hi\r\n\r\n~~~answer-ui-v1\r\none\r\ntwo\r\n~~~\r\n\r\n```threadplane-ui-v1\nthree\n```';
+  const parts = blocksOf(content);
+  expect(parts.map((b) => b.source)).toEqual(['one\ntwo', 'three']);
+  expect(parts[0].opening).toBe(content.indexOf('~~~'));
+  expect(parts[0].offset(4)).toBe(content.indexOf('two'));
+  expect(parts[1].offset(0)).toBe(content.indexOf('three'));
+  expect(blocksOf('~~~md\n' + text + '\n~~~')).toEqual([]);
+  expect(blocksOf(fence + 'unfinished')).toEqual([]);
 });
 
 it('reports the middle and the slow end', () => {

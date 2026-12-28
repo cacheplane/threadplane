@@ -15,6 +15,16 @@ const names = [
   'material-dark',
 ];
 const base = read('styles.css');
+/** Follow nested custom-property fallbacks with no host palette or theme. */
+function standalone(value: string | undefined) {
+  while (value?.startsWith('var(')) {
+    const fallback = /^var\(--[\w-]+, (.*)\)$/.exec(value);
+    if (!fallback) throw new Error(`Missing fallback in ${value}`);
+    value = fallback[1];
+  }
+  return value;
+}
+
 /** The custom properties one rule block declares, with their values. */
 function declared(block: string): Map<string, string> {
   return new Map(
@@ -34,8 +44,8 @@ const used = new Set(
 
 describe('A2UI theme stylesheets', () => {
   it.each([
-    ['light', '#15253e', '#ffffff', '#0a0a0a', '#e5e5e5'],
-    ['dark', '#ffaf00', '#1c1c1c', '#f5f5f5', '#2d2d2d'],
+    ['light', '#15253e', '#ffffff', '#0a0a0a', '#e7e9ed'],
+    ['dark', '#ffaf00', '#15253e', '#f5f5f5', '#ffffff1f'],
   ])(
     'uses Threadplane %s colors in both native renderers',
     (mode, primary, surface, text, border) => {
@@ -48,6 +58,7 @@ describe('A2UI theme stylesheets', () => {
         expect(tokens.get('--a2ui-surface')).toBe(surface);
         expect(tokens.get('--a2ui-on-surface')).toBe(text);
         expect(tokens.get('--a2ui-outline')).toBe(border);
+        expect(tokens.get('--a2ui-elevation-1')).toBe('none');
       }
     }
   );
@@ -56,17 +67,26 @@ describe('A2UI theme stylesheets', () => {
     expect(declared(darkBlock ?? '').size).toBeGreaterThan(8);
   });
 
-  it('forces the same dark and light values from the theme attributes', () => {
+  it('lets the closest explicit theme win over a fixed page palette', () => {
     const rules = [
       ...base.matchAll(
         /:where\(\[data-theme="(light|dark)"\][^{]*\{([^}]*)\}/g
       ),
     ];
-    const byScheme = new Map(rules.map((m) => [m[1], declared(m[2])]));
+    expect(rules.map((rule) => rule[1])).toEqual(['light', 'dark']);
+    const light = declared(base.slice(0, base.indexOf('min-width: 0;')));
     const dark = declared(darkBlock ?? '');
-    expect([...(byScheme.get('dark') ?? new Map())]).toEqual([...dark]);
-    const light = byScheme.get('light') ?? new Map();
-    for (const token of dark.keys()) expect(light.has(token)).toBe(true);
+    for (const [, scheme, body] of rules) {
+      const forced = declared(body.replaceAll('--tp-a2ui-', '--a2ui-'));
+      const palette = declared(read(`themes/default-${scheme}.css`));
+      for (const [token, value] of dark) {
+        if (value === light.get(token)) continue;
+        expect(forced.get(token), token).toBe(palette.get(token));
+        const first = `var(${token.replace('--a2ui-', '--tp-a2ui-')}, `;
+        expect(value.startsWith(first), token).toBe(true);
+        expect(light.get(token)?.startsWith(first), token).toBe(true);
+      }
+    }
   });
 
   it.each(names)('%s is one rule that outranks the base tokens', (name) => {
@@ -102,9 +122,9 @@ describe('A2UI theme stylesheets', () => {
     const light = declared(base.slice(0, base.indexOf('min-width: 0;')));
     const dark = declared(darkBlock ?? '');
     for (const [token, value] of declared(read('themes/default-light.css')))
-      expect(value, `default-light ${token}`).toBe(light.get(token));
+      expect(value, `default-light ${token}`).toBe(standalone(light.get(token)));
     for (const [token, value] of declared(read('themes/default-dark.css')))
-      expect(value, `default-dark ${token}`).toBe(dark.get(token));
+      expect(value, `default-dark ${token}`).toBe(standalone(dark.get(token)));
   });
 
   it('gives every theme the same tokens', () => {

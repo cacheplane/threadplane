@@ -1,0 +1,969 @@
+{
+  "domain": "science",
+  "area": "earth-water",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "science-cloud-cover",
+      "persona": "student keeping a weather journal",
+      "register": "pasted-data",
+      "need": "Read cloud cover in eighths and compare two observations.",
+      "turns": [
+        {
+          "say": "Cloud diary today\nMorning 3/8\nLunch 6/8\nI know lunch was cloudier but can you show me how much of the sky each of those means?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Eight equal pieces let the learner count and compare without relying on color.",
+            "layout": "Give the two percentages. Align two strips with the covered and clear portions labelled. Clouds need not form a continuous band.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Shade three and six of eight sections on equal-length rows labelled by time."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Pair 3/8 with 37.5% and 6/8 with 75%."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Morning 3/8, lunch 6/8, same whole sky for both.",
+            "mustBeTrue": [
+              "The change is 3/8 of the sky or 37.5 percentage points.",
+              "The covered fraction doubled. This says nothing about how thick the clouds were."
+            ]
+          }
+        },
+        {
+          "say": "Can you make the second row something I can change while keeping the morning one where it is? Just the chart please",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "One control suffices because only the second observation varies.",
+            "layout": "Two aligned eight-part strips with a single lunch control. Show the signed change in percentage points beside it.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Hold morning at 3/8 and update only the lunch strip."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Lunch cover in whole eighths from 0 to 8."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Signed percentage-point change from morning."
+              }
+            ],
+            "interactions": [
+              "Try 3 for no change, 0 for −37.5 points, then 8 for +62.5 points."
+            ],
+            "defaults": "Lunch starts at 6/8, up 37.5 percentage points.",
+            "mustBeTrue": [
+              "Each step changes cover by 12.5 percentage points.",
+              "Zero leaves a visible empty strip and eight fills it."
+            ]
+          }
+        },
+        {
+          "say": "Does 8 out of 8 tell me it was raining?",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This probes one inference.",
+            "layout": "Say no and separate cover from precipitation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence in diary language."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "An overcast sky can have no rain."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "key-value-list",
+        "stepper",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-water-budget",
+      "persona": "outdoor classroom instructor",
+      "register": "novice",
+      "need": "Visualize a global water inventory while keeping the denominator clear.",
+      "turns": [
+        {
+          "say": "If we shrank all the world's water to a one litre bottle, about how much of that would be fresh? My class guessed half.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A familiar container gives a small proportion meaning.",
+            "layout": "Answer about 25 mL. Mark that amount on a litre scale with a label outside the narrow band.",
+            "elements": [
+              {
+                "kind": "meter",
+                "purpose": "Distinguish 25 mL fresh and 975 mL saline water with direct labels."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Change the illustrative total in litres."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show fresh water in mL."
+              }
+            ],
+            "interactions": [
+              "Double the model to 2 L to get about 50 mL of fresh water."
+            ],
+            "defaults": "One litre representing all water with a rounded 2.5% freshwater share.",
+            "mustBeTrue": [
+              "The model describes stored volume, not ocean area.",
+              "Fresh water includes groundwater and ice. Saline water includes more than the oceans."
+            ]
+          }
+        },
+        {
+          "say": "Of that little bit, what is ice and what is underground? Could you zoom in on just that bit?",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The denominator changes to the 25 mL freshwater share.",
+            "layout": "Identify ice as the largest freshwater store. Magnify the freshwater portion and reference the original litre in the caption.",
+            "elements": [
+              {
+                "kind": "meter",
+                "purpose": "Split the 25 mL into ice caps, glaciers and permanent snow, fresh groundwater and other freshwater."
+              },
+              {
+                "kind": "table",
+                "purpose": "Give each percentage alongside mL in the original litre."
+              }
+            ],
+            "interactions": [],
+            "defaults": "25 mL of fresh water with rounded USGS shares of 68.7%, 30.1% and 1.2% remainder.",
+            "mustBeTrue": [
+              "The corresponding volumes are about 17.2 mL, 7.5 mL and 0.3 mL.",
+              "All three percentages refer to fresh water only.",
+              "The residual includes more than rivers and lakes."
+            ]
+          }
+        },
+        {
+          "say": "wait why have i heard 71 percent water then",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The misunderstanding concerns denominators.",
+            "layout": "Distinguish surface coverage from fraction of water volume.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give one sentence per quantity."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "About 71% is surface area covered by water.",
+              "Roughly 2.5% is the fresh share of water by volume."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "meter",
+        "number-field",
+        "metric",
+        "table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-puddle-paths",
+      "persona": "primary school educator",
+      "register": "conversational",
+      "need": "Trace several plausible routes of a water parcel through the water cycle.",
+      "turns": [
+        {
+          "say": "Our playground puddle vanished and my students want to know if it'll come back in the same rain cloud. Can we follow a drop?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single cycle might suggest a guaranteed return.",
+            "layout": "Say water may come back elsewhere. Give the puddle an air route and a soil route.",
+            "elements": [
+              {
+                "kind": "flow-diagram",
+                "purpose": "Show water stores at nodes, evaporation and infiltration on arrows."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose air or ground."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Explain each transition along the chosen path."
+              }
+            ],
+            "interactions": [
+              "Follow vapor to condensation and precipitation. Go back and choose soil to see storage and discharge."
+            ],
+            "defaults": "Puddle selected, air first, no fixed time scale.",
+            "mustBeTrue": [
+              "Evaporation produces invisible vapor. Condensation forms liquid droplets.",
+              "Clouds move and water can mix with water from other sources.",
+              "Water may also enter soil and groundwater or run off."
+            ]
+          }
+        },
+        {
+          "say": "do the white bits we see in a cloud count as gas then",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct correction is sufficient.",
+            "layout": "Name droplets or ice crystals and contrast with invisible vapor.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the answer child-friendly."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Water vapor is a gas. A visible cloud contains liquid droplets or ice crystals."
+            ]
+          }
+        },
+        {
+          "say": "Can you add a stop in a tree to that ground route? Start there, they remember the rest.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A branch completes the earlier diagram without replaying it.",
+            "layout": "Start at roots and show vapor leaving leaves to rejoin the air route.",
+            "elements": [
+              {
+                "kind": "flow-diagram",
+                "purpose": "Show soil water, roots, stem, leaves and atmosphere with directional arrows."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Name uptake, transport and transpiration in everyday language."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Soil water entering roots.",
+            "mustBeTrue": [
+              "Transpiration releases water vapor through leaves.",
+              "This path need not involve deep groundwater."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "flow-diagram",
+        "segmented-control",
+        "step-through",
+        "text",
+        "steps"
+      ]
+    },
+    {
+      "id": "science-tide-names",
+      "persona": "visitor reading a coastal museum sign",
+      "register": "conversational",
+      "need": "Connect tidal ranges to lunar phases without giving a local forecast.",
+      "turns": [
+        {
+          "say": "The display says spring tides and it's November. Does spring mean something else here?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The term needs only a short definition.",
+            "layout": "Answer yes. Explain the larger difference between high and low water near new or full Moon.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use one or two short sentences."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Spring tides occur throughout the year.",
+              "The spring range is usually larger than the neap range."
+            ]
+          }
+        },
+        {
+          "say": "I'm still confused how the full moon does the same thing as the new moon if it's on the opposite side. Show me that part.",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The tidal axes matter more than a single arrow for net pull.",
+            "layout": "Explain stretching along a line. Compare aligned axes at new and full Moon to the right-angle case at a quarter Moon.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Show both directions of each tidal axis through Earth and name the Sun and Moon."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Select new, first quarter, full or last quarter."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Display spring or neap tendency without giving a local height."
+              }
+            ],
+            "interactions": [
+              "Switch to new and see the Moon change sides without changing alignment. A quarter phase gives a smaller range tendency."
+            ],
+            "defaults": "Full Moon with Earth between Sun and Moon in a simplified plan view.",
+            "mustBeTrue": [
+              "Tides involve the difference in gravitational acceleration across Earth.",
+              "New and full Moon favor larger ranges. Quarter phases favor smaller ranges.",
+              "Local maxima can lag the alignments."
+            ]
+          }
+        },
+        {
+          "say": "Made up readings for our exhibit, metres\nA high 2.8 low 0.4\nB high 2.1 low 1.1\nWhich one looks more like spring?",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two spans distinguish tidal range from high water level.",
+            "layout": "Name A. Draw each range against the same datum and label high minus low.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Compare 0.4–2.8 and 1.1–2.1 m with both endpoints labelled."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show A’s range and the difference from B."
+              }
+            ],
+            "interactions": [],
+            "defaults": "A spans 2.4 m and B spans 1.0 m on a common 0–3 m scale.",
+            "mustBeTrue": [
+              "A has 1.4 m more range.",
+              "A resembles spring tides more closely for one site in similar conditions.",
+              "The heights alone do not establish lunar phase."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "diagram",
+        "segmented-control",
+        "badge",
+        "number-line",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-rain-depth",
+      "persona": "gardener curious about weather units",
+      "register": "terse",
+      "need": "Convert rainfall depth over a surface into volume.",
+      "turns": [
+        {
+          "say": "8 mm rain on 2.5 square metres = how many litres? want to play with the area too",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing area makes rainfall depth tangible.",
+            "layout": "Give 20 L with the direct unit conversion under the result.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Horizontal area in m² from zero upward."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Rain depth in mm including 0 and 8."
+              },
+              {
+                "kind": "formula",
+                "purpose": "One mm over one m² equals one litre."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Total precipitation in litres."
+              }
+            ],
+            "interactions": [
+              "At 5 m² show 40 L. At zero depth show 0 L."
+            ],
+            "defaults": "8 mm, 2.5 m², uniform rainfall.",
+            "mustBeTrue": [
+              "Volume in litres equals depth in mm times horizontal area in m².",
+              "Rain falling on the area may differ from the amount retained."
+            ]
+          }
+        },
+        {
+          "say": "ok on the original bit we got 12 L in the tray. can you show the fraction we caught and what was missing?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The earlier area determines the whole.",
+            "layout": "Return to 20 L expected and mark 12 L as three of five parts with two remaining.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Divide the whole into five 4 L parts and mark three."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Show captured and missing volumes with percentages."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Original area and depth, 12 L collected.",
+            "mustBeTrue": [
+              "The caught fraction is 12/20 = 3/5 = 60%.",
+              "8 L or 40% is unaccounted for. The cause cannot be inferred from the volumes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "slider",
+        "formula",
+        "metric",
+        "fraction-strip",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "science-river-storage",
+      "persona": "walker curious about a local stream",
+      "register": "voice",
+      "need": "Explain how a stream keeps flowing after weeks without rain.",
+      "turns": [
+        {
+          "say": "So there's been no rain here for ages but the creek's still going. Where is that water hiding? Is there like a whole lake under there?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A cutaway can show storage in gaps between grains.",
+            "layout": "Explain groundwater feeding a stream as one possibility. Draw a valley section and magnify the sediment.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Label the water table, saturated pores and creek, with arrows toward the channel."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Mention other possibilities such as upstream inputs. The sketch cannot identify this local source."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Example gaining stream with groundwater higher on both banks.",
+            "mustBeTrue": [
+              "Groundwater often occupies pores or fractures.",
+              "Groundwater can feed a stream between rains."
+            ]
+          }
+        },
+        {
+          "say": "Could it go the other way? let me move that blue line up and down",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Varying relative levels illustrates opposite flow directions.",
+            "layout": "Keep creek level fixed. Move groundwater head at the bank and update arrows.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Groundwater head relative to stream level from −1 to +1 m."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show exchange through a hydraulically connected bed."
+              }
+            ],
+            "interactions": [
+              "At equal head remove exchange arrows. At +0.5 m turn them into the creek."
+            ],
+            "defaults": "Start at −0.5 m with flow out of the creek.",
+            "mustBeTrue": [
+              "Water flows from higher to lower hydraulic head in this simple model.",
+              "A discharge rate needs conductivity and geometry."
+            ]
+          }
+        },
+        {
+          "say": "what’s the term for how well it moves through the material as opposed to how much room there is",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two terms complete the distinction.",
+            "layout": "Give permeability first and porosity second.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Mention the importance of connected spaces."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Permeability describes ease of flow. Porosity is void volume divided by bulk volume."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "callout",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "science-dew-window",
+      "persona": "student observing a cold window",
+      "register": "conversational",
+      "need": "Connect surface condensation to local temperature and dew point.",
+      "turns": [
+        {
+          "say": "Room says 20 C, dew point 12 C, window 9 C. Which two am I supposed to compare to explain the drops?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three numbers on the same axis call out the critical pair.",
+            "layout": "Compare window temperature to dew point. Mark all three on one scale.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Label surface, dew point and room in °C."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move glass temperature between 5 and 20°C."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show surface minus dew point and expected condensation."
+              }
+            ],
+            "interactions": [
+              "At 12°C indicate saturation at the surface. At 16°C the margin is 4°C."
+            ],
+            "defaults": "Room 20°C, dew point 12°C, glass 9°C.",
+            "mustBeTrue": [
+              "Initially the glass is 3°C below dew point, so condensation is expected.",
+              "The room as a whole need not be saturated."
+            ]
+          }
+        },
+        {
+          "say": "so did the water come through the glass? one line",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A sentence answers the origin question.",
+            "layout": "Explain that nearby water vapor condenses on the cold surface.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Avoid repeating the readings."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Water need not pass through glass for droplets to form."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-salty-ocean",
+      "persona": "student preparing a picture book caption",
+      "register": "novice",
+      "need": "Understand why dissolved material remains when ocean water evaporates.",
+      "turns": [
+        {
+          "say": "Rivers keep pouring into the ocean and rain isn't salty. Why doesn't the sea get fresher every year?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A short causal account answers the paradox.",
+            "layout": "Explain evaporation leaving salts behind and rivers supplying dissolved ions. Mention removal processes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish water and dissolved material."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Rivers carry dissolved minerals even if they taste fresh.",
+              "Salt enters and leaves the ocean through several processes."
+            ]
+          }
+        },
+        {
+          "say": "For an imaginary little sea, say 35 grams of salt in 1000 grams total. What if 100 g of water goes away? Can I vary how much leaves?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A constant salt amount beside a shrinking total clarifies the denominator.",
+            "layout": "Give the new percentage and a mass balance distinguishing total solution from water alone.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Water lost from 0 to 400 g by 10 g."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Stack salt and remaining water against the original 1,000 g."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Salt mass percentage in remaining solution."
+              }
+            ],
+            "interactions": [
+              "At zero loss show 3.5%. At 400 g loss show about 5.83%."
+            ],
+            "defaults": "35 g salt, 965 g water, remove 100 g of water.",
+            "mustBeTrue": [
+              "At 100 g loss, 35/900 gives 3.89% approximately.",
+              "Keep salt mass fixed and assume it stays dissolved."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "meter",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-blue-sea",
+      "persona": "child asking a parent about color",
+      "register": "novice",
+      "need": "Separate reflected sky color from light absorption.",
+      "turns": [
+        {
+          "say": "If the water in my cup is clear, is the ocean blue just 'cause it mirrors the sky?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The key is path length.",
+            "layout": "Explain that a long trip through water removes more red light than blue. Reflections also matter.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use the cup and ocean in two simple sentences."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The sky alone cannot explain ocean color.",
+              "A short path through clean water looks nearly colorless."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "science-weather-normal",
+      "persona": "newsletter volunteer reading a climate chart",
+      "register": "pasted-data",
+      "need": "Distinguish a short mean from a climate normal.",
+      "turns": [
+        {
+          "say": "Mean temperatures, °C\nMon 11 Tue 14 Wed 14 Thu 13 Fri 18 Sat 17 Sun 11\nLong-term average for that week 13. Did we really run warm?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Daily detail shows how cool days coexist with a warm week.",
+            "layout": "Give the weekly mean and its difference from 13°C. Plot daily values against the weekly baseline.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Show seven observations with weekday ticks and horizontal long-term weekly mean."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report mean and signed departure."
+              }
+            ],
+            "interactions": [
+              "Select Friday for 18°C, 5°C above the weekly baseline."
+            ],
+            "defaults": "Seven days equally weighted. Reference 13°C.",
+            "mustBeTrue": [
+              "The seven numbers sum to 98 and average 14°C, 1°C above the baseline.",
+              "The weekly baseline does not specify seven daily normals."
+            ]
+          }
+        },
+        {
+          "say": "Correction, Fri should be 11. Can I see what that does alongside the first result?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One changed observation shows sensitivity to a transcription error.",
+            "layout": "Compare old and corrected means. Mark only Friday as changed.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Pair original and corrected Friday, weekly mean and departure."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Allow editing corrected Friday alone."
+              }
+            ],
+            "interactions": [
+              "Restore 18°C to recover 14°C. Set 4°C to get 12°C."
+            ],
+            "defaults": "Corrected Friday 11°C. Keep original 18°C as reference.",
+            "mustBeTrue": [
+              "A 7°C correction changes the seven-day mean by 1°C.",
+              "The corrected mean is 13°C and departure zero."
+            ]
+          }
+        },
+        {
+          "say": "Does that mean our climate is unchanged?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This needs a limit on the inference.",
+            "layout": "Distinguish one week of weather from longer climate patterns.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say why matching one reference is insufficient."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One week cannot establish a climate trend. Climate normals often use 30 years."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "metric",
+        "comparison-table",
+        "number-field",
+        "text"
+      ]
+    },
+    {
+      "id": "science-rain-bars",
+      "persona": "student presenting daily observations",
+      "register": "pasted-data",
+      "need": "Distinguish missing data from measured zero in a plot.",
+      "turns": [
+        {
+          "say": "Rain gauge mm: Mon 2, Tue 0, Wed forgot, Thu 5, Fri 1. How would you graph that so it doesn’t look like Wednesday was dry?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The missing reading needs its own visible status.",
+            "layout": "Give each day a slot. Mark Tue as measured zero and Wed with words and no measurement.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot discrete daily amounts with weekday ticks and a visible gap on Wednesday."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Explain the missing symbol and label the five-day total unknown."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Five weekdays in order. Only four measured amounts.",
+            "mustBeTrue": [
+              "The observed subtotal is 8 mm.",
+              "Wednesday’s amount cannot be inferred from these readings."
+            ]
+          }
+        },
+        {
+          "say": "Can I at least say we had 8 mm or more that week? Is there an upper bound?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The known subtotal supplies a lower bound.",
+            "layout": "Give the observed total and explain why the missing day prevents an upper bound from these observations.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the unknown amount explicit and distinguish the five weekdays from the whole week."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The five weekdays received at least 2 + 0 + 5 + 1 = 8 mm.",
+              "Rainfall cannot be negative. No upper limit on Wednesday’s contribution follows from these measurements."
+            ]
+          }
+        },
+        {
+          "say": "Someone found Wednesday’s page, it says 7 mm. Update the picture and compare what we know now with what we had before.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Filling a gap changes a lower bound to a measured total.",
+            "layout": "Identify Wednesday as the new observation. Compare the original lower bound with the measured five-day total.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Retain all weekday ticks and mark 7 mm on Wednesday. Keep Tuesday at zero."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Compare the four-day observed statistics with the now complete five-day record."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Daily rainfall 2, 0, 7, 5 and 1 mm in order.",
+            "mustBeTrue": [
+              "The five-day total is 15 mm.",
+              "The old 8 mm subtotal applied only to four observed days. No weekend amounts were given."
+            ]
+          }
+        },
+        {
+          "say": "Can you give me just the five lines to paste into a spreadsheet? no headings, separate the day and number with a tab",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The immediate deliverable is a precise plain-text format.",
+            "layout": "Return five tab-separated lines, Monday to Friday, without a header or units in numeric cells.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Preserve both the recovered measurement and the observed zero."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The values in order are 2, 0, 7, 5 and 1.",
+              "Each row has one day, one tab and one number."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "callout",
+        "text",
+        "comparison-table"
+      ]
+    }
+  ]
+}

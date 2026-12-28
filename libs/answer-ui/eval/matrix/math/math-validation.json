@@ -1,0 +1,482 @@
+{
+  "domain": "math",
+  "area": "math-validation",
+  "suite": "validation",
+  "threads": [
+    {
+      "id": "math-study-1-1",
+      "persona": "library helper planning a bookmark display",
+      "register": "conversational",
+      "need": "Keep track of the whole when a second fraction applies to the remainder.",
+      "turns": [
+        {
+          "say": "We put out 40 bookmarks. A quarter went before lunch and then a third of what was left went in the afternoon. Why can't I just add those fractions? Show me on strips please.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Comparing strips on a common scale reveals the two denominators.",
+            "layout": "Start with how many went in each period and what remains. Align each stage to the original forty.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Separate the first 10 from the 30 left. Split that remainder into three lots of 10 and distinguish the 20 still there."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Connect 1/3 × 30 = 10 to 20/40 = 1/2 taken overall."
+              }
+            ],
+            "interactions": [],
+            "defaults": "40 at the start, 10 taken twice.",
+            "mustBeTrue": [
+              "Each fraction uses a different whole.",
+              "The afternoon group is a quarter of the original display.",
+              "20 remain."
+            ]
+          }
+        },
+        {
+          "say": "ok, let me change how many go in the morning instead. Could it keep the afternoon count a whole number?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The remainder needs to be divisible by three for an exact third.",
+            "layout": "Explain the step size. Put the adjustable morning count next to the revised portions and counts.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "Offer morning counts 1, 4, 7 and so on through 40."
+              },
+              {
+                "kind": "fraction-strip",
+                "purpose": "Keep forty as the whole and distinguish morning, afternoon and still available."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the afternoon count and the number remaining."
+              }
+            ],
+            "interactions": [
+              "Set the morning count to 13 and see 9 in the afternoon and 18 remaining.",
+              "At 40 in the morning both later counts become zero."
+            ],
+            "defaults": "10 in the morning, 10 in the afternoon and 20 left.",
+            "mustBeTrue": [
+              "Every offered remainder is divisible by three.",
+              "The three counts always sum to 40.",
+              "No rounding or negative counts."
+            ]
+          }
+        },
+        {
+          "say": "how many would have to go before lunch for us to have exactly 12 left at the end? quick answer",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Working backwards gives one count without another control.",
+            "layout": "Give the morning count and a short check.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State that 22 go before lunch, leaving 18 of which 6 go later."
+              }
+            ],
+            "interactions": [],
+            "defaults": "12 at close.",
+            "mustBeTrue": [
+              "A third of 18 is 6.",
+              "40 − 22 − 6 = 12."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "formula",
+        "stepper",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "math-study-2-1",
+      "persona": "student arranging squares on graph paper",
+      "register": "voice",
+      "need": "See how a fixed perimeter limits area on a whole-unit grid.",
+      "turns": [
+        {
+          "say": "If I've got twenty units of outline for a rectangle and the sides have to be whole numbers, which shape gives the most room? Could I slide through the possibilities on graph paper?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The changing grid shows how a fixed sum of side lengths gives different products.",
+            "layout": "Lead with the winning dimensions. Place a dimension control over a consistently scaled rectangle with a live area count.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Vary one side in whole units from 1 to 9."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Show a rectangle with labeled dimensions and a grid of unit squares."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give area in square units and preserve the perimeter of 20 units."
+              }
+            ],
+            "interactions": [
+              "Move to 3 to see 3 by 7 with area 21.",
+              "Move to 9 to see 9 by 1 with area 9."
+            ],
+            "defaults": "5 by 5 giving 25 square units.",
+            "mustBeTrue": [
+              "Adjacent lengths always add to 10.",
+              "The square is the unique maximum.",
+              "All sides are positive integers."
+            ]
+          }
+        },
+        {
+          "say": "now just a table of the different ones, don't count turning it sideways",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Eliminating rotations gives an exhaustive short reference.",
+            "layout": "One table only, with shorter side, longer side and area.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "List dimensions 1×9, 2×8, 3×7, 4×6 and 5×5 with the matching areas."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Shorter side in increasing order.",
+            "mustBeTrue": [
+              "The five areas are 9, 16, 21, 24 and 25 square units.",
+              "No rotated duplicates."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "svg",
+        "metric",
+        "table"
+      ]
+    },
+    {
+      "id": "math-study-3-5",
+      "persona": "student looking at practice puzzle times",
+      "register": "pasted-data",
+      "need": "Understand how a boundary value is counted in each time band.",
+      "turns": [
+        {
+          "say": "puzzle times in minutes\n4 5 5 6 9 10 10 10 11 14\nCan I get just a histogram? five minute groups starting at 0, put a 5 in the second group.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Touching bins and endpoint labels make the inclusion rule visible.",
+            "layout": "One histogram with a minutes axis and count scale, including the bin that starts at zero.",
+            "elements": [
+              {
+                "kind": "new:histogram",
+                "purpose": "Use edges 0, 5, 10 and 15. Label the three counts."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Left endpoints belong to each bin.",
+            "mustBeTrue": [
+              "Counts are 1, 4 and 5.",
+              "All ten observations are counted exactly once.",
+              "The three tens go in the final bin."
+            ]
+          }
+        },
+        {
+          "say": "let me switch the groups to 3 minutes and back. does the busiest group still have half the puzzles?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the width can change which observations sit together even when the largest count stays the same.",
+            "layout": "Answer the question for three minutes. Show the same sample with a width selector, distribution and largest share.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose widths of three or five minutes."
+              },
+              {
+                "kind": "new:histogram",
+                "purpose": "Keep zero as the first edge and include empty groups."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the tallest bin as a portion of ten."
+              }
+            ],
+            "interactions": [
+              "Choose five minutes to recover 1, 4, 5.",
+              "Switch back and check the 9 to under 12 group."
+            ],
+            "defaults": "Three-minute bins selected, maximum 5 of 10.",
+            "mustBeTrue": [
+              "Three-minute counts are 0, 3, 1, 5, 1 when there are three tens, one nine and one eleven.",
+              "The interval from 9 inclusive to 12 exclusive contains five times.",
+              "Both settings put half the sample in their busiest bin."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:histogram",
+        "segmented-control",
+        "metric"
+      ]
+    },
+    {
+      "id": "math-study-4-5",
+      "persona": "learner assembling a pattern from floor tiles",
+      "register": "novice",
+      "need": "Recognize a linear rule with a fixed starting group.",
+      "turns": [
+        {
+          "say": "My patterns use 7 tiles, then 11, then 15. If they keep adding the same amount how many would pattern 20 need? I'm getting 80.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "An indexing mistake needs a direct check against pattern one.",
+            "layout": "Give the answer and trace the number of increases from the first pattern.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Show 7 + 19 × 4 = 83, or the equivalent rule 4n + 3."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Count the first pattern as number 1.",
+            "mustBeTrue": [
+              "The common difference is four.",
+              "Pattern 20 uses 83 tiles.",
+              "The expression 4n alone fails the initial count."
+            ]
+          }
+        },
+        {
+          "say": "show me where mine goes wrong on a plot, let me pick a pattern and see both numbers",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A shared cursor shows the constant offset.",
+            "layout": "Explain the vertical separation. Use one labeled plot with a whole-number pattern selector and values for both rules.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Distinguish 4n and 4n + 3 over patterns 1 through 20, with a shared selectable mark."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report both counts at the selected pattern and their difference."
+              }
+            ],
+            "interactions": [
+              "At 1 show 4 versus 7.",
+              "At 3 show 12 versus 15."
+            ],
+            "defaults": "Pattern 20 with 80 and 83 selected.",
+            "mustBeTrue": [
+              "The correct rule is three tiles higher for every valid n.",
+              "Selected pattern indices are positive integers."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "plot",
+        "metric"
+      ]
+    },
+    {
+      "id": "math-study-5-4",
+      "persona": "game club member evaluating a spinner",
+      "register": "conversational",
+      "need": "Distinguish a named outcome from equally likely sectors.",
+      "turns": [
+        {
+          "say": "I drew a spinner with 8 equal spaces. Four say shell, three say leaf and one says sun. My friend says the chance of sun is one in three because there are three designs. Can you draw why that isn't right?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Repeated labels must stay visible on separate sectors.",
+            "layout": "Explain the equally likely spaces for a fair spin. Draw all eight wedges and give the sun probability.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Show eight equal-angle sectors with four shells, three leaves and one sun. Identify them using text or symbols."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Give 1/8 = 12.5%."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Uniform spin over eight equal sectors.",
+            "mustBeTrue": [
+              "Each space covers 45°.",
+              "The count of spaces determines the chances under the fair-spin assumption.",
+              "There is exactly one sun space."
+            ]
+          }
+        },
+        {
+          "say": "what if a leaf turns into another sun? no drawing this time, just the three percentages",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Three labeled numbers fully specify the updated chances.",
+            "layout": "Give percentages only with their design names.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Pair shell, leaf and sun with 50%, 25% and 25%."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Four shells, two leaves and two suns.",
+            "mustBeTrue": [
+              "All eight spaces are retained.",
+              "The three percentages sum to 100%."
+            ]
+          }
+        },
+        {
+          "say": "on that new one what's the chance of seeing at least one sun in two independent spins? show all the sun versus no-sun paths",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Mutually exclusive paths make the double-sun case easy to count once.",
+            "layout": "Lead with the probability and show each path.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "Branch into sun with probability 1/4 and other with probability 3/4 on each spin. Label each final probability."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Sum 1/16, 3/16 and 3/16, or subtract 9/16 from 1."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Updated spinner with two suns, two independent spins.",
+            "mustBeTrue": [
+              "The probability is 7/16 or 43.75%.",
+              "Both suns count as one successful outcome path.",
+              "The four final probabilities sum to one."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "formula",
+        "text",
+        "tree-diagram"
+      ]
+    },
+    {
+      "id": "math-study-6-3",
+      "persona": "community mural volunteer sizing a scale draft",
+      "register": "terse",
+      "need": "Convert a drawing scale and distinguish linear from area scaling.",
+      "turns": [
+        {
+          "say": "scale drawing 1:25. mural measures 8 cm by 12 cm on paper. real dimensions in metres?",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A short conversion needs no extra interface.",
+            "layout": "State both real lengths and one conversion check.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Multiply centimetres by 25 and divide by 100."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Scale 1 to 25.",
+            "mustBeTrue": [
+              "The real dimensions are 2 m by 3 m."
+            ]
+          }
+        },
+        {
+          "say": "I want to try a few other scales but keep the actual wall size. give me just a little calculator with the paper dimensions and area",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A fixed real rectangle and a changing denominator reveal different rates of change.",
+            "layout": "One self-contained calculator showing the real dimensions, scale denominator and paper results.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Edit the denominator in 1 to n with n positive."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show paper width and height in cm and paper area in cm²."
+              }
+            ],
+            "interactions": [
+              "Set 50 and see 4 cm by 6 cm and 24 cm².",
+              "Set 20 and see 10 cm by 15 cm and 150 cm²."
+            ],
+            "defaults": "At 25 show 8 cm by 12 cm and 96 cm².",
+            "mustBeTrue": [
+              "Real dimensions remain 200 by 300 cm.",
+              "Paper area is 60,000/n² square centimetres.",
+              "Zero or negative denominators cannot yield dimensions."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-field",
+        "metric"
+      ]
+    }
+  ]
+}

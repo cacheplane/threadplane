@@ -188,6 +188,8 @@ const look: Frame = {
         { tag: 'row', depth: 1 },
         ...['0', '90', '180'].map((name) => plain(name)),
         { tag: 'row', depth: 1 },
+        ...['Move up', 'Move down', 'Send to back', 'Bring to front'].map((name) => plain(name)),
+        { tag: 'row', depth: 1 },
         plain('Start'),
         plain('Reset'),
         { tag: 'row', depth: 1 },
@@ -255,6 +257,24 @@ const look: Frame = {
           mark: 1,
           scrub: true,
         },
+      ],
+    },
+    { type: 'view', items: [{ tag: 'stack', depth: 0 }] },
+    {
+      type: 'view',
+      items: [{ tag: 'tokens', depth: 0, parts: [['x'.repeat(80), 'Long identifier']] }],
+    },
+    {
+      type: 'view',
+      items: [
+        { tag: 'grid', depth: 0, columns: 3 },
+        ...[2, 4, 2].flatMap((count): ViewItem[] => [
+          { tag: 'box', depth: 1 },
+          { tag: 'row', depth: 2 },
+          ...Array.from({ length: count }, (_, i): ViewItem => ({
+            tag: 'metric', depth: 3, label: 'Day ' + (i + 1), text: '12',
+          })),
+        ]),
       ],
     },
   ],
@@ -626,6 +646,94 @@ const arriving: AnswerUiPart[] = [
 const arrive: Record<string, (step: number) => void> = {};
 Object.assign(window, { arrive });
 
+// The same local inputs at a phone width in both adapters.
+const unicode: ViewItem = { tag: 'unicode', depth: 1, original: 'é', limit: 5 };
+const motion: ViewItem = {
+  tag: 'motion',
+  depth: 1,
+  mode: 'velocity',
+  points: [[0, 2], [10, -2]],
+};
+const investigations: Frame = {
+  revision: 1,
+  nodes: [
+    {
+      type: 'view',
+      items: [
+        { tag: 'stack', depth: 0 },
+        {
+          tag: 'lineage',
+          depth: 1,
+          records: [
+            ['A', 12],
+            ['B', 8],
+          ],
+          matches: [
+            ['A', 'red'],
+            ['A', 'blue'],
+            ['B', 'red'],
+          ],
+        },
+        {
+          tag: 'traces',
+          depth: 1,
+          before: [['run', 1, 'count', 3]],
+          after: [
+            ['run', 1, 'count', 0],
+            ['run', 2, 'count', 3],
+          ],
+        },
+        {
+          tag: 'edits',
+          depth: 1,
+          source: 'draft@2',
+          changes: [['Fri', 'Mon']],
+        },
+        {
+          tag: 'regions',
+          depth: 1,
+          before: 'unavailable@1',
+          boxes: [['Save', 25, 25, 50, 50]],
+        },
+        {
+          tag: 'equation',
+          depth: 1,
+          original: '2(x+3)=10',
+          attempt: '2x+3=10',
+        },
+        { tag: 'slice', depth: 1, offset: 1.5 },
+        { tag: 'counterexample', depth: 1, limit: 2, length: 3 },
+        {
+          tag: 'balance',
+          depth: 1,
+          total: 90,
+          unit: 'min',
+          terms: [
+            ['Talks', 6, 12],
+            ['Breaks', 5, 3],
+            ['Questions', 1, 3],
+          ],
+        },
+        unicode,
+        motion,
+        { ...unicode, disabled: true },
+        { ...motion, disabled: true },
+      ],
+    },
+  ],
+};
+const localProps = {
+  frame: investigations,
+  components: {
+    sources: new Map([
+      ['draft@2', { kind: 'text' as const, text: 'Ship Fri.' }],
+    ]),
+  },
+  input: () => {
+    throw Error('local data left the view');
+  },
+};
+
 // React.
 const react = (name: string, node: ReactNode, style?: string) =>
   createRoot(place('react-' + name, style)).render(node);
@@ -916,4 +1024,6 @@ class Row {
 }
 angular('corrected', Row, {});
 correct['angular'] = () => parts.set([corrected]);
+react('local', createElement(AnswerUiView, localProps), 'width:320px;');
+angular('local', AnswerUiViewComponent, localProps, dark);
 Object.assign(window, { mounted: true });

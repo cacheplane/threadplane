@@ -44,7 +44,7 @@
 }
 /* Accent cards keep their accent border and gain an accent ring on hover. */
 [data-ui="card"][data-hoverable][data-accent]:hover {
-  box-shadow: 0 0 0 3px var(--color-accent-glow), var(--shadow-md);
+  box-shadow: 0 0 0 3px var(--color-accent-glow);
   transform: translateY(-1px);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -172,38 +172,27 @@
   background: var(--color-surface);
 }
 
-/* Dark section scope (homepage proof band + FinalCTA dark variant).
- * The ACCENTS mirror libs/design-tokens/src/lib/dark.ts. The SURFACES
- * deliberately do not: this band is website-only and takes the ATC scope
- * navy, while dark.ts stays neutral because @threadplane/angular/chat and the cockpit
- * consume it and a navy ground there would seam against embedded chat.
- * 2026-09-08: the surfaces moved to the navy family as well. The proof cards
- * that first exposed this are gone, but --color-surface still dresses the
- * secondary Button and the focus halo in this band, and a neutral
- * rgb(28,28,28) left those grey-black on a navy ground.
- * A flat navy canvas retains the Threadplane contrast band. */
+/* Keep the generated dark palette local to the contrast band. */
 [data-ui="section"][data-surface="dark"] {
-  /* Navy-family surfaces. The ground goes DARKER and the surfaces go LIGHTER,
-   * which is the hierarchy that was missing — before, the two darks were
-   * unrelated. --color-surface is consumed here by the secondary Button and
-   * the focus halo; -tinted and -dim complete the ladder for nested surfaces
-   * and currently have no consumer in this band. */
-  --color-canvas: #0B1622;
-  --color-surface: #15253E;
-  --color-surface-tinted: #1B2E4D;
-  --color-surface-dim: #08111B;
-  --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-strong: rgba(255, 255, 255, 0.2);
-  --color-text-primary: rgb(245, 245, 245);
-  --color-text-secondary: rgb(200, 200, 200);
-  --color-text-muted: rgb(160, 160, 160);
-  --color-text-inverted: rgb(17, 17, 17);
-  --color-accent: var(--color-signal);
-  --color-accent-hover: #FFC233;
-  --color-accent-glow: rgba(255, 175, 0, 0.25);
-  --color-accent-border: rgba(255, 175, 0, 0.22);
-  --color-accent-border-hover: rgba(255, 175, 0, 0.4);
-  --color-accent-surface: rgba(255, 175, 0, 0.1);
+  --color-canvas: var(--color-dark-canvas);
+  --color-surface: var(--color-dark-surface);
+  --color-surface-tinted: var(--color-dark-surface-tinted);
+  --color-surface-dim: var(--color-dark-surface-dim);
+  --color-border: var(--color-dark-border);
+  --color-border-strong: var(--color-dark-border-strong);
+  --color-text-primary: var(--color-dark-text-primary);
+  --color-text-secondary: var(--color-dark-text-secondary);
+  --color-text-muted: var(--color-dark-text-muted);
+  --color-text-inverted: var(--color-dark-text-inverted);
+  --color-bg: var(--color-dark-bg);
+  --color-sidebar-bg: var(--color-dark-sidebar-bg);
+  --color-accent: var(--color-dark-accent);
+  --color-accent-contrast: var(--color-dark-accent-contrast);
+  --color-accent-hover: var(--color-dark-accent-hover);
+  --color-accent-glow: var(--color-dark-accent-glow);
+  --color-accent-border: var(--color-dark-accent-border);
+  --color-accent-border-hover: var(--color-dark-accent-border-hover);
+  --color-accent-surface: var(--color-dark-accent-surface);
 
   background: var(--color-canvas);
   color: var(--color-text-primary);
@@ -227,22 +216,10 @@
   pointer-events: none;
 }
 
-/* The existing hero surface keeps its component API and adopts direction
- * A: white ground, navy actions and restrained yellow highlights. */
+/* The hero shares the light palette, with its own text emphasis and focus. */
 [data-ui="section"][data-surface="signal"] {
-  --color-canvas: #fff;
-  --color-surface: #fff;
-  --color-surface-tinted: var(--site-hover);
-  --color-border: #e7e9ed;
-  --color-border-strong: #c8ced8;
-  --color-text-primary: var(--color-ink);
   --color-text-secondary: rgba(10, 10, 10, 0.78);
   --color-text-muted: rgba(10, 10, 10, 0.6);
-  --color-text-inverted: #fff;
-  --color-accent: var(--color-scope);
-  --color-accent-hover: #0e1b2e;
-  --color-accent-surface: var(--site-highlight);
-  --color-accent-border: var(--color-border);
   --shadow-focus: 0 0 0 3px rgba(10, 10, 10, 0.45);
 
   background: var(--color-canvas);
@@ -276,18 +253,9 @@
 }
 [data-ui="button"][data-variant="primary"] {
   background: var(--color-accent);
-  color: #fff;
+  color: var(--color-accent-contrast);
   border: 1px solid var(--color-accent);
   box-shadow: var(--shadow-sm);
-}
-[data-ui="section"][data-surface="dark"] [data-ui="button"][data-variant="primary"] {
-  color: var(--color-ink);
-}
-/* Explicit hero scope keeps the action consistent with the navy site CTA. */
-[data-ui="section"][data-surface="signal"] [data-ui="button"][data-variant="primary"] {
-  background: var(--color-accent);
-  color: #fff;
-  border-color: var(--color-accent);
 }
 [data-ui="button"][data-variant="secondary"] {
   background: var(--color-surface);
@@ -310,31 +278,15 @@
   [data-ui="button"][data-variant="secondary"]:not(:disabled):not([aria-disabled="true"]):hover {
     background: var(--color-accent);
     border-color: var(--color-accent);
-    color: var(--color-surface);
+    color: var(--color-accent-contrast);
   }
   [data-ui="button"][data-variant="ghost"]:not(:disabled):not([aria-disabled="true"]):hover {
     background: color-mix(in srgb, var(--color-accent) 8%, transparent);
     border-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
   }
 }
-/* Keyboard focus ring.
- *
- * Without this the UA default applies — `outline: auto 1px rgb(0, 95, 204)` in
- * Chrome — a thin blue hairline drawn straight against the primary button's
- * fill. Effectively invisible, and the place it matters most is the one place
- * focus lands programmatically: closing the install dialog returns focus to
- * the "Install Threadplane" trigger, and the keyboard user could not see where
- * they were.
- *
- * The offset ring is `--color-accent`, which every section scope re-points, so
- * it stays high-contrast on all three grounds: scope navy (#15253E) against
- * the signal-yellow fill on white, aviation yellow inside the dark band, and
- * ink inside the signal scope, where the primary button inverts to an ink
- * fill. The inner `--color-surface` halo is what separates ring from fill in
- * the two cases where both land in the same colour family — yellow ring on
- * yellow fill in the dark band, ink ring on ink fill in the signal scope —
- * because `--color-surface` re-points with the scope too (navy, then the
- * signal yellow). Held by a style contract. */
+/* The two-pixel halo separates the focus ring from a matching button fill.
+ * Both colors follow the section palette. Held by a style contract. */
 [data-ui="button"]:focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;

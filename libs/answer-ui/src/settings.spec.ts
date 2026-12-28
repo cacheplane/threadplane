@@ -1,11 +1,206 @@
 import { expect, test } from 'vitest';
 import type { AnswerUiNode, Frame } from './api.js';
 import { createAnswerUiSettings } from './settings';
+import { renderedControls } from './rendered-controls';
 import { createSettingsReporter, describeFrame } from './view/settings-report';
 
 const frame = (...nodes: AnswerUiNode[]): Frame => ({ revision: 1, nodes });
 const slider = (value: number) =>
   frame({ type: 'slider', label: 'Copies', value, min: 1, max: 100 });
+
+const first = {
+  messages: [{ id: 'u1', role: 'user' }, { id: 'a1', role: 'assistant' }],
+};
+
+test('rendered controls identify enabled interactions without labels, contents or values', () => {
+  const kinds = renderedControls(frame(
+    { type: 'slider', label: 'Private name', value: 4, min: 0, max: 10 },
+    { type: 'toggle', label: 'Flag', value: 0 },
+    { type: 'view', items: [
+      { tag: 'select', depth: 0, options: ['Private option'], change: true },
+      { tag: 'input', depth: 0, type: 'text', text: 'Private words', change: true },
+      { tag: 'button', depth: 0, text: 'Go', press: true },
+      { tag: 'input', depth: 0, type: 'number', change: true },
+      { tag: 'plot', depth: 0, drag: true, scrub: true },
+    ] },
+  ));
+  expect(kinds).toEqual(['number', 'toggle', 'choice', 'text', 'action', 'drag', 'scrub']);
+  expect(renderedControls(frame(
+    { type: 'button', label: 'Wait', disabled: true },
+    { type: 'view', items: [
+      { tag: 'input', depth: 0, type: 'number', change: true, disabled: true },
+      { tag: 'button', depth: 0, text: 'Off', press: true, disabled: true },
+      { tag: 'table', depth: 0 },
+    ] },
+  ))).toEqual([]);
+});
+
+test('an untouched frame is visible for selection only, until withdrawn or replaced', () => {
+  const settings = createAnswerUiSettings();
+  const block = createSettingsReporter(() => settings, () => ({ message: 'a1', block: 0 }));
+  const state = () => settings.rendered?.(first);
+  block.frame(slider(5), false);
+  expect(state()).toBeUndefined();
+  block.frame(slider(5));
+  expect(state()).toEqual({ message: 'a1', controls: ['number'], changed: false });
+  expect(settings.sent()).toBe(0);
+  expect(settings.read()).toEqual([]);
+  block.used();
+  expect(state()?.changed).toBe(false);
+  block.frame(slider(7));
+  expect(settings.read(first)[0].controls[0].saidSince).toBe(0);
+  expect(state()?.changed).toBe(true);
+  block.frame(null);
+  expect(state()).toBeUndefined();
+  block.frame(frame({ type: 'toggle', label: 'New', value: 1 }));
+  expect(state()).toEqual({ message: 'a1', controls: ['toggle'], changed: false });
+  block.release();
+  expect(state()).toBeUndefined();
+  block.used();
+  expect(state()).toBeUndefined();
+  expect(settings.read()).toEqual([]);
+  // React Strict Mode can run the same mount effect again after cleanup.
+  block.frame(slider(5));
+  expect(state()).toEqual({ message: 'a1', controls: ['number'], changed: false });
+});
+
+test('only mounted panels in the reply before a new, edited or regenerated request count', () => {
+  const settings = createAnswerUiSettings();
+  settings.track(() => undefined, () => ({ message: 'old', controls: ['text'], changed: true }));
+  expect(settings.rendered?.(first)).toBeUndefined();
+  const mount = (message: string, block: number) =>
+    createSettingsReporter(() => settings, () => ({ message, block }));
+  const a = mount('a1', 0);
+  a.frame(slider(4));
+  const b = mount('a1', 1);
+  b.frame(frame({ type: 'button', label: 'Submit', disabled: false }));
+  const c = mount('a2', 0);
+  c.frame(frame({ type: 'toggle', label: 'Flag', value: 1 }));
+  const messages = [...first.messages, { id: 'u2', role: 'user' }, { id: 'a2', role: 'assistant' }];
+  const state = (target?: string) => settings.rendered?.({ messages, target });
+  const answer = { message: 'a1', controls: ['number', 'action'], changed: false };
+  expect(state()).toEqual({ message: 'a2', controls: ['toggle'], changed: false });
+  expect(state('u2')).toEqual(answer);
+  expect(state('a2')).toEqual(answer);
+  expect(state('a1')).toBeUndefined();
+  expect(state('missing')).toBeUndefined();
+  c.release();
+  expect(state()).toBeUndefined();
+  expect(settings.rendered?.({ messages: messages.slice(0, -1) })).toBeUndefined();
+});
+
+test('a press must change a result outside its control before it counts', () => {
+  const settings = createAnswerUiSettings();
+  const block = createSettingsReporter(() => settings, () => ({ message: 'a1', block: 0 }));
+  const changed = () => settings.rendered?.(first)?.changed;
+  const counter = (text: string, value: string) => frame({
+    type: 'view',
+    items: [
+      { tag: 'button', depth: 0, text, press: true },
+      { tag: 'metric', depth: 0, label: 'Count', text: value },
+    ],
+  });
+  block.frame(counter('Add', '0'));
+  block.used();
+  block.frame(counter('Try again', '0'));
+  expect(changed()).toBe(false);
+  block.frame(counter('Add', '1'));
+  expect(changed()).toBe(false);
+  block.used();
+  block.frame(counter('Add', '2'), true, { code: 'constraint', index: 0, revision: 1 });
+  expect(changed()).toBe(false);
+  block.used();
+  block.frame(counter('Add', '3'));
+  expect(changed()).toBe(true);
+  expect(settings.read(first)).toEqual([
+    { message: 'a1', block: 0, controls: [], shows: ['Count: 3'] },
+  ]);
+});
+
+test('clock ticks after a no-op or a refused edit do not count as control changes', () => {
+  const settings = createAnswerUiSettings();
+  const block = createSettingsReporter(() => settings, () => ({ message: 'a1', block: 0 }));
+  const changed = () => settings.rendered?.(first)?.changed;
+  const refusal = { code: 'constraint' as const, index: 0, revision: 1 };
+  block.frame(slider(5));
+  block.used();
+  block.frame(slider(5));
+  block.frame(slider(6));
+  expect(changed()).toBe(false);
+  expect(settings.read(first)[0].controls[0]).toEqual({
+    label: 'Copies', value: 6, saidSince: 0,
+  });
+  block.used();
+  block.frame(slider(7), true, refusal);
+  block.frame(slider(8), true, refusal);
+  expect(changed()).toBe(false);
+  // Delivery publishes the frame before its refusal. Some renders see both.
+  block.used();
+  const refused = slider(9);
+  block.frame(refused);
+  block.frame(refused, true, refusal);
+  expect(changed()).toBe(false);
+  block.used();
+  block.frame(slider(10));
+  expect(changed()).toBe(true);
+  block.used();
+  block.frame(refused);
+  block.frame(refused, true, refusal);
+  expect(changed()).toBe(true);
+});
+
+test.each(['table', 'view'])('a press can update just the rows of a %s', (kind) => {
+  const settings = createAnswerUiSettings();
+  const block = createSettingsReporter(() => settings, () => ({ message: 'a1', block: 0 }));
+  const rows = (count: string) => kind === 'table'
+    ? frame(
+        { type: 'button', label: 'Next', disabled: false },
+        { type: 'table', rows: [['Count', count]] }
+      )
+    : frame({
+        type: 'view',
+        items: [
+          { tag: 'button', depth: 0, text: 'Next', press: true },
+          { tag: 'table', depth: 0, head: ['Name', 'Value'], rows: [['Count', count]] },
+        ],
+      });
+  block.frame(rows('1'));
+  block.used();
+  block.frame(rows('1'));
+  expect(settings.rendered?.(first)?.changed).toBe(false);
+  block.used();
+  block.frame(rows('2'));
+  expect(settings.rendered?.(first)?.changed).toBe(true);
+  expect(settings.read(first)[0].shows).toEqual([kind === 'table' ? 'Count: 2' : 'Count · 2']);
+});
+
+test('a local investigation also excludes nearby labels and values from follow-up settings', () => {
+  const settings = createAnswerUiSettings();
+  const block = createSettingsReporter(
+    () => settings,
+    () => ({ message: 'one', block: 0 })
+  );
+  block.frame(slider(40));
+  block.used();
+  const privateFrame = frame(
+    { type: 'text', value: 'sensitive' },
+    { type: 'view', items: [{ tag: 'lineage', depth: 0 }] }
+  );
+  block.frame(privateFrame);
+  block.used();
+  expect(renderedControls(privateFrame)).toEqual([]);
+  const turn = { messages: [{ role: 'assistant', id: 'one' }] };
+  expect(settings.rendered?.(turn)).toBeUndefined();
+  expect(describeFrame(privateFrame)).toEqual({ controls: [], shows: [] });
+  block.frame(slider(12));
+  block.used();
+  expect(settings.rendered?.(turn)).toBeUndefined();
+  expect(settings.read()).toEqual([]);
+  block.frame(null);
+  block.frame(slider(45));
+  block.used();
+  expect(settings.read()).toHaveLength(1);
+});
 
 test('describes controls by their names and the text on screen', () => {
   expect(
@@ -183,6 +378,32 @@ test('a block with no message id is never listed', () => {
   expect(settings.read()).toEqual([]);
 });
 
+test('the eight most recently used blocks come from before the question being rerun', () => {
+  const settings = createAnswerUiSettings();
+  const messages = Array.from({ length: 9 }, (_, i) => {
+    const message = 'a' + (i + 1);
+    const block = createSettingsReporter(() => settings, () => ({ message, block: 0 }));
+    block.frame(slider(20));
+    block.used();
+    block.frame(slider(21 + i));
+    return [{ id: 'u' + (i + 1), role: 'user' }, { id: message, role: 'assistant' }];
+  }).flat();
+  const latest = ['a2', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8', 'a9'];
+  const read = (target?: string) => settings.read({ messages, target });
+  expect(read().map((b) => b.message)).toEqual(latest);
+  for (const target of ['u2', 'a2']) {
+    expect(settings.rendered?.({ messages, target })?.message).toBe('a1');
+    expect(read(target)).toEqual([{
+      message: 'a1', block: 0, shows: [],
+      controls: [{ label: 'Copies', value: 21, saidSince: 0 }],
+    }]);
+  }
+  expect(read('u4').map((b) => b.message)).toEqual(['a1', 'a2', 'a3']);
+  expect(read('a1')).toEqual([]);
+  expect(read('unknown')).toEqual([]);
+  expect(settings.read().map((b) => b.message)).toEqual(latest);
+});
+
 /** One conversation, with what a chat does to it: say, edit and answer again. */
 function talk() {
   const settings = createAnswerUiSettings();
@@ -288,8 +509,8 @@ test('an answer made again and an edited message count from the messages before 
   // Back to the second message: both moved after the first.
   expect(chat.edit('u4')).toEqual({ Price: 0, Coats: 0 });
   expect(chat.say()).toEqual({ Price: 1, Coats: 1 });
-  // And back to the first, before which nothing was said.
-  expect(chat.edit('u1')).toEqual({ Price: 0, Coats: 0 });
+  // The first question has no earlier answer to take settings from.
+  expect(chat.edit('u1')).toEqual({});
 });
 
 test('what moved after a reload or in another conversation is newer than what was said before', () => {

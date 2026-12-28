@@ -1,19 +1,23 @@
 /**
  * Gives a model its own replies with a picture of each as a reader sees it, and
  * one chance to send a better one.
- *   OPENAI_API_KEY=… npx tsx eval/revise.mts <answers.json> <shots-dir> <system.txt> <out.json> [--effort <level>]
+ *   node --import tsx eval/revise.mts <answers.json> <shots-dir> <system.txt> <out.json> --dry-run [--effort <level>]
+ *   For paid revision, supply OPENAI_API_KEY and replace --dry-run with --max-calls N.
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import OpenAI from 'openai';
+import { budgetFlags, checkBudget } from './budget.mts';
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { effort: { type: 'string' } } });
+const { values, positionals } = parseArgs({
+  allowPositionals: true, options: { effort: { type: 'string' }, ...budgetFlags },
+});
+if (positionals.length !== 4) throw Error('Expected answers, screenshots, instructions and an output path.');
 const [from, shots, systemFile, out] = positionals;
 const model = process.env['EVAL_MODEL'] ?? 'gpt-6.1-terra';
 const effort = values.effort as OpenAI.ReasoningEffort | undefined;
 const instructions = readFileSync(systemFile, 'utf8');
-const client = new OpenAI({ maxRetries: 3, timeout: 120_000 });
 const request = `This picture shows your last message as the person sees it on a phone. The controls work. Look at it as the best teacher in the field would, who has this one person in front of them, and find what is weakest:
 - Is the first line their answer, right for their case in practice? Work the main figure again.
 - Does the picture show the reason at a glance, with their own things in it? Or does it repeat words, leave a large gap, crowd its names or show nothing they did not know?
@@ -24,6 +28,8 @@ Then send the whole message again, better: change what is weak, replace a poor p
 type Reply = { question: string; text: string; ms: number; [k: string]: unknown };
 const answers = JSON.parse(readFileSync(from, 'utf8')) as { id: string; replies: Reply[] }[];
 const jobs = answers.flatMap((a) => a.replies.map((_, i) => ({ a, i })));
+if (!checkBudget(values, jobs.length, `revision, ${model}, ${jobs.length} saved replies`)) process.exit(0);
+const client = new OpenAI({ maxRetries: 3, timeout: 120_000 });
 const fresh = new Map<Reply, Reply>();
 let errors = 0;
 await Promise.all(

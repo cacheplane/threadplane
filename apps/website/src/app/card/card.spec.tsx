@@ -23,14 +23,8 @@ function tokenValue(name: string): string {
 }
 
 describe('card tokens', () => {
-  /**
-   * Satori cannot read CSS variables, so the card palette is a hand-copied
-   * snapshot of the light design tokens. A snapshot with nothing checking it
-   * is a snapshot that goes stale silently — the card would keep rendering,
-   * in last season's colours, and only a human comparing a share preview to
-   * the live site would ever notice.
-   */
   it.each([
+    ['canvas', CARD.canvas, 'color-canvas'],
     ['ground', CARD.ground, 'color-surface-tinted'],
     ['dim', CARD.dim, 'color-surface-dim'],
     ['ink', CARD.ink, 'color-text-primary'],
@@ -39,6 +33,8 @@ describe('card tokens', () => {
     ['border', CARD.border, 'color-border'],
     ['borderStrong', CARD.borderStrong, 'color-border-strong'],
     ['accent', CARD.accent, 'color-accent'],
+    ['accentSurface', CARD.accentSurface, 'color-accent-surface'],
+    ['accentBorder', CARD.accentBorder, 'color-accent-border'],
   ])('%s still matches the design token', (_label, resolved, token) => {
     expect(resolved.toLowerCase()).toBe(tokenValue(token));
   });

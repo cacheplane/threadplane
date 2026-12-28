@@ -1,0 +1,315 @@
+{
+  "domain": "programming",
+  "area": "presentation-choice",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "css-wrap",
+      "persona": "A front-end developer reviewing a responsive grid",
+      "register": "layout bug",
+      "need": "Find the exact width where the fourth card moves to a new row.",
+      "turns": [
+        {
+          "say": "My grid uses repeat(auto-fit, minmax(148px, 1fr)) with a 12px gap. Four cards wrap to a second row in a 624px content box, even though 4 × 148 comes to 592. Where did the space go?",
+          "intent": "explain-wrap",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The fourth card moves abruptly as the container crosses a small width threshold.",
+            "layout": "Explain the three gaps and show how close the fourth card is to fitting.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Account for the space between tracks."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the content width."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report cards per row and space still needed."
+              }
+            ],
+            "interactions": [
+              "Increase the width from 624 to 627 and then 628 pixels."
+            ],
+            "defaults": "Four cards, each at least 148 pixels wide, with 12 pixels between cards.",
+            "mustBeTrue": [
+              "The three gaps occupy 36 pixels.",
+              "Only three fit at 627 pixels and all four fit at 628."
+            ]
+          }
+        },
+        {
+          "say": "I can shave the gap down to 10px. What's the new minimum width for the four? Send the integer for my snapshot test.",
+          "intent": "adjust-gap",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "622",
+            "maxCharacters": 3,
+            "why": "The test needs a single expected width.",
+            "layout": "One integer in pixels.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the exact minimum width."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use 10 pixels for each of the three gaps.",
+            "mustBeTrue": [
+              "The new threshold is 592 plus 30 pixels."
+            ]
+          }
+        },
+        {
+          "say": "Make me just a width scrubber around that new breakpoint. I'd like to see how many of the four fit across. Open it one pixel below the breakpoint.",
+          "intent": "scrub-breakpoint",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The reader wants only the control and its result.",
+            "layout": "A narrow width range and one count.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Adjust width in whole pixels."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count the cards that fit in the first row."
+              }
+            ],
+            "interactions": [
+              "Advance one pixel and move back again."
+            ],
+            "defaults": "Start at 621 pixels with 10 pixel gaps.",
+            "mustBeTrue": [
+              "The first row gains its fourth card at 622 pixels.",
+              "The count never exceeds the four supplied cards."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ]
+    },
+    {
+      "id": "event-window",
+      "persona": "A developer writing a fake timer test",
+      "register": "test debugging",
+      "need": "Distinguish two event timing policies on the same short log.",
+      "turns": [
+        {
+          "say": "My fake clock delivers keypresses at 0, 80 and 160 ms, then nothing. With a 100 ms trailing debounce, what timestamp should my spy see? Just the number in ms.",
+          "intent": "read-debounce",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "260",
+            "maxCharacters": 3,
+            "why": "The assertion needs the one timestamp after the last keypress.",
+            "layout": "The timestamp without units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report when the quiet period ends."
+              }
+            ],
+            "interactions": [],
+            "defaults": "No later keypress cancels the trailing call.",
+            "mustBeTrue": [
+              "The timer restarts at 160 ms and fires 100 ms later."
+            ]
+          }
+        },
+        {
+          "say": "A teammate swapped in a leading throttle, no trailing call. Now I get two hits before the debounce would have fired once. What changes if that middle keypress comes a bit later?",
+          "intent": "compare-timing",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The middle press can become the first accepted event after the lockout and block the last press.",
+            "layout": "Explain when each timer resets and compare the two event logs.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the two timing policies."
+              },
+              {
+                "kind": "input",
+                "purpose": "Move the middle keypress between the fixed outer presses."
+              },
+              {
+                "kind": "facts",
+                "purpose": "List invocation times for each policy."
+              }
+            ],
+            "interactions": [
+              "Move the middle keypress from 80 to 120 ms."
+            ],
+            "defaults": "Keep the first and last presses at 0 and 160 ms with a 100 ms wait.",
+            "mustBeTrue": [
+              "At 80 ms the throttle fires at 0 and 160 and the debounce fires at 260.",
+              "At 120 ms the throttle fires at 0 and 120 and the debounce fires at 100 and 260."
+            ]
+          }
+        },
+        {
+          "say": "Set the middle one to 120. I need the throttle timestamps as a JSON array on one line, no spaces or Markdown.",
+          "intent": "copy-expected-hits",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "[0,120]",
+            "maxCharacters": 7,
+            "why": "This will be pasted into the timing test.",
+            "layout": "A compact JSON array.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the expected throttle times."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the leading throttle without a trailing call.",
+            "mustBeTrue": [
+              "The first two presses pass the gate and the last is suppressed."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "facts"
+      ]
+    },
+    {
+      "id": "sprite-frames",
+      "persona": "A developer timing an animated icon",
+      "register": "animation review",
+      "need": "Account for endpoint frames when an icon alternates direction.",
+      "turns": [
+        {
+          "say": "I have 12 frames numbered 0 to 11. Can I get a little loop timer on its own? Let me set the frame rate, starting at 8 fps, and show the seconds for one forward loop.",
+          "intent": "time-loop",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The reader wants a standalone frame-rate control.",
+            "layout": "Rate and duration together.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Set frames per second."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display seconds per loop."
+              }
+            ],
+            "interactions": [
+              "Double the playback rate."
+            ],
+            "defaults": "Start at 8 frames per second with 12 displayed frames.",
+            "mustBeTrue": [
+              "One forward loop lasts 1.5 seconds at 8 fps.",
+              "At 16 fps each loop takes 0.75 seconds."
+            ]
+          }
+        },
+        {
+          "say": "The artist wants it to go back and forth. Why is my loop two frames shorter than twice the original if I never show either end twice in a row?",
+          "intent": "explain-turnaround",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Comparing the two orders makes both missing endpoint copies visible.",
+            "layout": "Explain the return trip and show which frame is displayed at each tick.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which copies are omitted."
+              },
+              {
+                "kind": "input",
+                "purpose": "Select an animation tick."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the frame at this tick and the period."
+              }
+            ],
+            "interactions": [
+              "Step through the top turnaround and the seam between loops."
+            ],
+            "defaults": "Use 8 fps and begin at frame zero.",
+            "mustBeTrue": [
+              "One period is 0 through 11 followed by 10 through 1.",
+              "The 22 displayed frames last 2.75 seconds."
+            ]
+          }
+        },
+        {
+          "say": "The turnaround at the top feels rushed. If I hold only frame 11 for one extra tick, how far off a three-second loop am I? What if I hold it for two?",
+          "intent": "compare-holds",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Each extra tick moves the animation closer to the target period.",
+            "layout": "State the timing difference, then compare the hold lengths.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the remaining timing gap."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select the number of extra top frames."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the period and difference from three seconds."
+              }
+            ],
+            "interactions": [
+              "Switch from one extra tick to two."
+            ],
+            "defaults": "Keep the base loop at 22 ticks and 8 fps.",
+            "mustBeTrue": [
+              "One extra tick gives 2.875 seconds, short by 0.125 seconds.",
+              "Two extra ticks give exactly three seconds."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "input",
+        "metric",
+        "text",
+        "choice"
+      ]
+    }
+  ]
+}

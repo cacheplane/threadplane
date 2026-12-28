@@ -1,0 +1,1087 @@
+{
+  "domain": "math",
+  "area": "algebra-functions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "algebra-functions-01",
+      "persona": "student revising for an algebra quiz",
+      "register": "novice",
+      "need": "Understand which numbers belong in an interval and how the endpoints are drawn.",
+      "turns": [
+        {
+          "say": "can you draw -3 < x ≤ 2 on a number line? i get the little circles mixed up",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The inclusion rule should be readable from each endpoint independently of color.",
+            "layout": "Give the endpoint rule in one line. Draw the shaded interval with enough space to see both ends.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Mark integer ticks from −5 to 4. Draw an open circle at −3, a filled circle at 2 and a segment between them."
+              },
+              {
+                "kind": "text",
+                "purpose": "Name the excluded and included ends in words."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The fixed interval (−3, 2] with zero visible.",
+            "mustBeTrue": [
+              "−3 is excluded and 2 is included.",
+              "Every real number strictly between −3 and 2 is included."
+            ]
+          }
+        },
+        {
+          "say": "let me slide a dot across and tell me if it counts",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving a point onto each boundary tests the rule where it is easiest to make a mistake.",
+            "layout": "Keep the original endpoint symbols visible beneath a separate movable point and a membership verdict.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Move the test value from −5 to 4 in half-steps using the pointer or keyboard."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Write inside or outside alongside the selected value."
+              }
+            ],
+            "interactions": [
+              "At −3 say outside. At −2.5 say inside.",
+              "At 2 say inside. At 2.5 say outside."
+            ],
+            "defaults": "Test 0, inside (−3, 2].",
+            "mustBeTrue": [
+              "The membership check uses x > −3 and x ≤ 2.",
+              "Moving the point does not shift either endpoint."
+            ]
+          }
+        },
+        {
+          "say": "which whole numbers work if negatives count too? just list them",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user clarifies that they mean integers and asks for a list.",
+            "layout": "Give the values in increasing order on one line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "List −2, −1, 0, 1, 2."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Exactly five integers satisfy the original inequality.",
+              "The first is −2 and the last is 2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "text",
+        "badge"
+      ]
+    },
+    {
+      "id": "algebra-functions-02",
+      "persona": "homework helper working on signed numbers",
+      "register": "voice",
+      "need": "Explain the direction of a jump when subtracting a negative.",
+      "turns": [
+        {
+          "say": "I'm on minus two and I have to subtract minus five, which way do I go? can I see the jump",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A directed jump accounts for both the sign of the operation and crossing zero.",
+            "layout": "Say to move five units right. Put the calculation directly under the jump.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Identify −2 as the start and 3 as the end. Point a five-unit arrow to the right through zero."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show −2 − (−5) = −2 + 5 = 3."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Start −2, subtract −5.",
+            "mustBeTrue": [
+              "Subtracting −5 adds 5.",
+              "The endpoint is 3."
+            ]
+          }
+        },
+        {
+          "say": "what would change if the second minus went away? flip between the two for me",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A locked starting point makes the direction change visible.",
+            "layout": "Display the expression and the two alternatives over one fixed scale.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose subtract 5 or subtract −5."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Show both possible endpoints on the same scale and draw the active jump from −2."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Display the selected expression and result."
+              }
+            ],
+            "interactions": [
+              "Switch to subtract −5 for a rightward jump to 3.",
+              "Switch back for a leftward jump ending at −7."
+            ],
+            "defaults": "Subtract 5 selected. Start −2, end −7.",
+            "mustBeTrue": [
+              "−2 − 5 = −7.",
+              "The size of the jump stays five in either direction."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "algebra-functions-03",
+      "persona": "adult learner teaching themselves equations",
+      "register": "messy",
+      "need": "Find a distribution error, repair it in stages and verify the solution.",
+      "turns": [
+        {
+          "say": "3(x + 2) = 18\n3x + 2 = 18\n3x = 16\nwhere did i go off? don't just do it all for me",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner wants the faulty transformation isolated with the solution withheld.",
+            "layout": "Point to the second line. Use a short reveal to show how the 3 acts on each term, stopping after expansion.",
+            "elements": [
+              {
+                "kind": "tokens",
+                "purpose": "Identify the multiplier, x and 2 as separate parts of 3(x + 2)."
+              },
+              {
+                "kind": "button",
+                "purpose": "Reveal the correct expanded line, leaving x unsolved."
+              }
+            ],
+            "interactions": [
+              "Reveal 3x + 6 = 18, then stop."
+            ],
+            "defaults": "Original expression and a hint, with expansion hidden.",
+            "mustBeTrue": [
+              "The 3 multiplies both x and 2.",
+              "The second line is the first incorrect step.",
+              "Do not reveal the final value of x."
+            ]
+          }
+        },
+        {
+          "say": "so x=4? can you check it in the first line",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One substitution directly tests the suggested answer.",
+            "layout": "Confirm it and show the check in the original equation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write 3(4 + 2) = 3 × 6 = 18."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "4 is a solution.",
+              "Use the original parentheses."
+            ]
+          }
+        },
+        {
+          "say": "Could I have another one like it, with a box I type my answer in and a hint button?",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Checking a new problem needs a small practice interaction and a hint that leaves some work.",
+            "layout": "Give one new equation, an answer field and separate check and hint actions.",
+            "elements": [
+              {
+                "kind": "formula",
+                "purpose": "Use a new expression of the form a(x + b) = c, such as 2(x + 5) = 16."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Take a proposed value for x."
+              },
+              {
+                "kind": "button",
+                "purpose": "Check the substitution or ask for one hint."
+              },
+              {
+                "kind": "text",
+                "purpose": "Return feedback tied to the current attempt."
+              }
+            ],
+            "interactions": [
+              "For the example, entering 2 gives 14 on the left. Entering 3 gives a match.",
+              "The hint suggests dividing both sides by 2."
+            ],
+            "defaults": "A fresh equation with no solution revealed.",
+            "mustBeTrue": [
+              "The new equation differs from the previous one and has an integer solution.",
+              "For 2(x + 5) = 16, x = 3.",
+              "The hint alone does not supply the answer."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tokens",
+        "button",
+        "text",
+        "formula",
+        "number-field"
+      ]
+    },
+    {
+      "id": "algebra-functions-04",
+      "persona": "student graphing their first lines",
+      "register": "conversational",
+      "need": "Connect slope and intercept with the geometry of a line, including a horizontal case.",
+      "turns": [
+        {
+          "say": "y = 2x - 3. Which bit tells me where to start drawing?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A point on the vertical axis and a rise from it connect the symbols to drawing actions.",
+            "layout": "Identify the intercept first. Mark it on both axes' coordinate grid and show the next point.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Graph the line through (0, −3) and (1, −1). Label the two points."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Pair an increase of 1 in x with an increase of 2 in y."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Both points and the origin visible.",
+            "mustBeTrue": [
+              "The y-intercept is −3.",
+              "The slope is 2."
+            ]
+          }
+        },
+        {
+          "say": "can i keep that start and tilt the line the other way?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A variable slope with a fixed intercept demonstrates rotation about one point.",
+            "layout": "Keep the original line faint and tilt a second line around (0, −3).",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose a slope between −4 and 4 including zero."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Draw both lines at a constant scale and mark their common intercept."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Write the selected equation including the sign of the slope."
+              }
+            ],
+            "interactions": [
+              "At −2 the new line passes through (1, −5).",
+              "At 0 the line is horizontal at −3.",
+              "At 2 it coincides with the reference."
+            ],
+            "defaults": "Slope −2, original slope 2, both intercepts −3.",
+            "mustBeTrue": [
+              "Changing the slope keeps the y-intercept at −3.",
+              "Negative slope makes the line fall from left to right."
+            ]
+          }
+        },
+        {
+          "say": "Wait, would a slope of zero make it vertical?",
+          "intent": "diagnose",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only two cases need to be distinguished.",
+            "layout": "Use one short sentence for each orientation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Tie zero rise to a horizontal line and zero run to an undefined slope."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "A slope of zero gives y = −3 here.",
+              "A vertical line has undefined slope."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "formula",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "algebra-functions-05",
+      "persona": "algebra student studying graph translations",
+      "register": "terse",
+      "need": "Understand a horizontal shift and find a parabola's roots by moving its vertex.",
+      "turns": [
+        {
+          "say": "why does (x-3)^2 go RIGHT when it's minus 3? overlay it on x^2",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The location where the squared input vanishes resolves the sign confusion.",
+            "layout": "Explain where the bracket becomes zero. Overlay the curves and label the two vertices.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Draw y = x² and y = (x − 3)² on shared axes. Show (0, 0) and (3, 0)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary h in (x − h)²."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show where x − h vanishes."
+              }
+            ],
+            "interactions": [
+              "At h = −2, write (x + 2)² and put the new vertex at (−2, 0).",
+              "At h = 0 the curves coincide."
+            ],
+            "defaults": "h = 3, with both vertices visible.",
+            "mustBeTrue": [
+              "The translated vertex has x-coordinate 3.",
+              "The width and opening direction do not change."
+            ]
+          }
+        },
+        {
+          "say": "move it down 4 too. where does that one hit the x axis?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving down changes the number of roots and separates them around the vertex.",
+            "layout": "State the roots and retain the horizontal displacement. Mark the new minimum and crossings.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Show y = (x − 3)² − 4, its vertex and each intersection with y = 0."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary the signed vertical offset from −4 through 4."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Solve (x − 3)² = 4 with both signs."
+              }
+            ],
+            "interactions": [
+              "At offset 0 show a single touch at x = 3.",
+              "At offset 1 report no real zeros and remove both crossing labels."
+            ],
+            "defaults": "Horizontal shift 3, vertical offset −4.",
+            "mustBeTrue": [
+              "The vertex is (3, −4).",
+              "The real roots are 1 and 5."
+            ]
+          }
+        },
+        {
+          "say": "just the expanded form of that one please",
+          "intent": "reformat",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested expression is the only output.",
+            "layout": "Write the expanded quadratic on one line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Expand the shifted square and include the downward shift of four."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The expression is x² − 6x + 5.",
+              "The constant term is 9 − 4."
+            ]
+          }
+        },
+        {
+          "say": "can you put the original x squared, the right shift and the final one on the same graph? I keep losing track",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner wants to see the order of both transformations without plotting the expanded form twice.",
+            "layout": "Use three labeled curves and mark their vertices. Link each formula to its corresponding curve.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Overlay x², (x − 3)² and (x − 3)² − 4. Keep all three vertices and both final roots in frame."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Match the final shifted and expanded forms as the same function."
+              }
+            ],
+            "interactions": [],
+            "defaults": "All three curves visible on one set of axes.",
+            "mustBeTrue": [
+              "The three vertices are (0, 0), (3, 0) and (3, −4).",
+              "The expanded quadratic matches the last curve exactly."
+            ]
+          }
+        },
+        {
+          "say": "and just give me the x-intercepts of the middle one again",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested curve is the intermediate one even though the previous turn included a later shift.",
+            "layout": "Give the one distinct intersection as a coordinate pair.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use (3, 0) for the right shift alone."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The only distinct x-intercept is (3, 0).",
+              "The downward shift is excluded."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "slider",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "algebra-functions-06",
+      "persona": "reader comparing book club progress",
+      "register": "conversational",
+      "need": "Read the crossing of two lines as an event and handle a case with no future crossing.",
+      "turns": [
+        {
+          "say": "I've read 30 pages and do 10 more a day. Jo is on 60 and reads 5 a day. Can you chart when I catch up?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The crossing describes both a time and a common page count.",
+            "layout": "Answer with the day and page. Use labeled lines extending several days beyond the intersection.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot 30 + 10d and 60 + 5d with days from today on x and pages completed on y. Label the meeting point."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give days to catch up and pages read then."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Today is day 0. Both reading rates are constant.",
+            "mustBeTrue": [
+              "The initial gap is 30 pages and it closes by 5 per day.",
+              "Both reach 90 pages on day 6."
+            ]
+          }
+        },
+        {
+          "say": "give me a slider for how many I read. what if I can only do 5 as well?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "At equal rates the intersection disappears, which a fixed formula may handle poorly.",
+            "layout": "Retain both starting counts and let one rate change. Display a finite result or a clear no-catch-up message.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set my rate to a whole number between 0 and 15 pages per day."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Update only my line, labeling any future meeting point and fitting the time axis to include it."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain whether the gap closes."
+              }
+            ],
+            "interactions": [
+              "At 5, the lines stay parallel.",
+              "At 8, show day 10 and 110 pages.",
+              "At 3, the gap widens."
+            ],
+            "defaults": "Both rates 5 pages per day, gap 30 pages.",
+            "mustBeTrue": [
+              "A rate at or below 5 never closes the initial gap under this model.",
+              "For a rate r above 5 the meeting time is 30/(r − 5) days."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "metric",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "algebra-functions-07",
+      "persona": "student comparing spreadsheet sequences",
+      "register": "pasted-data",
+      "need": "Distinguish additive growth from multiplicative growth and respect the initial index.",
+      "turns": [
+        {
+          "say": "week    0   1   2   3\nA       3   6   9   12\nB       3   6   12  24\nHow do you spot which one's exponential?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Identical first values make the differences and ratios worth putting beside one another.",
+            "layout": "Identify B under the repeating-pattern assumption. Relate the changes to a shared chart.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Show consecutive differences of A and consecutive ratios of B for each interval."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Place both series on the same weekly scale with data points at weeks 0 through 3."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The four observed weeks, with no extra data labeled as observations.",
+            "mustBeTrue": [
+              "A adds 3 each week and B doubles.",
+              "The patterns fit A = 3 + 3w and B = 3 × 2ʷ.",
+              "Four observations alone do not establish all future values."
+            ]
+          }
+        },
+        {
+          "say": "If they kept doing that can you let me go out to week 8?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A week selector can reveal how rapidly the gap changes after the sample.",
+            "layout": "Show the projected week in a pair of labeled results above a plot distinguishing recorded and projected points.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Advance through whole weeks 0 to 8."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Mark the selected week and distinguish projections after week 3."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show both amounts and the gap B minus A."
+              }
+            ],
+            "interactions": [
+              "At week 1 both values are 6.",
+              "At week 4 show 15 and 48."
+            ],
+            "defaults": "Week 8 selected, using the repeated patterns.",
+            "mustBeTrue": [
+              "At week 8, A = 27 and B = 768.",
+              "The projected gap at week 8 is 741."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "line-chart",
+        "slider",
+        "plot",
+        "metric"
+      ]
+    },
+    {
+      "id": "algebra-functions-08",
+      "persona": "student studying a removable discontinuity",
+      "register": "expert",
+      "need": "Separate the value of a rational expression from the limit at an excluded input.",
+      "turns": [
+        {
+          "say": "Plot (x² − 1)/(x − 1) near 1. My calculator draws a solid line. Is there really a hole?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A missing value can disappear when neighboring samples are connected.",
+            "layout": "Explain the domain restriction. Show the line with a visible open point at (1, 2).",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Draw y = x + 1 on each side of x = 1 with the excluded point clearly marked open."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare x = 0.99, 1 and 1.01, labeling the middle value undefined."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Cancel the common factor with the restriction x ≠ 1 attached."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Window near x = 1, with a hole at y = 2.",
+            "mustBeTrue": [
+              "The original expression is undefined at x = 1.",
+              "The two neighboring outputs are 1.99 and 2.01.",
+              "The limit is 2."
+            ]
+          }
+        },
+        {
+          "say": "What value would I define there to make it continuous?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The preceding limit determines the only choice.",
+            "layout": "Supply one value and the continuity criterion.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say to define f(1) = 2 to equal the limiting value."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The only continuous extension has f(1) = 2.",
+              "That definition extends the original function."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "table",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "algebra-functions-09",
+      "persona": "first calculus student learning from graphs",
+      "register": "conversational",
+      "need": "Build intuition for a derivative at a point using a secant and a tangent.",
+      "turns": [
+        {
+          "say": "Can I see how the slope between two points turns into the derivative for x squared at x=2?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The changing secant and a fixed reference tangent illustrate a limit.",
+            "layout": "State the target slope, then show the two points and a changing quotient together.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Draw y = x², the tangent at (2, 4), and the secant to (2 + h, (2 + h)²)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary h from 0 to 1 in hundredths."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Display the secant slope 4 + h for h ≠ 0, and the limit separately at zero."
+              }
+            ],
+            "interactions": [
+              "At 0.1 show 4.1.",
+              "At 0 show a tangent of slope 4 and no finite quotient for coincident points."
+            ],
+            "defaults": "h = 1, moving point (3, 9), secant slope 5.",
+            "mustBeTrue": [
+              "The difference quotient is ((2 + h)² − 4)/h.",
+              "The tangent is y = 4x − 4.",
+              "The derivative at 2 is 4."
+            ]
+          }
+        },
+        {
+          "say": "what about approaching from the left instead? keep that tangent there",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Negative increments need the same point of reference for comparison.",
+            "layout": "Move the second point to the left of 2 and keep the reference tangent visible.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Put the moving point at x < 2 and retain the curve and tangent at (2, 4)."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Choose negative h values approaching zero."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display h and the secant slope."
+              }
+            ],
+            "interactions": [
+              "At h = −0.1 show a slope of 3.9.",
+              "At −0.01 the slope reaches 3.99."
+            ],
+            "defaults": "h = −1 with the second point at (1, 1).",
+            "mustBeTrue": [
+              "For h = −1, the secant slope is 3.",
+              "Left and right slopes tend to 4."
+            ]
+          }
+        },
+        {
+          "say": "in a sentence what is that 4 telling me?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The learner needs a local interpretation in plain language.",
+            "layout": "Use one sentence describing change close to x = 2.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe about four times as much change in y as a small change in x near that point."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The rate of change is local at x = 2.",
+              "A whole step from 2 to 3 would change the output by 5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "slider",
+        "formula",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "algebra-functions-10",
+      "persona": "learner trying to understand absolute value",
+      "register": "novice",
+      "need": "Represent distance from a chosen center, first exactly and then within a range.",
+      "turns": [
+        {
+          "say": "|x − 2| = 5. I got seven but the answer key has a negative one too. How?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Distances to the left and right can be equal even when the values differ in sign.",
+            "layout": "Show both solutions as points equally far from 2 and label both distances.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Place −3, 2 and 7 on a line with equal five-unit spans from the center."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Write x = 2 − 5 or x = 2 + 5."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Center 2, distance 5.",
+            "mustBeTrue": [
+              "Both −3 and 7 are five units from 2.",
+              "Substitution gives |−3 − 2| = 5."
+            ]
+          }
+        },
+        {
+          "say": "same numbers but less than or equal to. shade it and let me adjust how far away",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the equality to a bound fills the interval between the solutions.",
+            "layout": "Show the shaded interval and write its bounds below it.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Shade the closed interval around 2 and mark both endpoints filled."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Adjust the allowed distance from 0 to 7."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Give 2 − d ≤ x ≤ 2 + d with current values."
+              }
+            ],
+            "interactions": [
+              "At 2 shade [0, 4].",
+              "At zero show only the point 2."
+            ],
+            "defaults": "Distance 5, interval [−3, 7].",
+            "mustBeTrue": [
+              "Both endpoints qualify.",
+              "The center stays fixed at 2 as the distance changes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "slider"
+      ]
+    },
+    {
+      "id": "algebra-functions-11",
+      "persona": "student checking a sign in an inequality",
+      "register": "terse",
+      "need": "Confirm why dividing by a negative reverses the order.",
+      "turns": [
+        {
+          "say": "-2x > 8 so x > -4 right? short answer",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One correction and the reason suffice.",
+            "layout": "Give the corrected inequality first.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Mention that dividing both sides by −2 reverses the comparison."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The solution is x < −4.",
+              "The value −4 is excluded."
+            ]
+          }
+        },
+        {
+          "say": "ok can you show that on a line where I pick a number and it checks the original?",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Testing both sides of the excluded boundary makes the sign reversal concrete.",
+            "layout": "Keep the leftward solution ray and the substituted comparison visible together.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Use an open endpoint at −4, indicate continuation to the left and let the selected point cross it."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Evaluate −2x > 8 with the chosen x."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Announce true or false in words."
+              }
+            ],
+            "interactions": [
+              "At −4, show 8 > 8 is false.",
+              "At −3, show 6 > 8 is false."
+            ],
+            "defaults": "Point at −5, giving 10 > 8.",
+            "mustBeTrue": [
+              "The shaded ray extends to smaller values.",
+              "The point −5 lies in the solution."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-line",
+        "formula",
+        "badge"
+      ]
+    },
+    {
+      "id": "algebra-functions-12",
+      "persona": "reader checking calculator syntax",
+      "register": "terse",
+      "need": "Interpret the order of operations in two similar expressions.",
+      "turns": [
+        {
+          "say": "why does -3^2 give -9 but (-3)^2 gives 9? two lines please",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The only distinction is the scope of the exponent.",
+            "layout": "Write each expression with an explicit multiplication on its own line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain −(3 × 3) and (−3) × (−3) under standard mathematical precedence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "−3² is −9 under the usual convention.",
+              "(−3)² is 9."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "algebra-functions-13",
+      "persona": "tutor preparing a warm-up exercise",
+      "register": "conversational",
+      "need": "Prompt the next operation without disclosing the full solution.",
+      "turns": [
+        {
+          "say": "I need a hint for my student on 5x − 7 = 13. Just one question that gets them unstuck, don't solve it.",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The teacher wants one read-aloud prompt that preserves the exercise.",
+            "layout": "Ask which operation would undo subtracting seven while keeping both sides equal.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Refer to the −7 and both sides of the equation without doing the operation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "There is a single question.",
+              "The response gives neither the solution nor a worked derivation."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

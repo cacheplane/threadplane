@@ -1,5 +1,6 @@
 /** When a saved answer reached the person, from the marks kept with it. */
 import type { Turn } from './generate.mts';
+import { blocksOf } from './reply';
 
 type Timed = Pick<Turn, 'text' | 'marks' | 'ms'> &
   Partial<Pick<Turn, 'effort' | 'reasoning' | 'acceptedMs' | 'cached'>>;
@@ -11,11 +12,11 @@ export const reached = (marks: Turn['marks'], length: number) =>
 /** The first word to read, the opening of the first block, and the end. */
 export function moments({ text, marks, ms }: Timed) {
   const word = text.search(/\S/);
-  const block = text.search(/^```(?:answer|threadplane)-ui-v1$/m);
+  const block = blocksOf(text)[0]?.opening;
   return {
     word: word < 0 ? undefined : reached(marks, word + 1),
     // The first characters of the fence. Chat shows its placeholder soon after.
-    block: block < 0 ? undefined : reached(marks, block + 3),
+    block: block === undefined ? undefined : reached(marks, block + 3),
     end: ms,
   };
 }

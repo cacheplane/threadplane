@@ -1,0 +1,284 @@
+{
+  "domain": "math",
+  "area": "capability-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "cube-window",
+      "persona": "A geometry student building a cube model",
+      "register": "study group",
+      "need": "Track the shape made by a plane moving across a cube.",
+      "turns": [
+        {
+          "say": "For a unit cube with each coordinate from 0 to 1, my class is looking at x + y + z = c. Why does the cross section have six sides at c = 1.5 but only three at c = 0.5? Where do the other sides go?",
+          "intent": "explain-section",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Sliding the plane reveals which cube faces stop contributing sides.",
+            "layout": "Explain the change at a vertex and pair the cut cube with the section outline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect each side to an intersected face."
+              },
+              {
+                "kind": "slice",
+                "purpose": "Track the section as the plane moves."
+              }
+            ],
+            "interactions": [
+              "Move c from 1.5 through 1 to 0.5."
+            ],
+            "defaults": "Begin at the central section.",
+            "mustBeTrue": [
+              "At 1.5 the section is a regular hexagon.",
+              "At 1 three alternating sides shrink to points.",
+              "At 0.5 the plane meets only the three coordinate faces."
+            ]
+          }
+        },
+        {
+          "say": "How many sides would I count at c = 2.25? One digit, please.",
+          "intent": "count-sides",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "3",
+            "maxCharacters": 1,
+            "why": "Only the side count is needed.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count sides near the opposite corner."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the unit cube and set c to 2.25.",
+            "mustBeTrue": [
+              "Reflection through the center gives the same shape as at 0.75."
+            ]
+          }
+        },
+        {
+          "say": "Can I have just the model, starting at that last cut? Let me turn the cube and slide the plane back toward the middle.",
+          "intent": "rotate-section",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The student wants to follow the same section from another viewing angle.",
+            "layout": "A rotatable cube and a movable cutting plane.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Rotate the view independently of the plane offset."
+              }
+            ],
+            "interactions": [
+              "Rotate the cube and lower the offset to 1.5."
+            ],
+            "defaults": "Open at c equal to 2.25.",
+            "mustBeTrue": [
+              "Turning the cube leaves the triangular section unchanged.",
+              "Moving to the center restores six sides."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slice"
+      ]
+    },
+    {
+      "id": "chalkboard-check",
+      "persona": "A student checking algebra homework",
+      "register": "homework check",
+      "need": "Decide which transformations preserve a linear equation.",
+      "turns": [
+        {
+          "say": "My worksheet starts with 3(x + 4) = 27. What's the value of x? Give me the digit alone so I can check my answer.",
+          "intent": "solve-brackets",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "5",
+            "maxCharacters": 1,
+            "why": "The student asks for one solution.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Provide the value of x."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Evaluate the original equation.",
+            "mustBeTrue": [
+              "Three times nine is 27, so x is five."
+            ]
+          }
+        },
+        {
+          "say": "Could I get a checker on its own where I type the next line and see if it still gives the same x? Load my attempt, 3x + 4 = 27.",
+          "intent": "check-distribution",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "An editable next line allows a direct test of the attempted transformation.",
+            "layout": "A fixed original equation above an editable proposed step and its verdict.",
+            "elements": [
+              {
+                "kind": "equation",
+                "purpose": "Compare the solutions of both equations."
+              }
+            ],
+            "interactions": [
+              "Replace 4 with 12 in the expanded line."
+            ],
+            "defaults": "Compare the supplied attempt with the original equation.",
+            "mustBeTrue": [
+              "The attempted line has solution 23/3.",
+              "The line 3x + 12 = 27 restores x equal to five."
+            ]
+          }
+        },
+        {
+          "say": "My friend went straight to x + 4 = 9. How can leaving the 4 alone work in their line when it went wrong in mine?",
+          "intent": "compare-algebra",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two operations act on different parts of the equation.",
+            "layout": "Name both operations and let the student compare proposed lines against the original.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish division of both sides from expanding the product."
+              },
+              {
+                "kind": "equation",
+                "purpose": "Check each proposed equation for equivalence."
+              }
+            ],
+            "interactions": [
+              "Replace the friend's line with the student's original attempt."
+            ],
+            "defaults": "Start with x + 4 = 9 as the proposed step.",
+            "mustBeTrue": [
+              "Dividing both sides by three removes the outer factor.",
+              "Expanding the left side multiplies both terms by three."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "equation"
+      ]
+    },
+    {
+      "id": "rehearsal-times",
+      "persona": "A student organizing a music club rehearsal",
+      "register": "planning note",
+      "need": "Divide one rehearsal into equal practice slots and fixed activities.",
+      "turns": [
+        {
+          "say": "Our music club has 60 minutes. We have four equal practice slots, one 8-minute warmup and a 4-minute wrap-up. Can I have just a time planner where I change the warmup and see how long each practice slot gets?",
+          "intent": "divide-rehearsal",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The planner needs to redistribute remaining time evenly.",
+            "layout": "One editable allocation with the duration of each practice slot.",
+            "elements": [
+              {
+                "kind": "balance",
+                "purpose": "Hold the total fixed and solve for one of four equal slots."
+              }
+            ],
+            "interactions": [
+              "Increase the warmup from eight to twelve minutes."
+            ],
+            "defaults": "Use four practice slots with one warmup and one wrap-up.",
+            "mustBeTrue": [
+              "Each slot initially lasts twelve minutes.",
+              "A twelve-minute warmup leaves eleven minutes per slot."
+            ]
+          }
+        },
+        {
+          "say": "We're keeping the original warmup but adding a fifth practice slot. Why does giving everybody ten minutes put us over, and how much would we need to trim from the warmup to make it fit?",
+          "intent": "fit-extra-slot",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same total now has to support five slots, so the shortfall depends on which term can change.",
+            "layout": "Explain the shortfall and show the warmup allowed for five ten-minute slots.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Compare the proposed schedule with sixty minutes."
+              },
+              {
+                "kind": "balance",
+                "purpose": "Solve for the warmup while the slot duration changes."
+              }
+            ],
+            "interactions": [
+              "Change the practice duration to nine minutes and back to ten."
+            ],
+            "defaults": "Keep the wrap-up at four minutes and solve for a single warmup.",
+            "mustBeTrue": [
+              "The proposed schedule takes 62 minutes.",
+              "A six-minute warmup fits five ten-minute slots."
+            ]
+          }
+        },
+        {
+          "say": "We'll take that shorter warmup. How many minutes go to practice altogether now? Just the digits for the booking form.",
+          "intent": "sum-practice",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "50",
+            "maxCharacters": 2,
+            "why": "The booking form needs the practice subtotal.",
+            "layout": "An integer without units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Add the five practice slots."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the revised warmup and unchanged wrap-up.",
+            "mustBeTrue": [
+              "Five slots of ten minutes total fifty."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "balance",
+        "text"
+      ]
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { tonePaints } from './tone-styles.js';
+
 // The paints an answer can name. The first five are the theme of the page. The
 // four with a meaning have a color of their own for a page whose style sheet
 // does not have them yet. An arrow in the color of the paper could not be seen.
@@ -5,17 +7,14 @@ const used = (name: string) => `var(--tp-answer-ui-${name}-used)`;
 const ink = used('ink');
 const paper = used('paper');
 const muted = used('muted');
-const accent = `var(--tp-answer-ui-mark-used, ${used('signal')})`;
+const accent = `var(--tp-answer-ui-mark-used)`;
 const paints: Record<string, string> = {
   ink,
   muted,
   signal: accent,
   tint: muted,
   paper: muted,
-  good: 'var(--tp-answer-ui-good-used, #1a7f4b)',
-  warn: 'var(--tp-answer-ui-warn-used, #b25e00)',
-  bad: 'var(--tp-answer-ui-bad-used, #c62f2f)',
-  info: 'var(--tp-answer-ui-info-used, #2563c9)',
+  ...tonePaints,
 };
 const v = '.tp-answer-ui-view .vectors';
 const small = 'font-size: 12px; line-height: 15px';
@@ -49,7 +48,7 @@ ${v}-arrow[data-kind='sum'] .vectors-shaft { stroke-dasharray: 7 5; stroke-linec
 ${v}-arrow[data-kind='part'] .vectors-shaft { stroke-width: 2; stroke-dasharray: 4 4; stroke-linecap: butt; }
 ${v}-arrow[data-kind='part'] .vectors-halo { stroke-width: 5; }
 ${v}-names { position: absolute; inset: 0; pointer-events: none; }
-${v}-name { position: absolute; box-sizing: border-box; ${small}; font-variant-numeric: tabular-nums; font-weight: 600; text-align: center; overflow-wrap: break-word; text-wrap: balance; color: color-mix(in srgb, var(--paint, ${ink}) 62%, ${ink}); }
+${v}-name { position: absolute; box-sizing: border-box; ${small}; font-variant-numeric: tabular-nums; font-weight: 600; text-align: center; overflow-wrap: break-word; text-wrap: balance; color: color-mix(in srgb, var(--paint, ${ink}) 50%, ${ink}); }
 ${v}-name[data-kind='part'] { font-weight: 500; }
 ${v}-name[data-kind='angle'] { font-weight: 700; color: ${ink}; }
 /* The head a person moves has a ring around it, and room for a finger. */
@@ -59,7 +58,7 @@ ${v}-reach { fill: transparent; }
 ${v}-ring { fill: color-mix(in srgb, ${accent} 12%, transparent); stroke: color-mix(in srgb, ${accent} 60%, transparent); stroke-width: 1.5; }
 ${v}-handle[data-move] { cursor: grab; touch-action: none; }
 ${v}[data-held] .vectors-handle { cursor: grabbing; }
-${v}-handle:focus-visible .vectors-ring { stroke: ${ink}; stroke-width: 3; }
+${v}-handle:focus-visible .vectors-ring { stroke: ${ink}; stroke-width: 3; fill: none; }
 ${v}-handle[aria-disabled='true'] .vectors-ring { stroke: ${muted}; fill: none; }
 /* The scale all arrows are drawn to, and which way north is. */
 ${v}-foot { display: flex; align-items: center; gap: 6px; margin-top: 6px; ${small}; font-variant-numeric: tabular-nums; color: ${muted}; }

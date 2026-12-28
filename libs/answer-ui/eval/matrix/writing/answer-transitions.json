@@ -1,0 +1,249 @@
+{
+  "domain": "writing",
+  "area": "answer-transitions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "grove-09",
+      "persona": "Community garden organizer",
+      "register": "direct",
+      "need": "Write a compact heading and caption for a seed exchange.",
+      "primitives": [
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "I need a heading for the garden bulletin. Neighbors can swap seeds on Sunday. Mention seeds and Sunday, 24 characters max including spaces. Just the heading.",
+          "intent": "Fit the event and day into the heading limit.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs one paste-ready heading.",
+            "layout": "One short heading without introductory text.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the activity and day."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Include the requested words within the limit.",
+            "mustBeTrue": [
+              "The heading mentions seeds and Sunday.",
+              "The heading conveys an exchange and fits in 24 characters."
+            ],
+            "maxCharacters": 24
+          }
+        },
+        {
+          "say": "Now a caption to go under it, no more than 15 words. Mention the west gate and 10 am, and ask people to label their packets.",
+          "intent": "Write the accompanying caption.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs finished copy with a word limit.",
+            "layout": "One caption for the heading.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the time, meeting place and request."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Refer to the same garden event.",
+            "mustBeTrue": [
+              "The west gate and 10 am are explicit.",
+              "Readers are asked to label their packets."
+            ],
+            "maxWords": 15
+          }
+        }
+      ]
+    },
+    {
+      "id": "grove-10",
+      "persona": "Museum editor comparing voice",
+      "register": "conversational",
+      "need": "Compare invitation tones without changing event details.",
+      "primitives": [
+        "text",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "“Members may bring one guest to the preview on May 9.” What makes this sound formal? Can you let me toggle between the original and a more conversational version?",
+          "intent": "Explain formality and compare two phrasings.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user wants analysis and a changeable preview.",
+            "layout": "Explain the tone above a two-option preview.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the effect of the wording."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch between original and conversational copy."
+              }
+            ],
+            "interactions": [
+              "Select the conversational version and then return to the exact original."
+            ],
+            "defaults": "Retain the supplied sentence as the original.",
+            "mustBeTrue": [
+              "The official wording includes Members may.",
+              "The conversational option preserves membership, one guest and the May 9 preview."
+            ]
+          }
+        },
+        {
+          "say": "Just the toggle again with May 12 in both versions instead. Nothing else changed.",
+          "intent": "Update only the date across the alternatives.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user wants the revised preview by itself.",
+            "layout": "One two-option control and its selected text.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch between both updated variants."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show the selected invitation."
+              }
+            ],
+            "interactions": [
+              "Toggle both ways and verify the date remains May 12."
+            ],
+            "defaults": "Replace May 9 with May 12 in both drafts.",
+            "mustBeTrue": [
+              "Both versions name May 12.",
+              "Wording apart from the date stays the same."
+            ]
+          }
+        },
+        {
+          "say": "Use the conversational one. Give me only the sentence for the email.",
+          "intent": "Extract a final sentence after the date correction.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs a finished sentence to copy.",
+            "layout": "One sentence with no surrounding commentary.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Deliver the conversational draft."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Choose the conversational May 12 version.",
+            "mustBeTrue": [
+              "The sentence retains the May 12 preview and one guest.",
+              "The original date does not return."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grove-11",
+      "persona": "Volunteer coordinating a student reading",
+      "register": "casual",
+      "need": "Track program copy from draft through handoff.",
+      "primitives": [
+        "steps",
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "Here's my run sheet for the poetry reading. Confirm the reader order, proof the bios, print the programs. Can you turn that into a list I can check off here? Just the checklist.",
+          "intent": "Create a working checklist.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The requested answer is the checklist alone.",
+            "layout": "Three checkable tasks in sequence.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Toggle reading program tasks."
+              }
+            ],
+            "interactions": [
+              "Tick the reader order item and check that the other tasks stay open."
+            ],
+            "defaults": "Keep the three tasks in order.",
+            "mustBeTrue": [
+              "The checklist contains three separately checkable tasks.",
+              "Printing follows proofreading."
+            ]
+          }
+        },
+        {
+          "say": "Order's confirmed. Add a check for stage names right before proofing, still just the checklist.",
+          "intent": "Insert a step while preserving completed work.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The same standalone checklist is requested with a revision.",
+            "layout": "Show four tasks with completion state.",
+            "elements": [
+              {
+                "kind": "steps",
+                "purpose": "Insert the stage-name check before proofreading."
+              }
+            ],
+            "interactions": [
+              "Check stage names and verify the reader order remains checked."
+            ],
+            "defaults": "Mark reader order complete and leave the three remaining tasks open.",
+            "mustBeTrue": [
+              "Checking stage names comes second.",
+              "Reader order remains checked."
+            ]
+          }
+        },
+        {
+          "say": "I finished the stage names. Could you write Alex a quick handoff with the remaining work in 18 words or fewer?",
+          "intent": "Turn current progress into a short message.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user asks for final handoff copy.",
+            "layout": "A short message to Alex.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask Alex to finish the two outstanding tasks."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Treat order and stage names as finished.",
+            "mustBeTrue": [
+              "Mention proofreading bios and printing programs.",
+              "Exclude order and stage names from the remaining work."
+            ],
+            "maxWords": 18
+          }
+        }
+      ]
+    }
+  ]
+}

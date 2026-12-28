@@ -123,7 +123,8 @@ function Answer() {
 
 The model still needs the instructions for the format in its prompt.
 Without that change on your server no block appears, and chat works as before.
-`messageInstructions()` from `@threadplane/answer-ui/compiler` returns the text, and `npx @threadplane/answer-ui instructions --message` prints it for a server in another language.
+`messageInstructions` from `@threadplane/answer-ui/compiler` can select instructions for each answer.
+For a server in another language, `npx @threadplane/answer-ui instructions --message` prints the full set.
 [Prompt and validate on the server](#prompt-and-validate-on-the-server) shows both.
 
 ### Allow blocks in a content security policy
@@ -378,6 +379,7 @@ import {
   answerUiNode,
   selectGenerativeUiFormat,
 } from '@threadplane/middleware/langgraph';
+import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
 
 // Names your application chooses for its own submit state.
 interface SubmitState {
@@ -396,12 +398,8 @@ export function nextFormat(state: SubmitState) {
 type Model = Parameters<typeof answerUiNode>[0];
 
 // A final node for a dedicated route. Pass a model with no tools bound.
-export function answerNode(
-  model: Model,
-  instructions: string,
-  compile: (text: string) => unknown
-) {
-  return answerUiNode(model, instructions, { compile });
+export function answerNode(model: Model) {
+  return answerUiNode(model, messageInstructions, { compile: compileMessage });
 }
 ```
 
@@ -432,8 +430,12 @@ Advertised support only stops the server from producing something the client can
 It has no say in which blocks run in the browser.
 
 `messageInstructions` and `compileMessage` come from the `/compiler` entry of `@threadplane/answer-ui`.
-For `instructions`, pass what `messageInstructions()` returns: the system instructions for the model, the same text the `answer-ui instructions --message` command prints.
-For `compile`, pass `compileMessage`.
+Pass `messageInstructions` itself to `answerUiNode` to select instructions for each answer.
+The node calls it with an array of strings from the last three user turns, oldest first.
+Selection runs locally with no extra network call. The model receives the selected instructions and the full history.
+For the same instructions on every turn, pass `messageInstructions()` as the second argument. It returns the same text as `answer-ui instructions --message`.
+Either way, keep `compile: compileMessage` to validate the answer.
+
 A Python server reads the instructions from a file written at build time and validates through a callback of its own.
 The answer node returns the original assistant message, so the streamed message ID survives, and it keeps the instructions out of graph history.
 It rejects an answer that has tool calls, no text, a truncated response or no message ID.

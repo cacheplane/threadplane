@@ -8,7 +8,7 @@ import { validateFrame, type Frame } from './protocol';
 import { createRuntime } from './runtime';
 import { stepCount, stepPlace, viewChange, viewChart, viewHandle, viewMark } from './view/codes';
 
-// The fifteen tags that each draw one thing, from the JSX a model writes to the
+// The tags that each draw one thing, from the JSX a model writes to the
 // frame the page gets and back: the real compiler, a real guest and the
 // validator of the host. What each module does alone is in `parts/*.spec.ts`.
 const engine = await createRuntime();
@@ -60,6 +60,84 @@ function refusal(body: string, state?: string) {
   return undefined;
 }
 const sound = (...items: object[]) => view.safeParse({ type: 'view', items }).success;
+
+test('table keys preserve selection after reordering, including numeric-looking IDs', () => {
+  const { first, send } = open(
+    '<table columns={["Name"]} rowKeys={n ? ["0","7"] : ["7","0"]} rows={n ? [["B"],["A"]] : [["A"],["B"]]} mark="0" onMark={setN} />'
+  );
+  expect(first[0].marks).toEqual([1]);
+  expect(send(viewMark(0, 1))[0].marks).toEqual([0]);
+  const table = { tag: 'table', depth: 0, head: ['A'], rows: [['a'], ['b']] };
+  expect(sound({ ...table, rowKeys: ['A', 'A'] })).toBe(false);
+  expect(sound({ ...table, rowKeys: ['A'] })).toBe(false);
+  expect(sound({ ...table, rowKeys: ['A', 'B'] })).toBe(true);
+});
+
+test('only bounded, independent inputs can reach local views', () => {
+  expect(
+    sound({ tag: 'equation', depth: 0, original: 'x=0', onChange: 'callback' })
+  ).toBe(false);
+  expect(
+    sound({
+      tag: 'lineage',
+      depth: 0,
+      records: [
+        ['A', 1],
+        ['A', 2],
+      ],
+    })
+  ).toBe(false);
+  expect(sound({ tag: 'slice', depth: 0, offset: 4 })).toBe(false);
+  expect(sound({ tag: 'unicode', depth: 0, original: '👩‍💻', limit: 16 })).toBe(true);
+  expect(sound({ tag: 'unicode', depth: 0, original: 'a'.repeat(257) })).toBe(false);
+  expect(sound({ tag: 'unicode', depth: 0, original: '', limit: -1 })).toBe(false);
+  const motion = { tag: 'motion', depth: 0, mode: 'velocity' };
+  expect(sound({ ...motion, points: [[0, 6], [4, -2]] })).toBe(true);
+  expect(sound({ ...motion, points: [[0.008, 6], [0.009, -2]] })).toBe(true);
+  expect(sound({ ...motion, points: [[9999, 6], [9999.00099, -2]] })).toBe(false);
+  for (const points of [[[0, 1]], [[1, 2], [1, 2]], [[3, 1], [2, 4]], [[0, 1], [1e-10, 2]]])
+    expect(sound({ ...motion, points })).toBe(false);
+  expect(
+    sound({
+      tag: 'regions',
+      depth: 0,
+      before: 'https://example.org/a',
+      boxes: [['A', 0, 0, 10, 10]],
+    })
+  ).toBe(false);
+  expect(
+    sound({
+      tag: 'regions',
+      depth: 0,
+      before: 'a@1',
+      boxes: [['A', 90, 0, 11, 10]],
+    })
+  ).toBe(false);
+  expect(
+    sound({ tag: 'balance', depth: 0, total: 5, terms: [['A', 0, 10]] })
+  ).toBe(false);
+  expect(sound({ tag: 'counterexample', depth: 0, length: 20 })).toBe(false);
+  expect(
+    sound({ tag: 'counterexample', depth: 0, length: 2, sample: 'AVV' })
+  ).toBe(false);
+  expect(
+    sound({ tag: 'counterexample', depth: 0, length: 3, sample: 'AXV' })
+  ).toBe(false);
+  expect(
+    sound({ tag: 'counterexample', depth: 0, length: 3, sample: 'AVV' })
+  ).toBe(true);
+  expect(
+    sound({
+      tag: 'edits',
+      depth: 0,
+      original: 'abc',
+      source: 'x@1',
+      changes: [['a', 'b']],
+    })
+  ).toBe(false);
+  expect(sound({ tag: 'traces', depth: 0, before: 'a@1' })).toBe(false);
+  expect(sound({ tag: 'equation', depth: 0, original: 'x=2' })).toBe(true);
+});
 
 describe('code', () => {
   test('a listing keeps its lines as they are written, between the tags or in a prop', () => {
@@ -173,6 +251,17 @@ describe('tokens', () => {
 describe('plot', () => {
   const stall =
     'lines={[["Stall speed", Array.from({length: 16}, (_, i) => [i * 5, Number((48 * Math.sqrt(1 / Math.cos(i * 5 * Math.PI / 180))).toFixed(1))])]]}';
+  test('a route on six grid lines starts as a point and grows when the mark moves', () => {
+    const { first, send } = open(
+      '<plot label="Route" lines={[...grid, ["Route", path.slice(0, n + 1)]]} mark={n} step={1} onMark={setN} />',
+      `const [n, setN] = useState(0)
+      const grid = [0, 1, 2].flatMap(i => [["Row " + i, [[0,i],[2,i]]], ["Column " + i, [[i,0],[i,2]]]])
+      const path = [[0,0],[1,0],[1,1]]`
+    );
+    expect(first[0].lines).toHaveLength(7);
+    expect(first[0].lines?.[6]).toEqual(['Route', [[0, 0]]]);
+    expect(send(viewMark(0, 2))[0].lines?.[6]).toEqual(['Route', [[0, 0], [1, 0], [1, 1]]]);
+  });
   test('lines on two numeric axes, with a mark a person slides along x', () => {
     const { first, send, refuses } = open(
       `<plot label="Stall speed in a turn" x="Bank (°)" y="Stall speed (kt)" ${stall} rules={[["Wings level", "y", 48, "muted"]]} mark={bank} step={5} onMark={setBank} />`,
@@ -287,8 +376,8 @@ describe('plot', () => {
       'plot logY: "a" has the value 0, and a log axis has no place for zero or less'
     );
     expect(refusal('<plot label="a" lines={[["a", [[0, 1], [1, 2]]]]} onMark="yes" />')).toBe('plot onMark: expected a function');
-    expect(refusal('<plot label="a" lines={Array.from({length: 7}, (_, i) => ["l" + i, [[0, i], [1, i]]])} />')).toBe(
-      'plot lines: takes at most 6, and this has 7'
+    expect(refusal('<plot label="a" lines={Array.from({length: 13}, (_, i) => ["l" + i, [[0, i], [1, i]]])} />')).toBe(
+      'plot lines: takes at most 12, and this has 13'
     );
   });
 });
@@ -555,6 +644,19 @@ describe('formula', () => {
 
 describe('steps', () => {
   const items = 'items={["Pitch for best glide", ["Pick a field", "Into the wind"], "Run the checklist"]}';
+  test('a checklist can use its own boolean list setter directly', () => {
+    const { send } = open(
+      `<steps ${items} checked={done} onChange={setDone} />`,
+      'const [done,setDone]=useState([false, false, false])'
+    );
+    expect(send(viewChart(0, 1, 1))[0].done).toEqual([false, true, false]);
+    expect(send(viewChart(0, 2, 1))[0].done).toEqual([false, true, true]);
+    expect(send(viewChart(0, 1, 0))[0].done).toEqual([false, false, true]);
+  });
+  test('a setter for a different state still receives the step index', () => {
+    const { send } = open(`<steps ${items} checked={[n===0, n===1, n===2]} onChange={setN} />`);
+    expect(send(viewChart(0, 2, 1))[0].done).toEqual([false, false, true]);
+  });
   test('a checklist: every tick goes to the answer with the whole list', () => {
     const { first, send, refuses } = open(
       `<steps label="Engine failure" ${items} checked={done} onChange={(i, on, list) => setDone(list)} />`,
@@ -1340,7 +1442,120 @@ describe('player', () => {
   });
 });
 
-describe('all fifteen', () => {
+describe('numeric scales and line notes', () => {
+  test('keeps each tenth distinct on an axis with a large origin', () => {
+    const d = open(
+      '<numberline min={100000000000} max={100000000001} step={0.1} mark={n} onMark={setN} />',
+      'const [n,setN]=useState(100000000000)'
+    );
+    for (let i = 0; i <= 10; i++)
+      expect(d.send(viewMark(0, i))[0].mark).toBe(100000000000 + i / 10);
+    const zero = open('<numberline min={-0.3} max={0.3} step={0.1} mark={n} onMark={setN} />');
+    expect(zero.send(viewMark(0, 3))[0].mark).toBe(0);
+    expect(zero.send(viewMark(0, 4))[0].mark).toBe(0.1);
+  });
+  test('a short decimal axis has a single stop at its upper end', () => {
+    const d = open(
+      '<numberline min={100000000000} max={100000000000.1} step={0.01} mark={n} onMark={setN} />',
+      'const [n,setN]=useState(100000000000)'
+    );
+    expect(d.send(viewMark(0, 10))[0].mark).toBe(100000000000.1);
+    expect(d.refuses(viewMark(0, 11))).toBe(true);
+    expect(d.send(viewMark(0, 9))[0].mark).toBeLessThan(100000000000.1);
+  });
+  test('keeps a sum past one whole on the scale without clamping its value', () => {
+    const d = open('<numberline min={0} max={6} unit="parts" ticks={[[6,"Whole"]]} mark={n} step={1} onMark={setN} />',
+      'const [n,setN]=useState(7)');
+    expect(d.first[0]).toMatchObject({ min: 0, max: 7, mark: 7, ticks: [[6, 'Whole']] });
+    expect(d.send(viewMark(0, 5))[0]).toMatchObject({ min: 0, max: 6, mark: 5 });
+  });
+  test('maps a step index to the signed axis, including a short last step', () => {
+    const d = open('<numberline min={-1} max={1.1} step={0.25} ticks={[[0,"Origin"]]} interval={[-1,0,"(]"]} mark={n} onMark={setN} />');
+    expect(d.first[0]).toMatchObject({ tag: 'numberline', mark: 0, scrub: true, interval: [-1, 0, '(]'] });
+    expect(d.send(viewMark(0, 1))[0].mark).toBe(-0.75);
+    expect(d.send(viewMark(0, 9))[0].mark).toBe(1.1);
+    expect(d.refuses(viewMark(0, 10))).toBe(true);
+    expect(d.refuses(viewChart(0, 1, 0))).toBe(true);
+    expect(open('<numberline min={0} max={1} mark={0.5} />').refuses(viewMark(0, 0))).toBe(true);
+  });
+  test('a labelled scale can cross a trillion and back as another control moves', () => {
+    const d = open(`<row>
+      <input type="range" label="Scale" min={0} max={2} value={n} onChange={setN} />
+      <numberline min={-5e11} max={5e11 * (n + 1)} unit="m"
+        ticks={[[2e11, "Start"]]} interval={[-2e11, 1e11, "(]"]} mark={3e11} />
+    </row>`);
+    const axis = d.first.find((item) => item.tag === 'numberline');
+    expect(axis).toMatchObject({ unit: 'm', max: 5e11 });
+    expect(d.send(viewChange(1, 2)).find((item) => item.tag === 'numberline')).toMatchObject({
+      min: -0.5, max: 1.5, unit: '×10¹² m',
+      ticks: [[0.2, 'Start']], interval: [-0.2, 0.1, '(]'], mark: 0.3,
+    });
+    expect(d.send(viewChange(1, 0)).find((item) => item.tag === 'numberline')).toEqual(axis);
+    expect(sound({ ...axis, max: 1.5e12 })).toBe(false);
+  });
+  test('number lines explain when a position needs a larger unit', () => {
+    const axis = open('<numberline min={-1e12} max={1e12} />');
+    expect(axis.first[0]).toMatchObject({ min: -1e12, max: 1e12 });
+    for (const fields of [
+      'min={-1e13} max={10}',
+      'min={0} max={1} ticks={[[1e13,"Far"]]}',
+      'min={0} max={1} interval={[-1e13,0]}',
+      'min={0} max={1} mark={1e13}',
+      'min={0} max={1e13} unit="m" mark={n} step={1e12} onMark={setN}',
+      'min={0} max={1e13} unit="m" ticks={[[5e-324, "Near zero"]]}',
+      'min={0} max={1e13} unit="kilometres per second"',
+      'min={0} max={1e25} unit="m"',
+    ]) {
+      expect(refusal('<numberline ' + fields + ' />')).toContain('numberline: rescale positions');
+    }
+  });
+
+  test('changing the number of fraction rows preserves equal wholes up to the row limit', () => {
+    const body = '<box><input type="range" label="Shares" min={1} max={24} value={n} onChange={setN}/>' +
+      '<strip fractions={Array.from({length:n},(_,i)=>["",i+1,n])}/></box>';
+    const { first, send } = open(body, 'const [n,setN]=useState(6)');
+    expect(first[2].fractions).toHaveLength(6);
+    for (const n of [7, 24, 1, 6]) {
+      const rows = send(viewChange(1, n))[2].fractions;
+      expect(rows).toHaveLength(n);
+      expect(rows?.at(-1)).toEqual(['', n, n]);
+    }
+    expect(refusal('<strip fractions={Array.from({length:25},()=>["",1,2])}/>')).toContain('strip');
+    expect(sound({ tag: 'strip', depth: 0, fractions: Array(25).fill(['', 1, 2]) })).toBe(false);
+  });
+
+  test('accepts common names, refuses impossible scales, fractions and corrupt frames', () => {
+    expect(open('<numberline min={0} max={1} points={[[0.5,"1/2"]]} value={n} onChange={setN} />').first[0])
+      .toMatchObject({ ticks: [[0.5, '1/2']], scrub: true });
+    expect(open('<strip numerator={7} denominator={6} />').first[0].fractions).toEqual([['', 7, 6]]);
+    expect(open('<strip fractions={[["A",75,100],["B",15,30]]} />').first[0].fractions).toEqual([['A',75,100],['B',15,30]]);
+    expect(refusal('<strip numerator={1} denominator={0} />')).toMatch(/strip/);
+    expect(refusal('<numberline min={2} max={2} />')).toMatch(/numberline/);
+    expect(refusal('<numberline min={0} max={1} interval={[1,0]} />')).toMatch(/numberline/);
+    const axis = { tag: 'numberline', label: 'Position', depth: 0, min: -1, max: 1 };
+    const strip = { tag: 'strip', depth: 0, fractions: [['A', 7, 6]] };
+    expect(sound(axis)).toBe(true);
+    expect(sound(strip)).toBe(true);
+    expect(sound({ ...axis, ticks: [[3, 'outside']] })).toBe(false);
+    expect(sound({ ...axis, interval: [-1, 0, 'xx'] })).toBe(false);
+    expect(sound({ ...axis, scrub: true, mark: 0, step: 1e-10 })).toBe(false);
+    expect(sound({ ...axis, scrub: true })).toBe(false);
+    expect(sound({ ...strip, fractions: [['A', 5, 1]] })).toBe(false);
+    expect(sound({ ...strip, fractions: [['A', 1, -2]] })).toBe(false);
+    expect(sound({ tag: 'code', depth: 0, lines: ['x'], notes: [[2, 'missing']] })).toBe(false);
+  });
+  test('the guest and host bound large strip denominators and still require whole pieces', () => {
+    const limits = [['Small', 1, 10000], ['Full', 40000, 10000]];
+    expect(open('<strip fractions={' + JSON.stringify(limits) + '} />').first[0].fractions).toEqual(limits);
+    for (const [n, d] of [[1, 10001], [401, 100], [40001, 10000], [1.5, 101], [1, 101.5]]) {
+      const fractions = [['A', n, d]];
+      expect(refusal('<strip fractions={' + JSON.stringify(fractions) + '} />')).toContain('strip');
+      expect(sound({ tag: 'strip', depth: 0, fractions })).toBe(false);
+    }
+  });
+});
+
+describe('all figures', () => {
   test('each stands where a box, a row or a disclosure puts it, and never in a drawing', () => {
     for (const [tag, props] of [
       ['code', 'value="a"'],
@@ -1358,6 +1573,19 @@ describe('all fifteen', () => {
       ['vectors', 'arrows={[["A", 90, 1]]}'],
       ['runway', 'length={5000}'],
       ['player', 'count={3} onChange={setN}'],
+      ['numberline', 'min={0} max={5}'],
+      ['strip', 'fractions={[["Half",1,2]]}'],
+      ['lineage', 'records={[["A",12],["B",8]]} matches={[["A","red"],["A","blue"],["B","red"]]}'],
+      ['equation', 'original="2(x+3)=10" attempt="2x+3=10"'],
+      ['traces', 'before="a@1" after="b@1"'],
+      ['edits', 'original="Hello world" changes={[["Hello","Hi"]]}'],
+      ['regions', 'before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]}'],
+      ['slice', 'offset={1.5}'],
+      ['unicode', 'original="hi"'],
+      ['motion', 'mode="velocity" points={[[0,6],[4,-2]]}'],
+      ['counterexample', 'limit={2} length={3}'],
+      ['balance', 'total={90} terms={[["Talks",6,12],["Breaks",5,3],["Questions",1,3]]}'],
+      ['distribution', 'label="A" values={[1,3,4]}'],
     ]) {
       expect(partTags).toContain(tag);
       const inside = open(`<details label="More" open><box><row><${tag} ${props} /></row></box></details>`).first;
@@ -1368,7 +1596,7 @@ describe('all fifteen', () => {
       if (tag !== 'code' && tag !== 'formula')
         expect(open(`<${tag} ${props}><text>inside</text></${tag}>`).first.map((p) => p.tag)).toEqual([tag]);
     }
-    expect(partTags).toHaveLength(15);
+    expect(partTags).toHaveLength(28);
   });
   test('a box that is one button holds none that a person uses, nor one that scrolls', () => {
     // The box is then a card around it, as with any control of its own.
@@ -1519,6 +1747,19 @@ describe('all fifteen', () => {
 <vectors label="Wind" unit="kt" arrows={[["Wind", wind[0], wind[1], "signal", "from"]]} resolve={140} step={10} lengthStep={1} onChange={(b, l) => setWind([b, l])} />
 <runway label="Takeoff" name="14R" length={10000} spans={[[0, 1800, "Ground roll"]]} mark={roll} onMark={setRoll} />
 <player label="Leg" step={leg} count={3} onChange={setLeg} />
+<numberline min={0} max={2} mark={leg} />
+<strip fractions={[["Done",leg,3]]} />
+<lineage records={[["A",12],["B",8]]} matches={[["A","red"],["A","blue"],["B","red"]]} />
+<equation original="2(x+3)=10" attempt="2x+3=10" />
+<traces before="a@1" after="b@1" />
+<edits original="Hello world" changes={[["Hello","Hi"]]} />
+<regions before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]} />
+<slice offset={1.5} />
+<unicode original="café" />
+<motion mode="velocity" points={[[0,6],[4,-2]]} />
+<counterexample limit={2} length={3} />
+<balance total={90} terms={[["Talks",6,12],["Breaks",5,3],["Questions",1,3]]} />
+<distribution label="Distance" values={[5,10,10,20]} width={5} />
 <facts rows={[["Course", course], ["Leg", leg], ["Range", pos[1]], ["Wind", wind.join(" at ")], ["Roll", roll]]} />
 <choice label="Runway" options={["14R", "32L"]} value={runway} onChange={setRunway} />
 <input type="range" label="Gust" min={0} max={40} value={gust} onChange={setGust} />
@@ -1535,7 +1776,7 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`
     const tags = first.map((p) => p.tag);
     for (const tag of partTags) expect(tags).toContain(tag);
     // Each of them is one item, whatever it holds, so a view of 128 has room for many.
-    expect(first).toHaveLength(32);
+    expect(first).toHaveLength(45);
     expect(view.safeParse({ type: 'view', items: first }).success).toBe(true);
     const at = (tag: string, nth = 0) => first.flatMap((p, i) => (p.tag === tag ? [i] : []))[nth];
     // Every one that takes input takes it at its own place among the others.
@@ -1674,6 +1915,9 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`;
   // One move changes the steps, and a second one was made before the answer to it.
   const wider = 'n > 5 ? 100 : 10';
   test.each<[string, string, number, number, number | undefined]>([
+    ['a number line with new steps', `<numberline min={0} max={100} step={n > 5 ? 10 : 1} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
+    ['a number line with new bounds', `<numberline min={0} max={n > 5 ? 200 : 100} step={1} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
+    ['a number line as it was', `<numberline min={0} max={100} step={1} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), viewMark(0, 7)],
     ['a timeline of other steps', `<timeline label="Day" min={0} max={100} step={n > 5 ? 10 : 1} spans={[["A", 0, 100]]} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
     ['a timeline of another length', `<timeline label="Day" min={0} max={n > 5 ? 200 : 100} step={1} spans={[["A", 0, 100]]} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), undefined],
     ['a timeline as it was', `<timeline label="Day" min={0} max={100} step={1} spans={[["A", 0, 100]]} mark={n} onMark={setN} />`, viewMark(0, 6), viewMark(0, 7), viewMark(0, 7)],

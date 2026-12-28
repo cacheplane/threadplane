@@ -328,8 +328,12 @@ test('a part is provisional until it completes, and two parts are independent', 
     nodes: [{ type: 'slider', label: 'Count', value: 2, min: 0, max: 10 }],
   }));
   const options = { loadRuntime: h.loadRuntime };
+  const settings = createAnswerUiSettings();
+  const rendered = () => settings.rendered?.({ messages: [{ id: 'a', role: 'assistant' }] });
   const first = mount(AnswerUiBlockComponent, {
     part: block('closed', 0),
+    rowId: 'a',
+    settings,
     options,
   });
   const second = mount(AnswerUiBlockComponent, {
@@ -345,11 +349,13 @@ test('a part is provisional until it completes, and two parts are independent', 
   // Closed, with the run still going: live, and announced as not final.
   expect(first.el.getAttribute('aria-busy')).toBe('true');
   expect(first.el.getAttribute('data-phase')).toBe('closed');
+  expect(rendered()).toBeUndefined();
   expect(h.answers).toHaveLength(2);
   first.set({ part: block('complete', 0) });
   await vi.waitFor(() => {
     first.fixture.detectChanges();
     expect(first.el.getAttribute('aria-busy')).toBe('false');
+    expect(rendered()?.controls).toEqual(['number']);
   }, slow);
   expect(h.answers).toHaveLength(2);
 
@@ -367,6 +373,10 @@ test('a part is provisional until it completes, and two parts are independent', 
   one.dispatchEvent(new Event('input', { bubbles: true }));
   expect(h.answers[0].input).toHaveBeenCalledWith(0, 3);
   expect(h.answers[0].dispose).not.toHaveBeenCalled();
+  h.answers[0].fail({ code: 'guest-failed', revision: 1 });
+  first.fixture.detectChanges();
+  expect(rendered()).toBeUndefined();
+  expect(settings.read()).toEqual([]);
   expect(request).not.toHaveBeenCalled();
 }, 30000);
 
@@ -900,6 +910,11 @@ test('a used block is listed with its values until it starts over or leaves, and
     range.dispatchEvent(new Event('input'));
   };
   const range = await shown();
+  const rendered = (id: string) => settings.rendered?.({ messages: [{ id, role: 'assistant' }] });
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(rendered('a1')?.controls).toEqual(['number']);
+  }, slow);
   expect(settings.read()).toEqual([]);
   use(range);
   expect(settings.read()).toEqual([
@@ -908,11 +923,17 @@ test('a used block is listed with its values until it starts over or leaves, and
   // The same key in another message is another block.
   set({ rowId: 'a2' });
   const next = await shown();
+  expect(rendered('a1')).toBeUndefined();
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(rendered('a2')?.controls).toEqual(['number']);
+  }, slow);
   expect(settings.read()).toEqual([]);
   use(next);
   expect(settings.read().map((b) => b.message)).toEqual(['a2']);
   fixture.destroy();
   expect(settings.read()).toEqual([]);
+  expect(rendered('a2')).toBeUndefined();
   expect(request).not.toHaveBeenCalled();
 });
 
@@ -933,6 +954,11 @@ test('a control the person moved says how many messages came after', async () =>
   range.dispatchEvent(new Event('input', { bubbles: true }));
   must(h.created.at(-1)).onFrame({ ...slider(40), revision: 2 });
   fixture.detectChanges();
+  const turn = { messages: [{ role: 'assistant', id: 'a1' }] };
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(settings.rendered?.(turn)?.changed).toBe(true);
+  }, slow);
   const said = (id: string) => ({ id, role: 'user' });
   const controls = (...messages: ReturnType<typeof said>[]) =>
     settings.read({ messages }).flatMap((block) => block.controls);

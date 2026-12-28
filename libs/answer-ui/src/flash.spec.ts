@@ -207,6 +207,21 @@ const routes: Record<string, (on: boolean) => ViewItem[]> = {
       ],
       fill: on ? 'signal' : 'muted',
     }),
+  'the background through a rectangle outline': (on) =>
+    board(
+      { x: 0, y: 0, width: 300, height: 100, fill: on ? 'ink' : 'paper' },
+      { x: 0, y: 0, width: 300, height: 100, outline: true, stroke: 'ink' }
+    ),
+  'the background through a polygon outline': (on) =>
+    board(
+      { x: 0, y: 0, width: 300, height: 100, fill: on ? 'ink' : 'paper' },
+      { tag: 'polygon', points: [[0, 0], [300, 0], [300, 100], [0, 100]], stroke: 'ink' }
+    ),
+  'the closing side of a polygon outline': (on) =>
+    board({
+      tag: 'polygon', stroke: on ? 'ink' : 'paper', strokeWidth: 16,
+      points: [[-20, 50], [-20, -20], [320, -20], [320, 50]],
+    }),
   'a ring': (on) =>
     board({
       tag: 'sector',
@@ -240,6 +255,9 @@ const routes: Record<string, (on: boolean) => ViewItem[]> = {
     },
   ],
   'squares as words': (on) => [words((on ? '⬛' : '⬜').repeat(160), 1)],
+  'visible labels of empty cards': (on) => [
+    card({ label: (on ? '█' : '░').repeat(60) }),
+  ],
   'squares in a drawing': (on) =>
     board(
       ...Array.from({ length: 12 }, (_, i) => ({
@@ -323,6 +341,29 @@ const routes: Record<string, (on: boolean) => ViewItem[]> = {
       rows: [['A', 'B']],
     },
   ],
+  'histogram bars changing length on the same axis': (on) => [
+    {
+      tag: 'distribution', depth: 1, label: 'Numbers', kind: 'histogram',
+      binStart: 0, binWidth: 1, samples: on ? [0, 0, 0, 0, 1, 2] : [0, 1, 2, 2, 2, 2],
+    },
+  ],
+  'a histogram regrouping the same observations': (on) => [
+    {
+      tag: 'distribution', depth: 1, label: 'Numbers', kind: 'histogram',
+      binStart: 0, binWidth: on ? 2 : 1, samples: [0, 1, 2, 3, 4, 5],
+    },
+  ],
+  'the painted box expanding and collapsing around a fixed median': (on) => [
+    {
+      tag: 'distribution', depth: 1, label: 'Numbers', kind: 'box',
+      samples: on ? [0, 0, 0, 1, 1, 1] : [0, 0.5, 0.5, 0.5, 0.5, 1],
+    },
+  ],
+  'several number line intervals expanding together': (on) =>
+    Array.from({ length: 6 }, (_, i): ViewItem => ({
+      tag: 'numberline', depth: 1, label: 'Range ' + i, min: -10, max: 10,
+      interval: on ? [-10, 10, '[]'] : [-1, 1, '[]'],
+    })),
   'the bars of a chart': (on) => [
     {
       tag: 'chart',
@@ -634,6 +675,31 @@ const grey = (n: number) => {
   return ('#' + part.toString(16).padStart(2, '0').repeat(3)) as `#${string}`;
 };
 const quiet: Record<string, [ms: number, draw: (n: number) => ViewItem[]]> = {
+  'a histogram with new observations in the same bins': [
+    50,
+    (n) => [
+      {
+        tag: 'distribution', depth: 1, label: 'Numbers', kind: 'histogram',
+        binStart: 0, binWidth: 5, samples: odd(n) ? [0, 1, 2, 6] : [7, 4, 2, 1],
+      },
+    ],
+  ],
+  'a box plot with reordered observations': [
+    50,
+    (n) => [
+      {
+        tag: 'distribution', depth: 1, label: 'Numbers', kind: 'box',
+        samples: odd(n) ? [1, 2, 3, 4, 5] : [5, 2, 4, 3, 1],
+      },
+    ],
+  ],
+  'number line intervals at the same positions on a rescaled axis': [
+    50,
+    (n) => Array.from({ length: 6 }, (_, i): ViewItem => ({
+      tag: 'numberline', depth: 1, label: 'Range ' + i, min: 0, max: odd(n) ? 10 : 100,
+      interval: odd(n) ? [1, 9, '[]'] : [10, 90, '[]'],
+    })),
+  ],
   'a ball that bounces': [
     50,
     (n) => {

@@ -309,8 +309,11 @@ same. Both are tested against one shared case table.
 This node is experimental. Its signature may change in a later release. It works
 with `@threadplane/answer-ui`, which is on npm from the release after
 `0.5.0-rc.5`. The `answer-ui` command below comes from that package.
-`answer_ui_node` itself has no dependency on that package:
-`instructions` is a string and `compile_message` is any function you pass.
+`answer_ui_node` itself has no dependency on that package. Pass `instructions`
+as a string or a synchronous function that returns trusted instructions for each turn.
+The function receives up to three recent user turns in chronological order,
+each limited to the last 8,192 Unicode code points of text. A turn without text
+contributes an empty string. Keep user text out of the returned system instructions.
 
 Generate `answer-instructions.txt` at build time with
 `npx @threadplane/answer-ui instructions --message`, from the version your chat uses. Use an unbound chat model and a messages reducer.

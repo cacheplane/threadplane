@@ -3,7 +3,6 @@
 import {
   createElement,
   useCallback,
-  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -13,7 +12,7 @@ import {
   type RefObject,
 } from 'react';
 import { createPortal } from 'react-dom';
-import type { Frame, InputRejection } from '../api.js';
+import type { AnswerUiSources, Frame, InputRejection } from '../api.js';
 import {
   reloadPage,
   watchOwn,
@@ -40,6 +39,8 @@ import { installAnswerUiStyles } from './styles.js';
 
 /** Controls an application replaces in the default renderer. */
 export interface AnswerUiComponents {
+  /** Approved evidence for this block only. Replace the map to revoke a grant. */
+  readonly sources?: AnswerUiSources;
   /**
    * Renders every range: a range input inside a view and a frame-level
    * slider. Its props are the control and nothing else.
@@ -116,8 +117,8 @@ export function AnswerUiView({
     };
   }, [custom, mountRange]);
   useLayoutEffect(() => {
-    view.current?.render(frame, input, { disabled, rejection, labels });
-  }, [frame, input, disabled, custom, rejection, labels]);
+    view.current?.render(frame, input, { disabled, rejection, labels, sources: components?.sources });
+  }, [frame, input, disabled, custom, rejection, labels, components?.sources]);
   return createElement(
     'div',
     { ref: host, className: 'tp-answer-ui-view' },
@@ -294,8 +295,12 @@ function PartBlock(
     part.phase === 'incomplete' || answer.status === 'error'
       ? null
       : answer.frame;
-  useLayoutEffect(() => reporter.frame(shown), [reporter, shown]);
-  useEffect(() => reporter.release, [reporter]);
+  const complete = part.phase === 'complete' && answer.status === 'ready';
+  useLayoutEffect(
+    () => reporter.frame(shown, complete, answer.rejection),
+    [reporter, shown, complete, answer.rejection, settings]
+  );
+  useLayoutEffect(() => reporter.release, [reporter]);
   const send = answer.input;
   const input = useCallback<AnswerUiInput>(
     (index, value) => {

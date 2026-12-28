@@ -160,7 +160,7 @@ Chat validates RPC frames in assistant text without executing them. For renderer
 Import the stylesheets you use once in your app.
 
 - `@threadplane/react/chat/styles.css`
-- Optionally import `@threadplane/react/chat/themes/threadplane.css` for the gallery palette. Pin the scheme with `data-theme="light"` or `data-theme="dark"` on a container. Override `--tplane-chat-primary`, `--tplane-chat-on-primary` and `--tplane-chat-font-family` in an unlayered rule there. The preset uses Archivo when available and downloads no fonts.
+- Optionally import `@threadplane/react/chat/themes/threadplane.css` for a compact `0.9375rem` base size. Pin the scheme with `data-theme="light"` or `data-theme="dark"` on a container. Override `--tplane-chat-primary`, `--tplane-chat-on-primary` and `--tplane-chat-font-family` in an unlayered rule there. Chat uses Hanken Grotesk and JetBrains Mono when available, with system fallbacks. It downloads no fonts.
 - `@threadplane/react/render/styles.css` styles pending views in standalone json-render trees.
 - `@threadplane/react/debug/styles.css`
 - `@threadplane/react/a2ui/styles.css`

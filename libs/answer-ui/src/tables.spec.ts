@@ -298,6 +298,35 @@ describe('a cell that says what it means', () => {
 });
 
 describe('a metric that says what it means', () => {
+  test('folds a separate unit into the displayed value on every edit', () => {
+    const { nodes, send } = open(`<input type="range" label="Frequency" min={0} max={4} value={n} onChange={setN} />
+      <metric label="Frequency" value={n} unit="Hz" />
+      <metric label="Wavelength" value={n ? (12 / n).toFixed(2) : null} unit=" m " detail="At 12 m/s" />`);
+    expect(itemsOf(nodes, 1)).toEqual([{ tag: 'metric', depth: 0, label: 'Frequency', text: '1 Hz' }]);
+    expect(itemsOf(nodes, 2)[0]).toMatchObject({ text: '12.00 m', detail: 'At 12 m/s' });
+    const after = send(viewChange(0, 2));
+    expect(itemsOf(after, 1)[0].text).toBe('2 Hz');
+    expect(itemsOf(after, 2)[0].text).toBe('6.00 m');
+    const zero = send(viewChange(0, 0));
+    expect(itemsOf(zero, 1)[0].text).toBe('0 Hz');
+    expect(itemsOf(zero, 2)[0].text).toBe('');
+  });
+  test('keeps formatted values intact and joins bare numbers to their units', () => {
+    const reading = (value: string, unit: string) =>
+      open(`<metric label="Reading" value="${value}" unit="${unit}" />`).items[0].text;
+    expect(reading('12 m', 'm')).toBe('12 m');
+    expect(reading('3Hz', 'Hz')).toBe('3Hz');
+    expect(reading('12.5%', '%')).toBe('12.5%');
+    expect(reading('12.5', '%')).toBe('12.5%');
+    expect(reading('-10', '°C')).toBe('-10°C');
+    expect(reading('-10', '$')).toBe('-$10');
+    expect(reading('1,250', 'ft')).toBe('1,250 ft');
+    expect(reading('—', 'km')).toBe('—');
+    expect(reading('0', '')).toBe('0');
+    expect(refusal('<metric label="A" value={1} unit={["km"]} />')).toMatch(/unit/);
+    expect(refusal(`<metric label="A" value={1} unit="${'x'.repeat(65)}" />`)).toMatch(/unit/);
+    expect(sound({ tag: 'metric', depth: 0, text: '12', label: 'A', unit: 'm' })).toBe(false);
+  });
   test('has one of four tones for its value and one short line under it', () => {
     expect(open('<metric label="Latency" value={n * 480 + " ms"} tone="bad" detail="above the 300 ms limit" />').items).toEqual([
       { tag: 'metric', depth: 0, label: 'Latency', text: '480 ms', tone: 'bad', detail: 'above the 300 ms limit' },

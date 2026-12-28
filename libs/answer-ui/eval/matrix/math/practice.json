@@ -1,0 +1,310 @@
+{
+  "domain": "math",
+  "area": "practice",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "linear-practice",
+      "persona": "student checking distribution before handing in homework",
+      "register": "novice",
+      "need": "Try a new algebra step without revealing the solution.",
+      "turns": [
+        {
+          "say": "I wrote 3(x + 4) = 30 and then 3x + 4 = 30. Where did I slip? Give me a nudge and a place to fix my line. Please don’t solve it for me.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner wants to try their own correction without seeing the root.",
+            "layout": "Keep the original above the editable attempt with a short hint.",
+            "elements": [
+              {
+                "kind": "equation",
+                "purpose": "Check exact solution sets for an unanticipated next line and offer a separate failing example."
+              }
+            ],
+            "interactions": [
+              "Type 3x + 12 = 30 and verify equivalence.",
+              "Restore the original attempt and request a failing value."
+            ],
+            "defaults": "Seed the attempted 3x + 4 = 30.",
+            "mustBeTrue": [
+              "The 3 multiplies the 4 as well as x.",
+              "Keep the solution and corrected line hidden on arrival.",
+              "On request, x = 6 gives 30 = 30 and 22 ≠ 30."
+            ]
+          }
+        },
+        {
+          "say": "I tried x + 4 = 10 instead. Did that count as distributing? Start with this one so I can test another idea too.",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A different correct operation can preserve the solutions.",
+            "layout": "Separate validity from the name of the operation and keep the new attempt editable.",
+            "elements": [
+              {
+                "kind": "equation",
+                "purpose": "Accept the result of dividing both sides by three."
+              }
+            ],
+            "interactions": [
+              "Enter 3x + 4 = 30 to revisit the earlier error.",
+              "Try an unfinished 3x + and check for guidance."
+            ],
+            "defaults": "Keep 3(x + 4) = 30 as the original and start at x + 4 = 10.",
+            "mustBeTrue": [
+              "The new step divides both sides by 3.",
+              "It is equivalent without demonstrating distribution.",
+              "An incomplete expression has no verdict."
+            ]
+          }
+        },
+        {
+          "say": "New one. Give me just a space to check steps for (x - 1)/3 = 0.2. Leave my line empty.",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The answer needs a blank workspace that accepts fractions and decimals.",
+            "layout": "Show the new equation and a blank field alone.",
+            "elements": [
+              {
+                "kind": "equation",
+                "purpose": "Compare decimal and rational forms exactly."
+              }
+            ],
+            "interactions": [
+              "Enter x - 1 = 3/5.",
+              "Try x = 1.6000000000000001."
+            ],
+            "defaults": "Start at (x - 1)/3 = 0.2 with no proposed line.",
+            "mustBeTrue": [
+              "The fraction 3/5 gives an equivalent step.",
+              "The nearby decimal is different from 1.6.",
+              "Do not retain the earlier attempt."
+            ]
+          }
+        },
+        {
+          "say": "My next exercise is x² = 9. Is writing x = 3 alone enough? I only need a yes or no and why.",
+          "intent": "lookup",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A quadratic falls outside the single-variable linear checker.",
+            "layout": "Answer directly and name the missing solution.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the second square root."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Both 3 and −3 satisfy the equation.",
+              "A linear checker cannot validate this step."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "equation",
+        "text"
+      ]
+    },
+    {
+      "id": "expand-one",
+      "persona": "student refreshing the distributive law",
+      "register": "terse",
+      "need": "Get the expanded expression only.",
+      "turns": [
+        {
+          "say": "expand 3(x+4), answer only",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single expansion has no editable next step.",
+            "layout": "Return only the simplified expression.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the coefficient and expanded constant."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The expression is 3x + 12.",
+              "No equation or value of x is supplied."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "event-budget",
+      "persona": "club member planning a short demonstration session",
+      "register": "conversational",
+      "need": "Work backwards from a fixed session length and compare which duration to change.",
+      "turns": [
+        {
+          "say": "Our club has 60 minutes for four equal demos, three 2-minute resets and 12 minutes of questions. The presenters planned 12 minutes each. How long can each demo actually run? Let me choose what gives.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The organizer needs an inverse calculation while keeping all other terms fixed.",
+            "layout": "Give the available time per demo and let the reader solve for one duration or the total.",
+            "elements": [
+              {
+                "kind": "balance",
+                "purpose": "Model four demos, three resets and one question period in minutes."
+              }
+            ],
+            "interactions": [
+              "Change questions to six minutes to fit 12-minute demos.",
+              "Restore 12 minutes of questions and solve for total."
+            ],
+            "defaults": "Use total 60, four planned 12-minute demos, three 2-minute resets and one 12-minute question period. Solve for demos first.",
+            "mustBeTrue": [
+              "The fixed parts take 18 minutes, leaving 42 for demos.",
+              "Each demo has 21/2 minutes.",
+              "Four 12-minute demos would require a total of 66 minutes."
+            ]
+          }
+        },
+        {
+          "say": "We can book 66 minutes after all. Reset time and questions stay the same. Can I try different numbers of presenters while keeping exactly those three resets?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing a multiplicity should leave unrelated counts untouched.",
+            "layout": "Update the total and keep the demo count editable.",
+            "elements": [
+              {
+                "kind": "balance",
+                "purpose": "Recompute the per-demo time when only the number of demos changes."
+              }
+            ],
+            "interactions": [
+              "Change the demo count to six and verify three resets remain.",
+              "Change it to five and inspect the exact fraction."
+            ],
+            "defaults": "Total 66 minutes, four planned 12-minute demos, three 2-minute resets, 12 minutes for questions.",
+            "mustBeTrue": [
+              "Four demos get 12 minutes each.",
+              "Six get 8 minutes each.",
+              "Five get 48/5 minutes without rounding."
+            ]
+          }
+        },
+        {
+          "say": "Scratch that booking. Back to 60. We now have six demos planned at eight minutes each and want 15 minutes for questions. Let me check the shortfall and compare extending the room booking with shortening demos.",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user needs a comparison against the unchanged six-demo proposal.",
+            "layout": "Give the shortfall first and show how to switch the unknown between demos and total.",
+            "elements": [
+              {
+                "kind": "balance",
+                "purpose": "Restore the planned eight minutes whenever demo duration is locked."
+              }
+            ],
+            "interactions": [
+              "Choose the total to solve for room time.",
+              "Fix every value to measure the overrun.",
+              "Solve for demo duration again."
+            ],
+            "defaults": "Total 60, six 8-minute demos, three 2-minute resets and 15 minutes of questions.",
+            "mustBeTrue": [
+              "The plan needs 69 minutes, nine over the booking.",
+              "The exact fit gives 13/2 minutes per demo.",
+              "Only one term changes at a time."
+            ]
+          }
+        },
+        {
+          "say": "Just send me the demo time in minutes and seconds if we keep that hour.",
+          "intent": "convert",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The final duration is fixed.",
+            "layout": "Return only the converted time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Convert the fraction of a minute into seconds."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The time is 6 minutes 30 seconds per demo."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "balance",
+        "text"
+      ]
+    },
+    {
+      "id": "budget-basics",
+      "persona": "moderator checking a printed agenda",
+      "register": "voice",
+      "need": "Calculate the single remaining duration.",
+      "turns": [
+        {
+          "say": "I have an hour, four twelve minute talks and three two minute breaks. How many minutes are free? Just the number.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "All durations and counts are fixed.",
+            "layout": "Return one number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Subtract 48 and 6 from 60."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The answer is 6."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

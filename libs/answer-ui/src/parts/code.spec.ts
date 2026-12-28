@@ -187,6 +187,17 @@ test('refuses in words what cannot be drawn, and cuts nothing off', () => {
   expect(run({ lines: [], language: [] })).toThrow('code language must be text');
 });
 
+test('notes follow displayed or relative line numbers and cannot hide the source', () => {
+  const lines = ['a', 'b', 'c'];
+  expect(shaped({ lines, start: 40, skip: [40, 41], notes: [[41, ' b '], [42, 'c']] }))
+    .toMatchObject({ notes: [[2, 'b'], [3, 'c']], skip: [1] });
+  expect(shaped({ lines, annotations: [[2, 'x'], [1, 'a'], [2, 'b'], [4, 'd']] }).notes)
+    .toEqual([[1, 'a'], [2, 'b']]);
+  expect(refused({ lines, notes: [[1, 'a'], [1, 'b']] })).toMatch(/notes/);
+  expect(refused({ lines, notes: [[1, 'a\nb']] })).toBe('shape');
+  expect(shaped({ lines, notes: [[true, 'no'], ['2', 'ok'], [3, '\u202e']] }).notes).toEqual([[2, 'ok']]);
+});
+
 test('every prop it reads is one the compiler lets a model write, and nothing else stays', () => {
   const read = [...codeGuest.matchAll(/(?:take|places)\(([^)]*)\)/g)].flatMap(([, names]) =>
     [...names.matchAll(/"(\w+)"/g)].map(([, name]) => name)

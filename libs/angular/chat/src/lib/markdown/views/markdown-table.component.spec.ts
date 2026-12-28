@@ -1,5 +1,5 @@
 // libs/angular/chat/src/lib/markdown/views/markdown-table.component.spec.ts
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 import { views } from '@threadplane/angular/render';
@@ -98,5 +98,22 @@ describe('MarkdownTableComponent', () => {
     expect(table.querySelectorAll('chat-md-table-cell').length).toBe(0);
     expect(table.querySelectorAll(':scope > thead > tr > th').length).toBe(2);
     expect(table.querySelectorAll(':scope > tbody > tr > td').length).toBe(4);
+  });
+
+  it('tracks materialized rows by their parser IDs across insertions and reorders', async () => {
+    const fixture = TestBed.createComponent(HostComponent);
+    const draw = (...ids: number[]) => {
+      fixture.componentInstance.node.set(makeTableNode({
+        children: [makeRowNode(2, true), ...ids.map((id) => makeRowNode(id, false))],
+      }));
+      fixture.detectChanges();
+      return Array.from(fixture.nativeElement.querySelectorAll('tbody tr'));
+    };
+    const [one, two] = draw(3, 4);
+    await fixture.whenStable();
+    await vi.dynamicImportSettled();
+    const next = draw(5, 4, 3);
+    expect(next[1]).toBe(two);
+    expect(next[2]).toBe(one);
   });
 });

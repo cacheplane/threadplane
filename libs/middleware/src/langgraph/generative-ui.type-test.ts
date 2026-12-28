@@ -47,3 +47,19 @@ const node = answerUiNode(model, 'instructions', { compile: (text: string) => te
 export type NodeReturnsTheOriginalMessage = Assert<
   Equal<Awaited<ReturnType<typeof node>>, { messages: AIMessage[] }>
 >;
+
+// The compiler's messageInstructions function can be passed directly.
+declare function messageInstructions(
+  questions?: readonly string[],
+  context?: { readonly previousBlock?: boolean }
+): string;
+const perTurn = answerUiNode(model, messageInstructions);
+export type ResolverPreservesNodeType = Assert<Equal<typeof perTurn, typeof node>>;
+answerUiNode(model, (questions) => questions.length ? 'Answer' : 'Instructions');
+answerUiNode(model, (questions, context) => {
+  // @ts-expect-error the previous answer contributes no text
+  void context?.source;
+  return context?.previousBlock && questions.length > 1 ? 'Follow-up' : 'Answer';
+});
+// @ts-expect-error instruction resolution is synchronous
+answerUiNode(model, async () => 'instructions');

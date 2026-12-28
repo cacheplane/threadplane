@@ -1,6 +1,6 @@
 // The four colors with a meaning come from the theme. Each has a color of its
 // own for a page whose style sheet does not have them yet.
-const meanings = { good: '#1a7f4b', warn: '#b25e00', bad: '#c62f2f', info: '#2563c9' };
+import { tonePaints } from './tone-styles.js';
 const used = (name: string) => `var(--tp-answer-ui-${name}-used)`;
 const paints: Record<string, string> = {
   ink: used('ink'),
@@ -8,7 +8,7 @@ const paints: Record<string, string> = {
   signal: used('mark'),
   tint: `color-mix(in srgb, ${used('ink')} 22%, ${used('paper')})`,
   paper: used('paper'),
-  ...Object.fromEntries(Object.keys(meanings).map((name) => [name, `var(--meter-${name})`])),
+  ...Object.fromEntries(Object.keys(tonePaints).map((name) => [name, `var(--meter-${name})`])),
 };
 const each = (rule: (name: string, color: string) => string) =>
   Object.entries(paints)
@@ -19,8 +19,8 @@ const small = 'font-size: max(12px, 0.75em)';
 
 /** The part of the default style sheet that meters use. It goes inside `answerUiStyles`. */
 export const meterStyles = `${m} {
-  ${Object.entries(meanings)
-    .map(([name, color]) => `--meter-${name}: var(--tp-answer-ui-${name}-used, ${color});`)
+  ${Object.entries(tonePaints)
+    .map(([name, color]) => `--meter-${name}: ${color};`)
     .join(' ')}
   width: 100%; min-width: 0; margin: 0; box-sizing: border-box;
 }
@@ -34,12 +34,12 @@ ${m}-scale > .meter-value { left: clamp(0px, calc(var(--at) * 1% - var(--w, 0) *
 ${m}-scale > .meter-value { grid-column: 2; position: relative; justify-self: start; margin-bottom: 10px; line-height: 1.15; white-space: nowrap; }
 ${m}-value b { font-size: 1.45em; font-weight: 700; letter-spacing: -0.02em; }
 ${m}-value span { font-size: max(13px, 0.8125em); font-weight: 500; color: ${used('muted')}; }
-${Object.keys(meanings)
+${Object.keys(tonePaints)
   .map((name) => `${m} [data-zone='${name}'] b { color: color-mix(in srgb, var(--meter-${name}) 82%, ${used('ink')}); }`)
   .join('\n')}
 ${m}-sum[data-over] b { color: color-mix(in srgb, var(--meter-bad) 82%, ${used('ink')}); }
 ${m}-track { grid-column: 2; grid-row: 2; position: relative; height: 12px; }
-${m}-zones { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; background: ${used('tint')}; }
+${m}-zones { position: absolute; inset: 0; overflow: hidden; border-radius: 4px; background: ${used('tint')}; box-shadow: inset 0 0 0 1px ${used('line')}; }
 ${m}-zones > * { position: absolute; top: 0; height: 100%; }
 ${m}-zones > .meter-fill { background: ${used('mark')}; }
 /* Paper between two colors, for readers who cannot tell them apart. */
@@ -133,10 +133,10 @@ ${m}-tags:empty, ${m}-tag:empty { display: none; }
 ${m}-tag { display: inline-block; width: 16px; height: 16px; box-sizing: border-box; border: 1px solid ${used('muted')}; border-radius: 8px; font-size: 11px; font-style: normal; font-weight: 600; line-height: 14px; letter-spacing: -0.03em; text-align: center; color: ${used('ink')}; }
 ${m}-tags > .meter-tag { position: absolute; top: 0; }
 ${m}-entry .meter-tag { margin-inline-end: 5px; }
-${m}-key { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 6px; ${small}; }
+${m}-key { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; font-size: max(13px, 0.8125em); }
 ${m}-key:empty { display: none; }
 ${m}-entry i { display: inline-block; width: 10px; height: 10px; margin-inline-end: 6px; border-radius: 3px; }
-${m}-entry b { margin-inline-start: 5px; }
+${m}-entry b { margin-inline-start: 5px; font-variant-numeric: tabular-nums; }
 @media (forced-colors: active) {
   ${m} { --meter-good: var(--tp-answer-ui-good-used, Highlight); --meter-warn: var(--tp-answer-ui-warn-used, GrayText); --meter-bad: var(--tp-answer-ui-bad-used, CanvasText); --meter-info: var(--tp-answer-ui-info-used, LinkText); }
   ${m} :is(.meter-zones, .meter-zones > *, .meter-over, .meter-cap, .meter-pointer, .meter-tick, .meter-entry i, .meter-mark i) { forced-color-adjust: none; }

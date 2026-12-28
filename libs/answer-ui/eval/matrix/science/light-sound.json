@@ -1,0 +1,1129 @@
+{
+  "domain": "science",
+  "area": "light-sound",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "science-straw-refraction",
+      "persona": "parent answering a question over lunch",
+      "register": "novice",
+      "need": "Connect apparent displacement under water to the path taken by light.",
+      "turns": [
+        {
+          "say": "Why does my straw look broken at the water line? I'd love a drawing from the side.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The true straw and its apparent position need to be visible together.",
+            "layout": "Explain the change of direction as light leaves water. Draw one submerged point with two rays to an observer and dotted backward extensions.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Label water, air, the real point, the apparent point and the eye. Use arrows toward the eye."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Use a flat surface and small viewing angles to isolate refraction."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Slanted straw, eye above water and off to one side.",
+            "mustBeTrue": [
+              "Light bends away from the normal going from water into air at a modest nonzero angle.",
+              "The submerged point appears shallower for near-normal viewing."
+            ]
+          }
+        },
+        {
+          "say": "How shallow exactly? Suppose the end is 12 cm down, looking almost straight down. Could we change the depth?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A shared vertical scale relates the two depths.",
+            "layout": "Answer about 9 cm apparent depth. Put the true and apparent positions on one depth axis measured from the surface.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Actual depth 0–30 cm."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Align the apparent and physical tip with a scale increasing downward."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show apparent depth in cm and upward displacement."
+              }
+            ],
+            "interactions": [
+              "At 20 cm the tip appears about 15 cm deep. At zero both points meet."
+            ],
+            "defaults": "Depth 12 cm and water index about 4/3, air about 1.",
+            "mustBeTrue": [
+              "Near normal incidence, apparent depth is about real depth times air index divided by water index.",
+              "This approximation does not apply unchanged to steeply oblique viewing."
+            ]
+          }
+        },
+        {
+          "say": "would the straw look like that in an empty glass too if we ignore the glass itself",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Removing the boundary resolves the thought experiment.",
+            "layout": "Say there is no water-to-air change to bend the rays in that model.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One plain-language sentence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Ignoring the glass leaves one uniform medium."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "callout",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-mirror-angle",
+      "persona": "student checking a worksheet",
+      "register": "messy",
+      "need": "Differentiate angles to a mirror from angles to its normal.",
+      "turns": [
+        {
+          "say": "stuck on a mirror question. incoming ray makes 25 degrees WITH THE MIRROR. i put 25 for angle of incidence but it says 65??",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reference line is the source of the mismatch.",
+            "layout": "Confirm 65° from the normal. Sketch the mirror, dashed normal, incoming and reflected arrows with both angle conventions labelled.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Draw complementary arcs on the incoming side and the matching reflected angle from the normal."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Angle to the surface from 1° to 90°."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report angle of incidence from the normal."
+              }
+            ],
+            "interactions": [
+              "At 45° both numbers match. At 90° to the surface the ray retraces its route."
+            ],
+            "defaults": "25° to the mirror and 65° to the normal.",
+            "mustBeTrue": [
+              "The normal is perpendicular to the mirror.",
+              "The angle of reflection is also 65° from the normal initially."
+            ]
+          }
+        },
+        {
+          "say": "then what angle is actually between those two lines on the side above the mirror",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The diagram already defines the region.",
+            "layout": "Add the two angles on either side of the normal.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish the wedge above the mirror from a change of travel direction."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The two ray segments bound a 130° wedge above the mirror."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-prism-colors",
+      "persona": "museum visitor looking at a spectrum",
+      "register": "conversational",
+      "need": "Explain visible dispersion and locate colors on a wavelength axis.",
+      "turns": [
+        {
+          "say": "Where did the colors come from when the white light went through the prism? Can I see where red and blue split?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader needs the different directions at two boundaries.",
+            "layout": "Explain that the incident light already includes many wavelengths. Draw a prism with labelled rays entering together and emerging separately.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Show refraction at both faces and use text labels as well as color on outgoing rays."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose white light or just red or blue to isolate a path."
+              }
+            ],
+            "interactions": [
+              "Isolate blue and red then return to white. Blue deviates more than red in the shown geometry."
+            ],
+            "defaults": "Ordinary glass in air under normal visible dispersion, white light selected.",
+            "mustBeTrue": [
+              "Index varies with wavelength.",
+              "An ordinary prism separates incident wavelengths without generating all the colors from one monochromatic ray."
+            ]
+          }
+        },
+        {
+          "say": "Which one has longer waves? put 450, 550 and 650 nm along a line with rough colour names",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Numeric spacing matters as well as color order.",
+            "layout": "Name red as longer. Put all three wavelengths on a scale increasing left to right with approximate names.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Label 450 nm blue, 550 nm green and 650 nm red with equal 100 nm gaps."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Treat color names as approximate and retain numeric labels even on a monochrome display."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Visible region shown approximately from 400 to 700 nm in air or vacuum.",
+            "mustBeTrue": [
+              "650 nm is the longest wavelength of these three.",
+              "Color categories have no exact universal edges."
+            ]
+          }
+        },
+        {
+          "say": "are those colours still the same frequency once inside the glass?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A conserved quantity is the point.",
+            "layout": "Say each frequency stays fixed at a stationary boundary, while speed and wavelength change.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Specify that the colors still have different frequencies from one another."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "For ordinary transmission through stationary glass, frequency is continuous across the boundary."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "segmented-control",
+        "number-line",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "science-plane-mirror",
+      "persona": "adult learning geometrical optics",
+      "register": "terse",
+      "need": "Compare object distance, image distance and separation.",
+      "turns": [
+        {
+          "say": "i stand 1.5 m from a flat mirror. is the image 1.5 m away or 3 m? show distances",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two reference points give two valid numbers.",
+            "layout": "Give both distances and show them relative to a central mirror at zero.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Label the person at −1.5 m, mirror at 0 and virtual image at +1.5 m."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Person distance from 0.5 to 4 m."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Person to image separation in m."
+              }
+            ],
+            "interactions": [
+              "Move to 2 m and see 4 m separation with the mirror still midway."
+            ],
+            "defaults": "Person 1.5 m in front of a plane mirror.",
+            "mustBeTrue": [
+              "The apparent image lies 1.5 m behind the plane initially.",
+              "Person to image distance is twice the perpendicular object distance."
+            ]
+          }
+        },
+        {
+          "say": "if i step 20 cm closer then how much closer are we to each other?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the change in separation is requested.",
+            "layout": "State the reduction and optionally the new separation from the original 1.5 m.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "No repeat diagram."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The separation falls by 40 cm to 2.6 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-loudness",
+      "persona": "student studying a silent sound simulation",
+      "register": "novice",
+      "need": "Vary frequency and amplitude independently and read the time domain.",
+      "turns": [
+        {
+          "say": "When I turn a sound up is that making each wave taller or putting more waves in? Can you draw both versions, no audio please.",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Fixed axes make the two independent changes clear.",
+            "layout": "Explain taller pressure variations for a louder version of the same tone. Compare original, doubled amplitude and doubled frequency on matched scales.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Use a 0–10 ms time window, relative pressure on the vertical axis and distinct labelled traces."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between amplitude and frequency comparisons against a reference."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary the selected multiplier between 1 and 3."
+              }
+            ],
+            "interactions": [
+              "At 2× amplitude keep two cycles in 10 ms. At 2× frequency show four cycles with original height."
+            ],
+            "defaults": "200 Hz reference, relative amplitude 1. Double amplitude first.",
+            "mustBeTrue": [
+              "Changing amplitude alone preserves period.",
+              "Changing frequency changes pitch for a pure audible tone.",
+              "Perceived loudness need not double with amplitude. Keep the example silent."
+            ]
+          }
+        },
+        {
+          "say": "Could you show what the air is doing under the graph? I think the air must be going up and down too",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The misconception is a confusion between a plotted value and a displacement direction.",
+            "layout": "Clarify that air oscillates along the direction of travel. Pair a spatial pressure snapshot with a horizontal row of particle markers.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Draw compressions and rarefactions and mark one particle moving a small distance along the line."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Plot pressure against distance at the same instant with peaks aligned with denser regions."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Advance one cycle in fixed steps."
+              }
+            ],
+            "interactions": [
+              "Advance a full cycle. The marked particle returns to its starting position while the pattern advances one wavelength."
+            ],
+            "defaults": "One-dimensional small-amplitude sound wave traveling right with no background flow.",
+            "mustBeTrue": [
+              "Sound in air is longitudinal.",
+              "The graph’s vertical coordinate is pressure deviation, not physical height."
+            ]
+          }
+        },
+        {
+          "say": "remind me how many milliseconds one cycle took for the original sound",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The original value is already known.",
+            "layout": "Convert 1/200 s directly.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use 200 Hz rather than the doubled example."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One period at 200 Hz is 5 ms."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "segmented-control",
+        "slider",
+        "diagram",
+        "step-through",
+        "text"
+      ]
+    },
+    {
+      "id": "science-echo-canyon",
+      "persona": "learner checking a fictional echo problem",
+      "register": "pasted-data",
+      "need": "Convert echo timing into one-way distance.",
+      "turns": [
+        {
+          "say": "worksheet says speed of sound 340 m/s and the echo comes back 0.6 s later. I got 204 m to the wall. why is that marked wrong?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A two-leg path locates the missing factor of two.",
+            "layout": "Answer 102 m to the wall. Show the outbound and return path with time and distance for each.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Source to wall and wall back to source with 0.3 s on each leg."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Echo delay from 0.1 to 2 s."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show distance to the wall and total path in metres."
+              }
+            ],
+            "interactions": [
+              "At 1 s show 170 m to wall and 340 m total."
+            ],
+            "defaults": "0.6 s round trip at 340 m/s, source and listener together.",
+            "mustBeTrue": [
+              "204 m is the entire round trip.",
+              "One-way distance is speed times delay divided by two."
+            ]
+          }
+        },
+        {
+          "say": "and if I’m told the 0.6 is already just the trip out?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only one assumption changed.",
+            "layout": "Use the given one-way time without another division.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer in one calculation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "At 340 m/s the wall would be 204 m away."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "sequence-diagram",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-beat-pattern",
+      "persona": "physics student inspecting a silent model",
+      "register": "expert",
+      "need": "Identify slow modulation when two nearby frequencies add.",
+      "turns": [
+        {
+          "say": "Two sources at 300 and 303 Hz. I can barely see the pattern on my plot. Can you just plot the envelope for one second and label the beats?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "An envelope makes the slow variation readable without drawing hundreds of carrier cycles.",
+            "layout": "Display the positive amplitude envelope against time with a beat-rate label and peak spacing.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot 2|cos(3πt)| over 0 to 1 s in relative pressure units, assuming equal unit amplitudes and in-phase start."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show 3 beats/s and roughly 333 ms between maxima."
+              }
+            ],
+            "interactions": [],
+            "defaults": "300 and 303 Hz, equal amplitudes, in phase at zero.",
+            "mustBeTrue": [
+              "Amplitude peaks occur at 0, 1/3, 2/3 and 1 s, spanning three complete intervals.",
+              "Beat rate is the absolute frequency difference."
+            ]
+          }
+        },
+        {
+          "say": "Let me change the second one, including matching the first. What does the gap between beats do?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The equal-frequency endpoint needs a distinct state instead of a divide-by-zero display.",
+            "layout": "Retain the one-second envelope and give frequency difference and peak spacing above it.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Second frequency from 295 through 305 Hz in whole Hz."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give beats/s and peak spacing, with a no-beats state."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Update the envelope while keeping axes fixed."
+              }
+            ],
+            "interactions": [
+              "At 299 and 301 Hz show 1 beat/s. At 300 Hz show constant amplitude 2 and no beat interval."
+            ],
+            "defaults": "Second source starts at 303 Hz.",
+            "mustBeTrue": [
+              "For different frequencies spacing is 1 divided by the absolute difference in Hz.",
+              "At equality no nonfinite number should be printed."
+            ]
+          }
+        },
+        {
+          "say": "Is that slow wobble itself a third tone at 3 Hz?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The learner is distinguishing a pattern from its components.",
+            "layout": "Say no for the linear sum of these two pure tones. Describe a rate of variation in amplitude.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use the original pair."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The linear sum contains the 300 and 303 Hz components. The beat rate alone is not another component."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "metric",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "science-wave-snapshots",
+      "persona": "student revising waves from a sketch",
+      "register": "pasted-data",
+      "need": "Read wavelength from a snapshot and combine it with a separate period measurement.",
+      "turns": [
+        {
+          "say": "The crests are at x = 1, 5, 9, 13 cm. I have the picture but no clock. Can we work out the frequency?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Marking adjacent crests shows what the snapshot contains and what it omits.",
+            "layout": "Say frequency is undetermined. Mark 4 cm wavelength between adjacent peaks and name one more measurement needed.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Place four labelled crest positions and equal gaps in cm."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Give f = v/λ with the missing speed identified."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Successive crests of a regular traveling wave, spatial axis only.",
+            "mustBeTrue": [
+              "The three gaps are each 4 cm.",
+              "A static picture without wave speed or time information cannot fix frequency."
+            ]
+          }
+        },
+        {
+          "say": "I found the note underneath. 5 complete cycles in 2 seconds at a fixed point. Can you put the time picture under the first one?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Matched plots separate the meanings of spatial and temporal spacing.",
+            "layout": "Give frequency and speed first. Keep the spatial crests and place a time trace beneath with independent axis units.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Upper trace has 4 cm wavelength. Lower trace has five cycles over two seconds at one location."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Report frequency, period and wave speed."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Take the observation point at a crest at t = 0 as an explicit phase choice.",
+            "mustBeTrue": [
+              "Frequency is 2.5 Hz and period is 0.4 s.",
+              "Speed is 4 cm times 2.5/s = 10 cm/s."
+            ]
+          }
+        },
+        {
+          "say": "in metres per second, please",
+          "intent": "convert",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader requested one unit conversion.",
+            "layout": "Return the speed in m/s.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "A single value with its unit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "10 cm/s equals 0.10 m/s."
+            ]
+          }
+        },
+        {
+          "say": "I misread the scale, those crest positions were in mm all along. Keep the timing we found. What actually changes?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A unit correction should update spatial quantities without altering the measured time.",
+            "layout": "Explain the tenfold reduction. Compare the original and corrected wavelength, frequency, period and speed side by side.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Use the same output units in both columns with the corrected values marked."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Show 1, 5, 9 and 13 mm with 4 mm spacing."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Four positions in millimetres and five cycles in two seconds.",
+            "mustBeTrue": [
+              "The corrected wavelength is 0.004 m and speed is 0.010 m/s.",
+              "Frequency remains 2.5 Hz and period 0.4 s."
+            ]
+          }
+        },
+        {
+          "say": "One last thing, from that photo could I know if it’s going left or right?",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This asks about limits of the evidence.",
+            "layout": "Say no for the single snapshot and mention the need to track a crest over time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish speed from direction of propagation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The same snapshot and period can be consistent with leftward or rightward propagation."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "plot",
+        "key-value-list",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "science-pulse-overlap",
+      "persona": "animation student sketching wave motion",
+      "register": "conversational",
+      "need": "Distinguish instantaneous cancellation from permanent loss of a wave.",
+      "turns": [
+        {
+          "say": "Two bumps on a rope head toward each other, one's up and one's down. If they cancel in the middle, where do they go after? Could I step through it?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single flat frame hides the motion of both components.",
+            "layout": "Answer that they pass through in an ideal linear model. Show the two component traces and the actual displacement, with time controls.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Use equal opposite pulses and a common displacement scale. Label the sum separately from its components."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Show before, partial overlap, complete overlap, separation and after."
+              }
+            ],
+            "interactions": [
+              "At complete overlap the sum is flat. Step again and the two pulses emerge on opposite sides."
+            ],
+            "defaults": "Equal mirrored pulse profiles moving at equal speeds in opposite directions.",
+            "mustBeTrue": [
+              "At every point add the displacements algebraically.",
+              "A flat rope at that instant need not have zero particle velocity."
+            ]
+          }
+        },
+        {
+          "say": "Change the downward one to half the size and freeze it at the crossing",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The selected instant and amplitude change must both carry into the picture.",
+            "layout": "Show only the overlap snapshot with a signed amplitude calculation.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot the upward unit pulse, downward half pulse and positive half-height result on the same axes."
+              },
+              {
+                "kind": "formula",
+                "purpose": "At the center show 1 + (−0.5) = 0.5."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Coincident centers and identical widths. No autoplay.",
+            "mustBeTrue": [
+              "The resulting displacement profile is half the upward pulse.",
+              "Only one of the two amplitudes changed."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "step-through",
+        "formula"
+      ]
+    },
+    {
+      "id": "science-lens-limit",
+      "persona": "student revising a virtual optics worksheet",
+      "register": "expert",
+      "need": "Interpret the transition from a real image to a virtual image.",
+      "turns": [
+        {
+          "say": "Thin converging lens, focal length +10 cm. Object 30 cm to the left. Show me the rays and let me move the object across the focal point.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The image changes side and orientation at a singular case.",
+            "layout": "Start with the real image 15 cm to the right. Draw an optical axis, both foci and two construction rays, extending them backward only for virtual images.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Represent object and image as upright or inverted arrows. Identify any image beyond the visible area in words."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Object distance 5–40 cm in 1 cm increments."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give signed image distance and magnification or a special focal state."
+              }
+            ],
+            "interactions": [
+              "At 20 cm get an equal inverted image 20 cm away. At 10 cm show parallel outgoing rays. At 5 cm get an upright image 10 cm to the left."
+            ],
+            "defaults": "Positive real distances, thin lens, f = 10 cm and object distance 30 cm.",
+            "mustBeTrue": [
+              "1/f = 1/dₒ + 1/dᵢ with magnification −dᵢ/dₒ.",
+              "Initially magnification is −0.5. At the focus there is no finite image distance."
+            ]
+          }
+        },
+        {
+          "say": "so what exact value goes in my table for image distance when object distance is 10?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The student asks for a table entry, not a new construction.",
+            "layout": "Give the conventional label for an image at infinity in the ideal model.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say why the cell cannot hold a finite distance."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "With the object at the focal point, rays from a given point emerge parallel."
+            ]
+          }
+        },
+        {
+          "say": "can i get a compact comparison for 5, 10, 20 and 30 cm that i can check against mine",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Exact checkpoints make it possible to verify each regime.",
+            "layout": "Return one labelled table with distance, magnification and orientation.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Rows in requested order. Spell out the focus case without a numeric placeholder."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Focal length 10 cm with the previous sign convention.",
+            "mustBeTrue": [
+              "At 5 cm image distance −10 cm and magnification +2. At 10 cm no finite image.",
+              "At 20 cm image distance +20 cm and magnification −1. At 30 cm they are +15 cm and −0.5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "slider",
+        "metric",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "science-sound-space",
+      "persona": "museum visitor watching a silent animation",
+      "register": "terse",
+      "need": "Understand the role of a medium in sound transmission.",
+      "turns": [
+        {
+          "say": "can two people in empty space hear each other without radios? assume perfect vacuum",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A clear yes or no with a mechanism is sufficient.",
+            "layout": "Answer no for sound across the vacuum and name the need for a material medium.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the explanation to one sentence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A vacuum cannot carry ordinary sound waves."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "science-shadow-scale",
+      "persona": "illustrator planning a diagram",
+      "register": "conversational",
+      "need": "Use similar triangles to relate source distance and projected shadow size.",
+      "turns": [
+        {
+          "say": "I’m drawing a puppet shadow. Pretend the light is a point, the puppet is 10 cm tall and the wall is 120 cm from the light. How big is the shadow when the puppet is 40 cm from the light? Can I drag it closer?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Boundary rays make the changing size predictable.",
+            "layout": "Give a 30 cm shadow first. Draw rays from a point through the puppet edges to the wall.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Keep the wall and source fixed. Label the object and projected height in cm."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the puppet 20–120 cm from the source."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show projected height and scale factor."
+              }
+            ],
+            "interactions": [
+              "At 20 cm show a 60 cm shadow. At 120 cm show 10 cm."
+            ],
+            "defaults": "Parallel puppet and screen, distances measured from the point source, puppet 40 cm away.",
+            "mustBeTrue": [
+              "Shadow height is 10 × 120 divided by source-to-puppet distance in cm.",
+              "The model assumes straight rays and a point source."
+            ]
+          }
+        },
+        {
+          "say": "why does the edge go fuzzy when i use a big lamp in the drawing instead",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short explanation of partial shadow resolves the follow-up.",
+            "layout": "Explain that points near the edge can see only part of a large source. Name the penumbra.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect different points on the lamp to shifted shadow boundaries."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A finite light source can create a region of partial illumination."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "followup-wave-spacing",
+      "persona": "Teacher preparing a rope wave demonstration",
+      "register": "informal classroom request",
+      "need": "Relate the frequency of waves on a rope to the separation of crests.",
+      "turns": [
+        {
+          "say": "just a wave sketch for class pls. speed's fixed at 12 m/s. i'd like to dial 1 to 4 Hz in whole steps and see the distance between crests. put it on 3 to start.",
+          "intent": "sketch-wavelength",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The teacher wants a working sketch to project in class.",
+            "layout": "A frequency control with a wave drawn to scale. Mark the horizontal distance between adjacent crests in metres.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Select 1, 2, 3 or 4 Hz."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show the wavelength on the rope."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the spacing in metres."
+              }
+            ],
+            "interactions": [
+              "Select each frequency and return to 3 Hz. Check the drawing against the marked distance."
+            ],
+            "defaults": "Start at 3 Hz with speed fixed at 12 m/s.",
+            "mustBeTrue": [
+              "Crest spacing is 4 m initially.",
+              "At 1, 2 and 4 Hz the distances are 12, 6 and 3 m respectively.",
+              "The crest positions and scale must agree with the readout at every setting."
+            ]
+          }
+        },
+        {
+          "say": "how come doubling the frequency squeezes it up? can we put 2 Hz next to a second wave i can tune?",
+          "intent": "compare-wavelength",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader now wants an explanation and a comparison with a fixed reference.",
+            "layout": "Explain the inverse relationship, then show two labeled waves on the same distance scale.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how more cycles fit in the same travel distance."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Tune the second wave independently."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Compare crest spacing on the two ropes."
+              }
+            ],
+            "interactions": [
+              "Set the second wave to 2 Hz, double it to 4 Hz and return to 2 Hz."
+            ],
+            "defaults": "Keep both speeds at 12 m/s. Fix the reference at 2 Hz and retain the 1 to 4 Hz control for the other wave.",
+            "mustBeTrue": [
+              "Wavelength is speed divided by frequency. Doubling frequency at fixed speed halves wavelength.",
+              "The 2 Hz reference always has a wavelength of 6 m.",
+              "At 2 Hz the spacings match. At 4 Hz the second wave has 3 m between crests."
+            ]
+          }
+        },
+        {
+          "say": "how many complete waves fit in 18 m on the 2 Hz one?",
+          "intent": "count-waves",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The question identifies a single wave and a fixed distance.",
+            "layout": "A short answer with the count and its calculation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the number of complete wavelengths."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the fixed 2 Hz wave over 18 m.",
+            "mustBeTrue": [
+              "At 12 m/s and 2 Hz the wavelength is 6 m.",
+              "Exactly 3 complete waves fit in 18 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "diagram",
+        "metric",
+        "text"
+      ]
+    }
+  ]
+}

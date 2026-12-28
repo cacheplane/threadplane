@@ -4,6 +4,7 @@ import type { Frame, ViewItem } from '../api';
 import { viewMark } from './codes';
 import { wordsOn } from './color';
 import { createAnswerUiView } from './dom';
+import { newResults } from './results';
 import { describeFrame } from './settings-report';
 
 function mount() {
@@ -23,6 +24,57 @@ const card = (over: Partial<ViewItem> = {}): ViewItem[] => [
   { tag: 'box', depth: 0, press: true, pressed: false, ...over },
   { tag: 'text', depth: 1, text: 'Oak' },
 ];
+
+test('a grid switches to compact tiles as its column count grows', () => {
+  const { host, draw } = mount();
+  for (const columns of [2, 10, 3]) {
+    draw([{ tag: 'grid', depth: 0, columns }, { tag: 'box', depth: 1, fill: 'tint' }]);
+    const grid = host.querySelector('[data-primitive="grid"]') as HTMLElement;
+    expect(grid.classList.contains('compact-grid')).toBe(columns === 10);
+    expect(grid.style.gridTemplateColumns).toContain('repeat(' + columns + ',');
+  }
+});
+
+test('a plain empty card shows its label only until it has content', () => {
+  const { host, draw } = mount();
+  const panel: ViewItem = { tag: 'box', depth: 0, label: 'Billing <b>panel</b>' };
+  draw([panel]);
+  const box = host.querySelector('[data-primitive="box"]') as HTMLDivElement;
+  expect(box.textContent).toBe(panel.label);
+  expect(box.classList.contains('box-label')).toBe(true);
+  expect(box.childElementCount).toBe(0);
+  expect(box.getAttribute('aria-label')).toBe(panel.label);
+  draw([panel, { tag: 'text', depth: 1, text: 'Balance' }]);
+  expect(box.textContent).toBe('Balance');
+  expect(box.classList.contains('box-label')).toBe(false);
+  draw([panel]);
+  expect(box.textContent).toBe(panel.label);
+  draw([{ ...panel, fill: 'tint' }]);
+  expect(host.textContent).toBe('');
+  draw([{ ...panel, press: true }]);
+  expect(host.textContent).toBe('');
+  expect(host.querySelector('button')?.getAttribute('aria-label')).toBe(panel.label);
+});
+test('changing tab labels are visible and only visible changes are announced', () => {
+  const { host, draw } = mount();
+  const tabs = (focus: string): ViewItem[] => [
+    { tag: 'row', depth: 0 },
+    { tag: 'box', depth: 1, label: 'Profile' },
+    { tag: 'box', depth: 1, label: focus },
+    { tag: 'box', depth: 1, label: 'Team · disabled' },
+    { tag: 'box', depth: 0, label: focus + ' color', fill: 'tint' },
+    { tag: 'box', depth: 0, label: focus + ' action', press: true },
+    { tag: 'box', depth: 0, label: focus + ' panel' },
+    { tag: 'text', depth: 1, text: 'Panel content' },
+  ];
+  const frame = (items: ViewItem[]): Frame => ({ revision: 1, nodes: [{ type: 'view', items }] });
+  const before = tabs('Billing');
+  const after = tabs('Billing · focus');
+  draw(before);
+  draw(after);
+  expect(host.textContent).toBe('ProfileBilling · focusTeam · disabledPanel content');
+  expect(newResults(frame(before), frame(after))).toBe('Billing · focus');
+});
 
 test('a card that can be pressed is a real button, named by what is on it', () => {
   const { host, sent, draw } = mount();

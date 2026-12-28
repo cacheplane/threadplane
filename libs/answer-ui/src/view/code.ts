@@ -19,6 +19,7 @@ export interface CodeItem {
   readonly skip?: readonly number[];
   /** Whether the lines are numbered. Left out, the page decides. */
   readonly numbers?: boolean;
+  readonly notes?: readonly (readonly [line: number, text: string])[];
   /** The number of the first line, 1 if left out. A line that is new has no number: see `numbersOf`. */
   readonly start?: number;
 }
@@ -111,7 +112,8 @@ function read(p: CodeItem) {
   const marked = (i: number) => mark.has(i + 1);
   const change = (i: number): Change =>
     add.has(i + 1) ? 'add' : remove.has(i + 1) ? 'remove' : signs?.[i][0] ?? '';
-  const left = (i: number) => skip.has(i + 1) && !change(i) && !marked(i);
+  const annotations = new Map(p.notes);
+  const left = (i: number) => skip.has(i + 1) && !change(i) && !marked(i) && !annotations.has(i + 1);
   /** How many lines are left out from here on: 0 for a line that is shown, and nothing for one a gap before it counts. */
   const gap = (i: number) => {
     if (!left(i)) return 0;
@@ -125,6 +127,7 @@ function read(p: CodeItem) {
     shown: signs ? signs.map(([, text]) => text) : p.lines,
     numbers: numbersOf(p, change, signs),
     marked,
+    annotations,
     change,
     gap,
   };
@@ -223,7 +226,7 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
   if (!at || at.pre.parentElement !== el) drawn.set(el, (at = build(el)));
   const here = at;
   const { head, name, kind, copy, code } = here;
-  const { look, shown, numbers, marked, change, gap } = read(p);
+  const { look, shown, numbers, marked, change, gap, annotations } = read(p);
   const language = languageOf(p.language).name;
   const terminal = look === 'terminal';
   // One line, or what a command printed, is not found by its number.
@@ -265,7 +268,14 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
   while (code.children.length > shown.length) code.lastElementChild?.remove();
   shown.forEach((_, i) => {
     const line = code.children[i] ?? code.appendChild(row());
-    const [gutter, said, text] = Array.from(line.children);
+    const [gutter, said, text, previousNote] = Array.from(line.children);
+    const note = annotations.get(i + 1);
+    if (!note) previousNote?.remove();
+    else {
+      const explanation = previousNote ?? line.appendChild(element('span', 'listing-note'));
+      explanation.setAttribute('dir', 'auto');
+      if (explanation.textContent !== note) explanation.textContent = note;
+    }
     const [number, sign] = Array.from(gutter.children);
     const how = change(i);
     const skipped = gap(i);
@@ -310,7 +320,7 @@ export function drawCode(el: HTMLElement, p: CodeItem): void {
 
 /** A listing in words: what it is, which lines stand out, and the lines. */
 export function describeCode(p: CodeItem): string {
-  const { shown, numbers, marked, change, gap } = read(p);
+  const { shown, numbers, marked, change, gap, annotations } = read(p);
   const count = shown.length === 1 ? '1 line' : shown.length + ' lines';
   let last: number | undefined;
   // New lines have no number, so a run of them is said by the line it comes after.
@@ -327,7 +337,9 @@ export function describeCode(p: CodeItem): string {
   });
   const listed = shown.flatMap((line, i) => {
     const skipped = gap(i);
-    return skipped ? [`(${leftOut(skipped)})`] : skipped === 0 ? [drawnOf([['', line]]).map(([, text]) => text).join(' ')] : [];
+    if (skipped !== 0) return skipped ? [`(${leftOut(skipped)})`] : [];
+    const note = annotations.get(i + 1);
+    return [drawnOf([['', line]]).map(([, text]) => text).join(' '), ...(note ? ['  ↳ ' + note] : [])];
   });
   return [[title(p), count, ...notes].join('. ') + '.', ...listed].join('\n');
 }

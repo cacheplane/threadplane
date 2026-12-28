@@ -285,6 +285,24 @@ describe('names', () => {
     expect(texts('.xy-read > span > span')).toEqual(['', 'Median response time', '95th percentile response time']);
   });
 
+  test('twelve lines have distinct combinations of palette and dash in the key and at the mark', () => {
+    const lines = Array.from({ length: 12 }, (_, i) => ['Series ' + i, [[0, i], [1, i + 1]]] as const);
+    const base = { label: 'Series', lines, xMin: 0, xMax: 1, yMin: 0, yMax: 12 };
+    const { all, again } = draw(base);
+    const styles = (selector: string) => all(selector).map((el) => {
+      const series = el.getAttribute('data-series');
+      const dash = el.getAttribute('data-dash');
+      expect(series).toMatch(/^[0-5]$/);
+      if (dash) expect(dash).toMatch(/^[1-5]$/);
+      return series + '/' + dash;
+    });
+    const drawn = styles('.xy-lines polyline');
+    expect(new Set(drawn).size).toBe(12);
+    expect(styles('.xy-key span')).toEqual(drawn);
+    again({ ...base, mark: 0.5 });
+    expect(styles('.xy-read > span:not(.xy-where)')).toEqual(drawn);
+  });
+
   test('a region too small for its name is named in the key', () => {
     const { texts, all } = draw({
       label: 'Envelope',
@@ -565,6 +583,8 @@ describe('the handle', () => {
   test('says which regions it is in', () => {
     const { q, again } = draw({ ...loading, handle: [38, 2000] });
     expect(q('.xy-handle').getAttribute('aria-valuetext')).toBe('CG 38 in aft of datum, Weight 2,000 lb, inside Normal and Utility');
+    again({ ...loading, handle: [35, 1700] });
+    expect(q('.xy-handle').getAttribute('aria-valuetext')).toBe('CG 35 in aft of datum, Weight 1,700 lb, on the boundary of Normal and Utility');
     again({ ...loading, handle: [46, 2650] });
     expect(q('.xy-handle').getAttribute('aria-valuetext')).toBe('CG 46 in aft of datum, Weight 2,650 lb, outside every area');
   });
@@ -1068,10 +1088,56 @@ describe('the plot in words', () => {
         'CG from 34 in aft of datum to 48 in aft of datum. Weight from 1,400 lb to 2,700 lb. ' +
         'Area Normal: CG 35 in aft of datum to 47.3 in aft of datum, Weight 1,500 lb to 2,550 lb. ' +
         'Area Utility: CG 35 in aft of datum to 40.5 in aft of datum, Weight 1,500 lb to 2,200 lb. ' +
-        'Point Landing: CG 40.5 in aft of datum, Weight 2,140 lb, inside Normal. ' +
+        'Point Landing: CG 40.5 in aft of datum, Weight 2,140 lb, inside Normal, on the boundary of Utility. ' +
         'Line across Max gross: Weight 2,550 lb. ' +
         'A handle to move: CG 41.2 in aft of datum, Weight 2,300 lb, inside Normal.'
     );
+  });
+
+  test('distinguishes corners and edges from points just inside or outside a shaded region', () => {
+    const text = describePlot({
+      label: 'Signed area',
+      areas: [['Below zero', [[3, 0], [4, 0], [4, -2]]]],
+      dots: [
+        ['End', 4, -2],
+        ['Top', 3.5, 0],
+        ['Right', 4, -1],
+        ['Slope', 3.5, -1],
+        ['Above', 3.5, -0.99],
+        ['Below', 3.5, -1.01],
+        ['Past', 4.5, -3],
+      ],
+      xMin: 0,
+      xMax: 5,
+      yMin: -3,
+      yMax: 6,
+    });
+    expect(text).toContain('Point End: 4, -2, on the boundary of Below zero.');
+    expect(text).toContain('Point Top: 3.5, 0, on the boundary of Below zero.');
+    expect(text).toContain('Point Right: 4, -1, on the boundary of Below zero.');
+    expect(text).toContain('Point Slope: 3.5, -1, on the boundary of Below zero.');
+    expect(text).toContain('Point Above: 3.5, -0.99, inside Below zero.');
+    expect(text).toContain('Point Below: 3.5, -1.01, outside Below zero.');
+    expect(text).toContain('Point Past: 4.5, -3, outside Below zero.');
+  });
+
+  test('tests the drawn edge on a log axis and limits a collapsed edge to its point', () => {
+    const text = describePlot({
+      label: 'Growth',
+      areas: [
+        ['', [[1, 0], [1, 10], [100, 10]]],
+        ['Collapsed', [[10, 1], [10, 1], [10, 1]]],
+      ],
+      dots: [['Halfway', 10, 5], ['Single', 10, 1], ['Other', 10, 2]],
+      xMin: 1,
+      xMax: 100,
+      logX: true,
+      yMin: 0,
+      yMax: 10,
+    });
+    expect(text).toContain('Point Halfway: 10, 5, on the boundary of area 1.');
+    expect(text).toContain('Point Single: 10, 1, on the boundary of Collapsed.');
+    expect(text).toContain('Point Other: 10, 2, outside every area.');
   });
 
   test('says what has no name, a log scale, one point, and a line that is not there', () => {
@@ -1902,6 +1968,52 @@ describe('a line with gaps', () => {
     yMax: 10,
   };
   const row = (texts: (selector: string) => (string | null)[]) => texts('.xy-read > span');
+
+  test('names an explicit gap at a labeled tick and keeps a recorded zero at its own tick', () => {
+    const daily: PlotItem = {
+      label: 'Rain',
+      xTitle: 'Day',
+      yTitle: 'Rain (mm)',
+      lines: [['Rain', [[1, 2], [2, 0], [3, null], [4, 5], [5, 1]]]],
+      xMin: 1, xMax: 5, yMin: 0, yMax: 5,
+      xTicks: [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri']],
+    };
+    const { q, texts, all, again } = draw(daily);
+    expect(texts('.xy-key span')).toEqual(['Gap at Wed']);
+    expect(describePlot(daily)).toContain('Gap at Wed.');
+    expect(all('.xy-lines polyline')).toHaveLength(2);
+
+    const movable: PlotItem = { ...daily, scrub: true, slide: [1, 5, 4], mark: 3 };
+    again(movable);
+    expect(texts('.xy-read b')).toEqual(['Wed (3)', '–']);
+    expect(q('input').getAttribute('aria-valuetext')).toBe('Wed (3), Rain no value');
+    expect(describePlot(movable)).toContain('Marked: Day Wed (3): Rain no value.');
+    expect(all('.xy-at circle')).toHaveLength(0);
+
+    again({ ...movable, mark: 2 });
+    expect(texts('.xy-read b')).toEqual(['Tue (2)', '0 mm']);
+    expect(q('input').getAttribute('aria-valuetext')).toBe('Tue (2), Rain 0 mm');
+    expect(all('.xy-at circle')).toHaveLength(1);
+
+    again({ ...movable, lines: [['Rain', [[1, 2], [2, 0], [3, 0], [4, 5], [5, 1]]]] });
+    expect(q<HTMLElement>('.xy-key').hidden).toBe(true);
+    expect(texts('.xy-key span')).toEqual([]);
+    expect(texts('.xy-read b')).toEqual(['Wed (3)', '0 mm']);
+    expect(all('.xy-lines polyline')).toHaveLength(1);
+  });
+
+  test('a gap names only the affected line and never guesses which other samples were missing', () => {
+    const named: PlotItem = {
+      ...sales,
+      xTicks: [[2.5, 'Early'], [3, 'March'], [4, 'April']],
+    };
+    const { texts, again } = draw(named);
+    expect(texts('.xy-key span')).toEqual(['Old · Gap at March']);
+    again({ ...named, lines: [['Old', [[1, 5], [3, null], [4, 9], [2, 3]]]] });
+    expect(texts('.xy-key span')).toEqual([]);
+    again({ ...named, lines: [['Old', [[1, 5], [3, 5], [3, null], [3, 2], [5, 2]]]] });
+    expect(texts('.xy-key span')).toEqual([]);
+  });
 
   test('stops before each and goes on after it, and a point between two of them is a dot', () => {
     const { q, all } = draw(sales);

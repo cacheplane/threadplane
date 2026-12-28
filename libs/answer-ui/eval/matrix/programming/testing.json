@@ -1,0 +1,1065 @@
+{
+  "domain": "programming",
+  "area": "testing",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "testing-01",
+      "persona": "maintainer reviewing a pagination helper",
+      "register": "pasted-data",
+      "need": "Catch the page-count bug and keep a regression test.",
+      "turns": [
+        {
+          "say": "PR says page size is 10. They wrote `pages = n => Math.floor(n / 10) + 1` and tested 11. Zero items should mean zero pages. What’s missing?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Adjacent inputs expose a mistake that the single passing test conceals.",
+            "layout": "Name the exact multiples first. Put the function over a table of boundary cases and let the reviewer try the fix.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Compare the submitted expression with Math.ceil(n / 10)."
+              },
+              {
+                "kind": "table",
+                "purpose": "Align count, expected pages, actual pages and pass or fail."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose submitted or corrected."
+              }
+            ],
+            "interactions": [
+              "Switch to corrected and check that all six pass."
+            ],
+            "defaults": "Submitted version and all six cases.",
+            "mustBeTrue": [
+              "Counts 0, 1, 9, 10, 11 and 20 need 0, 1, 1, 1, 2 and 2 pages.",
+              "The submitted code fails on 0, 10 and 20 in that sample."
+            ]
+          }
+        },
+        {
+          "say": "we might make that 25 next month. let me try sizes from 1 to 50",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A changing denominator moves each test boundary.",
+            "layout": "Keep expected and actual side by side. Anchor the examples to the chosen size and retain an explicit zero row.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Set integer size s from 1 to 50."
+              },
+              {
+                "kind": "table",
+                "purpose": "Test zero, s−1, s, s+1 and 2s, combining duplicate inputs."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Ceiling of n divided by s for nonnegative whole counts."
+              }
+            ],
+            "interactions": [
+              "At 25 the failing boundaries move to 0, 25 and 50.",
+              "At 1 collapse repeated inputs."
+            ],
+            "defaults": "Size 10.",
+            "mustBeTrue": [
+              "At 25 the expected value at 25 is 1 and at 26 it is 2.",
+              "Size 1 admits no partial page and the faulty answer is always one too high."
+            ]
+          }
+        },
+        {
+          "say": "ok just give me the Vitest test.each for 25. pages takes count, size in that order.",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested output goes straight into a test file.",
+            "layout": "Return a single fenced test with literal expected values.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Destructure the count and expected pages in a parameterized test and call pages(count, 25)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Expected pairs include (0,0), (24,1), (25,1), (26,2), (50,2).",
+              "The test uses an independent oracle and never repeats the implementation formula."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "table",
+        "choice",
+        "input",
+        "formula"
+      ]
+    },
+    {
+      "id": "testing-02",
+      "persona": "Python contributor investigating order-dependent tests",
+      "register": "conversational",
+      "need": "Trace a shared fixture across tests and separate setup cost from isolation.",
+      "turns": [
+        {
+          "say": "pytest is driving me nuts. My fixture is `@pytest.fixture(scope=\"module\")` returning []. test_add appends \"oak\", test_empty expects []. Both pass on their own.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An object identity diagram distinguishes the shared fixture from two local variables with the same name.",
+            "layout": "Show why running add first matters. Couple a fixture scope switch to the object links and the observed list.",
+            "elements": [
+              {
+                "kind": "graph",
+                "purpose": "Link each test to its actual list instance."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Module or function scope."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the value entering each test and the outcome of test_empty."
+              }
+            ],
+            "interactions": [
+              "Choose function scope and verify two lists and a passing empty assertion."
+            ],
+            "defaults": "Module scope, add followed by empty.",
+            "mustBeTrue": [
+              "With add before empty and one module instance, empty sees [\"oak\"].",
+              "Default function scope creates a new list for each test in this example."
+            ]
+          }
+        },
+        {
+          "say": "Can I still share the slow part? It reads rows like {\"tags\": []} from a big file.",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One concrete nested example explains the isolation boundary.",
+            "layout": "Keep the expensive read in a module fixture and expose a fresh nested copy in a second fixture.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show two pytest fixtures with copy.deepcopy on the parsed value."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain why an outer list copy leaves nested tags shared."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The function fixture can request a module fixture.",
+              "Appending to a copied row’s tags must leave the shared source untouched."
+            ]
+          }
+        },
+        {
+          "say": "would @pytest.mark.parametrize(\"row\", [sample, sample]) make copies for me?",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The result is a direct API guarantee.",
+            "layout": "Answer in two sentences and suggest a fresh object per case.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the repeated reference and one way to isolate it."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "pytest passes the supplied values as-is.",
+              "Mutating the first sample can affect the second."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "graph",
+        "choice",
+        "facts",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "testing-03",
+      "persona": "UI engineer debugging a browser test",
+      "register": "pasted-data",
+      "need": "Replace a flaky visibility check with a condition the browser test can wait for.",
+      "turns": [
+        {
+          "say": "Playwright flakes on this about once a day\nawait refresh.click()\nexpect(await done.isVisible()).toBe(true)\nThe done badge usually appears 80 ms after the click. Why?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two checks differ in when they observe the page.",
+            "layout": "Lead with the awaited locator assertion. Compare an illustrative immediate read to a retry window on the same time axis.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Replace the last line with await expect(done).toBeVisible()."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Mark click completion, the example read at 5 ms and the appearance of the persistent badge."
+              },
+              {
+                "kind": "input",
+                "purpose": "Vary badge delay from 0 to 200 ms."
+              }
+            ],
+            "interactions": [
+              "At 0 both checks can pass.",
+              "At 150 ms the sample misses while the web assertion can wait."
+            ],
+            "defaults": "Appearance at 80 ms and a retry budget longer than 200 ms.",
+            "mustBeTrue": [
+              "isVisible samples visibility without waiting for appearance.",
+              "The awaited web assertion retries up to its timeout.",
+              "The 5 ms read is illustrative, never a guaranteed schedule."
+            ]
+          }
+        },
+        {
+          "say": "Plot twist, it also says strict mode violation on Refresh now. one Refresh in the header, one in a dialog called Preview. I need the dialog one",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A scoped locator expresses the intended target without a page diagram.",
+            "layout": "Show one chained locator and keep the awaited click.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Start from page.getByRole(\"dialog\", {name: \"Preview\"}) and locate the Refresh button within it."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A single-element action rejects multiple matches.",
+              "Changing DOM order must leave the Preview action targeted."
+            ]
+          }
+        },
+        {
+          "say": "give me a one line PR title for both fixes",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The title is the whole deliverable.",
+            "layout": "One plain line naming the dialog scope and the badge wait.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use a direct verb and describe both observable changes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The title refers to the test and makes no claim that app rendering got faster."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "timeline",
+        "input",
+        "text"
+      ]
+    },
+    {
+      "id": "testing-04",
+      "persona": "developer adding a fake clock to an autosuggest test",
+      "register": "expert",
+      "need": "Verify a trailing debounce without waiting in real time.",
+      "turns": [
+        {
+          "say": "Vitest. debounce(fn, 250) is trailing only. I type \"s\" at 0ms, \"su\" at 120 and \"sun\" at 300. Show me exactly where to assert the spy calls.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single timeline makes cancelled deadlines visible.",
+            "layout": "Show the final deadline first and mark each scheduled and cancelled timeout. Pair the cursor with the spy result.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Lay out keystrokes and timers from zero through 550 ms."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step through inputs, cancelled deadlines and the final assertion."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show latest argument and call count."
+              }
+            ],
+            "interactions": [
+              "Step past 370 and 549 with zero calls.",
+              "Advance to 550 and see sun once."
+            ],
+            "defaults": "Just after the first input at 0 ms.",
+            "mustBeTrue": [
+              "The 250 and 370 ms deadlines are superseded.",
+              "At 549 ms there are zero calls and at 550 ms exactly one with sun in fake time."
+            ]
+          }
+        },
+        {
+          "say": "what if I pause until 400 before typing the n?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reusing the original event positions makes the extra call clear.",
+            "layout": "Put the two versions on a shared clock and name the first surviving timeout.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Compare last key at 300 or 400 ms."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Use a common 0–650 ms span."
+              },
+              {
+                "kind": "table",
+                "purpose": "List callback times and arguments."
+              }
+            ],
+            "interactions": [
+              "Switch to 300 and only sun at 550 ms remains."
+            ],
+            "defaults": "Last key at 400 ms.",
+            "mustBeTrue": [
+              "At 370 ms su fires because no later key arrived in time.",
+              "The next call is sun at 650 ms."
+            ]
+          }
+        },
+        {
+          "say": "back to my original timing, code only. debounce is already imported",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs a pasteable test for the first case.",
+            "layout": "Return a single Vitest test using fake time and reliable timer cleanup.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Set up vi.useFakeTimers and a vi.fn spy, advance by 120, 180, 249 and 1 ms, then restore real timers in cleanup."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The same debounced wrapper receives all three inputs.",
+              "Assert zero calls at 549 and one call with sun at 550."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "player",
+        "facts",
+        "choice",
+        "table",
+        "code"
+      ]
+    },
+    {
+      "id": "testing-05",
+      "persona": "beginner writing assertions in JavaScript",
+      "register": "terse",
+      "need": "Pick the matcher for object values.",
+      "turns": [
+        {
+          "say": "vitest toBe vs toEqual for {x: 1}? short pls",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One example captures reference equality.",
+            "layout": "Give the matching assertion and explain object identity in one line.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "expect({x: 1}).toEqual({x: 1})"
+              },
+              {
+                "kind": "text",
+                "purpose": "Two separate object literals have different identities."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "toBe uses Object.is.",
+              "The supplied literals are deeply equal."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "testing-06",
+      "persona": "engineer reviewing a failing async test",
+      "register": "pasted-data",
+      "need": "Distinguish synchronous exceptions and rejected promises.",
+      "turns": [
+        {
+          "say": "async function read() { throw new Error(\"empty\") }\nexpect(() => read()).toThrow(\"empty\")\nwhy does vitest say it didn’t throw?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The correction fits in one assertion.",
+            "layout": "Give the awaited assertion before a short explanation of the promise boundary.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use await expect(read()).rejects.toThrow(\"empty\") in an async test."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain what the wrapper returns."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A throw inside an async function rejects its promise.",
+              "The synchronous wrapper returns that promise without throwing synchronously."
+            ]
+          }
+        },
+        {
+          "say": "Could you draw the two paths? I keep mixing up when to pass the function and when to call it.",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A call sequence separates returning from settling.",
+            "layout": "Keep the same error in both paths. Change the assertion alongside the diagram.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose synchronous throw or async rejection."
+              },
+              {
+                "kind": "sequence",
+                "purpose": "Show the test, matcher and read call in order."
+              },
+              {
+                "kind": "code",
+                "purpose": "Present the matching assertion."
+              }
+            ],
+            "interactions": [
+              "Switch to synchronous and see the function passed to toThrow without calling it up front."
+            ],
+            "defaults": "Async rejection.",
+            "mustBeTrue": [
+              "For a synchronous throw the matcher can invoke the passed function.",
+              "For the async case the test must await or return the promise assertion."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "choice",
+        "sequence"
+      ]
+    },
+    {
+      "id": "testing-07",
+      "persona": "reviewer mentoring a junior developer",
+      "register": "pasted-data",
+      "need": "Find the first diverging line in a failing accumulator and test the corrected behavior.",
+      "turns": [
+        {
+          "say": "Can you walk through this line by line with [2, 0, 3]? The test expects 5 but gets 2. I’d like to step through it.\n\ndef total(xs):\n    n = 0\n    for x in xs:\n        if not x:\n            break\n        n += x\n    return n",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The first wrong branch occurs before the wrong return value.",
+            "layout": "Identify the break on zero, then keep the original numbered listing beside the current values, with a short note directly on the active line.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Follow lines 2–7 in the unedited function. Annotate line 5 with the reason the last item is skipped."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance or rewind one executed statement at a time."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show x, n and the eventual return separately."
+              }
+            ],
+            "interactions": [
+              "Advance to the first addition and see n become 2.",
+              "Move from break to return with n unchanged.",
+              "Back up to the first test and confirm x is 2 again."
+            ],
+            "defaults": "Line 2 before assignment with n unset.",
+            "mustBeTrue": [
+              "At x = 2 line 6 sets n to 2.",
+              "At x = 0 line 4 is true, so line 5 exits the loop before 3.",
+              "Line 7 returns 2."
+            ]
+          }
+        },
+        {
+          "say": "the spec actually says ignore None, keep zero and negative numbers. try [2, None, 0, -1, 3] on the fix",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The revised contract makes a falsy check too broad.",
+            "layout": "Show the replacement condition and continue in place. Run the corrected version against all five entries.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use if x is None followed by continue. Note when the addition runs even for zero."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step by input item."
+              },
+              {
+                "kind": "table",
+                "purpose": "Record value, action and running total, including the skipped item."
+              }
+            ],
+            "interactions": [
+              "Advance from None to zero and see the action change from skip to add with n still 2.",
+              "The final entry adds 3 to 1."
+            ],
+            "defaults": "The corrected loop before the first entry.",
+            "mustBeTrue": [
+              "The running totals after each item are 2, 2, 2, 1 and 4.",
+              "The function skips only None and returns 4."
+            ]
+          }
+        },
+        {
+          "say": "just the pytest cases now including empty",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Literal regression cases are easy to copy and review.",
+            "layout": "Give one parametrized test with the old failure, the new example and empty input.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use pytest.mark.parametrize and assert total(xs) == expected."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The expected values are 5, 4 and 0 respectively.",
+              "None in the middle must leave later values reachable."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "facts",
+        "table"
+      ]
+    },
+    {
+      "id": "testing-08",
+      "persona": "maintainer of a component test suite",
+      "register": "conversational",
+      "need": "Find a more useful assertion than an unstable snapshot.",
+      "turns": [
+        {
+          "say": "Our toast snapshot changes every run because it contains the current time. I only care that the status says “Draft saved”. Can we test just that with Testing Library?",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A role and text form a small observable contract.",
+            "layout": "Show a concise assertion for an element with role status, including the matcher setup assumption.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use screen.getByRole(\"status\") and a text-content assertion matching Draft saved."
+              },
+              {
+                "kind": "text",
+                "purpose": "Mention the jest-dom matcher when used."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The test checks visible message content without pinning a clock string.",
+              "The answer avoids requiring the status text to be the accessible name."
+            ]
+          }
+        },
+        {
+          "say": "it shows Saving first then changes inside the same element. findByRole returns too early",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A retry needs to surround the changing assertion.",
+            "layout": "Wait for the text inside the existing status. Keep the same role and message.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use await waitFor(() => expect(screen.getByRole(\"status\")).toHaveTextContent(/Draft saved/))."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The status can exist before the desired text arrives.",
+              "The callback must fail until the target text appears."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "testing-09",
+      "persona": "QA lead explaining a coverage report",
+      "register": "voice",
+      "need": "Demonstrate how a green test can miss an entire decision.",
+      "turns": [
+        {
+          "say": "Okay so I have one line, return compact ? 8 : 16, and one test where compact is true. How do I show the team why line coverage made it look done?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A line can be executed while one result remains untested.",
+            "layout": "Separate source lines from the two outcomes of this one conditional. Let the team add the missing test.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Label the compact and regular arms on the same return line."
+              },
+              {
+                "kind": "table",
+                "purpose": "For true and false show expected padding and tested or untested."
+              },
+              {
+                "kind": "button",
+                "purpose": "Add a regular-mode case."
+              }
+            ],
+            "interactions": [
+              "Add regular mode and see two of two outcomes exercised with the same one source line."
+            ],
+            "defaults": "Only the compact case is exercised.",
+            "mustBeTrue": [
+              "The first test covers the line and exercises only the 8 arm.",
+              "The false path must return 16.",
+              "The example counts outcomes of this expression and makes no claim about whole-file tool percentages."
+            ]
+          }
+        },
+        {
+          "say": "Could it still pass if someone changed 16 to 18? Let me flip which tests we have.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A deliberate mutation separates execution from verification.",
+            "layout": "Highlight the changed literal, retain the original expected values and allow either test to be selected.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Mark 18 as the changed return value for false."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Run compact only, regular only or both."
+              },
+              {
+                "kind": "table",
+                "purpose": "Display expected and observed values with textual results."
+              }
+            ],
+            "interactions": [
+              "Choose compact only and the defect goes undetected.",
+              "Choose regular only and see 16 versus 18."
+            ],
+            "defaults": "Both tests selected.",
+            "mustBeTrue": [
+              "Compact alone still passes.",
+              "Any selected assertion checking regular against 16 fails with actual 18."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "table",
+        "button",
+        "choice"
+      ]
+    },
+    {
+      "id": "testing-10",
+      "persona": "developer learning test doubles",
+      "register": "novice",
+      "need": "Tell a function stub from a call assertion.",
+      "turns": [
+        {
+          "say": "I keep hearing stub and spy. Say my page asks a function for the current theme. Can one thing be both?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A small example can exhibit both roles at once.",
+            "layout": "Answer yes, then use one Vitest double for a fixed return value and an observed call.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Create vi.fn(() => \"dark\"), pass it to the page helper and assert the call."
+              },
+              {
+                "kind": "text",
+                "purpose": "Distinguish controlling a response from observing a call."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A test double can supply a value and record invocations.",
+              "It need not wrap an existing implementation."
+            ]
+          }
+        },
+        {
+          "say": "first render calls it once and a second render twice more. If I clear the mock between renders what count do I assert?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A small ledger distinguishes lifetime calls from the recorded count.",
+            "layout": "Answer two first, then compare with and without clearing call history.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Keep history or call mockClear between renders."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show calls added and count after each render and after the optional clear."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show final recorded calls."
+              }
+            ],
+            "interactions": [
+              "Keeping history gives 3 and clearing it gives 2."
+            ],
+            "defaults": "Clear between renders.",
+            "mustBeTrue": [
+              "There are three invocations across the whole scenario.",
+              "mockClear preserves the dark return behavior and resets recorded calls."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "choice",
+        "table",
+        "metric"
+      ]
+    },
+    {
+      "id": "testing-11",
+      "persona": "new Python tester",
+      "register": "terse",
+      "need": "Confirm the spelling of a pytest decorator.",
+      "turns": [
+        {
+          "say": "pytest.mark.parametrize or parameterize? just spell it for me",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The exact token is the answer.",
+            "layout": "Output only the decorator name.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "@pytest.mark.parametrize"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The spelling is parametrize."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "testing-12",
+      "persona": "developer reducing a slow unit test suite",
+      "register": "expert",
+      "need": "Find the wall time of fixed parallel test schedules.",
+      "turns": [
+        {
+          "say": "Three test files take 8, 7 and 2 seconds. Two workers, next idle worker takes the next file in order, ignore startup. Can you draw why the last file starts at 7?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A per-worker chart makes the idle slots and makespan inspectable.",
+            "layout": "Show both worker lanes against a common clock with completion time above them.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Place A at 0–8 on worker one, B at 0–7 and C at 7–9 on worker two."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Elapsed seconds for all files."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare one and two workers."
+              }
+            ],
+            "interactions": [
+              "Switch to one worker and C starts at 15 seconds."
+            ],
+            "defaults": "Two workers, A then B then C.",
+            "mustBeTrue": [
+              "The schedule takes 9 seconds with two workers and 17 with one.",
+              "File C starts as soon as B completes."
+            ]
+          }
+        },
+        {
+          "say": "now put the tiny one first so it goes 2,8,7. does that help?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reordered schedule has a different shape despite the same finish time.",
+            "layout": "Compare both orders at two workers. Label each bar with the same file name as before.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose original or shortest first."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Show C then B together and A on its own for the proposed order."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Elapsed time and difference."
+              }
+            ],
+            "interactions": [
+              "Toggle to the original and see C move while the final time stays 9."
+            ],
+            "defaults": "Shortest first.",
+            "mustBeTrue": [
+              "C occupies 0–2 and B occupies 2–9 on one worker.",
+              "A runs 0–8 on the other. Both orders finish at 9."
+            ]
+          }
+        },
+        {
+          "say": "what would a third worker actually save? just the number in seconds",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user explicitly requests the numerical difference.",
+            "layout": "Give the single elapsed-time saving.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "1 second."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Three workers finish at 8 seconds instead of 9."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "metric",
+        "choice",
+        "text"
+      ]
+    },
+    {
+      "id": "testing-13",
+      "persona": "pair programmer reviewing a unit conversion test",
+      "register": "messy",
+      "need": "Detect a circular assertion and choose independently computed expectations.",
+      "turns": [
+        {
+          "say": "review says i’m “testing the test”?? expect(minutes(3)).toBe(minutes(3))  // hours to minutes",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A concrete counterexample explains the review better than a chart.",
+            "layout": "Show the corrected assertion, then one broken implementation that the old test would let through.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use expect(minutes(3)).toBe(180)."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain the danger of deriving both sides from the same deterministic function."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Three hours contain 180 minutes.",
+              "A function that always returns zero would satisfy the original assertion."
+            ]
+          }
+        },
+        {
+          "say": "can you give me a little grid I can use to see which examples would catch multiplying by 6 instead, or always returning zero? include half an hour",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Compare two possible defects against one independent set of examples.",
+            "layout": "Keep hours and expected minutes fixed while highlighting failures for the chosen mistake.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose multiply by 60, multiply by 6 or always zero."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show hours, expected, actual and pass or fail for 0, 0.5 and 3 hours."
+              }
+            ],
+            "interactions": [
+              "Select always zero and see failure for both nonzero values.",
+              "Select multiply by 60 to make all three pass."
+            ],
+            "defaults": "Multiply by 6.",
+            "mustBeTrue": [
+              "Correct outputs are 0, 30 and 180.",
+              "Multiplying by 6 gives 0, 3 and 18.",
+              "The zero case alone catches neither mistake."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "choice",
+        "table"
+      ]
+    }
+  ]
+}

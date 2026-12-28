@@ -679,7 +679,7 @@ test('its styles keep to the view, the theme and what a person asked of the page
   }
   // Only the colors of the theme, and what the drawing sets itself.
   const names = new Set([...compassStyles.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name));
-  for (const name of names) expect(name).toMatch(/^--(tp-answer-ui-(ink|paper|muted|signal|mark|good|warn|bad|info)-used|paint|own|small)$/);
+  for (const name of names) expect(name).toMatch(/^--(tp-answer-ui-(ink|paper|muted|signal|mark|good|warn|bad|info|sans)-used|paint|own|small)$/);
   for (const name of ['good', 'warn', 'bad', 'info']) expect(compassStyles).toMatch(new RegExp(`var\\(--tp-answer-ui-${name}-used, #[0-9a-f]{6}\\)`));
   expect(compassStyles).toContain('@media (forced-colors: active)');
   // Nothing moves for someone who asked for that.

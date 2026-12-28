@@ -29,7 +29,7 @@ import {
   type LangGraphSubmitState,
   type LangGraphTelemetrySink,
 } from '@threadplane/langgraph';
-import { DEMO_AGENT_REF, type DemoAgent, type DemoSession, type DemoBlockSettings, type DemoState } from './agent-ref';
+import { DEMO_AGENT_REF, type DemoAgent, type DemoSession, type DemoState } from './agent-ref';
 import { createDemoSession, SUBAGENT_TOOL_NAMES } from './demo-session';
 import type { DemoThreadDirectory } from './demo-threads';
 import { ItineraryStore, type ItineraryStop } from '../itinerary-store';
@@ -59,7 +59,7 @@ import { MapCanvasComponent } from '../map-canvas.component';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
 import { DEMO_AGENT } from './shell-tokens';
 import { createCanonicalDemoRuntimeTelemetrySink, oncePerAgent } from './runtime-telemetry';
-import { createAnswerUiProvenance } from './answer-ui-provenance';
+import { ANSWER_UI_MODE, createAnswerUiProvenance } from './answer-ui-provenance';
 import { e2eAnswerUiRefused } from './e2e-overrides';
 import { answerUiSettings, demoAnswerUi, type AnswerUiTurn } from '../answer-ui';
 import { environment } from '../../environments/environment';
@@ -88,12 +88,13 @@ const answerUiProvenance = createAnswerUiProvenance({ refused: e2eAnswerUiRefuse
 // `agent` field initializer, like `telemetrySink`: `createSession` below
 // wraps each session's regenerate and edit with it.
 let readGenUiMode: (() => string) | undefined;
-/**
- * Where the person left the controls, as the run carries them. Empty says they
- * moved none. `target` is the message regenerated or edited.
- */
-function usedSettings(messages: AnswerUiTurn['messages'], target?: string): { answer_ui_settings: DemoBlockSettings[] } {
-  return { answer_ui_settings: answerUiSettings.read({ messages, target }) };
+/** Read the preceding reply before read() counts the new send. */
+function usedSettings(messages: AnswerUiTurn['messages'], mode: string, target?: string) {
+  const turn = { messages, target };
+  return {
+    answer_ui_rendered: mode === ANSWER_UI_MODE ? answerUiSettings.rendered?.(turn) : undefined,
+    answer_ui_settings: answerUiSettings.read(turn),
+  };
 }
 
 /**
@@ -149,7 +150,7 @@ export function withSubmitState(
  *
  * `readMetadata`, when given, adds to the run's metadata: where the person
  * left the controls, which these runs cannot carry as input state either. It
- * is given the id of the message regenerated or edited.
+ * is given the id of the message regenerated or edited and the current mode.
  *
  * The two commands are wrapped on the session, not on the agent, so a
  * session that cannot branch keeps not offering them.
@@ -158,11 +159,11 @@ export function withRerunPreference(
   session: DemoSession,
   readMode: () => string | null | undefined,
   onTurn?: (mode: string, transcript: readonly string[]) => () => void,
-  readMetadata?: (target: string) => LangGraphRunOptions['metadata'],
+  readMetadata?: (target: string, mode: string) => LangGraphRunOptions['metadata'],
 ): DemoSession {
   const withPreference = (options: LangGraphRunOptions | undefined, mode: string, target: string): LangGraphRunOptions => ({
     ...options,
-    metadata: { ...options?.metadata, ...readMetadata?.(target), gen_ui_mode: mode },
+    metadata: { ...options?.metadata, ...readMetadata?.(target, mode), gen_ui_mode: mode },
   });
   /** The ids on screen, without `promptId`: that message is the turn's own. */
   const without = (promptId: string | undefined): string[] =>
@@ -326,7 +327,7 @@ export function isConflict(err: unknown): boolean {
           session,
           () => readGenUiMode?.(),
           (mode, transcript) => answerUiProvenance.turnSubmitted(mode, transcript),
-          (target) => usedSettings(session.getSnapshot().messages, target),
+          (target, mode) => usedSettings(session.getSnapshot().messages, mode, target),
         );
       },
     }),
@@ -843,13 +844,16 @@ export class DemoShell {
     void this.telemetry.capture('tplane:browser_chat_init', { surface: TELEMETRY_SURFACE });
     return withSubmitState(
       injected,
-      () => ({
-        model: this.model(),
-        reasoning_effort: this.effort() === 'default' ? null : this.effort(),
-        gen_ui_mode: this.genUiMode(),
-        ...usedSettings(untracked(() => injected.messages())),
-        itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
-      }),
+      () => {
+        const mode = this.genUiMode();
+        return {
+          model: this.model(),
+          reasoning_effort: this.effort() === 'default' ? null : this.effort(),
+          gen_ui_mode: mode,
+          ...usedSettings(untracked(() => injected.messages()), mode),
+          itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
+        };
+      },
       // The record of what this shell asked its own agent for, made as the
       // turn is sent: the mode it carried and the messages already shown.
       (state) => answerUiProvenance.turnSubmitted(

@@ -1,8 +1,9 @@
 import { BaseCallbackHandler } from '@langchain/core/callbacks/base';
 import { CallbackManager } from '@langchain/core/callbacks/manager';
 import {
+  AIMessage,
+  AIMessageChunk,
   SystemMessage,
-  type AIMessage,
   type BaseMessage,
 } from '@langchain/core/messages';
 import type { RunnableConfig } from '@langchain/core/runnables';
@@ -44,8 +45,123 @@ function withModelRun(config: RunnableConfig | undefined, run: ModelRun): Runnab
   return { ...config, callbacks: Array.isArray(callbacks) ? [...callbacks, run] : [run] };
 }
 
+function checkedInstructions(text: string): string {
+  if (typeof text !== 'string' || !text.trim())
+    throw new Error('Missing interactive answer instructions');
+  return text;
+}
+
+function incomplete(result: AIMessage): boolean {
+  const metadata = result.response_metadata ?? {};
+  // Read every reason. A normal value under one key can accompany truncation under another.
+  return (
+    !!result.tool_calls?.length ||
+    !!result.invalid_tool_calls?.length ||
+    metadata['status'] === 'incomplete' ||
+    metadata['incomplete_details'] != null ||
+    REASON_KEYS.some((key) => {
+      const reason: unknown = metadata[key];
+      return typeof reason === 'string' && TRUNCATED.includes(reason.toLowerCase());
+    })
+  );
+}
+
+// Mirror the line rules of content's scanFences without importing a Markdown renderer.
+// This is only a format hint. No previous source is returned, evaluated or authorized.
+const OPENING = /^( {0,3})(?:(```)(?!`)([^`]*)|(~~~)(?!~)([^]*))$/;
+
+function hasBlock(content: AIMessage['content']): boolean {
+  const parts: string[] = [];
+  let units = 0;
+  for (const part of typeof content === 'string' ? [content] : content) {
+    const text = typeof part === 'string' ? part : part?.type === 'text' ? part.text : '';
+    if (typeof text !== 'string' || !text) continue;
+    units += text.length;
+    if (units > 65_536) return false;
+    parts.push(text);
+  }
+  let mark = '';
+  let candidate = false;
+  let body = false;
+  for (const line of parts.join('').split(/\r\n?|\n/)) {
+    if (!mark) {
+      const match = OPENING.exec(line);
+      if (!match) continue;
+      mark = (match[2] ?? match[4])[0];
+      const language = (match[3] ?? match[5]).trim();
+      candidate = !match[1] && (language === 'answer-ui-v1' || language === 'threadplane-ui-v1');
+      body = false;
+    } else {
+      const trimmed = line.trim();
+      let n = 0;
+      while (trimmed[n] === mark) n++;
+      if (n >= 3 && n === trimmed.length) {
+        if (candidate && body) return true;
+        mark = '';
+      } else if (trimmed) body = true;
+    }
+  }
+  return false;
+}
+
+// Like BaseMessage.text, but avoid joining a whole multipart upload for a short suffix.
+function questionText(content: BaseMessage['content']): string {
+  const limit = 8192;
+  if (typeof content === 'string' && content.length <= limit) return content;
+  const parts = typeof content === 'string' ? [content] : content;
+  let remaining = 2 * limit; // At most two UTF-16 units per code point.
+  const pieces: string[] = [];
+  for (let i = parts.length - 1; i >= 0 && remaining > 0; i--) {
+    const part = parts[i];
+    const text = typeof part === 'string' ? part : part?.type === 'text' ? part.text : '';
+    if (typeof text !== 'string' || !text) continue;
+    pieces.push(text.slice(-remaining));
+    remaining -= text.length;
+  }
+  const text = pieces.reverse().join('');
+  return text.length > limit ? Array.from(text).slice(-limit).join('') : text;
+}
+
+type ResolveInstructions = (
+  questions: readonly string[],
+  context?: { readonly previousBlock?: boolean }
+) => string;
+
+function resolveInstructions(messages: readonly BaseMessage[], resolve: ResolveInstructions): string {
+  const questions: string[] = [];
+  let previous: BaseMessage | undefined;
+  for (let i = messages.length - 1; i >= 0 && questions.length < 3; i--) {
+    const message = messages[i];
+    if (
+      message.type === 'human' ||
+      (message.type === 'generic' && 'role' in message && message.role === 'user')
+    ) {
+      // Keep an empty turn for a non-text request so an older question never becomes current.
+      questions.push(questionText(message.content));
+    } else if (questions.length === 1 && !previous && message.type !== 'system') {
+      // Only the final reply between the two latest questions can describe the last turn.
+      previous = message;
+    }
+  }
+  questions.reverse();
+  if (
+    questions.length >= 2 &&
+    previous instanceof AIMessage &&
+    !(previous instanceof AIMessageChunk) &&
+    !incomplete(previous) &&
+    hasBlock(previous.content)
+  ) {
+    return resolve(questions, { previousBlock: true });
+  }
+  return resolve(questions);
+}
+
 /**
  * Experimental final node for a dedicated interactive answer route. Use an unbound model.
+ * Pass static instructions or a resolver receiving up to three recent human messages in
+ * chronological order, each limited to its last 8,192 Unicode code points of text.
+ * The resolver also receives `{ previousBlock: true }` when the preceding turn's final
+ * AI message contained a closed interactive fence.
  * The node rejects an answer that has tool calls, has no text, was truncated, or has no
  * message ID, and returns the model's original message so the streamed ID is preserved.
  *
@@ -60,32 +176,20 @@ export function answerUiNode(
       config?: RunnableConfig
     ): Promise<AIMessage>;
   },
-  instructions: string,
+  instructions: string | ResolveInstructions,
   options: { compile?: (text: string) => unknown } = {}
 ) {
-  if (!instructions.trim())
-    throw new Error('Missing interactive answer instructions');
+  const rules =
+    typeof instructions === 'function' ? instructions : checkedInstructions(instructions);
   return async (state: { messages: BaseMessage[] }, config: RunnableConfig) => {
+    const prompt =
+      typeof rules === 'string' ? rules : checkedInstructions(resolveInstructions(state.messages, rules));
     const run = new ModelRun();
     const result = await model.invoke(
-      [new SystemMessage(instructions), ...state.messages],
+      [new SystemMessage(prompt), ...state.messages],
       withModelRun(config, run)
     );
-    const metadata = result.response_metadata ?? {};
-    // Providers report truncation under different keys, so every key is read. A normal or
-    // empty value under one never hides a truncating value under another.
-    const truncated = REASON_KEYS.some((key) => {
-      const reason: unknown = metadata[key];
-      return typeof reason === 'string' && TRUNCATED.includes(reason.toLowerCase());
-    });
-    if (
-      result.tool_calls?.length ||
-      result.invalid_tool_calls?.length ||
-      !result.text.trim() ||
-      truncated ||
-      metadata['status'] === 'incomplete' ||
-      metadata['incomplete_details'] != null
-    ) {
+    if (incomplete(result) || !result.text.trim()) {
       throw new Error(
         'Expected a complete interactive answer without tool calls'
       );

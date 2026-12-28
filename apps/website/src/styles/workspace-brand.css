@@ -7,10 +7,6 @@
   --ds-font-sans: var(--font-sans);
   --ds-font-display: var(--font-sans);
   --ds-font-mono: var(--font-mono);
-  --ds-accent-border: var(--color-border);
-  --ds-accent-surface: var(--site-highlight);
-  --ds-text-muted: var(--color-text-muted);
-  --ds-surface-tinted: var(--site-hover);
   font-family: var(--font-sans);
 }
 /* The server-rendered article and hydrated workspace share this spacing,

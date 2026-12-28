@@ -16,6 +16,12 @@ const assistant = (id: string, streaming = false): Message => ({
     ? streamingDelivery('run')
     : completeDelivery(id, 'success'),
 });
+const said = (id: string): Message => ({
+  id,
+  role: 'user',
+  content: id,
+  delivery: completeDelivery(id, 'success'),
+});
 
 /** The members the shell touches, with a run the test finishes by hand. */
 function fakeSession(threadId: string | null, branching = true) {
@@ -133,6 +139,7 @@ describe('the React chat shell', () => {
   it('sends where the person left the controls with every kind of turn', () => {
     const { shell, opened } = harness('answer-ui');
     const { session } = shell.getSnapshot();
+    opened[0].show([said('u1'), assistant('a1')]);
     const used = { message: 'a1', block: 0, controls: [], shows: ['$42'] };
     const forget = shell.settings.track(() => used);
     expect(opened[0].submit).not.toHaveBeenCalled();
@@ -145,10 +152,11 @@ describe('the React chat shell', () => {
       message: 'With what I set there',
       state: sent,
     });
-    void session.regenerate?.('a1');
-    expect(opened[0].regenerate).toHaveBeenCalledWith('a1', { metadata: sent });
-    void session.edit?.('u1', 'Again');
-    expect(opened[0].edit).toHaveBeenCalledWith('u1', 'Again', {
+    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
+    void session.regenerate?.('a2');
+    expect(opened[0].regenerate).toHaveBeenCalledWith('a2', { metadata: sent });
+    void session.edit?.('u2', 'Again');
+    expect(opened[0].edit).toHaveBeenCalledWith('u2', 'Again', {
       metadata: sent,
     });
     forget();
@@ -159,15 +167,63 @@ describe('the React chat shell', () => {
     });
   });
 
+  it('uses the live reply before the prompt on submit, regenerate and edit', () => {
+    const { shell, opened } = harness('answer-ui');
+    const { session } = shell.getSnapshot();
+    const before = { message: 'a1', controls: ['number'], changed: true } as const;
+    const latest = { message: 'a2', controls: ['text'], changed: false } as const;
+    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
+    shell.settings.track(
+      () => undefined,
+      (id) => (id === before.message ? before : undefined)
+    );
+    const release = shell.settings.track(
+      () => undefined,
+      (id) => (id === latest.message ? latest : undefined)
+    );
+
+    void session.submit('What is in the box?');
+    expect(opened[0].submit.mock.calls[0][0]).toMatchObject({
+      state: { answer_ui_rendered: latest, answer_ui_settings: [] },
+    });
+    void session.regenerate?.('a2');
+    void session.edit?.('u2', 'Again');
+    const rerun = { metadata: { answer_ui_rendered: before } };
+    expect(opened[0].regenerate.mock.calls[0][1]).toMatchObject(rerun);
+    expect(opened[0].edit.mock.calls[0][2]).toMatchObject(rerun);
+
+    release();
+    void session.submit({
+      message: 'Next',
+      state: { answer_ui_rendered: latest },
+    });
+    expect(opened[0].submit.mock.calls[1][0]).toMatchObject({
+      state: { answer_ui_rendered: undefined },
+    });
+  });
+
+  it('clears prior rendered hints when switching formats', () => {
+    const { shell, opened } = harness('answer-ui');
+    const { session } = shell.getSnapshot();
+    const live = { message: 'a1', controls: ['drag'], changed: true } as const;
+    opened[0].show([said('u1'), assistant('a1')]);
+    shell.settings.track(() => undefined, () => live);
+    shell.setMode('json-render');
+    void session.submit('Next');
+    expect(opened[0].submit.mock.calls[0][0]).toEqual({
+      message: 'Next',
+      state: { gen_ui_mode: 'json-render', answer_ui_settings: [] },
+    });
+    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
+    void session.regenerate?.('a2', { metadata: { answer_ui_rendered: live } });
+    expect(opened[0].regenerate.mock.calls[0][1]).toMatchObject({
+      metadata: { gen_ui_mode: 'json-render', answer_ui_rendered: undefined },
+    });
+  });
+
   it('counts what was said after a control moved, for every kind of turn', () => {
     const { shell, opened } = harness('answer-ui');
     const { session } = shell.getSnapshot();
-    const said = (id: string): Message => ({
-      id,
-      role: 'user',
-      content: id,
-      delivery: completeDelivery(id, 'success'),
-    });
     const counts: (number | undefined)[] = [];
     void session.submit('One');
     opened[0].show([said('u1'), assistant('a1')]);

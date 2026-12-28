@@ -103,6 +103,12 @@ function fire(el: Element, type: string, init: Record<string, unknown> = {}) {
 }
 afterEach(() => document.body.replaceChildren());
 
+test('the answer and nested stacks use one shrinkable column without extra figure dividers', () => {
+  expect(answerUiStyles).toMatch(/\.tp-answer-ui-view \{[^}]*display: grid;[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  expect(answerUiStyles).toMatch(/\[data-primitive='stack'\][^{]*\{[^}]*grid-template-columns: minmax\(0, 1fr\)/);
+  expect(answerUiStyles).not.toMatch(/\.tp-answer-ui-view figure \{[^}]*border-top/);
+});
+
 test('renders every node type with host-owned markup and accessible names', () => {
   const { host, input, view } = setup();
   view.render(frame(), input);
@@ -337,6 +343,26 @@ test('a disabled view sends nothing and marks its controls', () => {
   expect(copies.disabled).toBe(false);
 });
 
+test('a bare custom range gets room to drag past its ends without padding a host fieldset', () => {
+  installAnswerUiStyles(document);
+  const range = document.createElement('input');
+  range.type = 'range';
+  const { view, input } = setup({
+    mountRange(slot) {
+      slot.append(range);
+      return { update: vi.fn(), destroy: () => range.remove() };
+    },
+  });
+  view.render(frame([{ type: 'view', items }]), input);
+  const slot = must(range.parentElement);
+  expect(getComputedStyle(slot).paddingInline).toBe('16px');
+
+  const fieldset = document.createElement('fieldset');
+  slot.append(fieldset);
+  fieldset.append(range);
+  expect(getComputedStyle(slot).paddingInline).not.toBe('16px');
+});
+
 test('one mount hook per range item hands over a typed control whose stale change is inert', () => {
   const mounts: {
     slot: HTMLElement;
@@ -427,10 +453,13 @@ test('one mount hook per range item hands over a typed control whose stale chang
 });
 
 test('theme tokens default to the chat theme and Threadplane colors', () => {
+  expect(answerUiStyles).toContain('var(--tp-chat-font-family, var(--tplane-chat-font-family,');
+  expect(answerUiStyles).toContain('var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)))');
+  expect(answerUiStyles).toContain('var(--tp-chat-border, var(--tplane-chat-separator,');
   for (const token of ['ink', 'paper', 'signal', 'muted', 'tint'])
     expect(answerUiStyles).toContain('--tp-answer-ui-' + token);
   expect(answerUiStyles).toMatch(
-    /var\(--tp-answer-ui-ink,\s*var\(--tp-chat-text,\s*var\(--tplane-chat-text,\s*#15253e\)\)\)/
+    /var\(--tp-answer-ui-ink,\s*var\(--tp-chat-text,\s*var\(--tplane-chat-text,\s*var\(--ds-text-primary,\s*#0a0a0a\)\)\)\)/
   );
   expect(answerUiStyles).toMatch(/--tp-chat-accent.*--tplane-chat-primary/s);
   installAnswerUiStyles(document);
@@ -467,12 +496,13 @@ describe('without a chat theme', () => {
     // light-dark() takes its first half there.
     const names = ['ink', 'paper', 'signal', 'words', 'mark', 'on-mark', 'muted', 'tint'];
     expect(names.map((name) => colors(name)[0])).toEqual([
-      '#15253e', '#fff', '#d47f00', '#15253e', '#d47f00', '#15253e', '#606e82', '#e6ebf2',
+      '#0a0a0a', '#fff', '#15253e', '#fff', '#cb7800', '#0a0a0a', '#5b626d', '#f6f7f9',
     ]);
   });
 
-  test('there is one accent, also in the attributes and in an old browser', () => {
-    expect(colors('signal')).toEqual(colors('mark'));
+  test('standalone actions follow the chat preset and marks retain contrast on white', () => {
+    expect(colors('signal')).toEqual(['#15253e', '#ffaf00', '#15253e']);
+    expect(colors('mark')[0]).toBe('#cb7800');
     expect(cssColor('signal')).toBe(colors('mark')[0]);
     // What a browser cannot read would leave it with no color at all. What the
     // others make of the accent of a chat is checked by e2e/accent.ts.
@@ -529,6 +559,7 @@ describe('without a chat theme', () => {
         for (const mark of [color('mark'), ...series])
           expect(contrast(mark, back)).toBeGreaterThan(3);
       }
+      expect(contrast(color('mark'), color('tint'))).toBeGreaterThan(3);
       expect(contrast(color('words'), color('signal'))).toBeGreaterThan(4.5);
       expect(contrast(color('on-mark'), color('mark'))).toBeGreaterThan(4.5);
     }

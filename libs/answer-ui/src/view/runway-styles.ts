@@ -1,6 +1,6 @@
 // The four colors with a meaning come from the theme. Each has a color of its
 // own for a page whose style sheet does not have them yet.
-const meanings = { good: '#1a7f4b', warn: '#b25e00', bad: '#c62f2f', info: '#2563c9' };
+import { tonePaints } from './tone-styles.js';
 const used = (name: string) => `var(--tp-answer-ui-${name}-used)`;
 /** Each paint, and the color of words on it. */
 const paints: Record<string, [color: string, words: string]> = {
@@ -9,7 +9,7 @@ const paints: Record<string, [color: string, words: string]> = {
   signal: [used('mark'), used('on-mark')],
   tint: [`color-mix(in srgb, ${used('ink')} 16%, ${used('paper')})`, used('ink')],
   paper: [used('paper'), used('ink')],
-  ...Object.fromEntries(Object.keys(meanings).map((name) => [name, [`var(--runway-${name})`, used('paper')]])),
+  ...Object.fromEntries(Object.keys(tonePaints).map((name) => [name, [`var(--runway-${name})`, used('paper')]])),
 };
 const r = '.tp-answer-ui-view .runway';
 const small = 'font-size: max(12px, 0.75em)';
@@ -25,8 +25,8 @@ const hatch = `repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in
  * and on a dark one, as on a runway: both come from the muted color of the theme.
  */
 export const runwayStyles = `${r} {
-  ${Object.entries(meanings)
-    .map(([name, color]) => `--runway-${name}: var(--tp-answer-ui-${name}-used, ${color});`)
+  ${Object.entries(tonePaints)
+    .map(([name, color]) => `--runway-${name}: ${color};`)
     .join(' ')}
   --runway-pavement: color-mix(in srgb, ${used('muted')} 68%, #000); --runway-paint: #fff;
   width: 100%; min-width: 0; margin: 0; box-sizing: border-box;
@@ -58,7 +58,7 @@ ${r}-clearway { fill: none; stroke: ${used('muted')}; stroke-width: 1.5; stroke-
 ${r}-paint { fill: var(--runway-paint); }
 ${r}-center { fill: none; stroke: var(--runway-paint); stroke-width: 1.6; stroke-dasharray: 10 8; }
 ${r}-hold { fill: none; stroke: var(--runway-paint); stroke-width: 1.6; stroke-dasharray: 4 3; }
-${r}-road text { fill: var(--runway-paint); font: 700 14px/1 system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; }
+${r}-road text { fill: var(--runway-paint); font: 700 14px/1 var(--tp-answer-ui-sans-used, system-ui, sans-serif); text-anchor: middle; dominant-baseline: central; }
 ${r}-road text.runway-letter { font-size: 10px; }
 /* A line from each name down to its place. One of a mark goes on across the runway. */
 ${r}-leads { position: absolute; inset: 0; pointer-events: none; }
@@ -131,7 +131,7 @@ ${r}-numbers > span[data-last] i { display: inline; }
 /* Where the aircraft is, under it. */
 ${r}-here {
   position: relative; left: ${within('var(--w, 0) * 0.5px')}; display: flex; gap: 6px; width: max-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 2px 8px; border-radius: 6px;
-  font-size: max(12px, 0.8125em); line-height: 1.35; white-space: nowrap; background: ${used('tint')};
+  font-size: max(12px, 0.8125em); line-height: 1.35; white-space: nowrap; background: ${used('tint')}; box-shadow: inset 0 0 0 1px ${used('line')};
 }
 ${r}-here b { flex: none; font-weight: 650; }
 ${r}-here span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

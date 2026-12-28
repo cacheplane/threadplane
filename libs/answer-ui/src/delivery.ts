@@ -20,7 +20,7 @@ import {
   viewPosition,
   viewValue,
 } from './primitives';
-import { handleBase, readCode, stepPlace, turnOf } from './view/codes';
+import { handleBase, numberlinePlace, readCode, stepPlace, turnOf } from './view/codes';
 
 /** One edit in the queue: a node and what it takes. */
 export type Entry = [index: number, value: InputValue];
@@ -94,7 +94,7 @@ export function createFrameDelivery(
     // the aircraft of a map or a runway, the needle of a compass, the head of
     // an arrow, and the step a player is at, whoever asked for it.
     if (
-      ['chart', 'plot', 'timeline', 'map', 'compass', 'vectors', 'runway', 'player'].includes(
+      ['chart', 'plot', 'timeline', 'numberline', 'map', 'compass', 'vectors', 'runway', 'player'].includes(
         item?.tag ?? ''
       )
     )
@@ -156,6 +156,8 @@ export function createFrameDelivery(
     // The part, the message, the step or the place that the mark went to.
     if (['tokens', 'sequence', 'steps'].includes(p.tag) && p.scrub)
       return p.mark === chartValue(value)[1];
+    if (p.tag === 'numberline')
+      return p.mark === numberlinePlace(p.min ?? 0, p.max ?? 0, p.step ?? 1, chartValue(value)[1]);
     if (p.tag === 'timeline')
       return p.mark === stepPlace(p.min ?? 0, p.max ?? 0, p.step ?? 1, chartValue(value)[1]);
     // The node that was pressed is marked, and the step that was ticked is done.
@@ -230,12 +232,12 @@ export function createFrameDelivery(
    * Whether the steps of what a person moves are what they were. The aircraft
    * of a map or a runway, a needle and the head of an arrow travel as the
    * number of a step, which the answer reads with the steps it has then. So do
-   * a mark on a timeline and a mark or a handle on a plot, whose steps also go
+   * marks on timelines and number lines, and marks or handles on plots. These steps go
    * by where the axis begins and ends.
    */
   function sameSteps(a: ViewItem, b: ViewItem, code: number) {
     const steps = (p: ViewItem) => {
-      if (p.tag === 'timeline') return [p.min, p.max, p.step ?? 1].join();
+      if (p.tag === 'timeline' || p.tag === 'numberline') return [p.min, p.max, p.step ?? 1].join();
       if (p.tag === 'plot')
         return chartValue(code)[0] === 1
           ? [p.logX, p.logY, p.grid].join()

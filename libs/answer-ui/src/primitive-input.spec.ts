@@ -25,6 +25,24 @@ function Answer() {
   </stack>
 }
 :::`;
+test('a field that needs finer units reports the smallest step without rounding it away', async () => {
+  const engine = await createRuntime();
+  for (const step of [0.0001, 0.001]) {
+    const guest = engine.open();
+    try {
+      const program = compileAnswerUi(source.replace('step={2}', 'step={' + step + '}'))[0];
+      if (step < 0.001)
+        expect(() => guest.install(program)).toThrow(/step.*0\.001.*smaller unit/);
+      else
+        expect(guest.install(program).nodes[0]).toMatchObject({
+          items: [{ tag: 'grid' }, { tag: 'input', step }, { tag: 'input' }],
+        });
+    } finally {
+      guest.dispose();
+    }
+  }
+});
+
 test('changes route to separate items before completion and after restore', async () => {
   const ps: Program[] = [];
   const c = createCompiler((p) => ps.push(p));
@@ -156,6 +174,24 @@ function Answer() {
     session.dispose();
   }
 });
+test('wide grids are reserved for display tiles', () => {
+  const frame = (columns: number, tile: object = {}) => validateFrame({
+    revision: 1,
+    nodes: [{
+      type: 'view',
+      items: [
+        { tag: 'grid', columns, depth: 0 },
+        { tag: 'box', depth: 1, ...tile },
+        { tag: 'text', depth: 2, text: '●' },
+      ],
+    }],
+  });
+  expect(() => frame(12)).not.toThrow();
+  expect(() => frame(13)).toThrow();
+  expect(() => frame(9, { press: true, label: 'A' })).toThrow();
+  expect(() => frame(8, { press: true, label: 'A' })).not.toThrow();
+});
+
 test('invalid input, layout and geometry are rejected', () => {
   expect(() => viewChange(128, 1)).toThrow();
   expect(() => viewChange(0, NaN)).toThrow();

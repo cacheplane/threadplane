@@ -1,0 +1,416 @@
+{
+  "domain": "science",
+  "area": "agent-proposals",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "shadow-stick",
+      "persona": "A student preparing a sundial demonstration",
+      "register": "field notebook",
+      "need": "Relate the length of a shadow to the elevation of the sun.",
+      "turns": [
+        {
+          "say": "A metre stick stands upright on flat ground. Why does its shadow get shorter as the sun climbs? I'd like to move the sun from 15° to 75° above the horizon and watch the length change.",
+          "intent": "explain-shadow",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the angle illustrates the reason for the shrinking shadow.",
+            "layout": "A short explanation of the geometry, then a movable sun angle linked to shadow length.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the shadow to the angle above the horizon."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the solar elevation."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the shadow length in metres."
+              }
+            ],
+            "interactions": [
+              "Move the elevation through 45 degrees."
+            ],
+            "defaults": "Use a vertical one-metre stick and an elevation between 15 and 75 degrees.",
+            "mustBeTrue": [
+              "The length equals the stick height divided by the tangent of the elevation.",
+              "The shadow measures one metre at 45 degrees."
+            ]
+          }
+        },
+        {
+          "say": "For the exhibit I only need the part people can play with. Give them a choice of a one or two metre stick as well, starting with the taller one and the sun at 30°.",
+          "intent": "prepare-exhibit",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Visitors need to compare both sticks at the same elevation.",
+            "layout": "One interactive exhibit with a stick choice and the sun angle control.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select the stick height."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary the elevation."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display shadow length."
+              }
+            ],
+            "interactions": [
+              "Switch stick heights without moving the sun."
+            ],
+            "defaults": "Start at two metres and 30 degrees above the horizon.",
+            "mustBeTrue": [
+              "The initial shadow is approximately 3.46 metres long.",
+              "Doubling the stick height doubles the shadow at a fixed elevation."
+            ]
+          }
+        },
+        {
+          "say": "I'm marking the floor for that taller stick with the sun at 45°. How far from the base does the mark go, in metres? I only have room for the digit.",
+          "intent": "read-shadow",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The mark requires one distance.",
+            "layout": "A single digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the shadow length in metres."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the two-metre stick at 45 degrees.",
+            "mustBeTrue": [
+              "At this angle the shadow equals the two-metre stick height."
+            ],
+            "exactText": "2"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "metric",
+        "choice"
+      ]
+    },
+    {
+      "id": "string-pitch",
+      "persona": "A music student exploring ideal string vibrations",
+      "register": "lab question",
+      "need": "Connect a string's vibrating length to the frequency of its fundamental.",
+      "turns": [
+        {
+          "say": "An ideal string vibrates at 220 Hz over 60 cm. If I shorten the vibrating part to 30 cm without changing the tension or the string itself, what's the new fundamental in Hz? Just the number.",
+          "intent": "read-frequency",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 3,
+            "why": "The student wants one frequency for the lab sheet.",
+            "layout": "The frequency as a number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the doubled frequency."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Hold tension and linear density fixed.",
+            "mustBeTrue": [
+              "Halving the vibrating length doubles the fundamental frequency."
+            ],
+            "exactText": "440"
+          }
+        },
+        {
+          "say": "I thought shorter meant a lower number. Where did I go wrong? Let me try different lengths between 20 and 60 cm and see what happens to the frequency.",
+          "intent": "explore-length",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An inverse relationship is easier to check across several lengths.",
+            "layout": "A correction of the intuition and a live length experiment.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the frequency rises as length falls."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the vibrating length."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the frequency for each length."
+              }
+            ],
+            "interactions": [
+              "Compare 20, 30 and 60 cm."
+            ],
+            "defaults": "Keep the 60 cm reference at 220 Hz.",
+            "mustBeTrue": [
+              "The frequency in Hz is 13200 divided by the length in cm.",
+              "At 20 cm the fundamental is 660 Hz."
+            ]
+          }
+        },
+        {
+          "say": "We retuned the full 60 cm to 196 Hz. Can I have the same experiment on its own for the next group, with the length set to 30 cm when they arrive?",
+          "intent": "retune-string",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The next group needs the experiment with a different reference frequency.",
+            "layout": "A standalone variable length experiment with the revised tuning.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Adjust the vibrating length from 20 to 60 cm."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the revised frequency."
+              }
+            ],
+            "interactions": [
+              "Return to the full string length."
+            ],
+            "defaults": "Begin at 30 cm with a new full-length reference of 196 Hz.",
+            "mustBeTrue": [
+              "The opening frequency is 392 Hz.",
+              "At 60 cm the frequency is 196 Hz."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "beam-balance",
+      "persona": "A science club volunteer setting up a virtual seesaw",
+      "register": "demo request",
+      "need": "Find where unequal masses balance on a weightless beam.",
+      "turns": [
+        {
+          "say": "For our science club I'd like a toy seesaw to play with, nothing else. On a weightless beam, fix 2 kg at 30 cm left of the pivot. Let me move 3 kg along the right arm from 0 to 40 cm and see which side tips or if it's level.",
+          "intent": "build-seesaw",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The learner can discover equilibrium by moving the right mass.",
+            "layout": "A single movable right mass and an indicator of which side tips.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Position the right mass."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Indicate left down, level or right down."
+              }
+            ],
+            "interactions": [
+              "Move the right mass either side of 20 cm."
+            ],
+            "defaults": "Keep 2 kg fixed 30 cm left and use 3 kg on the right.",
+            "mustBeTrue": [
+              "The beam is level at 20 cm on the right.",
+              "Moving the right mass closer than 20 cm tips the left side down."
+            ]
+          }
+        },
+        {
+          "say": "How come it can balance when one side is heavier? I'd like to try changing the right weight from 2 to 6 kg too, keeping the left side as it was.",
+          "intent": "explain-torque",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Varying the mass and its distance explains how the two effects compensate.",
+            "layout": "An explanation of turning effects above the adjustable seesaw.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the role of distance from the pivot."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the right mass and its distance."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the balance state."
+              }
+            ],
+            "interactions": [
+              "Try several masses and find their balancing distances."
+            ],
+            "defaults": "Keep the fixed left mass at 2 kg and 30 cm. Start the right mass at 3 kg.",
+            "mustBeTrue": [
+              "Balance requires the right mass in kg times its distance in cm to equal 60.",
+              "The heavier mass must sit closer to the pivot at equilibrium."
+            ]
+          }
+        },
+        {
+          "say": "Now the right mass is 5 kg. What distance in cm balances it? I need the number alone for the answer key.",
+          "intent": "solve-position",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "The answer key takes one number.",
+            "layout": "One centimetre value without units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the balancing distance."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the fixed left mass and 5 kg on the right.",
+            "mustBeTrue": [
+              "Five times twelve matches the left moment divided by gravity."
+            ],
+            "exactText": "12"
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "gravity-hop",
+      "persona": "A student modelling a jump on an imaginary moon",
+      "register": "physics notebook",
+      "need": "Distinguish the time to reach the top of a jump from the whole flight.",
+      "turns": [
+        {
+          "say": "On my imaginary moon a jumper leaves level ground straight up at 6 m/s. Gravity pulls down at 2 m/s² and there's no air. How do I tell time to the top from time back on the ground? I'd like to vary the launch speed and compare the two times.",
+          "intent": "compare-times",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two intervals illustrate the symmetry of a jump under constant acceleration.",
+            "layout": "An explanation and two times linked to one speed control.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish the ascent from the full flight."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the initial upward speed."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compare time to the top and time to land."
+              }
+            ],
+            "interactions": [
+              "Raise the launch speed and compare both times."
+            ],
+            "defaults": "Use a launch speed of 6 m/s and a downward acceleration of 2 m/s².",
+            "mustBeTrue": [
+              "The top is reached in three seconds and landing takes six seconds from launch.",
+              "Flight time is twice ascent time for a return to the same height."
+            ]
+          }
+        },
+        {
+          "say": "I've changed the speed to 8 m/s. How many seconds after takeoff does the jumper land? Just the digit.",
+          "intent": "read-flight",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The student wants the total flight time at a new speed.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give seconds from takeoff to landing."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep lunar gravity at 2 m/s² and launch at 8 m/s.",
+            "mustBeTrue": [
+              "The ascent lasts four seconds and the complete flight lasts eight."
+            ],
+            "exactText": "8"
+          }
+        },
+        {
+          "say": "For the class station, leave me just the experiment. Keep that new speed, add a way to vary gravity from 1 to 4 m/s² and put both times back side by side.",
+          "intent": "vary-gravity",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The classroom version needs both adjustable quantities and a comparison.",
+            "layout": "A standalone experiment with adjacent ascent and flight times.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Vary launch speed and downward acceleration."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the two times side by side."
+              }
+            ],
+            "interactions": [
+              "Double the gravitational acceleration while keeping speed unchanged."
+            ],
+            "defaults": "Start at 8 m/s and 2 m/s².",
+            "mustBeTrue": [
+              "The opening times are four and eight seconds.",
+              "At 4 m/s² the times become two and four seconds."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ]
+    }
+  ]
+}

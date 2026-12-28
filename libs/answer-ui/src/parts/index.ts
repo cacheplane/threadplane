@@ -1,4 +1,5 @@
 import * as z from 'zod';
+import { editsGuest, localFields, localGuest, type LocalTag } from './local';
 import type { InputValue, ViewItem } from '../api';
 import { chartValue, stepCount } from '../view/codes';
 import { acceptsCellsPress, cellsAttributes, cellsFields, cellsGuest, checkCells } from './cells';
@@ -8,6 +9,9 @@ import { checkFormula, formulaAttributes, formulaFields, formulaGuest } from './
 import { checkGraph, graphAttributes, graphFields, graphGuest } from './graph';
 import { acceptsMapMove, checkMap, mapAttributes, mapFields, mapGuest } from './map';
 import { checkMeter, meterAttributes, meterFields, meterGuest } from './meter';
+import { checkNumberline, numberlineAttributes, numberlineFields, numberlineGuest } from './numberline';
+import { checkStrip, stripAttributes, stripFields, stripGuest } from './strip';
+import { checkDistribution, distributionAttributes, distributionFields, distributionGuest } from './distribution';
 import { acceptsPlayerStep, checkPlayer, playerAttributes, playerFields, playerGuest } from './player';
 import { checkPlot, plotAttributes, plotBase, plotFields, plotGuest } from './plot';
 import { acceptsRunwayMark, checkRunway, runwayAttributes, runwayFields, runwayGuest } from './runway';
@@ -23,6 +27,7 @@ import { acceptsVectorsMove, checkVectors, vectorsAttributes, vectorsFields, vec
 
 /** Every prop a model may write on each of them, with the names of its habits. */
 export const partAttributes: Record<string, readonly string[]> = {
+  ...Object.fromEntries(Object.entries(localFields).map(([tag, fields]) => [tag, ['label', ...Object.keys(fields)]])),
   code: codeAttributes,
   tokens: tokensAttributes,
   plot: plotAttributes,
@@ -38,9 +43,13 @@ export const partAttributes: Record<string, readonly string[]> = {
   vectors: vectorsAttributes,
   runway: runwayAttributes,
   player: playerAttributes,
+  numberline: numberlineAttributes,
+  strip: stripAttributes,
+  distribution: distributionAttributes,
 };
 export const partTags = Object.keys(partAttributes) as [PartTag, ...PartTag[]];
 export type PartTag =
+  | LocalTag
   | 'code'
   | 'tokens'
   | 'plot'
@@ -55,7 +64,10 @@ export type PartTag =
   | 'compass'
   | 'vectors'
   | 'runway'
-  | 'player';
+  | 'player'
+  | 'numberline'
+  | 'strip'
+  | 'distribution';
 
 const depth = z.int().min(0).max(8);
 // What these share with the items that were there before them.
@@ -73,6 +85,16 @@ const as = <T>(p: ViewItem) => p as unknown as T;
  * is a place in most and a list of lines in a listing.
  */
 export const partItems = [
+  one('lineage', { label, ...localFields.lineage }),
+  one('equation', { label, ...localFields.equation }),
+  one('traces', { label, ...localFields.traces }),
+  one('edits', { label, ...localFields.edits }),
+  one('regions', { label, ...localFields.regions }),
+  one('slice', { label, ...localFields.slice }),
+  one('counterexample', { label, ...localFields.counterexample }),
+  one('unicode', { label, ...localFields.unicode }),
+  one('motion', { label, ...localFields.motion }),
+  one('balance', { label, ...localFields.balance }),
   one('code', codeFields),
   one('tokens', tokensFields),
   one('plot', plotFields),
@@ -88,11 +110,27 @@ export const partItems = [
   one('vectors', vectorsFields),
   one('runway', runwayFields),
   one('player', playerFields),
+  one('numberline', numberlineFields),
+  one('strip', stripFields),
+  one('distribution', distributionFields),
 ] as const;
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- each check has the item of its own tag */
 /** What the form of the fields cannot say. Each gives the reason, or nothing. */
 export const partChecks: Record<string, (p: any) => string | undefined> = {
+  ...Object.fromEntries(Object.keys(localFields).map(tag => [tag, () => undefined])),
+  balance: ({ solveFor, terms }: ViewItem) =>
+    solveFor !== undefined && !terms?.some(([name]) => name === solveFor)
+      ? 'balance: solveFor must name a term'
+      : undefined,
+  counterexample: ({ sample, length = 3 }) =>
+    sample && sample.length > length ? 'counterexample: sample exceeds search length' : undefined,
+  edits: ({ original, source }) =>
+    (original == null) === (source == null)
+      ? 'edits: provide one original or source'
+      : undefined,
+  traces: ({ before, after }) =>
+    typeof before !== typeof after ? 'traces: use two recordings or two samples' : undefined,
   code: checkCode,
   tokens: checkTokens,
   plot: checkPlot,
@@ -108,6 +146,9 @@ export const partChecks: Record<string, (p: any) => string | undefined> = {
   vectors: checkVectors,
   runway: checkRunway,
   player: checkPlayer,
+  numberline: checkNumberline,
+  strip: checkStrip,
+  distribution: checkDistribution,
 };
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
@@ -137,6 +178,7 @@ export function acceptsPartInput(p: ViewItem, code: InputValue): boolean {
       return p.change
         ? at < (p.items?.length ?? 0) && value < 2
         : !!p.scrub && within(p.items);
+    case 'numberline':
     case 'timeline':
       return (
         !!p.scrub &&
@@ -179,6 +221,16 @@ export function acceptsPartInput(p: ViewItem, code: InputValue): boolean {
  * pure where they are written, so that a bundler leaves them out of the page.
  */
 export const partGuests: Readonly<Record<PartTag, string>> = {
+  lineage: localGuest,
+  equation: localGuest,
+  traces: localGuest,
+  edits: editsGuest,
+  regions: localGuest,
+  slice: localGuest,
+  counterexample: localGuest,
+  unicode: localGuest,
+  motion: localGuest,
+  balance: localGuest,
   code: codeGuest,
   tokens: tokensGuest,
   plot: plotGuest,
@@ -194,4 +246,7 @@ export const partGuests: Readonly<Record<PartTag, string>> = {
   vectors: vectorsGuest,
   runway: runwayGuest,
   player: playerGuest,
+  numberline: numberlineGuest,
+  strip: stripGuest,
+  distribution: distributionGuest,
 };

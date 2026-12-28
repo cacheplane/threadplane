@@ -1,5 +1,6 @@
 import { edgeLine, layoutGraph, least, type Picture } from './graph-layout.js';
 import { fitTogether, type Turns } from './label-room.js';
+import { palette } from './color.js';
 
 /** A color of the page's theme by name, or a color of its own as `#rrggbb`. */
 export type GraphPaint =
@@ -31,18 +32,7 @@ export interface GraphItem {
 }
 
 const svgSpace = 'http://www.w3.org/2000/svg';
-// Plain colors for a page without the style sheet, which repaints all of them.
-const plain: Record<string, string> = {
-  ink: '#15253e',
-  muted: '#606e82',
-  signal: '#d47f00',
-  tint: '#e6ebf2',
-  paper: '#fff',
-  good: '#1a7f4b',
-  warn: '#b26a00',
-  bad: '#c9372c',
-  info: '#2f6fdb',
-};
+const plain: Record<string, string> = palette;
 
 function make<K extends keyof SVGElementTagNameMap>(tag: K, name = '') {
   const el = document.createElementNS(svgSpace, tag);
@@ -242,7 +232,7 @@ function* paint(state: Drawn): Turns {
   Array.from(state.nodes.children as HTMLCollectionOf<SVGGElement>).forEach((g, i) => {
     const [text, paint] = p.nodes[i];
     // Only a color the page knows, or a real one, goes on the element.
-    const tone = paint in plain || /^#[0-9a-f]{6}$/i.test(paint) ? paint : '';
+    const tone = Object.hasOwn(plain, paint) || /^#[0-9a-f]{6}$/i.test(paint) ? paint : '';
     const { x, y, w, h, lines, cut } = picture.nodes[i];
     const [box, words] = Array.from(g.children) as [SVGRectElement, SVGTextElement];
     set(g, 'transform', `translate(${x} ${y})`);

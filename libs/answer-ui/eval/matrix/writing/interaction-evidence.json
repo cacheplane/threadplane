@@ -1,0 +1,296 @@
+{
+  "domain": "writing",
+  "area": "interaction-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "exhibit-notes",
+      "persona": "A museum volunteer proofing a small exhibit",
+      "register": "proof review",
+      "need": "Check agreement between the subject and verb in three exhibit captions.",
+      "turns": [
+        {
+          "say": "I'm proofreading three captions. “The row of bells ring softly.” “Two wooden birds hangs above the door.” “A pair of boats rests by the bank.” Can I have just a proof where I can tap any caption to see its subject, its verb and a correction if it needs one? Keep the original wording visible.",
+          "intent": "inspect-agreement",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The volunteer wants to inspect each line while keeping the original proof intact.",
+            "layout": "The three original captions and a grammar note for the selected line.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Select an original caption without changing it."
+              },
+              {
+                "kind": "text",
+                "purpose": "Identify the subject and verb and give any necessary correction."
+              }
+            ],
+            "interactions": [
+              "Inspect the boats, birds and bells in that order."
+            ],
+            "defaults": "Keep the three supplied sentences intact and in order.",
+            "mustBeTrue": [
+              "The singular row takes rings and the plural birds take hang.",
+              "The third caption already uses rests correctly with pair."
+            ]
+          }
+        },
+        {
+          "say": "On the birds caption, what verb should I use if I change the subject to “One wooden bird”?",
+          "intent": "agree-singular",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The new subject calls for one verb form.",
+            "layout": "A verb or a short example with the revised subject.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the third-person singular form."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the present tense and the location above the door.",
+            "mustBeTrue": [
+              "One wooden bird takes hangs."
+            ]
+          }
+        },
+        {
+          "say": "Let's use the single bird. Write that whole caption out for me to paste into the label file. Keep the rest exactly as it was, period included. No quotes or other text.",
+          "intent": "copy-caption",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "One wooden bird hangs above the door.",
+            "why": "The label file needs a finished sentence.",
+            "layout": "One unquoted sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Copy the revised caption with its original ending."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the singular subject and matching verb.",
+            "mustBeTrue": [
+              "The location stays above the door."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "text"
+      ]
+    },
+    {
+      "id": "speaker-cues",
+      "persona": "A workshop host preparing an introduction",
+      "register": "rehearsal notes",
+      "need": "Arrange three spoken directions so visitors can follow them in order.",
+      "turns": [
+        {
+          "say": "I'm opening a poster workshop with “Collect your paper. Find a table. Pick a partner.” How would the directions come across differently if I put the partner line first? People need to sit with their partners.",
+          "intent": "compare-sequence",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Trying each order makes it easier to hear when a visitor learns whom to sit with.",
+            "layout": "A short explanation and two readings using the same three sentences.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the consequence of choosing a table before finding a partner."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare the original and partner-first versions."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Keep the directions in their spoken order."
+              }
+            ],
+            "interactions": [
+              "Switch between the original script and the reordered one."
+            ],
+            "defaults": "Keep the paper line ahead of the table line in both versions.",
+            "mustBeTrue": [
+              "The original asks visitors to find a table before choosing a partner.",
+              "Moving the last sentence first lets visitors choose seats together."
+            ]
+          }
+        },
+        {
+          "say": "Use the partner line first and leave the other two in their original order. Give me the script as plain text to paste into my notes, one sentence per line. Same words and punctuation, nothing else.",
+          "intent": "copy-script",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "Pick a partner.\nCollect your paper.\nFind a table.",
+            "why": "The host needs a literal script with line breaks.",
+            "layout": "Three unnumbered lines.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Move the partner sentence to the top."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the three original periods.",
+            "mustBeTrue": [
+              "The order is partner, paper, table."
+            ]
+          }
+        },
+        {
+          "say": "For rehearsal I want to see one line at a time in that new order. Let me go forward and back a line and see where I am out of three. Just the cue cards, please.",
+          "intent": "rehearse-script",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The host needs a reversible rehearsal sequence that preserves the revised wording.",
+            "layout": "One current sentence and a position indicator with previous and next controls.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Move one line at a time and report the current position."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show the current sentence in full."
+              }
+            ],
+            "interactions": [
+              "Advance to the last line and then return to the middle one."
+            ],
+            "defaults": "Begin with “Pick a partner.” at position one of three.",
+            "mustBeTrue": [
+              "The second cue is “Collect your paper.” and the last is “Find a table.”",
+              "Going backward restores the same wording and position."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "steps",
+        "player"
+      ]
+    },
+    {
+      "id": "guide-voice",
+      "persona": "A garden docent refining a welcome sign",
+      "register": "sign copy",
+      "need": "Compare different opening verbs in a short visitor invitation.",
+      "turns": [
+        {
+          "say": "Our sign reads “Proceed through the arch to the herb garden.” Replace “Proceed” with “Walk” and give me the revised line as plain text for the printer. Keep everything else exactly the same. No quotes or explanation.",
+          "intent": "replace-verb",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "Walk through the arch to the herb garden.",
+            "why": "The printer needs a single line with a specified edit.",
+            "layout": "One unquoted sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Substitute the new opening verb."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the arch, destination and final period.",
+            "mustBeTrue": [
+              "The line starts with Walk and retains the rest of the sign."
+            ]
+          }
+        },
+        {
+          "say": "Would “Wander” sound more inviting? I'd like to switch between that and the new wording on the sign so I can read each version aloud. Start with “Walk”.",
+          "intent": "compare-invitations",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The docent wants a judgment about tone and a way to compare the wording in context.",
+            "layout": "A brief comment on tone and a sign preview with a choice of verb.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Discuss the effect of each verb and display the full sign."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Alternate between Walk and Wander."
+              }
+            ],
+            "interactions": [
+              "Switch to Wander and restore Walk."
+            ],
+            "defaults": "Begin with the corrected Walk version.",
+            "mustBeTrue": [
+              "Wander can suggest a more leisurely visit, while Walk gives a direct instruction.",
+              "Only the opening verb changes."
+            ]
+          }
+        },
+        {
+          "say": "We have two audiences now. How would those two versions work for people on a guided tour compared with people exploring on their own?",
+          "intent": "compare-audiences",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Comparing the same two lines under different reading conditions shows how the audience affects the choice.",
+            "layout": "A short editorial judgment and the two signs with audience-specific guidance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which reading suits each group."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Consider the guided and self-guided settings separately."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Pair each full line with its likely effect on the current audience."
+              }
+            ],
+            "interactions": [
+              "Compare both signs for a guided group and then for independent visitors."
+            ],
+            "defaults": "Preserve the Walk and Wander variants and the herb garden destination.",
+            "mustBeTrue": [
+              "The discussion connects direct movement to following a guide and leisurely exploration to an independent visit.",
+              "Both options retain the arch as the route."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "comparison-table"
+      ]
+    }
+  ]
+}

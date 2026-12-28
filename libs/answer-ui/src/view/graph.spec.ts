@@ -98,11 +98,11 @@ test('a node carries its color by name, and a color of its own as a property', (
   const [plain, , good, , own] = nodes();
   expect(plain.hasAttribute('data-paint')).toBe(false);
   expect(good.getAttribute('data-paint')).toBe('good');
-  expect(good.querySelector('rect')?.getAttribute('fill')).toBe('#1a7f4b');
+  expect(good.querySelector('rect')?.getAttribute('fill')).toBe('#15803d');
   // A marked node is drawn in the signal color, whatever its own is.
   expect(own.getAttribute('data-paint')).toBe('own');
   expect(own.style.getPropertyValue('--paint')).toBe('#7a3fc4');
-  expect(own.querySelector('rect')?.getAttribute('fill')).toBe('#d47f00');
+  expect(own.querySelector('rect')?.getAttribute('fill')).toBe('#cb7800');
   drawGraph(el, { ...tree, marked: undefined });
   expect(own.querySelector('rect')?.getAttribute('fill')).toBe('#7a3fc4');
   drawGraph(el, { ...tree, nodes: tree.nodes.map(([text]) => [text, '']) });
@@ -325,7 +325,7 @@ test('the styles use theme colors, and answer forced colors and reduced motion',
   expect(graphStyles).toContain('@media (forced-colors: active)');
   expect(graphStyles).toContain('@media (prefers-reduced-motion: no-preference)');
   for (const [, token] of graphStyles.matchAll(/--tp-answer-ui-([a-z-]+)-used/g))
-    expect(['ink', 'paper', 'signal', 'muted', 'tint', 'line', 'good', 'warn', 'bad', 'info', 'mark', 'on-mark']).toContain(token);
+    expect(['ink', 'paper', 'signal', 'muted', 'tint', 'line', 'good', 'warn', 'bad', 'info', 'mark', 'on-mark', 'sans']).toContain(token);
   // The four tones are not in every theme, so each use has a color to fall back on.
   expect(graphStyles).not.toMatch(/var\(--tp-answer-ui-(good|warn|bad|info)-used\)/);
 });

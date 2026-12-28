@@ -1,0 +1,315 @@
+{
+  "domain": "science",
+  "area": "presentation-choice",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "radio-delay",
+      "persona": "A science club member preparing a space exhibit",
+      "register": "class demonstration",
+      "need": "Separate signal travel time from time spent waiting for a reply.",
+      "turns": [
+        {
+          "say": "For a classroom demo a probe stays 600,000 km away. We use 300,000 km/s for radio signals. I thought I'd get the echo back in two seconds, but the demo takes four. Where do the other two seconds go?",
+          "intent": "explain-round-trip",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The signal has two equal legs and the delay changes with the distance.",
+            "layout": "Explain the return leg and show both travel times.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish the outbound trip from the echo."
+              },
+              {
+                "kind": "input",
+                "purpose": "Set the distance."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show one-way time and round-trip time."
+              }
+            ],
+            "interactions": [
+              "Halve the distance to the probe."
+            ],
+            "defaults": "Assume an immediate reply from a stationary probe at 600,000 km.",
+            "mustBeTrue": [
+              "Each leg takes two seconds at the original distance.",
+              "At 300,000 km the response returns after two seconds."
+            ]
+          }
+        },
+        {
+          "say": "Let's put a pause in the probe before it answers. All I need is a delay slider and the total wait. Keep the original distance and start with a three-second pause.",
+          "intent": "set-reply-delay",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The class needs the delay control alone.",
+            "layout": "A pause slider and total elapsed time.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Set the time spent at the probe."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report total wait in seconds."
+              }
+            ],
+            "interactions": [
+              "Reduce the pause to zero."
+            ],
+            "defaults": "Use the original four seconds of travel and a three-second pause.",
+            "mustBeTrue": [
+              "A three-second pause gives seven seconds overall.",
+              "Travel time stays fixed while the pause changes."
+            ]
+          }
+        },
+        {
+          "say": "If the whole wait is nine seconds, what was the pause in seconds? Just the digit for the worksheet.",
+          "intent": "infer-delay",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "5",
+            "maxCharacters": 1,
+            "why": "The worksheet calls for one missing value.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Subtract the travel time."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the distance unchanged.",
+            "mustBeTrue": [
+              "Nine seconds less four seconds of travel leaves five."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "facts",
+        "metric"
+      ]
+    },
+    {
+      "id": "cloud-time",
+      "persona": "A teacher making a cloud time-lapse",
+      "register": "classroom video",
+      "need": "Separate changes in camera sampling from changes in playback speed.",
+      "turns": [
+        {
+          "say": "My camera took a cloud photo every six seconds for ten minutes, starting at zero and stopping before the ten-minute mark. I'm playing the photos at 20 per second. Why does the sky go by in five seconds? Would shooting twice as often help?",
+          "intent": "compare-sampling",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "More frequent sampling changes the number of frames going into the same player.",
+            "layout": "Explain the frame count and compare capture intervals.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Link real time, frame count and playback duration."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select a capture interval."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the photo count and clip duration."
+              }
+            ],
+            "interactions": [
+              "Change the capture interval from six seconds to three."
+            ],
+            "defaults": "Capture for 600 seconds, excluding the endpoint, with playback at 20 frames per second.",
+            "mustBeTrue": [
+              "Six-second spacing yields 100 photos and five seconds of playback.",
+              "Three-second spacing gives 200 photos and ten seconds of playback."
+            ]
+          }
+        },
+        {
+          "say": "I kept the original photos and slowed playback to ten per second. How long is that cut? Give the seconds as digits only.",
+          "intent": "read-playback",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "10",
+            "maxCharacters": 2,
+            "why": "The clip length follows from a fixed set of frames.",
+            "layout": "A whole number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Divide the original frame count by ten."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original 100 photos.",
+            "mustBeTrue": [
+              "One hundred frames shown at ten per second last ten seconds."
+            ]
+          }
+        },
+        {
+          "say": "So both methods give ten seconds. Which one would look less jumpy for fast clouds? What would the gap between two neighboring pictures actually be in each version?",
+          "intent": "contrast-cadence",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Equal duration hides differences in both capture and display spacing.",
+            "layout": "Recommend a version and compare neighboring frames in both clocks.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how a smaller motion step can look smoother."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Pick the recording and playback combination."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Compare real seconds and screen time between frames."
+              }
+            ],
+            "interactions": [
+              "Switch between slower playback and denser capture."
+            ],
+            "defaults": "Compare the 100 photos at 10 fps with the 200 photos at 20 fps.",
+            "mustBeTrue": [
+              "The original has six real seconds and 100 ms of screen time between pictures.",
+              "Denser capture has three real seconds and 50 ms per picture, usually giving smoother motion."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "facts"
+      ]
+    },
+    {
+      "id": "star-pictures",
+      "persona": "A planetarium volunteer preparing an activity",
+      "register": "visitor question",
+      "need": "Follow the different times at which light from two stars arrives.",
+      "turns": [
+        {
+          "say": "I'm putting together a pretend sky for the kids. Give me just a year slider for observing from Earth and two readouts for the year we see at each star. One star is 8 light-years away, the other 25. Open at 2050 and assume nothing moves.",
+          "intent": "select-observation-year",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A shared slider lets children compare two delays at once.",
+            "layout": "An observation year and two emission years.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Set the observing year."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report each star's emission year."
+              }
+            ],
+            "interactions": [
+              "Move the year back five years."
+            ],
+            "defaults": "Use stationary stars and whole years, starting in 2050.",
+            "mustBeTrue": [
+              "The light seen in 2050 left the stars in 2042 and 2025.",
+              "Both emission years shift by five when the observing year shifts by five."
+            ]
+          }
+        },
+        {
+          "say": "In that opening view which year do we see at the farther star? Put just the year on my answer card.",
+          "intent": "read-distant-year",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "2025",
+            "maxCharacters": 4,
+            "why": "The volunteer wants one answer card.",
+            "layout": "A four-digit year.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the farther star's emission year."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the 2050 view at 25 light-years.",
+            "mustBeTrue": [
+              "The opening year minus 25 is 2025."
+            ]
+          }
+        },
+        {
+          "say": "A child asks if both stars could flash in the very same year but we'd grow up between seeing one and seeing the other. Say they both flash in 2030. How would that play out?",
+          "intent": "compare-arrivals",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The question reverses the previous calculation, fixing the emission year and comparing arrival years.",
+            "layout": "Explain the delay and show when each flash reaches Earth.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish simultaneous flashes from simultaneous sightings."
+              },
+              {
+                "kind": "input",
+                "purpose": "Move through observation years."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show both arrival years and which signals have arrived."
+              }
+            ],
+            "interactions": [
+              "Advance from the first arrival to the year the farther flash reaches Earth."
+            ],
+            "defaults": "Both stars emit in 2030 from their original distances.",
+            "mustBeTrue": [
+              "The flashes arrive in 2038 and 2055.",
+              "The sightings are separated by 17 years."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "input",
+        "facts",
+        "text"
+      ]
+    }
+  ]
+}

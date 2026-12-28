@@ -364,16 +364,19 @@ Chat compositions and primitives expose a `--tplane-chat-*` CSS variable API for
 }
 ```
 
-If your app already has design-system tokens, keep them as the source of truth and bridge them into the chat API:
+Chat follows your app’s `--ds-*` colors on the document root and uses built-in
+light and dark colors for missing values. To give a nested chat its own
+palette, set the aliases on that container.
 
 ```css
-:root {
+.support-chat {
   --ds-canvas: #ffffff;
   --ds-surface: #f8fafc;
   --ds-border: #e2e8f0;
   --ds-text-primary: #0f172a;
   --ds-text-muted: #64748b;
   --ds-accent: #2563eb;
+  --ds-accent-contrast: #ffffff;
   --ds-font-sans: Inter, system-ui, sans-serif;
 
   --tplane-chat-bg: var(--ds-canvas);
@@ -383,6 +386,7 @@ If your app already has design-system tokens, keep them as the source of truth a
   --tplane-chat-text: var(--ds-text-primary);
   --tplane-chat-text-muted: var(--ds-text-muted);
   --tplane-chat-primary: var(--ds-accent);
+  --tplane-chat-on-primary: var(--ds-accent-contrast);
   --tplane-chat-font-family: var(--ds-font-sans);
 }
 ```

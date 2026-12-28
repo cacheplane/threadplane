@@ -1,0 +1,313 @@
+{
+  "domain": "writing",
+  "area": "writing-acceptance",
+  "suite": "acceptance",
+  "threads": [
+    {
+      "id": "writing-next-darkroom-hours-2",
+      "persona": "Community arts coordinator",
+      "register": "friendly",
+      "need": "Communicate a one-day opening delay without changing another service’s hours.",
+      "turns": [
+        {
+          "say": "Can you make this easier to read on a door sign? “On Wednesday only, the photo room will be unavailable for use prior to 2 pm. The front desk will be open as usual at 9 am.” Two short lines, please.",
+          "intent": "simplify-sign",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The coordinator needs text to place on a sign.",
+            "layout": "Write one line per location and keep the Wednesday exception clear.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write one line per location and keep the Wednesday exception clear."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "Only the photo room has a delayed opening at 2 pm on Wednesday.",
+              "The front desk still opens at 9 am."
+            ]
+          }
+        },
+        {
+          "say": "Now a calendar title for the photo room change, 40 characters max. Include Wednesday.",
+          "intent": "write-title",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 40,
+            "why": "A calendar title is a single text field.",
+            "layout": "Give one title containing the room, weekday and new opening time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give one title containing the room, weekday and new opening time."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The title names Wednesday and the photo room.",
+              "The opening time is 2 pm.",
+              "No change to desk hours is implied."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "writing-next-catalogue-proof-1",
+      "persona": "Editor coordinating a community catalogue",
+      "register": "informal",
+      "need": "Convert notes into accountable tasks and extract a conditional reminder.",
+      "turns": [
+        {
+          "say": "Turn these notes into a checklist I can tick off here. I want to see how many are done. Eli checks names by Tuesday. Noor checks dates by Wednesday. I send the proof on Thursday if both checks are in.",
+          "intent": "track-handoff",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The checklist with its completion count is the requested working copy.",
+            "layout": "Use three separately checkable actions with owners, deadlines and a live count.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Keep the two checks distinct and write the send condition on the final action."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show progress out of three."
+              }
+            ],
+            "interactions": [
+              "Check each prerequisite, then the final task, and undo the final check."
+            ],
+            "defaults": "Start with all three actions open.",
+            "mustBeTrue": [
+              "Eli owns the Tuesday name check and Noor the Wednesday date check.",
+              "The editor sends on Thursday only if both checks are in.",
+              "Each task contributes one to the count."
+            ]
+          }
+        },
+        {
+          "say": "I just heard from Eli. Write me a friendly nudge to Noor, 20 words at most. Mention why I need it by Wednesday.",
+          "intent": "draft-reminder",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 20,
+            "why": "A short personal message should be ready to paste.",
+            "layout": "Ask Noor to check dates by Wednesday and mention Thursday’s proof.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask Noor to check dates by Wednesday and mention Thursday’s proof."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The message asks Noor for the date check.",
+              "Wednesday is the check deadline and Thursday is the intended proof send.",
+              "Hearing from Eli does not establish that the proof is ready."
+            ]
+          }
+        },
+        {
+          "say": "Actually, keep Thursday out of the message. One sentence, still friendly.",
+          "intent": "revise-reminder",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 20,
+            "why": "The writer is editing the reminder itself.",
+            "layout": "Return one short request retaining the owner, dates task and Wednesday deadline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return one short request retaining the owner, dates task and Wednesday deadline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The request is addressed to Noor and concerns checking dates by Wednesday.",
+              "Thursday is omitted."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "writing-next-gallery-caption-3",
+      "persona": "Museum volunteer editing a caption",
+      "register": "polite",
+      "need": "Resolve an ambiguous pronoun and compare two possible readings.",
+      "turns": [
+        {
+          "say": "Our caption says “Rae thanked Sol after they finished the mural.” Why does that read two ways? Explain briefly, then let me switch between rewrites where either Rae or Sol finished it.",
+          "intent": "disambiguate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The writer wants a diagnosis followed by a way to compare alternatives.",
+            "layout": "Explain the unclear pronoun first, then show one rewritten sentence for the selected person.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the possible referents and show a clear rewrite."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose which person completed the mural."
+              }
+            ],
+            "interactions": [
+              "Switch between Rae and Sol and verify only the finisher changes."
+            ],
+            "defaults": "Select Rae initially and keep Rae as the person offering thanks.",
+            "mustBeTrue": [
+              "In either reading Rae thanks Sol after completion.",
+              "The selected person is the one who finished the mural.",
+              "The choices resolve the pronoun without assuming anyone’s gender."
+            ]
+          }
+        },
+        {
+          "say": "It was Sol. Give me the final caption on its own, no more than 12 words.",
+          "intent": "finalize-copy",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 12,
+            "why": "The editor has chosen one reading and needs the final line.",
+            "layout": "Write a standalone sentence using Sol explicitly as the finisher.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write a standalone sentence using Sol explicitly as the finisher."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "Sol completes the mural before Rae offers thanks.",
+              "Rae thanks Sol."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "writing-next-book-bin-1",
+      "persona": "Volunteer librarian",
+      "register": "practical",
+      "need": "Summarize sorting instructions and make the reusable actions easy to check.",
+      "turns": [
+        {
+          "say": "Could you turn this into two plain bullets I can paste into a volunteer email? “Please place donated novels on the blue trolley and donated magazines on the grey one. Keep each stack in order by title.”",
+          "intent": "summarize-directions",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The bullets are destined for an email.",
+            "layout": "Use one bullet for novels and one for magazines, retaining alphabetical sorting by title.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use one bullet for novels and one for magazines, retaining alphabetical sorting by title."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "Novels go on blue and magazines on grey.",
+              "Both stacks must be sorted by title."
+            ]
+          }
+        },
+        {
+          "say": "For my own shift, can you make a tickable version here with four separate jobs? I do the two sorting passes after I've put everything on the trolleys.",
+          "intent": "split-actions",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The volunteer now needs a working four-task list.",
+            "layout": "Put both placement tasks first, followed by one title-sorting task per trolley.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Track the novels, magazines and two title sorts separately."
+              }
+            ],
+            "interactions": [
+              "Check the four actions independently and undo one sorting pass."
+            ],
+            "defaults": "Begin with four unchecked items.",
+            "mustBeTrue": [
+              "The two placement jobs precede either sorting pass.",
+              "Blue receives novels and grey receives magazines.",
+              "The final two actions sort each trolley by title."
+            ]
+          }
+        },
+        {
+          "say": "How would you label the blue trolley in five words or fewer? I want the sorting rule on there too.",
+          "intent": "write-label",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 5,
+            "why": "The physical label needs only printable words.",
+            "layout": "Name novels and sort by title in a single short label.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name novels and sort by title in a single short label."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The label identifies novels.",
+              "It specifies title order."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checklist"
+      ]
+    }
+  ]
+}

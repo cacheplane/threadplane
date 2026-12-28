@@ -1,4 +1,5 @@
-import type { AnswerUiNode, Frame } from '../api.js';
+import type { AnswerUiNode, Frame, InputRejection } from '../api.js';
+import { privateFrame, renderedControls } from '../rendered-controls.js';
 import type {
   AnswerUiBlockSettings,
   AnswerUiControl,
@@ -6,6 +7,7 @@ import type {
 } from '../settings.js';
 import { markOf, rowMarks, rowsOf } from './part.js';
 import { isPart, partLines, partSettings } from './parts.js';
+import { newResults } from './results.js';
 import { toneName } from './sign.js';
 import { timeText } from './text.js';
 import { drawingOf, placeNote } from './travel.js';
@@ -39,7 +41,8 @@ const clip = (text: string, most = TEXT) => {
 
 /** The controls and text of one frame, as a person reads them. */
 export function describeFrame(
-  frame: Frame
+  frame: Frame,
+  tables?: string[]
 ): Pick<AnswerUiBlockSettings, 'controls' | 'shows'> {
   const controls: AnswerUiControl[] = [];
   const shows: string[] = [];
@@ -56,6 +59,10 @@ export function describeFrame(
   };
   const show = (text: string | undefined) => {
     if (text?.trim() && shows.length < LINES) shows.push(clip(text));
+  };
+  const showRow = (text: string) => {
+    if (tables && tables.length < LINES) tables.push(clip(text));
+    show(text);
   };
   function read(node: AnswerUiNode) {
     switch (node.type) {
@@ -96,7 +103,7 @@ export function describeFrame(
                 const tone = tones.find(([tr, tc]) => tr === r && tc === c)?.[2];
                 return tone ? `${text} (${toneName(tone)})` : text;
               });
-              show(cells.join(' · ') + (marks.includes(r) ? ' (marked)' : ''));
+              showRow(cells.join(' · ') + (marks.includes(r) ? ' (marked)' : ''));
             });
           } else if (item.scrub)
             control(item.label, item.labels?.[markOf(item) ?? 0] ?? '');
@@ -142,14 +149,14 @@ export function describeFrame(
         show(`${node.label}: ${node.value}`);
         break;
       case 'table':
-        for (const [name, value] of node.rows) show(`${name}: ${value}`);
+        for (const [name, value] of node.rows) showRow(`${name}: ${value}`);
         break;
       case 'text':
         show(node.value);
         break;
     }
   }
-  frame.nodes.forEach(read);
+  if (!privateFrame(frame)) frame.nodes.forEach(read);
   return { controls, shows };
 }
 
@@ -168,6 +175,21 @@ function changed(was: readonly AnswerUiControl[], now: readonly AnswerUiControl[
     .map((control) => control.label);
 }
 
+/** Spoken results omit tables and the controls themselves. */
+function changedResult(before: Frame, after: Frame) {
+  if (before.nodes === after.nodes) return false;
+  if (newResults(before, after)) return true;
+  const oldRows: string[] = [];
+  const rows: string[] = [];
+  const was = describeFrame(before, oldRows);
+  const now = describeFrame(after, rows);
+  return (
+    changed(was.controls, now.controls).length > 0 ||
+    oldRows.length !== rows.length ||
+    oldRows.some((row, i) => row !== rows[i])
+  );
+}
+
 /** The first use of a block after a message, and what has changed since. */
 interface Uses {
   readonly sent: number;
@@ -176,8 +198,8 @@ interface Uses {
 }
 
 /**
- * One mounted block's side of `AnswerUiSettings`. It is listed from its first
- * use until it starts over, fails or leaves the page.
+ * One mounted block's side of `AnswerUiSettings`. A completed frame can
+ * report its control kinds. Only a used block shares its settings.
  */
 export function createSettingsReporter(
   settings: () => AnswerUiSettings | undefined,
@@ -186,17 +208,27 @@ export function createSettingsReporter(
     | undefined
 ) {
   let frame: Frame | null = null;
+  let ready = false;
+  let local = false;
+  let owner: AnswerUiSettings | undefined;
   let forget: (() => void) | undefined;
   let uses: Uses[] = [];
+  let pending: number | undefined;
+  let result: number | undefined;
+  let provisional: { previous: number | undefined } | undefined;
   function untrack() {
     forget?.();
     forget = undefined;
   }
   function drop() {
     untrack();
+    owner = undefined;
     uses = [];
+    pending = result = undefined;
+    provisional = undefined;
   }
   const read: Parameters<AnswerUiSettings['track']>[0] = (since) => {
+    if (!uses.length) return;
     const at = where();
     if (!frame || at?.message === undefined) return undefined;
     const now = describeFrame(frame);
@@ -216,11 +248,40 @@ export function createSettingsReporter(
       shows: now.shows,
     };
   };
+  const rendered: NonNullable<Parameters<AnswerUiSettings['track']>[1]> = (message, since) => {
+    if (!ready || !frame || where()?.message !== message) return;
+    const controls = renderedControls(frame);
+    if (!controls.length) return;
+    const changed = result !== undefined && since(result) === 0;
+    return { message, controls, changed };
+  };
   return {
     /** The frame on screen, or null when no controls are. */
-    frame(next: Frame | null) {
-      frame = next;
-      if (!next) drop();
+    frame(next: Frame | null, complete = true, rejection?: InputRejection | null) {
+      // A conditional can hide the local view without ending its block.
+      local = next !== null && (local || privateFrame(next));
+      // Delivery publishes the frame before its refusal. A renderer can see
+      // either a single snapshot or both notifications for the same frame.
+      const refused = rejection && rejection.code !== 'clock-stopped';
+      if (refused && next === frame && provisional) result = provisional.previous;
+      provisional = undefined;
+      // Only the response to an edit counts. A later tick may move controls.
+      if (
+        pending !== undefined && frame && next && !local && complete &&
+        !refused && changedResult(frame, next)
+      ) {
+        provisional = { previous: result };
+        result = pending;
+      }
+      pending = undefined;
+      frame = local ? null : next;
+      ready = complete;
+      const store = frame ? settings() : undefined;
+      if (owner !== store) {
+        drop();
+        owner = store;
+        if (store?.rendered) forget = store.track(read, rendered);
+      }
     },
     /** Called before a use reaches the answer, so the frame is from before it. */
     used() {
@@ -228,13 +289,19 @@ export function createSettingsReporter(
       if (!frame || !store) return;
       const { controls } = describeFrame(frame);
       const sent = store.sent();
+      provisional = undefined;
+      if (ready) pending = sent;
       const last = uses.at(-1);
       if (last?.sent === sent)
         for (const label of changed(last.from, controls)) last.moved.add(label);
       else uses.push({ sent, from: controls, moved: new Set() });
       untrack();
-      forget = store.track(read);
+      forget = store.track(read, rendered);
     },
-    release: drop,
+    release() {
+      drop();
+      frame = null;
+      ready = false;
+    },
   };
 }

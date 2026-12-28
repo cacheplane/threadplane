@@ -558,10 +558,7 @@ function edit() {
     programs = compileAnswerUi(region(editor.value));
   } catch (e) {
     $('progress').textContent = 'Draft incomplete';
-    fail(
-      'Draft incomplete. ' +
-        (e instanceof Error ? e.message : 'Check the source.')
-    );
+    fail(e instanceof Error ? e.message : 'Check the source.');
     return;
   }
   const { answer, inspect } = begin(
@@ -702,7 +699,7 @@ function lock(locked: boolean) {
   editor.readOnly = prompt.disabled = hold.disabled = locked;
   replay.disabled = restore.disabled = repair.disabled = locked;
   sourceInfo.textContent = locked
-    ? 'Receiving model source…'
+    ? 'Receiving source…'
     : 'Edits compile locally and restart the answer.';
 }
 async function stream(fixture?: string) {
@@ -724,7 +721,7 @@ async function stream(fixture?: string) {
   const recording = fixture?.startsWith(':::jsx');
   if (!recording) selectExample(fixture ? 'early' : undefined);
   note.textContent = recording
-    ? 'Saved OpenAI response · Try the first component, then resume to compile the rest. No API request.'
+    ? 'Change a value before resuming. Local replay keeps your edit.'
     : fixture
     ? 'Choose copies, paper and rush delivery before the hook finishes. Resume rendering to see the quote. Matte costs $3 per copy, Gloss $4 and Rush adds $18.'
     : defaultNote;
@@ -877,7 +874,7 @@ async function stream(fixture?: string) {
       editor.value = display(fixture.slice(0, split));
       paint();
       sourceInfo.textContent = recording
-        ? 'OpenAI replay paused after the first component.'
+        ? 'The first component is ready.'
         : 'Local stream paused after the control declarations.';
       resume.onclick = () => {
         if (abort.signal.aborted || !paused) return;

@@ -27,6 +27,8 @@ const decoration = new Set([
 const lines = ['line', 'polyline', 'path', 'arc'];
 const drawn = [...lines, 'rect', 'circle', 'ellipse', 'sector', 'polygon'];
 const said: Record<string, readonly string[]> = {
+  // A separate unit is folded into the metric text before frame validation.
+  unit: ['metric'],
   fillOpacity: [...drawn, 'g', 'text'],
   strokeOpacity: [...drawn, 'g', 'text'],
   strokeDasharray: drawn,
@@ -119,7 +121,8 @@ export function jsxElement(
   node: JSXElement,
   read: (x: Node) => string,
   component: (name: string) => string | undefined,
-  field: (name: string) => string
+  field: (name: string) => string,
+  isSetter: (node: Node) => boolean
 ) {
   const opening = node.openingElement;
   if (opening.name.type !== 'JSXIdentifier') throw Error('Expected JSX tag');
@@ -194,6 +197,8 @@ export function jsxElement(
     if (name === 'label') label = code;
     const late =
       !helper &&
+      // The guest uses function identity to recognize the setter of checked.
+      !(tag === 'steps' && name === 'onChange' && isSetter(value)) &&
       [
         'onPress',
         'onChange',

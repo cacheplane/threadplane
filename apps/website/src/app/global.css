@@ -36,8 +36,8 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   text-rendering: optimizeLegibility;
   /* overflow-x: CLIP, never hidden. `hidden` makes <body> a scroll container
    * and every position:sticky descendant pins against it — which never

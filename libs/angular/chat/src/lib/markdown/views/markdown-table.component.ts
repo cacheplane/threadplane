@@ -1,6 +1,7 @@
 // libs/angular/chat/src/lib/markdown/views/markdown-table.component.ts
-import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
+import { afterNextRender, Component, ChangeDetectionStrategy, DestroyRef, inject, input, computed } from '@angular/core';
 import type { MarkdownTableNode, MarkdownTableRowNode } from '@cacheplane/partial-markdown';
+import { createMarkdownTable } from '@threadplane/answer-ui/tables';
 import { MarkdownChildrenComponent } from '../markdown-children.component';
 
 /** Renders a markdown table with separate header and body rows and per-cell alignment. */
@@ -13,10 +14,10 @@ import { MarkdownChildrenComponent } from '../markdown-children.component';
   template: `
     <table class="chat-md-table">
       <thead>
-        @if (headerRow(); as row) {
+        @for (row of rows().head; track row.id) {
           <tr class="chat-md-table-row chat-md-table-row--header">
             @for (cell of row.children; track $index) {
-              <th class="chat-md-table-cell" [style.text-align]="cell.alignment ?? null">
+              <th scope="col" class="chat-md-table-cell" [style.text-align]="cell.alignment ?? null">
                 <chat-md-children [parent]="cell" />
               </th>
             }
@@ -24,7 +25,7 @@ import { MarkdownChildrenComponent } from '../markdown-children.component';
         }
       </thead>
       <tbody>
-        @for (row of bodyRows(); track $index) {
+        @for (row of rows().body; track row.id) {
           <tr class="chat-md-table-row">
             @for (cell of row.children; track $index) {
               <td class="chat-md-table-cell" [style.text-align]="cell.alignment ?? null">
@@ -40,13 +41,11 @@ import { MarkdownChildrenComponent } from '../markdown-children.component';
 export class MarkdownTableComponent {
   readonly node = input.required<MarkdownTableNode>();
 
-  protected readonly headerRow = computed<MarkdownTableRowNode | null>(() => {
-    const rows = this.node().children;
-    return rows.length > 0 && rows[0].isHeader ? rows[0] : null;
-  });
+  private readonly table = createMarkdownTable<MarkdownTableRowNode>();
+  protected readonly rows = computed(() => this.table.rows(this.node().children));
 
-  protected readonly bodyRows = computed<MarkdownTableRowNode[]>(() => {
-    const rows = this.node().children;
-    return rows[0]?.isHeader ? rows.slice(1) : rows;
-  });
+  constructor() {
+    afterNextRender(() => { void this.table.connect(); });
+    inject(DestroyRef).onDestroy(this.table.dispose);
+  }
 }

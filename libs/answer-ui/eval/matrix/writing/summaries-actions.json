@@ -1,0 +1,699 @@
+{
+  "domain": "writing",
+  "area": "summaries-actions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "summaries-actions-01",
+      "persona": "team lead organizing project notes",
+      "register": "pasted-data",
+      "need": "Separate decisions, outstanding work and open questions as responsibilities change.",
+      "turns": [
+        {
+          "say": "Messy meeting notes below. Can you pull out what we agreed and make a checklist I can tick off?\nUse the blue cover. Noor sends artwork by Wed. Leo to proofread by Fri. Need someone to check page numbers. Still debating the subtitle.",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The notes contain both tasks and other information. Only the actions belong in an interactive list.",
+            "layout": "Put the blue-cover decision first, then a checklist with assignees and dates. Keep the unresolved subtitle separate.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "List sending artwork, proofreading and checking page numbers. Give each its own check."
+              },
+              {
+                "kind": "text",
+                "purpose": "Label the open subtitle question and the unassigned page check."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count tasks completed out of three."
+              }
+            ],
+            "interactions": [
+              "Tick artwork. Show one of three done and leave both checks outstanding.",
+              "Untick artwork to return to zero."
+            ],
+            "defaults": "No actions complete. Page numbers have neither an owner nor a due date.",
+            "mustBeTrue": [
+              "Noor has the artwork task by Wednesday and Leo has proofreading by Friday.",
+              "The blue cover is decided. The subtitle is open.",
+              "There is no invented owner or due date for page numbers."
+            ]
+          }
+        },
+        {
+          "say": "Noor sent it already. Put the page check on Leo as well, same deadline as his other one.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The changed information affects one completion state and a separate assignment.",
+            "layout": "Update the existing checklist while retaining the decision and open question.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Mark artwork complete and give both remaining tasks to Leo for Friday."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Start at one completed task out of three."
+              }
+            ],
+            "interactions": [
+              "Tick the page check. Proofreading stays open and the count becomes two of three.",
+              "Complete proofreading to reach three."
+            ],
+            "defaults": "Only Noor's artwork is checked.",
+            "mustBeTrue": [
+              "Leo owns both proofreading and page numbers by Friday.",
+              "Noor's artwork is already complete.",
+              "The subtitle is still undecided."
+            ]
+          }
+        },
+        {
+          "say": "Now a two-line message just for Leo about what he still needs to do",
+          "intent": "reformat",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested reply is a draft addressed to a single owner.",
+            "layout": "Give two short lines addressed to Leo, naming both outstanding actions and the shared due date.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask Leo to proofread and check the page numbers by Friday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The message mentions both remaining tasks and Friday.",
+              "Leave out Noor's completed work and the subtitle discussion.",
+              "The response is a draft with no claim of delivery."
+            ]
+          }
+        },
+        {
+          "say": "what was still up in the air from the meeting itself?",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A backward reference calls for one unresolved decision.",
+            "layout": "Name the outstanding decision in a short sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say the subtitle is still undecided."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The subtitle remains open.",
+              "The page check has since been assigned."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "text",
+        "metric"
+      ]
+    },
+    {
+      "id": "summaries-actions-02",
+      "persona": "community garden volunteer preparing a recap",
+      "register": "voice",
+      "need": "Condense a spoken update into a neutral announcement without turning proposals into promises.",
+      "turns": [
+        {
+          "say": "okay quick recap for the mailing list please we finished labeling all six plots and the weekend tour got moved from Saturday to Sunday morning and we might do another one next month but haven't picked a date",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The task is to turn a dictated update into short copy.",
+            "layout": "Use two short sentences, leading with the revised tour day and reporting progress and tentative plans.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give Sunday morning, completion of all six labels, and uncertainty about the next tour."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The current tour moved from Saturday to Sunday morning.",
+              "All six plots are labeled.",
+              "A further tour next month is possible and has no date."
+            ]
+          }
+        },
+        {
+          "say": "Keep that to two bullets, leave out anything unconfirmed",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The revised copy is constrained to confirmed facts.",
+            "layout": "Give only the tour update and the labeling result as two bullets.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the Sunday morning change and completion of six plot labels."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "There are two bullets.",
+              "The possible extra tour is omitted."
+            ]
+          }
+        },
+        {
+          "say": "I forgot, Sunday's at 10. Can you give me just the sentence about the change with that in it?",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The final request narrows the announcement to one fact with a newly supplied time.",
+            "layout": "Produce a single sentence about the rescheduled tour.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State that Saturday's tour moved to Sunday at 10 am."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The morning context makes the corrected time 10 am.",
+              "Only the current tour appears."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "summaries-actions-03",
+      "persona": "product writer analyzing short feedback excerpts",
+      "register": "pasted-data",
+      "need": "Summarize qualitative feedback without losing evidence or inventing consensus.",
+      "turns": [
+        {
+          "say": "Can you group these comments by theme? I want to select a theme and see the exact words behind it.\nA: I can't find search.\nB: Search works well once I spot it.\nC: The larger type is easier to read.\nD: Where did the search box go?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Selectable themes need to preserve links to the actual supporting comments.",
+            "layout": "Identify search discoverability and readability, then let the reader inspect the evidence for each.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Select search visibility or readability."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the relevant letter and exact source wording for every comment linked to the selected theme."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count comments associated with the selected theme."
+              }
+            ],
+            "interactions": [
+              "Choose readability to show only C.",
+              "Return to search to recover all three comments and B's positive note about functionality."
+            ],
+            "defaults": "Search visibility selected with A, B and D visible.",
+            "mustBeTrue": [
+              "Three comments mention finding search and one praises larger type.",
+              "Quotes remain faithful to the source, including B's qualification.",
+              "Do not infer population percentages from four comments."
+            ]
+          }
+        },
+        {
+          "say": "Give me one sentence I can put on a slide. Keep the good bit about search too.",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user wants a brief verbal summary of one theme.",
+            "layout": "Write one sentence that acknowledges both the difficulty and the positive experience.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say three comments mentioned finding search and one of those reported that it worked well once found."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The favorable search observation comes from B.",
+              "The sentence avoids claiming everyone found search effective."
+            ]
+          }
+        },
+        {
+          "say": "One more response, E: The search box is easy to find now. How does that change the breakdown?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The new comment mentions the same topic with opposite sentiment, so a single total could mislead.",
+            "layout": "Give the updated sample size and distinguish positive visibility feedback from comments describing difficulty.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Group A, B and D under search visibility concerns, E under easy to find and C under readability. Preserve B's additional positive assessment of search quality."
+              },
+              {
+                "kind": "text",
+                "purpose": "State that four of five comments now address search visibility."
+              }
+            ],
+            "interactions": [],
+            "defaults": "All five comments, with E separate from the three concerns.",
+            "mustBeTrue": [
+              "Three comments still mention difficulty finding search.",
+              "E is positive about visibility and C is about type.",
+              "The fifth comment alone does not establish a trend over time."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "table",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "summaries-actions-04",
+      "persona": "program organizer reconciling two agendas",
+      "register": "pasted-data",
+      "need": "Identify what changed between schedule drafts, then create copy for attendees.",
+      "turns": [
+        {
+          "say": "What's different? An old vs new table would help.\nOld: welcome 9:00, workshop 9:15, break 10:00, Q&A 10:15.\nNew: welcome 9:00, workshop 9:20, break 10:00, Q&A 10:10, wrap-up 10:30.",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Side-by-side times distinguish additions from shifted items and unchanged entries.",
+            "layout": "Lead with the two shifts and one addition. Align entries by name and label the direction of each change.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Use agenda item, old time, new time and change. Mark the wrap-up as added and keep welcome and break unchanged."
+              }
+            ],
+            "interactions": [],
+            "defaults": "All five agenda items in the new order.",
+            "mustBeTrue": [
+              "The workshop moves five minutes later and Q&A five minutes earlier.",
+              "Welcome and break retain their start times.",
+              "The new wrap-up begins at 10:30."
+            ]
+          }
+        },
+        {
+          "say": "make a note just for the changes. No full schedule this time",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Readers already have the old agenda and need only the changes.",
+            "layout": "Give a short update listing the new workshop and Q&A times plus the added wrap-up.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Refer to the three changed entries by name and current time."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Workshop is now 9:20, Q&A is 10:10 and wrap-up is 10:30.",
+              "Welcome and break are omitted."
+            ]
+          }
+        },
+        {
+          "say": "Can I see the new agenda as a timeline, using the next start as the end of each slot? There's no end time for wrap-up yet.",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Adjacent start times determine four spans, and the last entry has only a start.",
+            "layout": "Draw one chronological timeline and mark the wrap-up with a point or labeled start.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Show welcome 9:00–9:20, workshop 9:20–10:00, break 10:00–10:10, Q&A 10:10–10:30 and the 10:30 wrap-up start."
+              },
+              {
+                "kind": "text",
+                "purpose": "Label the last end time as unknown."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use only the new agenda times.",
+            "mustBeTrue": [
+              "The first four durations are 20, 40, 10 and 20 minutes.",
+              "No duration is assigned to wrap-up."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "text",
+        "timeline"
+      ]
+    },
+    {
+      "id": "summaries-actions-05",
+      "persona": "documentation maintainer drafting a quick start",
+      "register": "pasted-data",
+      "need": "Make an ordered procedure from rough notes and preserve a conditional step.",
+      "turns": [
+        {
+          "say": "Turn these notes into a quick start, numbered steps please. Open the library. If the left panel is closed use Show panel. Pick a collection. Select Preview. You don't have to sign in to preview.",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A compact numbered list is ready to put in the guide.",
+            "layout": "List the actions in order, folding in the optional panel step and sign-in note.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the labels Show panel and Preview and explain the condition for opening the panel."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Library comes before selecting a collection, then Preview.",
+              "Show panel is needed only when the panel is closed.",
+              "Preview requires no sign-in."
+            ]
+          }
+        },
+        {
+          "say": "can we try a version where people check steps off and there's a switch for whether the panel is open already?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user wants progress to match their own starting state.",
+            "layout": "Put the initial panel state above the checklist. Count only applicable steps.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Indicate that the panel is already open."
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Open library, optionally show panel, pick collection, select Preview."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count completed steps against the current number of applicable steps."
+              }
+            ],
+            "interactions": [
+              "Check Open library, then indicate the panel is already open. Keep the first check and report one of three done.",
+              "Set the panel back to closed to restore the conditional step."
+            ],
+            "defaults": "Panel initially closed, with zero of four steps done.",
+            "mustBeTrue": [
+              "The panel step is omitted or visibly skipped when already open.",
+              "The other steps retain their order.",
+              "The interface tracks progress locally and does not claim to open the actual library."
+            ]
+          }
+        },
+        {
+          "say": "give me the shortest version for someone who already has the library and the panel open",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user has completed both setup steps and only needs the remaining sequence.",
+            "layout": "Use a single short instruction with two actions.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Tell the reader to pick a collection and select Preview."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Opening the library and panel is omitted.",
+              "Selecting a collection comes before Preview."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checkbox",
+        "checklist",
+        "metric"
+      ]
+    },
+    {
+      "id": "summaries-actions-06",
+      "persona": "science club member reducing a short report",
+      "register": "conversational",
+      "need": "Keep a measurement and its caveat intact when summarizing a small observation.",
+      "turns": [
+        {
+          "say": "Summarize for a parent newsletter in under 30 words. 'On Monday the class counted 14 visible stars in one patch of sky. On Tuesday they saw 21 there. Some clouds crossed the patch on Monday. The class used the same viewing spot.'",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 29,
+            "why": "The word limit calls for a compact report of the observation and a caveat.",
+            "layout": "Use one or two sentences under 30 words with both counts and the Monday cloud observation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say the class counted 14 visible stars on Monday and 21 on Tuesday in the same patch, with clouds present Monday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The numbers stay attached to the correct days.",
+              "The summary leaves the influence of cloud cover uncertain.",
+              "The summary has fewer than 30 words."
+            ]
+          }
+        },
+        {
+          "say": "would 'Stars multiply overnight' be a fair headline?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A proposed headline overstates what the observation supports.",
+            "layout": "Give a brief verdict, explain the difference between visible counts and actual stars, and offer one accurate headline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Suggest wording about spotting more stars on Tuesday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The observations concern the number seen.",
+              "No claim is made about new stars forming overnight."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "summaries-actions-07",
+      "persona": "event coordinator checking an incomplete update",
+      "register": "terse",
+      "need": "Identify missing assignments and deadlines in a summary.",
+      "turns": [
+        {
+          "say": "From these notes only, who is booking the room and by when? 'Priya suggested Room 4. Sam will send invites Friday. Room booking still to assign.'",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One short sentence can identify both missing fields.",
+            "layout": "Answer that the room booking has no assigned owner and no stated deadline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the Friday invitation task separate from the room booking."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Neither Priya nor Sam is established as the room booker.",
+              "Friday applies only to invitations."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "summaries-actions-08",
+      "persona": "club secretary checking a handover",
+      "register": "messy",
+      "need": "Condense duplicate notes into a task list without losing a later correction.",
+      "turns": [
+        {
+          "say": "notes from two people, lots of repeats. make one list I can check off\n1) Jo to print maps, Kim to bring badges, Jo to print maps\n2) badges Kim, maps Jo, Terry to set out pens\nupdate: Terry did the pens",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A deduplicated, checkable list must reflect the later completion update.",
+            "layout": "Show one task per action and mark the completed one. Keep names alongside tasks.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Print maps for Jo, bring badges for Kim, set out pens for Terry. Mark only the pens complete."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report one of three tasks done."
+              }
+            ],
+            "interactions": [
+              "Tick maps to show two of three done.",
+              "Tick badges to complete the list. Clear badges to return to two."
+            ],
+            "defaults": "Maps and badges outstanding, pens already set out.",
+            "mustBeTrue": [
+              "Repeated map and badge notes each produce only one task.",
+              "Terry's pen task is complete at the start.",
+              "No deadline is implied."
+            ]
+          }
+        },
+        {
+          "say": "write just the two reminders, one line per person, no heading",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only outstanding owners should receive a line in the draft.",
+            "layout": "Give one direct reminder for Jo and one for Kim.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask Jo to print maps and Kim to bring badges."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Exactly two lines, with no heading.",
+              "Terry and completed work are omitted."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "summaries-actions-09",
+      "persona": "reader capturing a decision from a discussion",
+      "register": "terse",
+      "need": "Summarize the actual decision despite competing suggestions.",
+      "turns": [
+        {
+          "say": "Five words max, what was decided? 'Someone floated a weekly digest. We discussed daily updates. In the end we agreed to send a digest every other Friday.'",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 5,
+            "why": "The short answer must isolate the decision from rejected alternatives.",
+            "layout": "Return a single phrase of five words or fewer.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use wording such as Digest every other Friday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The digest is sent every other Friday.",
+              "Daily and weekly suggestions are excluded."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

@@ -34,6 +34,7 @@ export const langgraphSubgraphsPythonModule: CockpitCapabilityModule = {
   ],
   backendAssetPaths: [
     'cockpit/langgraph/subgraphs/python/src/graph.py',
+    'cockpit/langgraph/subgraphs/python/src/delegation.py',
   ],
   runtimeUrl: 'langgraph/subgraphs',
   devPort: 4305,

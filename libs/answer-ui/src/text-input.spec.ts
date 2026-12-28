@@ -104,6 +104,20 @@ test('a text field reaches the page as plain data and its text reaches the handl
   expect(viewEnter(1)).toEqual({ item: 1, enter: true });
 });
 
+test('formatting a full text field in a metric preserves the edit and clips only the display', () => {
+  const a = open(
+    'const [word, setWord] = useState("")',
+    '<input type="text" label="Word" value={word} onChange={setWord} />' +
+    '<metric label="Quoted" value={"[" + word + "]"} />'
+  );
+  const word = 'x'.repeat(1021) + '📐y';
+  a.type('', word);
+  a.all();
+  expect(a.rejected).toEqual([]);
+  expect(a.field().text).toBe(word);
+  expect(a.items().at(-1)?.text).toBe('[' + 'x'.repeat(1021) + '…');
+});
+
 test('typed text is only ever a string in the guest', () => {
   const a = open(words, field.replace('maxLength={8} ', ''));
   const text = `"),(()=>{throw 1})(),("\\u0041\`\${1}</script>{word}\u200d😀`;

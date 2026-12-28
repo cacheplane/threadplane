@@ -1,0 +1,312 @@
+{
+  "domain": "math",
+  "area": "presentation-choice",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "trail-markers",
+      "persona": "A volunteer marking distances on a school field",
+      "register": "planning",
+      "need": "Count markers on a straight route as the spacing rule changes.",
+      "turns": [
+        {
+          "say": "I set out six flags for a 1,200 m straight course, one every 200 m. By the time I reached the finish I was a flag short. I put the first one at the start. Why does dividing by 200 give the wrong shopping list?",
+          "intent": "count-endpoints",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The count of spaces and the count of markers differ along the full course.",
+            "layout": "Explain the extra endpoint and show positions as the course grows.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect spaces and flags."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the number of sections."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Compare route length, intervals and flags."
+              }
+            ],
+            "interactions": [
+              "Increase the route length by one 200 m section."
+            ],
+            "defaults": "Six 200 m intervals, with a flag at each end.",
+            "mustBeTrue": [
+              "A start flag and six further flags span 1,200 m.",
+              "A 1,400 m route needs eight flags."
+            ]
+          }
+        },
+        {
+          "say": "Same course. If the school already has posts at the start and finish, how many loose flags should I bring? Reply with a digit.",
+          "intent": "exclude-posts",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "5",
+            "maxCharacters": 1,
+            "why": "Only the interior markers need counting.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the interior count."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original 1,200 m course.",
+            "mustBeTrue": [
+              "Five interior positions run from 200 m through 1,000 m."
+            ]
+          }
+        },
+        {
+          "say": "They moved the finish out to 1,300 m. Both posts stay at the two ends. The gaps now have to be equal and no more than 200 m. Can I get away with the same flags, or does buying one more make the difference?",
+          "intent": "bound-spacing",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One additional flag changes every gap and crosses a firm spacing limit.",
+            "layout": "Give the decision and compare the equal spacings.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the number of gaps changes."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose a flag count."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show meters per gap and whether the limit holds."
+              }
+            ],
+            "interactions": [
+              "Compare five and six loose flags."
+            ],
+            "defaults": "Keep two endpoint posts and a 1,300 m course.",
+            "mustBeTrue": [
+              "Five loose flags give six gaps of about 216.67 m.",
+              "Six give seven gaps of about 185.71 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "facts",
+        "choice",
+        "metric"
+      ]
+    },
+    {
+      "id": "photo-ratio",
+      "persona": "A photographer preparing two catalog crops",
+      "register": "image sizing",
+      "need": "Compare image areas kept by two orientations of the same print.",
+      "turns": [
+        {
+          "say": "I've got a 2400 by 1600 photo. What's its aspect ratio, width first? Give me the reduced pair with a colon and no spaces.",
+          "intent": "reduce-ratio",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "3:2",
+            "maxCharacters": 3,
+            "why": "A single reduced ratio is sufficient.",
+            "layout": "A colon-separated pair.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the ratio in the requested order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original landscape orientation.",
+            "mustBeTrue": [
+              "Both dimensions divide by 800."
+            ]
+          }
+        },
+        {
+          "say": "The printer offers 4 by 5 in either orientation. I want the largest possible crop in each, no stretching. Why do I lose so much more of the original when I turn the print upright?",
+          "intent": "compare-crops",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Flipping the print ratio changes the usable width while the height stays fixed.",
+            "layout": "Identify the limiting dimension and compare retained areas.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which dimension caps the crop."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose the print orientation."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report crop dimensions and retained area."
+              }
+            ],
+            "interactions": [
+              "Switch between portrait and landscape."
+            ],
+            "defaults": "Keep the photo fixed and fit a portrait or landscape rectangle to it.",
+            "mustBeTrue": [
+              "The 4 to 5 crop keeps 1280 by 1600 pixels, about 53.33 percent.",
+              "The 5 to 4 crop keeps 2000 by 1600 pixels, about 83.33 percent."
+            ]
+          }
+        },
+        {
+          "say": "I'll take the upright one. Just give me a crop offset control in pixels with the left and right cuts next to it. Start centered. I might need to save a bit more on the left.",
+          "intent": "slide-crop",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The control itself is the requested output.",
+            "layout": "An offset control and two cut widths.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Set the left edge of the crop."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show what is discarded on each side."
+              }
+            ],
+            "interactions": [
+              "Move the crop 100 pixels left."
+            ],
+            "defaults": "Start with 560 pixels trimmed from each side of a fixed 1280 pixel crop.",
+            "mustBeTrue": [
+              "The left and right cuts always sum to 1120 pixels.",
+              "Moving 100 pixels left changes the cuts to 460 and 660 pixels."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "facts",
+        "input"
+      ]
+    },
+    {
+      "id": "average-pace",
+      "persona": "A student checking a distance worksheet",
+      "register": "homework",
+      "need": "Understand why averaging speeds differs from averaging time per kilometer.",
+      "turns": [
+        {
+          "say": "In this worksheet a toy train does 60 meters in 12 seconds and the next 60 in 18. How long was the whole trip? I only need the number of seconds.",
+          "intent": "sum-times",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "30",
+            "maxCharacters": 2,
+            "why": "The two durations add directly.",
+            "layout": "One whole number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Add the segment times."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The train makes no stops.",
+            "mustBeTrue": [
+              "The times add to 30 seconds."
+            ]
+          }
+        },
+        {
+          "say": "When I average the two speeds I get a little over 4 m/s, but the answer key says exactly 4. They're equal distances, so why doesn't a straight average work?",
+          "intent": "explain-speed-weight",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing one time reveals how long the train spends at the slower speed.",
+            "layout": "Explain the time weighting and compare the two means.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the slower speed has more weight."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the second duration."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Compare the simple mean and the total distance divided by total time."
+              }
+            ],
+            "interactions": [
+              "Set the second segment to 12 seconds and then restore 18."
+            ],
+            "defaults": "Keep both segments at 60 m and the first duration at 12 seconds.",
+            "mustBeTrue": [
+              "The simple mean starts at about 4.17 m/s, while the trip average is 4 m/s.",
+              "When both segments take 12 seconds both means are 5 m/s."
+            ]
+          }
+        },
+        {
+          "say": "How would you finish this sentence for the worksheet? “The slower part counts more because…” Keep it under ten words after because, no numbers or formulas.",
+          "intent": "complete-explanation",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The student needs a short phrase to put in the blank.",
+            "layout": "A short completion, optionally repeating the supplied opening.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the time difference in ordinary language."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Continue the supplied sentence after because.",
+            "mustBeTrue": [
+              "The longer time at the slower speed explains the weighting."
+            ],
+            "completionPrefix": "The slower part counts more because",
+            "maxWords": 9
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "facts"
+      ]
+    }
+  ]
+}

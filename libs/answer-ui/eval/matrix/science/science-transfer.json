@@ -1,0 +1,356 @@
+{
+  "domain": "science",
+  "area": "science-transfer",
+  "suite": "transfer",
+  "threads": [
+    {
+      "id": "round2-science-temperature-log-4",
+      "persona": "Student writing up a melting ice demonstration",
+      "register": "curious",
+      "need": "Distinguish the recorded temperature plateau from an inferred change of state.",
+      "turns": [
+        {
+          "say": "We recorded a melting ice sample every three minutes, starting at minute zero. The readings in °C were −2, 0, 0, 0, 3. How long did the readings stay at zero? Plot the readings too, please.",
+          "intent": "read-plateau",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A numerical duration and a line plot answer separate parts of the question.",
+            "layout": "Identify the span between the first and last zero and show all five samples on time and temperature axes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the measured span at zero."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Plot temperature in degrees Celsius against minutes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use measurements at minutes 0, 3, 6, 9 and 12.",
+            "mustBeTrue": [
+              "The zero readings occur at minutes 3, 6 and 9.",
+              "The first and last zero readings are six minutes apart.",
+              "There are no additional measurements between the sample times."
+            ]
+          }
+        },
+        {
+          "say": "Why is it six minutes when I wrote down three zeros? One line I can add to my lab notes.",
+          "intent": "count-intervals",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user wants a pasteable explanation of elapsed time.",
+            "layout": "Explain the difference between the number of readings and the number of gaps.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the difference between the number of readings and the number of gaps."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the sampling interval at three minutes.",
+            "mustBeTrue": [
+              "Three readings span two gaps.",
+              "Each gap is three minutes long."
+            ]
+          }
+        },
+        {
+          "say": "Let me scrub through the actual measurements on that graph. I only want the chart and the selected time and temperature.",
+          "intent": "inspect-samples",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The revised plot with a current-value readout needs no commentary.",
+            "layout": "Snap the mark to one sample at a time and show its time and temperature.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Keep all five data points fixed."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move between recorded samples."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display the selected reading and its time."
+              }
+            ],
+            "interactions": [
+              "Move across all three zero readings and verify the time advances by three minutes."
+            ],
+            "defaults": "Start on the first measurement at minute zero.",
+            "mustBeTrue": [
+              "The first reading is −2 °C and the last is 3 °C.",
+              "The mark visits exactly the five measured times.",
+              "The time changes even when two adjacent temperatures match."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "line-chart",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-science-light-falloff-2",
+      "persona": "Science educator illustrating a classroom model",
+      "register": "concise",
+      "need": "Compare measured and modeled brightness using inverse squares.",
+      "turns": [
+        {
+          "say": "I need a small light meter for a class demo. In our model a point source gives 144 lux at 1 metre and the reading follows the inverse square law. Let me move the meter from 1 to 6 metres.",
+          "intent": "model-intensity",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The educator wants to operate a modeled meter.",
+            "layout": "Couple the distance setting to a labeled lux display.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set positive distance in metres."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Display modeled illuminance in lux."
+              }
+            ],
+            "interactions": [
+              "Move from one metre to two, three and six metres."
+            ],
+            "defaults": "Begin at 1 m and 144 lux.",
+            "mustBeTrue": [
+              "The model reads 144 divided by squared distance.",
+              "At 2 m it reads 36 lux and at 3 m it reads 16 lux.",
+              "At 6 m it reads 4 lux."
+            ]
+          }
+        },
+        {
+          "say": "Someone guessed doubling the distance would halve the reading. Why is that off? Could you explain and put their guess and the model on the same graph?",
+          "intent": "compare-models",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation and two comparison curves make the misconception testable.",
+            "layout": "Explain the squared distance, then overlay inverse and inverse-square predictions from the same starting point.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why doubling divides illuminance by four."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Draw distinguishable curves over 1 to 6 metres."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Normalize both predictions to 144 lux at 1 m.",
+            "mustBeTrue": [
+              "The guess follows 144 divided by distance.",
+              "At 2 m the guess is 72 lux while the model gives 36.",
+              "At 6 m the predictions are 24 and 4 lux respectively."
+            ]
+          }
+        },
+        {
+          "say": "I need the correct 4 metre reading for the answer sheet. Number and unit, nothing else.",
+          "intent": "evaluate-model",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 5,
+            "why": "The answer sheet takes a single measured quantity.",
+            "layout": "Give the modeled illuminance with unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the modeled illuminance with unit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the inverse-square model.",
+            "mustBeTrue": [
+              "The correct result at 4 m is 9 lux."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "meter",
+        "text",
+        "plot"
+      ]
+    },
+    {
+      "id": "round2-science-drifting-marker-5",
+      "persona": "Student interpreting positions in a classroom simulation",
+      "register": "conversational",
+      "need": "Read signed velocity and speed from positions on a track.",
+      "turns": [
+        {
+          "say": "A dot on our simulated track goes from 10 cm to 4 cm in 3 seconds, moving steadily. My lab partner wrote −2 cm/s for the speed. How should we word that?",
+          "intent": "distinguish-velocity",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A correction to a lab statement needs precise wording.",
+            "layout": "State the magnitude and direction with the correct quantities.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the magnitude and direction with the correct quantities."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Treat increasing track coordinates as positive.",
+            "mustBeTrue": [
+              "The displacement is −6 cm in three seconds.",
+              "The velocity is −2 cm/s and the speed is 2 cm/s."
+            ]
+          }
+        },
+        {
+          "say": "Why can the sign change without the speed changing? Explain and give me a direction toggle on a track so I can see the arrows point both ways.",
+          "intent": "reverse-velocity",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner asks for an explanation plus an experiment with direction.",
+            "layout": "Explain sign and magnitude, then show the two directions over one coordinate system.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the sign to the chosen positive axis."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Select motion from 10 to 4 or from 4 to 10."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Show signed positions and the direction of travel."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report signed velocity and speed."
+              }
+            ],
+            "interactions": [
+              "Reverse direction and verify that the signed velocity and direction change together."
+            ],
+            "defaults": "Start at 10 cm moving toward 4 cm over 3 seconds.",
+            "mustBeTrue": [
+              "Reversing the endpoints gives velocity +2 cm/s.",
+              "Both trials last three seconds and cover six centimetres.",
+              "The speed remains 2 cm/s."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "segmented-control",
+        "number-line",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-science-sample-scale-1",
+      "persona": "Geology student comparing classroom rock samples",
+      "register": "practical",
+      "need": "Identify a sample from a density ratio and explore how proportional changes affect it.",
+      "turns": [
+        {
+          "say": "Sample A is 54 g and takes up 20 cm³. B is 72 g and takes up 30 cm³. Which is denser? Explain the calculation and show me the two densities as bars.",
+          "intent": "compare-density",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The requested reason and visual comparison are complementary.",
+            "layout": "State the denser sample and divide mass by volume before showing proportional bars.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain density as mass per unit volume."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Compare both densities on a shared scale in g/cm³."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the two measured mass and volume pairs.",
+            "mustBeTrue": [
+              "A has density 2.7 g/cm³.",
+              "B has density 2.4 g/cm³.",
+              "A is denser even though its mass is lower."
+            ]
+          }
+        },
+        {
+          "say": "Can I have just that comparison with a switch for one or two identical pieces of B? Show B's mass and volume beside it so I can see what doubles.",
+          "intent": "scale-sample",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The comparison with paired measurements is the requested working aid.",
+            "layout": "Link the piece count to mass and volume readouts while retaining the density chart.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose one or two pieces of B."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report B’s combined mass and solid volume."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Keep both sample densities on the same scale."
+              }
+            ],
+            "interactions": [
+              "Select two pieces and verify that mass and volume double while the density bars stay fixed."
+            ],
+            "defaults": "Begin with a single B and leave A unchanged.",
+            "mustBeTrue": [
+              "Two identical B pieces total 144 g and 60 cm³ of solid material.",
+              "The combined density remains 2.4 g/cm³.",
+              "A remains denser at 2.7 g/cm³."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "bar-chart",
+        "segmented-control",
+        "metric"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,201 @@
+{
+  "domain": "math",
+  "area": "answer-transitions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "grove-04",
+      "persona": "Book club member planning a reading schedule",
+      "register": "casual",
+      "need": "Divide a reading assignment into daily goals.",
+      "primitives": [
+        "text",
+        "choice",
+        "table"
+      ],
+      "turns": [
+        {
+          "say": "We've got 84 pages left and 6 days to finish them. How many pages a day if we spread it evenly?",
+          "intent": "Divide the remaining work evenly.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a fixed arithmetic question.",
+            "layout": "Give the daily count.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report pages per day."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use six equal reading days.",
+            "mustBeTrue": [
+              "84 divided by 6 is 14 pages per day."
+            ]
+          }
+        },
+        {
+          "say": "Does that include the sixth day?",
+          "intent": "Clarify the denominator of the previous answer.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The question is about an assumption behind the result.",
+            "layout": "A brief yes or no with the reason.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say which days are counted."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the previous schedule.",
+            "mustBeTrue": [
+              "Yes, all six days count toward the total."
+            ]
+          }
+        },
+        {
+          "say": "We might lose a day or two. Explain how to keep whole pages as even as possible and give me a schedule I can switch between 4, 5 and 6 days.",
+          "intent": "Distribute a remainder among days and explore alternatives.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The request combines a method and an adjustable schedule.",
+            "layout": "Explain the quotient and remainder above a day-count choice and a daily breakdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe how extra pages are allocated."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select four, five or six days."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the daily goals."
+              }
+            ],
+            "interactions": [
+              "Select five days and verify that the goals sum to 84.",
+              "Select six days and check that every goal is the same."
+            ],
+            "defaults": "Hold total pages at 84.",
+            "mustBeTrue": [
+              "Four days requires 21 pages per day.",
+              "Five days requires four 17-page days and one 16-page day in any order.",
+              "Six days requires 14 pages per day."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grove-05",
+      "persona": "Student checking inequality notation",
+      "register": "informal",
+      "need": "Test the endpoints of a half-open interval.",
+      "primitives": [
+        "numberline",
+        "text",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "I need a number line I can slide a dot along to test −2 < x ≤ 3. Just that, please. Let me go one past either end in steps of one.",
+          "intent": "Explore membership at integer points.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user requests the number line alone.",
+            "layout": "A movable point with the interval and a membership indicator.",
+            "elements": [
+              {
+                "kind": "numberline",
+                "purpose": "Show open and closed ends and the selected integer."
+              }
+            ],
+            "interactions": [
+              "Move to each boundary, then one step beyond it."
+            ],
+            "defaults": "Range from -3 through 4 in integer steps with the interval (-2, 3].",
+            "mustBeTrue": [
+              "The value -2 is outside.",
+              "The value 3 is inside.",
+              "Values below -2 and above 3 are outside."
+            ]
+          }
+        },
+        {
+          "say": "Why does 3 count? I'd like to swap the ≤ for < and see what happens to the dot there.",
+          "intent": "Explain inclusion and compare endpoint rules.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner wants both a reason and an editable rule.",
+            "layout": "Explain equality above a comparison control and the same number line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Clarify equality at the upper endpoint."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch between the two upper bounds."
+              },
+              {
+                "kind": "numberline",
+                "purpose": "Show the selected point relative to the interval."
+              }
+            ],
+            "interactions": [
+              "Toggle the upper-bound sign and verify membership changes for 3."
+            ],
+            "defaults": "Put the dot on 3 and keep the lower bound strict.",
+            "mustBeTrue": [
+              "With ≤ the point 3 is included.",
+              "With < the point 3 is excluded.",
+              "Neither rule includes -2."
+            ]
+          }
+        },
+        {
+          "say": "For the handout, just give me the movable line with both ends open. Same range and steps.",
+          "intent": "Create the revised handout control.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user wants the movable line alone.",
+            "layout": "Show the interval with a single movable point.",
+            "elements": [
+              {
+                "kind": "numberline",
+                "purpose": "Test the strict inequality."
+              }
+            ],
+            "interactions": [
+              "Move between 2 and 3 and check membership."
+            ],
+            "defaults": "Keep the range from -3 through 4 and the step of one.",
+            "mustBeTrue": [
+              "Only -1, 0, 1 and 2 are included integers.",
+              "Both -2 and 3 are excluded."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,404 @@
+{
+  "domain": "writing",
+  "area": "writing-challenge",
+  "suite": "challenge",
+  "threads": [
+    {
+      "id": "writing-challenge-002",
+      "persona": "support writer preparing an in-app notice",
+      "register": "conversational",
+      "need": "Turn an internal note into accurate customer copy and adapt it to a smaller space after a correction.",
+      "turns": [
+        {
+          "say": "Can you turn this into a release note for customers? Just one sentence, please. “The option to sort saved searches by name has been implemented for the desktop app. Searches still open in most recently used order until the user picks Name from the Sort menu.”",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader needs a sentence they can publish directly.",
+            "layout": "Start with what a desktop user can do and include the current default.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how to sort saved searches by name without implying the default changed."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The change applies to saved searches on desktop.",
+              "The user can choose Name in Sort.",
+              "The most recently used search still comes first by default."
+            ]
+          }
+        },
+        {
+          "say": "Correction from design, the menu is called Order now. Write the tooltip for that menu in 38 characters or fewer, including spaces. No quotes.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The text must fit the control and stand on its own.",
+            "layout": "Return only the tooltip.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the action of sorting saved searches by name."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The tooltip clearly conveys ordering saved searches by name.",
+              "It does not refer to a menu called Sort or suggest a new default.",
+              "The complete tooltip fits 38 characters and has no surrounding quotes."
+            ],
+            "maxCharacters": 38
+          }
+        },
+        {
+          "say": "Can I have the full release note again with that correction? Use two short sentences this time.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The latest wording supersedes the internal name.",
+            "layout": "Give the corrected customer copy alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use the new menu name and retain the original default."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The two sentences mention desktop saved searches.",
+              "The menu path is Order then Name.",
+              "Most recently used remains the default."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "writing-challenge-008",
+      "persona": "project coordinator reconciling handoff notes",
+      "register": "messy",
+      "need": "Deduplicate overlapping work notes and preserve the current owner and completion state on revision.",
+      "turns": [
+        {
+          "say": "can you make one checklist i can tick here? just that please. my notes say “Rae draft agenda, Lee book room, Sam send invites”. Lee wrote “room booked, Rae still writing agenda, I can take over invites from Sam”. Sam confirmed the handoff to Lee.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The same tasks appear in two accounts and the reader needs to update their status.",
+            "layout": "Show one checklist with each action and its current owner.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Provide separate toggles for drafting the agenda, booking the room and sending invites."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show how many of the three tasks are complete."
+              }
+            ],
+            "interactions": [
+              "Check the agenda and see two of three complete.",
+              "Check invitations to finish the list. Uncheck the agenda and retain the other two checks."
+            ],
+            "defaults": "Only the room booking is complete. One of three tasks is checked.",
+            "mustBeTrue": [
+              "Rae owns the agenda. Lee owns both the room and the invitations.",
+              "The handoff creates no second invitation task.",
+              "The initial list has exactly three actions with one complete."
+            ]
+          }
+        },
+        {
+          "say": "Update, the agenda is finished too. Can you write a single friendly chat reminder just for the person who still owes something? Don’t add a deadline.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct reminder belongs in the chat as written.",
+            "layout": "One short line addressed to the remaining owner.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask Lee to send invitations politely."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "Lee receives the reminder and sending invitations is the only remaining request.",
+              "There is no invented deadline or request for Rae or Sam."
+            ]
+          }
+        },
+        {
+          "say": "New message from Lee, invites are out. Give me a one-line wrap-up for the team in at most 14 words, no names.",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The final status replaces the old request.",
+            "layout": "Only a single team update.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Mention all three outcomes as complete."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The agenda is finished, the room booked and the invitations sent.",
+              "The line contains no names or outstanding requests."
+            ],
+            "maxWords": 14
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "writing-challenge-011",
+      "persona": "new editor checking a revision for unintended promises",
+      "register": "novice",
+      "need": "Identify exactly which edits changed scope and certainty before producing a faithful rewrite.",
+      "turns": [
+        {
+          "say": "Original “We may offer the workshop to some branches in June.” Draft “We will offer the workshop to all branches in June.” Which edits changed what we’re promising? Give me a short explanation and let me click the changed words in the draft to see what each one did.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Separating two small word substitutions helps the editor see two different changes in meaning.",
+            "layout": "Explain the stronger promise first, then show the revised sentence with the two changed words selectable.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish the change in certainty from the change in scope."
+              },
+              {
+                "kind": "tokens",
+                "purpose": "Make will and all independently selectable in the complete draft. Give the original word and its effect for each."
+              }
+            ],
+            "interactions": [
+              "Select all to see that some became every branch.",
+              "Return to will to see that may became a commitment."
+            ],
+            "defaults": "The draft is intact with will selected initially.",
+            "mustBeTrue": [
+              "May expresses possibility. Will presents a commitment.",
+              "Some branches narrows the scope compared with all branches.",
+              "The workshop and June are unchanged."
+            ]
+          }
+        },
+        {
+          "say": "Keep the original level of certainty and the original audience, but start with June. Just the new sentence.",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The final copy is the deliverable.",
+            "layout": "One sentence starting with June.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Restore the limited audience and the possibility of a workshop."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The first word is June.",
+              "The workshop remains possible and limited to some branches.",
+              "The rewrite promises neither a confirmed event nor universal availability."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "tokens"
+      ]
+    },
+    {
+      "id": "writing-challenge-014",
+      "persona": "team lead writing a short progress update",
+      "register": "conversational",
+      "need": "Condense progress and dependencies into two lines, then revise the status without carrying forward stale assumptions.",
+      "turns": [
+        {
+          "say": "My manager asked for a two-line update, one line on progress and one on what’s next. “We planned to check 12 help pages. Four were checked on Tuesday and five different ones on Wednesday. For the rest we’re waiting on screenshots from the design team.” Can you write just those two lines?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Two short lines let the manager see both the count and the dependency.",
+            "layout": "Put completed work on the first line and the next step on the second.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Combine the two days of progress and explain what remains."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "Nine of twelve help pages have been checked.",
+              "The remaining three depend on screenshots from the design team.",
+              "There are exactly two content lines."
+            ]
+          }
+        },
+        {
+          "say": "Screenshots arrived this afternoon, and we checked one more page. Same format, please.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The next version needs to recognize a resolved dependency and a changed count.",
+            "layout": "Return exactly two updated lines.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Update the total and state the remaining work."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "Ten of twelve help pages have been checked.",
+              "Two pages still need checking.",
+              "The screenshots have arrived and no longer block the work."
+            ]
+          }
+        },
+        {
+          "say": "Now the heading only. Include the checked count as a fraction in the form 3/4 and keep it under 29 characters.",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The heading must fit a narrow status column.",
+            "layout": "A single plain heading with a count and a description of the work.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the review and use the latest completed and total page counts."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The heading contains 10/12 and conveys that pages were checked.",
+              "The example 3/4 is a formatting hint only.",
+              "At most 28 characters appear in the heading."
+            ],
+            "maxCharacters": 28
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "writing-challenge-020",
+      "persona": "documentation reviewer choosing an instruction for a shared workspace",
+      "register": "novice",
+      "need": "Compare two instructions for clarity against a specified workflow and provide the final copy.",
+      "turns": [
+        {
+          "say": "Users have to pick a folder before the Move button becomes available. I have two instructions, A “Click Move and choose a folder” and B “Choose a folder, then click Move”. Which works better? Give me the answer first and a little side-by-side comparison table below.",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Comparing the wording against the actual order of actions makes the recommendation checkable.",
+            "layout": "Recommend B first, then show a compact table comparing the two options.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the folder must be chosen first."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare A and B on the first action and whether Move is available at that point."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Both versions visible with their original letters.",
+            "mustBeTrue": [
+              "B follows the actual sequence.",
+              "A asks for a click before Move becomes available.",
+              "The comparison does not invent other controls or requirements."
+            ]
+          }
+        },
+        {
+          "say": "Actually it’s a touch screen and the button now says Move here. Just give me the corrected instruction in ten words or less.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader wants a single reusable instruction that matches the current interface.",
+            "layout": "One short line with no explanation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the folder step first and use the touch action for the renamed button."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text ready to paste.",
+            "mustBeTrue": [
+              "The user chooses a folder before tapping Move here.",
+              "The label Move here is reproduced with the correct capitalization.",
+              "The instruction contains at most ten words."
+            ],
+            "maxWords": 10
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "table"
+      ]
+    }
+  ]
+}

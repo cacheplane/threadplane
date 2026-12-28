@@ -8,37 +8,54 @@
  *
  * Source of truth:
  *   - libs/design-tokens/src/lib/light.ts
+ *   - libs/design-tokens/src/lib/dark.ts
  *   - libs/design-tokens/src/lib/base.ts
  *
  * Drift between this file and the TS sources is caught by
  * generate-theme-css.spec.ts at test time.
  */
 @theme {
-  /* Surfaces */
-  --color-canvas: rgb(255, 255, 255);
-  --color-surface: rgb(255, 255, 255);
-  --color-surface-tinted: rgb(251, 251, 251);
-  --color-surface-dim: rgb(245, 245, 245);
-  --color-border: rgb(229, 229, 229);
-  --color-border-strong: rgb(200, 200, 200);
-
-  /* Text */
+  /* Light palette */
+  --color-canvas: #fff;
+  --color-surface: #fff;
+  --color-surface-tinted: #f6f7f9;
+  --color-surface-dim: #f1f3f6;
+  --color-border: #e7e9ed;
+  --color-border-strong: #c8ced8;
   --color-text-primary: #0A0A0A;
-  --color-text-secondary: rgb(70, 70, 70);
-  --color-text-muted: rgb(115, 115, 115);
-  --color-text-inverted: rgb(255, 255, 255);
-
-  /* Legacy surface aliases */
-  --color-bg: rgb(255, 255, 255);
+  --color-text-secondary: #464646;
+  --color-text-muted: #5b626d;
+  --color-text-inverted: #fff;
+  --color-bg: #fff;
   --color-sidebar-bg: rgba(255, 255, 255, 0.45);
-
-  /* Accent family */
   --color-accent: #15253E;
+  --color-accent-contrast: #fff;
   --color-accent-hover: #0E1B2E;
   --color-accent-glow: rgba(255, 175, 0, 0.28);
-  --color-accent-border: rgba(255, 175, 0, 0.35);
-  --color-accent-border-hover: rgba(255, 175, 0, 0.55);
-  --color-accent-surface: rgba(255, 175, 0, 0.10);
+  --color-accent-border: #e7e9ed;
+  --color-accent-border-hover: #c8ced8;
+  --color-accent-surface: #fff1d2;
+
+  /* Dark palette */
+  --color-dark-canvas: #0b1622;
+  --color-dark-surface: #15253E;
+  --color-dark-surface-tinted: #1b2e4d;
+  --color-dark-surface-dim: #08111b;
+  --color-dark-border: rgba(255, 255, 255, 0.12);
+  --color-dark-border-strong: rgba(255, 255, 255, 0.2);
+  --color-dark-text-primary: #f5f5f5;
+  --color-dark-text-secondary: #c8c8c8;
+  --color-dark-text-muted: #a0a0a0;
+  --color-dark-text-inverted: #0A0A0A;
+  --color-dark-bg: #0b1622;
+  --color-dark-sidebar-bg: rgba(21, 37, 62, 0.65);
+  --color-dark-accent: #FFAF00;
+  --color-dark-accent-contrast: #0A0A0A;
+  --color-dark-accent-hover: #FFC233;
+  --color-dark-accent-glow: rgba(255, 175, 0, 0.25);
+  --color-dark-accent-border: rgba(255, 175, 0, 0.22);
+  --color-dark-accent-border-hover: rgba(255, 175, 0, 0.4);
+  --color-dark-accent-surface: rgba(255, 175, 0, 0.1);
 
   /* Brand */
   --color-accent-light: #FFAF00;
@@ -53,16 +70,18 @@
   --color-chat-purple: #5a00c8;
 
   /* Fonts */
-  --font-display: "Archivo Black", system-ui, sans-serif;
-  --font-sans: Archivo, system-ui, sans-serif;
+  --font-display: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --font-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --font-diagram: Inter, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Type scale */
-  --text-h1: clamp(48px, 6vw, 72px);
-  --text-h1--line-height: 1.08;
-  --text-h2: clamp(36px, 4.5vw, 56px);
-  --text-h2--line-height: 1.12;
+  --text-h1: clamp(42px, 5vw, 64px);
+  --text-h1--line-height: 1.04;
+  --text-h1--font-weight: 600;
+  --text-h2: clamp(30px, 3vw, 40px);
+  --text-h2--line-height: 1.15;
+  --text-h2--font-weight: 600;
   --text-h3: 28px;
   --text-h3--line-height: 1.25;
   --text-h3--font-weight: 600;
@@ -70,8 +89,8 @@
   --text-eyebrow--line-height: 1.4;
   --text-eyebrow--font-weight: 700;
   --text-eyebrow--letter-spacing: 0.12em;
-  --text-body-lg: 20px;
-  --text-body-lg--line-height: 1.6;
+  --text-body-lg: 19px;
+  --text-body-lg--line-height: 1.55;
   --text-body: 16px;
   --text-body--line-height: 1.6;
   --text-caption: 14px;
@@ -79,20 +98,42 @@
 
   /* Radii */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
   --radius-full: 999px;
 
   /* Shadows */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
   --shadow-focus: 0 0 0 3px rgba(21, 37, 62, 0.30);
 
   /* Space scale */
-  --spacing-section-y: clamp(64px, 8vw, 120px);
-  --spacing-section-y-tight: clamp(48px, 6vw, 80px);
-  --spacing-container-x: clamp(20px, 4vw, 40px);
-  --container-page: 1200px;
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-7: 28px;
+  --spacing-8: 32px;
+  --spacing-9: 36px;
+  --spacing-10: 40px;
+  --spacing-11: 44px;
+  --spacing-12: 48px;
+  --spacing-14: 56px;
+  --spacing-16: 64px;
+  --spacing-18: 72px;
+  --spacing-20: 80px;
+  --spacing-24: 96px;
+  --spacing-control-sm: 32px;
+  --spacing-control-md: 36px;
+  --spacing-control-lg: 44px;
+  --spacing-page-top: 32px;
+  --spacing-card-padding: 24px;
+  --spacing-section-y: 64px;
+  --spacing-section-y-tight: 48px;
+  --spacing-container-x: 16px;
+  --container-page: 1180px;
 }

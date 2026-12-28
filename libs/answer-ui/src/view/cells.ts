@@ -1,4 +1,5 @@
 import type { Paint as Named } from '../api.js';
+import { drawRows } from './grid-rows.js';
 import { fitTogether, several, widthOf } from './label-room.js';
 import { disable } from './part.js';
 
@@ -400,15 +401,15 @@ export function drawCells(el: HTMLElement, p: CellsItem, act: CellsAct = {}, opt
   if (lone && p.label) head.setAttribute('aria-hidden', 'true');
   else head.removeAttribute('aria-hidden');
 
-  const rowEls = several(holder, p.rows.length, () => {
+  const makeRow = () => {
     const row = element('div', 'cells-row');
     const title = element('span', 'cells-name');
     title.setAttribute('aria-hidden', 'true');
     row.append(title, element('span', 'cells-none', 'empty'), element('span', 'cell-said'));
     return row;
-  });
-  p.rows.forEach(([name, cells], r) => {
-    const row = rowEls[r];
+  };
+  const drawRow = (row: HTMLElement, values: readonly string[], r: number) => {
+    const [name, cells] = p.rows[r];
     const [title, none, more] = Array.from(row.children) as HTMLElement[];
     row.setAttribute('role', press ? 'group' : 'list');
     row.setAttribute('aria-label', name || (lone ? p.label ?? 'Cells' : 'Row ' + (r + 1)));
@@ -421,7 +422,8 @@ export function drawCells(el: HTMLElement, p: CellsItem, act: CellsAct = {}, opt
       if (press) part.removeAttribute('role');
       else part.setAttribute('role', 'listitem');
     while (row.children.length > fixed + cells.length) row.lastElementChild?.remove();
-    cells.forEach(([text, caption = '', paint], i) => {
+    values.forEach((text, i) => {
+      const [, caption = '', paint] = cells[i];
       const tag = press ? 'button' : 'span';
       let cell = row.children[fixed + i] as HTMLElement | undefined;
       if (cell?.localName !== tag) {
@@ -451,7 +453,14 @@ export function drawCells(el: HTMLElement, p: CellsItem, act: CellsAct = {}, opt
         };
       }
     });
-  });
+  };
+  const rowEls = drawRows(
+    holder,
+    p.rows.map(([, cells]) => cells.map(([text]) => text)),
+    p.rows.map(([name]) => name),
+    makeRow,
+    drawRow
+  );
   const cellEls = rowEls.flatMap((row) => Array.from(row.children).slice(fixed)) as HTMLElement[];
   const flat = p.rows.flatMap(([, cells]) => cells);
 

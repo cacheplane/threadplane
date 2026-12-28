@@ -1,23 +1,30 @@
 /**
- * The test matrix: conversation threads in aviation and programming, each
+ * The test matrix: conversation threads grouped by subject, each
  * turn with a written description of the ideal answer. This file reads the
  * matrix and writes the questions of one part of it for generate.mts.
  *
  *   npx tsx eval/matrix.mts stats
- *   npx tsx eval/matrix.mts questions <out.json> [--part open|held|all] [--domain aviation|programming]
+ *   npx tsx eval/matrix.mts questions <out.json> [--part open|held|all] [--domain subject] [--suite name]
  *       [--area slug,slug] [--ids id,id] [--every n] [--offset k] [--limit n]
  *
- * One thread in five is held back: its questions are asked and scored like
+ * The hash holds back about a fifth of everyday and all independent panels.
+ * Held questions are asked and scored like
  * the others, but nobody reads its answers while changing the instructions,
  * the language or the renderer. `--part open`, the default, leaves them out.
  */
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { Question } from './generate.mts';
 
 export interface Ideal {
   format: 'prose' | 'prose+block' | 'block';
+  maxWords?: number;
+  /** For a sentence completion, exclude this supplied opening from maxWords if repeated. */
+  completionPrefix?: string;
+  maxCharacters?: number;
+  /** Only for requests with a single literal response, after trimming outer whitespace. */
+  exactText?: string;
   why: string;
   layout: string;
   elements: { kind: string; purpose: string }[];
@@ -31,9 +38,13 @@ export interface MatrixTurn {
   dependsOn: number[];
   ideal: Ideal;
 }
+export const domains = ['aviation', 'programming', 'math', 'science', 'writing'] as const;
+export const independentSuites = ['challenge', 'validation', 'acceptance', 'transfer'] as const;
+const suites = ['everyday', ...independentSuites] as const;
 export interface Thread {
   id: string;
-  domain: 'aviation' | 'programming';
+  domain: (typeof domains)[number];
+  suite?: (typeof suites)[number];
   area: string;
   persona: string;
   register: string;
@@ -53,19 +64,33 @@ export function isHeld(id: string) {
 
 export function loadMatrix(): Thread[] {
   const threads: Thread[] = [];
-  for (const domain of ['aviation', 'programming'] as const) {
-    if (!existsSync(resolve(root, domain))) continue;
+  for (const domain of domains) {
     for (const name of readdirSync(resolve(root, domain)).filter((f) => f.endsWith('.json')).sort()) {
       const file = JSON.parse(readFileSync(resolve(root, domain, name), 'utf8'));
-      for (const t of file.threads) threads.push({ ...t, domain, area: file.area ?? name.replace(/\.json$/, '') });
+      if (file.domain !== domain || name !== file.area + '.json' ||
+          (file.suite !== undefined && !suites.includes(file.suite)))
+        throw Error('Check matrix metadata in ' + domain + '/' + name);
+      for (const t of file.threads) threads.push({ ...t, domain, area: file.area, suite: file.suite });
     }
   }
   const seen = new Set<string>();
   for (const t of threads) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(t.id)) throw Error('Invalid thread name ' + t.id);
     if (seen.has(t.id)) throw Error('Two threads are named ' + t.id);
+    if (t.suite !== undefined && t.suite !== 'everyday' && !isHeld(t.id))
+      throw Error('Independent evaluation threads must be held');
     seen.add(t.id);
   }
   return threads;
+}
+
+export function questionsFor(threads: Thread[]): Question[] {
+  return threads.map((t) => ({
+    id: t.id,
+    domain: t.domain,
+    need: t.need,
+    turns: t.turns.map((turn) => turn.say),
+  }));
 }
 
 if (import.meta.url === new URL(process.argv[1], 'file:').href) {
@@ -74,6 +99,7 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
     options: {
       part: { type: 'string', default: 'open' },
       domain: { type: 'string' },
+      suite: { type: 'string' },
       area: { type: 'string' },
       ids: { type: 'string' },
       every: { type: 'string' },
@@ -82,7 +108,14 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
     },
   });
   const [command, out] = positionals;
-  const all = loadMatrix();
+  if (!['open', 'held', 'all'].includes(values.part)) throw Error('Expected --part open, held or all');
+  if (values.suite !== undefined && !suites.some((s) => s === values.suite))
+    throw Error('Expected --suite ' + suites.join(' or '));
+  const all = loadMatrix().filter((t) =>
+    (!values.suite || t.suite === values.suite) &&
+    (!values.domain || t.domain === values.domain)
+  );
+  if (!all.length) throw Error('No threads for this suite and domain');
   if (command === 'stats') {
     const count = <T,>(list: T[], key: (x: T) => string) => {
       const n: Record<string, number> = {};
@@ -97,6 +130,7 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
           turns: turns.length,
           held: all.filter((t) => isHeld(t.id)).length,
           byDomain: count(all, (t) => t.domain),
+          turnsByDomain: count(all.flatMap((t) => t.turns.map(() => t.domain)), (domain) => domain),
           byArea: count(all, (t) => `${t.domain}/${t.area}`),
           byLength: count(all, (t) => String(t.turns.length)),
           byFormat: count(turns, (t) => t.ideal.format),
@@ -114,7 +148,6 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
     let chosen = all.filter(
       (t) =>
         (values.part === 'all' || (values.part === 'held') === isHeld(t.id)) &&
-        (!values.domain || t.domain === values.domain) &&
         (!areas || areas.includes(t.area)) &&
         (!ids || ids.includes(t.id))
     );
@@ -123,12 +156,7 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
     const offset = Number(values.offset ?? 0);
     if (every > 1) chosen = chosen.filter((_, i) => i % every === offset % every);
     if (values.limit) chosen = chosen.slice(0, Number(values.limit));
-    const questions: Question[] = chosen.map((t) => ({
-      id: t.id,
-      domain: t.domain,
-      need: t.need,
-      turns: t.turns.map((turn) => turn.say),
-    }));
+    const questions = questionsFor(chosen);
     writeFileSync(out, JSON.stringify(questions, null, 1));
     console.log(`${questions.length} threads, ${questions.reduce((n, q) => n + q.turns.length, 0)} turns (${values.part})`);
   } else {

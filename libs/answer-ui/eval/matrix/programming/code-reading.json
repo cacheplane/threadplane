@@ -1,0 +1,1307 @@
+{
+  "domain": "programming",
+  "area": "code-reading",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "code-reading-01",
+      "persona": "student reading a Python generator for the first time",
+      "register": "novice",
+      "need": "Trace generator suspension and consumption across multiple callers.",
+      "turns": [
+        {
+          "say": "When does the code after yield run? Can I go line by line through this?\ndef twice():\n    print(\"A\")\n    yield 2\n    print(\"B\")\n    yield 4\nit = twice()\nprint(next(it))\nprint(list(it))",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A generator alternates between two execution sites.",
+            "layout": "Keep the listing fixed as control moves between the caller and generator. Show the console as output accumulates.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use precise line notes at both yields and the next and list calls."
+              },
+              {
+                "kind": "player",
+                "purpose": "Move one step at a time between caller and generator."
+              },
+              {
+                "kind": "text",
+                "purpose": "Distinguish console output from the current execution note."
+              }
+            ],
+            "interactions": [
+              "Advance past creation and the console stays empty.",
+              "Step into list(it) and B prints before [4].",
+              "Rewind to the first yield and later output disappears."
+            ],
+            "defaults": "At line 6 after defining twice with an empty console.",
+            "mustBeTrue": [
+              "Calling twice() alone prints nothing.",
+              "next advances to the first yield and the caller prints 2.",
+              "The console lines are A, 2, B and [4] in order."
+            ]
+          }
+        },
+        {
+          "say": "if I call list(it) once more do I get [2,4] then?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The exhausted iterator has a single predictable result.",
+            "layout": "Show [] first, explain exhaustion and mention calling twice again for a fresh generator.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Clarify that A and B do not print again for this same iterator."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A second list(it) is empty.",
+              "list(twice()) creates a fresh generator and collects [2, 4]."
+            ]
+          }
+        },
+        {
+          "say": "instead of list at the end try next(it, \"done\") three times and show me the cursor each time",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The default appears only after control passes the last yield.",
+            "layout": "Keep the original first next call. Place three successive calls after it and distinguish suspended from finished.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Visit each of the three additional calls."
+              },
+              {
+                "kind": "code",
+                "purpose": "Mark the second yield on the first new call and the end of the generator on exhaustion."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show call number, printed side effects, returned value and iterator state."
+              }
+            ],
+            "interactions": [
+              "After the first new call the generator is suspended at yield 4.",
+              "The second finishes it and the third stays finished."
+            ],
+            "defaults": "Paused after the original first yield.",
+            "mustBeTrue": [
+              "The three additional calls return 4, done, done.",
+              "B prints once before 4.",
+              "The last two calls encounter exhaustion."
+            ]
+          }
+        },
+        {
+          "say": "one sentence analogy I can put on a slide?",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The slide needs a memory aid alone.",
+            "layout": "Use one sentence comparing the saved position to a bookmark in a one-way reading session.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Convey pausing, resuming and reaching the end."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Resuming never rewinds to the first item automatically."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "text",
+        "table"
+      ]
+    },
+    {
+      "id": "code-reading-02",
+      "persona": "frontend developer following a reducer in code review",
+      "register": "pasted-data",
+      "need": "Trace a reducer with a seed, omit the seed and test the empty-array case.",
+      "turns": [
+        {
+          "say": "I can read a for loop but lose track of acc here. let me step through it please\nconst nums = [3, 1, 4]\nconst answer = nums.reduce((acc, n) => {\n  return acc * 10 + n\n}, 0)",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same return statement computes three different values.",
+            "layout": "Show 314 first. Keep the original four numbered lines visible with a changing note beside line 3. Put the active digit above the evolving accumulator.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Annotate line 4 with the seed and line 3 with each numeric substitution."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Mark the currently consumed digit in [3, 1, 4]."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step through the three calls and return to the seed."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show acc before, n and acc after."
+              }
+            ],
+            "interactions": [
+              "Step twice to see 3 × 10 + 1 = 31.",
+              "The last callback gives 314, and stepping back returns to 31."
+            ],
+            "defaults": "Seed 0, before the first callback.",
+            "mustBeTrue": [
+              "The accumulator changes from 0 to 3 to 31 to 314.",
+              "Each call multiplies the previous result by ten and adds one digit."
+            ]
+          }
+        },
+        {
+          "say": "remove the , 0 and put the two runs next to each other. same answer?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The visible result is unchanged while the callback count changes.",
+            "layout": "Align the two traces by input index and mark the first unseeded element as the initial accumulator.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Compare seeded and unseeded callback results by index."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance through input positions."
+              },
+              {
+                "kind": "code",
+                "purpose": "Mark where the explicit initial value was removed."
+              }
+            ],
+            "interactions": [
+              "At index 0 only the seeded version invokes the callback.",
+              "At index 2 both reach 314."
+            ],
+            "defaults": "Index 0 selected.",
+            "mustBeTrue": [
+              "Both runs return 314.",
+              "Without a seed the first value 3 becomes the initial accumulator and only two callbacks run."
+            ]
+          }
+        },
+        {
+          "say": "ok now let me switch between [], [7] and those 3 digits without changing anything else",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Short inputs reveal a real behavioral difference.",
+            "layout": "Keep both seed policies visible and update results and callback counts for the selected array.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Empty, one digit or original."
+              },
+              {
+                "kind": "table",
+                "purpose": "Display starting accumulator, callback count and return or error for each policy."
+              }
+            ],
+            "interactions": [
+              "Choose [7] and compare callback counts.",
+              "Return to the original digits to restore 314."
+            ],
+            "defaults": "Empty array.",
+            "mustBeTrue": [
+              "Empty without an initial value throws TypeError. Empty with zero returns 0.",
+              "[7] returns 7 either way with one seeded callback and zero unseeded callbacks.",
+              "The original returns 314 in both cases."
+            ]
+          }
+        },
+        {
+          "say": "write it as a loop with the same empty behavior as my original",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested rewrite should stand alone.",
+            "layout": "Provide a short for-of loop with explicit zero initialization.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Initialize answer to 0 and assign answer = answer * 10 + n for each n of nums."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Empty input returns 0 and [3,1,4] yields 314."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "cells",
+        "player",
+        "facts",
+        "table",
+        "choice"
+      ]
+    },
+    {
+      "id": "code-reading-03",
+      "persona": "JavaScript maintainer reviewing async iteration",
+      "register": "pasted-data",
+      "need": "Distinguish starting work from awaiting it and preserve result order.",
+      "turns": [
+        {
+          "say": "const out = []\n[\"A\",\"B\"].forEach(async x => {\n  const y = await lookup(x)\n  out.push(y)\n})\nconsole.log(out.length)\n\nassume a semicolon after the first line. A takes 40ms, B 10ms. why zero?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The callback lifetimes extend beyond the loop.",
+            "layout": "Explain the immediate zero. Walk from the first await to the log and back to the two continuations under the stated timing.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Mark the await, push and log lines as execution moves."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Display two overlapping lookups on a shared clock."
+              },
+              {
+                "kind": "player",
+                "purpose": "Visit the log, B completion and A completion."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report out length at each stage."
+              }
+            ],
+            "interactions": [
+              "Move to 10 ms and see one entry from B.",
+              "At 40 ms both entries are present in completion order."
+            ],
+            "defaults": "At the immediate log with zero entries.",
+            "mustBeTrue": [
+              "forEach does not wait for callback promises.",
+              "The log runs before either push.",
+              "For these timings B pushes before A."
+            ]
+          }
+        },
+        {
+          "say": "I want concurrent lookups but output in A B order. contrast with for...of on that clock",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both corrected versions preserve result order but make different scheduling choices.",
+            "layout": "Show the two schedules with durations labeled as idealized. Include order and elapsed time beside each.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Concurrent map and Promise.all or sequential awaits."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Compare simultaneous start with starting B after A."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show Promise.all over mapped promises or the loop with await."
+              }
+            ],
+            "interactions": [
+              "Switch to sequential and B starts at 40 ms."
+            ],
+            "defaults": "Concurrent with both lookups successful.",
+            "mustBeTrue": [
+              "Promise.all preserves input order for fulfilled results.",
+              "With negligible overhead the concurrent run takes about 40 ms and the sequential one about 50 ms."
+            ]
+          }
+        },
+        {
+          "say": "can I just await the forEach itself? yes or no and why",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct API answer is sufficient.",
+            "layout": "Answer no and name the returned value.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "forEach returns undefined and provides no aggregate promise."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Awaiting that value does not wait for all lookups."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "timeline",
+        "player",
+        "facts",
+        "choice",
+        "text"
+      ]
+    },
+    {
+      "id": "code-reading-04",
+      "persona": "developer porting an optional score display to TypeScript",
+      "register": "pasted-data",
+      "need": "Distinguish missing input from a valid zero in a narrowing check.",
+      "turns": [
+        {
+          "say": "function label(n?: number) {\n  if (!n) return \"—\"\n  return String(n)\n}\nTS says this is fine but a 0 score is showing as a dash. What branch does it take?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Tracing the same branch with zero and undefined reveals the domain error.",
+            "layout": "Answer with the line that handles zero. Compare the original check to an explicit undefined check.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Attach a branch note to line 2 as the example changes."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Try 0, undefined and 5."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show original and revised output for the selected value."
+              }
+            ],
+            "interactions": [
+              "Select undefined and both show a dash.",
+              "Select 5 and both return \"5\"."
+            ],
+            "defaults": "Input 0.",
+            "mustBeTrue": [
+              "The !n test is true at 0 and undefined.",
+              "Checking n === undefined instead produces \"0\" for a zero score."
+            ]
+          }
+        },
+        {
+          "say": "we can get null too. can you just update the type and guard? no loose equality please",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user requested a small patch.",
+            "layout": "Return the revised TypeScript signature and explicit null and undefined checks.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use n?: number | null and n === null || n === undefined."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The type permits omission and null.",
+              "Zero still maps to \"0\"."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "code-reading-05",
+      "persona": "Python developer checking paired lists",
+      "register": "conversational",
+      "need": "Compare zip truncation, length checks and padding.",
+      "turns": [
+        {
+          "say": "Python 3.12. names = [\"oak\",\"elm\",\"ash\"] and scores = [4,6]. I looped over zip(names,scores). Where did ash go and how can I make that an error?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A missing partner is visible as an unfilled slot, while strict mode fails only when it reaches the mismatch.",
+            "layout": "Show the two rows of inputs aligned by position and keep the two valid pairs visible in either mode.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Line up three names over two values and flag the missing partner."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Default or strict zip."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show zip(names, scores, strict=True) and note when iteration raises."
+              }
+            ],
+            "interactions": [
+              "Select strict mode and see ValueError at the third pair."
+            ],
+            "defaults": "Default zip.",
+            "mustBeTrue": [
+              "Default zip yields two pairs then stops.",
+              "Strict iteration yields the two matching pairs before raising ValueError at the discrepancy."
+            ]
+          }
+        },
+        {
+          "say": "actually I want all the names, with None for no score. one liner plus import?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested utility exists in the standard library.",
+            "layout": "Return the import and one expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use from itertools import zip_longest and list(zip_longest(names, scores, fillvalue=None))."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The third pair is (\"ash\", None).",
+              "The provided first two scores stay paired correctly."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "choice",
+        "code"
+      ]
+    },
+    {
+      "id": "code-reading-06",
+      "persona": "student learning slice boundaries",
+      "register": "novice",
+      "need": "Read a negative step without treating the stop as inclusive.",
+      "turns": [
+        {
+          "say": "why does \"ABCDEFG\"[5:1:-2] give FD? can you point at the letters it jumps over",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both direction and the exclusive boundary matter.",
+            "layout": "Show indices above all seven letters and distinguish visited, skipped and excluded positions.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Mark F at 5 and D at 3, with E and C between steps and B as the excluded stop."
+              },
+              {
+                "kind": "player",
+                "purpose": "Move through index 5, 3 and the stopping check."
+              },
+              {
+                "kind": "code",
+                "purpose": "Keep the slice on screen with a note about the negative stride."
+              }
+            ],
+            "interactions": [
+              "Advance to D and see FD.",
+              "The next check reaches B without appending it."
+            ],
+            "defaults": "At index 5.",
+            "mustBeTrue": [
+              "The visited indices are 5 and 3.",
+              "Index 1 equals the stop and is excluded."
+            ]
+          }
+        },
+        {
+          "say": "let me try different stop numbers from 0 to 6 keeping the other parts",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing just the stop reveals when the slice becomes empty.",
+            "layout": "Retain indexed letters with the current slice and result underneath.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Choose an integer stop from 0 through 6."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Mark the visited indices in reverse order."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show an explicit empty string when appropriate."
+              }
+            ],
+            "interactions": [
+              "Slide to 0 to include B.",
+              "Slide to 5 to see the empty result."
+            ],
+            "defaults": "Stop 1.",
+            "mustBeTrue": [
+              "Stop 0 yields FDB.",
+              "Stops 1 and 2 yield FD, 3 and 4 yield F, and 5 and 6 yield an empty string."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "player",
+        "code",
+        "input",
+        "text"
+      ]
+    },
+    {
+      "id": "code-reading-07",
+      "persona": "Go programmer reading a slice example",
+      "register": "pasted-data",
+      "need": "Relate capacity and length to the backing array after append.",
+      "turns": [
+        {
+          "say": "a := []int{1, 2, 3}\nb := a[:2]\nb = append(b, 9)\nfmt.Println(a, b)\n\nI expected a to keep its 3. Can you show where that 9 goes?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two slice descriptors can point to the same mutable array.",
+            "layout": "Show the printed values first and trace each declaration with the backing slots aligned underneath.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Add a note on line 3 explaining the available capacity."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the three backing slots and which are visible via a and b."
+              },
+              {
+                "kind": "player",
+                "purpose": "Walk through creation, slicing and append."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report lengths and capacities for both variables."
+              }
+            ],
+            "interactions": [
+              "Create b and the third slot still holds 3.",
+              "Append and the shared slot changes to 9."
+            ],
+            "defaults": "Before the slice on line 2.",
+            "mustBeTrue": [
+              "b initially has length 2 and capacity 3.",
+              "append can reuse the array, overwriting slot 2 with 9.",
+              "Both slices print [1 2 9]."
+            ]
+          }
+        },
+        {
+          "say": "someone suggested a[:2:2]. replay that exact example with this instead",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The extra bound changes whether the append can reuse storage.",
+            "layout": "Keep the same listing and show when one backing array becomes two.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Mark the capacity bound on line 2 and the allocation on line 3."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Draw a and b pointing at the same array until append."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance through the full slice expression and append."
+              }
+            ],
+            "interactions": [
+              "After slicing the two views still share storage.",
+              "After append b has its own backing array."
+            ],
+            "defaults": "Before the full slice.",
+            "mustBeTrue": [
+              "Before append the full slice gives b length and capacity 2.",
+              "After append a remains [1 2 3] and b is [1 2 9].",
+              "The exact new capacity is unspecified beyond being sufficient."
+            ]
+          }
+        },
+        {
+          "say": "so if I set b[0] = 8 right before the append, a stays unchanged too?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The timing of the write resolves the misconception.",
+            "layout": "Answer no, then give the final slices in the full-slice version.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that limiting capacity leaves the original first two slots shared until append."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "a ends as [8 2 3] and b ends as [8 2 9]."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "cells",
+        "player",
+        "facts",
+        "graph",
+        "text"
+      ]
+    },
+    {
+      "id": "code-reading-08",
+      "persona": "developer porting a carousel index from Python to JavaScript",
+      "register": "conversational",
+      "need": "Wrap a negative index into the valid set of positions.",
+      "turns": [
+        {
+          "say": "I’m moving a little 5 slide carousel from Python to JS. Why is -1 % 5 giving -1 instead of 4? Can you show me where the two languages land?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Negative positions make two similar operations diverge.",
+            "layout": "Mark the signed result and normalized index on one axis and connect the latter to an array of valid slide positions.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Vary an integer offset from −12 to 12."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Show JS remainder and Python modulo as named positions on a signed axis."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show slide indices 0 through 4 with the valid wrapped position marked."
+              },
+              {
+                "kind": "code",
+                "purpose": "Use ((i % 5) + 5) % 5 for JavaScript."
+              }
+            ],
+            "interactions": [
+              "Set −6 and slide 4 remains selected.",
+              "Set 6 and both markers coincide at 1."
+            ],
+            "defaults": "Offset −1.",
+            "mustBeTrue": [
+              "At −1 the JS remainder is −1 and the Python result is 4.",
+              "At −6 the normalized index is also 4.",
+              "At 6 both give 1."
+            ]
+          }
+        },
+        {
+          "say": "show just the strip of 5 slots and previous and next buttons starting on the first one",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user requests a standalone local control.",
+            "layout": "Use five indexed cells with a current indicator and two buttons, without surrounding prose.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Mark exactly one active slide from 0 to 4."
+              },
+              {
+                "kind": "button",
+                "purpose": "Previous and Next wrap at the boundaries."
+              }
+            ],
+            "interactions": [
+              "Press Previous twice to reach 3.",
+              "Press Next twice to return to 0."
+            ],
+            "defaults": "Slide 0 active.",
+            "mustBeTrue": [
+              "Previous from 0 goes to 4.",
+              "Next from 4 goes to 0."
+            ]
+          }
+        },
+        {
+          "say": "give me a TypeScript helper for any positive integer length. just the function",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user wants a reusable function.",
+            "layout": "Output one function wrapping a signed integer index into the requested length.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use a numeric parameter for length and return ((index % length) + length) % length for ordinary carousel indices."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Index −6 at length 5 wraps to 4.",
+              "Length 1 always selects 0 for finite integer indices."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "input",
+        "number-line",
+        "cells",
+        "code",
+        "button"
+      ]
+    },
+    {
+      "id": "code-reading-09",
+      "persona": "Rust beginner learning ownership",
+      "register": "pasted-data",
+      "need": "Recognize a move and decide between borrowing and cloning.",
+      "turns": [
+        {
+          "say": "let a = String::from(\"fern\");\nlet b = a;\nprintln!(\"{a} {b}\");\n\nRust says borrow of moved value. Can you draw what belongs to who on each line?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Only the current owner can supply this String after a move.",
+            "layout": "Place ownership links alongside the three source lines and stop at the invalid use.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Mark line 2 as a move and line 3 as the rejected read."
+              },
+              {
+                "kind": "player",
+                "purpose": "Walk through what the compiler permits."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Connect the valid owner to the string data and label a as moved after line 2."
+              }
+            ],
+            "interactions": [
+              "Advance to line 2 and the owner changes to b.",
+              "Line 3 shows a compiler diagnostic instead of output."
+            ],
+            "defaults": "After constructing a.",
+            "mustBeTrue": [
+              "String is not Copy.",
+              "After let b = a, a is unavailable for printing.",
+              "The shown program fails to compile and produces no console output."
+            ]
+          }
+        },
+        {
+          "say": "I only need to print both. how does &a compare to a.clone() here?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both versions print the same thing while retaining different ownership relationships.",
+            "layout": "Keep the printed result fixed while comparing borrowing to separate ownership.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Borrow or clone."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Distinguish a shared reference from a second owned String."
+              },
+              {
+                "kind": "code",
+                "purpose": "Update only the binding for b."
+              }
+            ],
+            "interactions": [
+              "Choose clone and see two owners with separate string data."
+            ],
+            "defaults": "Use &a for the read-only need.",
+            "mustBeTrue": [
+              "With &a the owner remains a and b borrows.",
+              "Cloning yields a separate owned String.",
+              "Both versions print fern fern."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "graph",
+        "choice"
+      ]
+    },
+    {
+      "id": "code-reading-10",
+      "persona": "Java developer checking a comment in a review",
+      "register": "terse",
+      "need": "Confirm whether a final reference freezes an object.",
+      "turns": [
+        {
+          "say": "Java 21, final List<String> names = new ArrayList<>(); can I still call names.add(\"Rae\")? one sentence",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The distinction fits in a single sentence.",
+            "layout": "Answer yes and distinguish reassignment from modifying this mutable list.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that final fixes the reference and this ArrayList still supports add."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Reassigning names would fail while the add is allowed."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "code-reading-11",
+      "persona": "developer learning LINQ to Objects",
+      "register": "conversational",
+      "need": "See when a query reads a changing collection.",
+      "turns": [
+        {
+          "say": "C# List<int> xs starts as 1,2,3. I save var q = xs.Where(x => x % 2 == 1), add 5 to xs, then run q.ToList(). Why is 5 in there if I made q first?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The query declaration and enumeration occur at distinct points.",
+            "layout": "Separate query creation, list mutation and enumeration on a stepper, then compare early materialization.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Advance through the three operations."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Defer or call ToList before the Add."
+              },
+              {
+                "kind": "code",
+                "purpose": "Mark the expression that actually enumerates."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show current xs and the observed result or pending query."
+              }
+            ],
+            "interactions": [
+              "Advance through Add and the result is pending until enumeration.",
+              "Switch to early materialization and 5 is absent from the saved result."
+            ],
+            "defaults": "Deferred query created before adding 5.",
+            "mustBeTrue": [
+              "The deferred query sees [1, 3, 5] at enumeration.",
+              "Materializing before the append captures [1, 3]."
+            ]
+          }
+        },
+        {
+          "say": "if I keep the deferred one and add 7 after that first ToList, what does a second q.ToList give me?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a concrete second enumeration.",
+            "layout": "Give the second result and distinguish the earlier list from the still-deferred q.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The next list contains 1, 3, 5, 7. The first materialized list remains as it was."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Enumerating q again reads the updated source.",
+              "The previously materialized list stays [1, 3, 5]."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "choice",
+        "code",
+        "facts",
+        "text"
+      ]
+    },
+    {
+      "id": "code-reading-12",
+      "persona": "TypeScript maintainer documenting a utility",
+      "register": "pasted-data",
+      "need": "Read a group-by loop, explain its insertion order and write an accurate example.",
+      "turns": [
+        {
+          "say": "Can you annotate this for someone new to Map and let them step through [\"cat\", \"cup\", \"bee\", \"cat\"]?\nfunction group(words: string[]) {\n  const out = new Map<string, string[]>()\n  for (const w of words) {\n    const k = w[0]\n    if (!out.has(k)) out.set(k, [])\n    out.get(k)!.push(w)\n  }\n  return out\n}\nAssume nonempty ASCII words, default TS compiler settings.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two lines have different jobs on the first and subsequent visits to a key.",
+            "layout": "Keep notes next to the initialization and push lines. Step one word at a time with a table of the evolving map.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Annotate lines 4–6 with key, initialization decision and append. Explain the erased non-null assertion."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance across the four input words."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show keys in insertion order with their accumulated lists."
+              }
+            ],
+            "interactions": [
+              "Step to cup and see the existing c bucket extended.",
+              "The final cat remains as a duplicate."
+            ],
+            "defaults": "Empty map before cat.",
+            "mustBeTrue": [
+              "Keys appear as c then b.",
+              "The c bucket ends as cat, cup, cat and b contains bee.",
+              "The ! is a TypeScript assertion and does not perform a runtime check."
+            ]
+          }
+        },
+        {
+          "say": "Add \"ant\" at the end. I need to see whether either level is sorted automatically",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Visible ordering of both levels rules out an automatic sort.",
+            "layout": "Show the final map in the order obtained from iteration, then contrast with a separately sorted display.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Original iteration order or sorted display."
+              },
+              {
+                "kind": "table",
+                "purpose": "List keys and bucket contents with duplicates retained."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the explicit sorting of copied entries and copied values for the optional view."
+              }
+            ],
+            "interactions": [
+              "Choose sorted display and both levels sort.",
+              "Switch back and the original iteration order is intact."
+            ],
+            "defaults": "Iteration order with ant included.",
+            "mustBeTrue": [
+              "The new key order is c, b, a.",
+              "The c list is cat, cup, cat in insertion order.",
+              "Alphabetical display would use a, b, c with cat, cat, cup under c."
+            ]
+          }
+        },
+        {
+          "say": "can you turn that into a short TSDoc comment with an example showing order? keep the function as it was",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The output belongs above the unchanged function.",
+            "layout": "Give only a documentation comment with a concise contract and example written as entries.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use @example with Array.from(group(...)) to show key and word order for the five inputs."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The comment states the nonempty ASCII assumption.",
+              "It promises insertion order and retention of duplicates without claiming sorting."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "table",
+        "choice"
+      ]
+    },
+    {
+      "id": "code-reading-13",
+      "persona": "developer reading a JavaScript return value",
+      "register": "terse",
+      "need": "Identify the result of removing the last array element.",
+      "turns": [
+        {
+          "say": "js const xs = [6,8,10]. what do xs.pop() and then xs.length return? numbers only",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Two literal values are the full requested response.",
+            "layout": "Return 10 followed by 2 with no extra explanation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "10, 2"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "pop returns the removed value and the length afterward is 2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "followup-empty-tags",
+      "persona": "Developer debugging a tag importer",
+      "register": "informal debugging",
+      "need": "Check empty tag positions in a comma separated import.",
+      "turns": [
+        {
+          "say": "in js what does 'sun,,rain,'.split(',') actually give me?",
+          "intent": "read-split",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The exact result of one expression answers the question.",
+            "layout": "Show the four strings in order, with quotes around empty strings.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the array unambiguously."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Split sun,,rain, at each comma.",
+            "mustBeTrue": [
+              "The result is [\"sun\", \"\", \"rain\", \"\"].",
+              "The second and fourth entries are empty strings."
+            ]
+          }
+        },
+        {
+          "say": "that explains one extra tag. where's the other one coming from? it'd help to see the slots as i mess with the commas.",
+          "intent": "explain-empty-fields",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Editing the delimiters reveals two separate reasons for an empty field.",
+            "layout": "Explain the adjacent and trailing commas, then show the input and indexed result.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect each empty slot to its delimiter."
+              },
+              {
+                "kind": "input",
+                "purpose": "Vary the commas in the original string."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Keep empty positions visible in the result."
+              }
+            ],
+            "interactions": [
+              "Remove the trailing comma, restore it, then remove one comma from the adjacent pair. Try removing both extras."
+            ],
+            "defaults": "Start with sun,,rain, and show every field before filtering.",
+            "mustBeTrue": [
+              "Adjacent commas produce the second entry. The last comma produces the fourth.",
+              "sun,,rain keeps an empty field in the middle. The input sun,rain, keeps one at the end.",
+              "With sun,rain only two fields remain."
+            ]
+          }
+        },
+        {
+          "say": "i'm dropping empty strings. what's the one-liner if the raw string's called tags?",
+          "intent": "write-filter",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer wants a line of JavaScript to paste into the importer.",
+            "layout": "A single expression using the supplied variable.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Split tags and remove empty strings."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The variable tags holds the unsplit string.",
+            "mustBeTrue": [
+              "A valid expression is tags.split(',').filter(Boolean).",
+              "The result for the original input is [\"sun\", \"rain\"].",
+              "A nonempty string such as \"0\" survives the filter."
+            ]
+          }
+        },
+        {
+          "say": "for the bug report i'll take just a before/after tester. paste box, raw slots, filtered slots. start with the string i sent.",
+          "intent": "compare-filter",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested ticket attachment is the working comparison itself.",
+            "layout": "One editable string above the raw and filtered results. Mark empty strings distinctly.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "Enter or paste a new tag string."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Compare the two arrays, including any empty positions."
+              }
+            ],
+            "interactions": [
+              "Replace the original text with a,,b and then a single comma. Restore the original string."
+            ],
+            "defaults": "Start with sun,,rain, in the input. Show four raw entries and two filtered entries.",
+            "mustBeTrue": [
+              "The raw array for a,,b has a blank entry between a and b. Both letters remain after filtering.",
+              "A lone comma produces two empty strings before filtering and an empty array afterward.",
+              "Restoring the starting string restores both arrays."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "cells",
+        "code",
+        "text-field"
+      ]
+    }
+  ]
+}

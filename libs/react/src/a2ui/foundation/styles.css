@@ -457,7 +457,7 @@
   padding-inline: var(--a2ui-spacing-3);
 }
 .a2ui-foundation-group:not([data-size]) .a2ui-foundation-button {
-  padding-inline: clamp(var(--a2ui-spacing-2), 4%, var(--a2ui-spacing-4));
+  padding-inline: clamp(var(--a2ui-spacing-2), 3%, var(--a2ui-spacing-4));
 }
 /* Chips and segments keep their selection state distinguishable on hover. */
 .a2ui-foundation-group:not([data-size]) > button:enabled:hover {

@@ -1,0 +1,710 @@
+{
+  "domain": "programming",
+  "area": "capability-selection",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "capability-selection-01",
+      "persona": "Editor developer reproducing an intermittent preview bug",
+      "register": "bug report",
+      "need": "Reproduce an out-of-order response and compare two update rules.",
+      "turns": [
+        {
+          "say": "Our editor preview starts at Draft. I submit Map, then Map key before either save comes back. Every successful reply puts its submitted title in the preview. Both saves succeed but sometimes I end up looking at Map. How do I reproduce that, and why does it look fine on other runs?",
+          "intent": "diagnose-order",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation names the race. Trying the two arrival orders isolates it from the order in which saves were sent.",
+            "layout": "Explain the last write first, then show each reply and the preview immediately after it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the occasional older title."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose which reply arrives first."
+              },
+              {
+                "kind": "table",
+                "purpose": "Trace the submitted revision and the title displayed after each reply."
+              }
+            ],
+            "interactions": [
+              "Switch to the older reply arriving first and back. Both submissions stay in the same order."
+            ],
+            "defaults": "Start with revision 2 returning before revision 1. The initial preview is Draft.",
+            "mustBeTrue": [
+              "Revision 1 carries Map and revision 2 carries Map key.",
+              "With reply order 2 then 1 the preview goes from Draft to Map key to Map.",
+              "Reply order 1 then 2 ends on Map key.",
+              "The preview alone does not establish which title was stored."
+            ]
+          }
+        },
+        {
+          "say": "If the replies do arrive in submission order, what title will I see at the end? Send the title alone.",
+          "intent": "read-one-outcome",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 7,
+            "why": "The specified order determines one literal title.",
+            "layout": "A single line with the title.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the final preview verbatim."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Both replies succeed, older first.",
+            "mustBeTrue": [
+              "The whole answer is Map key, with the space and no punctuation."
+            ]
+          }
+        },
+        {
+          "say": "I want a replay by itself for the ticket. Let me switch the order back and forth and compare our version with one that only accepts the latest submitted revision. Open on the bad run.",
+          "intent": "compare-fix",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The replay alone is the requested deliverable.",
+            "layout": "One order switch above a side-by-side trace with an initial row.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select reply arrival order."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare the two previews for the same replies."
+              }
+            ],
+            "interactions": [
+              "Change the reply order and compare both columns after each reply. Return to the bad run."
+            ],
+            "defaults": "Both submissions precede both replies. Start with revision 2 arriving first.",
+            "mustBeTrue": [
+              "Both previews begin at Draft.",
+              "When revision 2 arrives first both show Map key, then only the original goes back to Map.",
+              "When revision 1 arrives first the guarded preview stays at Draft until revision 2 arrives.",
+              "The guard compares against the latest submitted revision, not the latest reply seen."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "capability-selection-02",
+      "persona": "Python developer preparing test fixtures",
+      "register": "quick question",
+      "need": "Distinguish sharing a nested list from replacing an outer entry.",
+      "turns": [
+        {
+          "say": "In Python, is tasks = backlog[:] a deep copy of a list of lists? One sentence please, no example.",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This asks for a definition with an explicit limit.",
+            "layout": "A single sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which lists are shared."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Assume ordinary Python lists.",
+            "mustBeTrue": [
+              "The outer list is new and the inner lists are shared."
+            ]
+          }
+        },
+        {
+          "say": "I'm still getting odd changes in the fixture. Start with backlog = [['a'], ['b']] and that copy. Walk me through tasks[0].append('x') followed by tasks[0] = ['z']. What happens to both lists if I copy each row instead?",
+          "intent": "trace-mutation",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The visible state differs by copy strategy and step. The explanation should distinguish appending from rebinding.",
+            "layout": "Give the cause, then put both lists under the same step control and copy choice.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why one edit leaks and the other does not."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Copy just the outer list or also each row."
+              },
+              {
+                "kind": "player",
+                "purpose": "Visit the copy, append and replacement."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show both list values for that step."
+              }
+            ],
+            "interactions": [
+              "Move past the append, then switch copy strategies at that step.",
+              "Advance to the replacement and step back to the original copy."
+            ],
+            "defaults": "Open immediately after the outer copy, with both lists equal to [['a'], ['b']].",
+            "mustBeTrue": [
+              "With the slice, appending x makes both first rows ['a', 'x'].",
+              "Replacing the first entry gives tasks a first row of ['z'] without undoing the change to backlog.",
+              "Copying rows keeps backlog equal to [['a'], ['b']] throughout.",
+              "The second row keeps its value in every state."
+            ]
+          }
+        },
+        {
+          "say": "My rows only contain strings. Give me the replacement assignment for tasks in a Python code fence, nothing else.",
+          "intent": "copy-code",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A conventional code snippet is the entire deliverable.",
+            "layout": "One Python code fence with a single assignment.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Supply the nested copy expression."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the existing backlog variable.",
+            "mustBeTrue": [
+              "The assignment makes a fresh outer list and a fresh list for every row.",
+              "tasks = [row[:] for row in backlog] is sufficient for these rows.",
+              "There is no surrounding explanation or interactive example."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "player",
+        "table",
+        "code"
+      ]
+    },
+    {
+      "id": "capability-selection-03",
+      "persona": "Engineer estimating page counts for a thumbnail exporter",
+      "register": "planning note",
+      "need": "Locate page count boundaries and account for a fixed per-page reservation.",
+      "turns": [
+        {
+          "say": "Our contact sheet exporter has 73 thumbnails and room for 18 per page. It just added a nearly blank page. Where are the cutoffs as the batch grows or we change the page capacity? I care about wasted slots too.",
+          "intent": "explore-scale",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One calculation explains the extra page. Varying the two quantities exposes the jumps.",
+            "layout": "State how many pages are needed and show page count and empty slots beside both settings.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the nearly blank page."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Change thumbnail count and page capacity independently."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show pages and unused slots."
+              }
+            ],
+            "interactions": [
+              "Move from 73 thumbnails to 72 and then to 71.",
+              "Keep 73 thumbnails and raise capacity to 19."
+            ],
+            "defaults": "Start with 73 thumbnails, 18 slots a page, no reservations and no empty trailing page.",
+            "mustBeTrue": [
+              "73 at 18 needs 5 pages with 17 empty slots.",
+              "72 needs 4 pages with no empty slots and 71 needs 4 with 1 empty slot.",
+              "73 at 19 needs 4 pages with 3 unused slots.",
+              "Capacity must be positive."
+            ]
+          }
+        },
+        {
+          "say": "At exactly 72 thumbnails with the original layout, how many pages? Just the digit.",
+          "intent": "substitute-once",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "Only one result for fixed inputs is requested.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the count without a unit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use 18 slots a page for 72 thumbnails.",
+            "mustBeTrue": [
+              "Return 4 by itself."
+            ]
+          }
+        },
+        {
+          "say": "Now one slot on every page is reserved for a date, even on the last page. Why did the count go up? Let me try other layouts starting at 72 thumbnails and 18 slots. Leave the date out of the waste count.",
+          "intent": "revise-rule",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The per-page rule changed. Its consequences should be explorable from the revised starting point.",
+            "layout": "Explain the effective capacity and show physical capacity, pages and empty thumbnail slots.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why reserving a slot moves the threshold."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Edit thumbnails and physical slots."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show usable slots per page, pages and waste."
+              }
+            ],
+            "interactions": [
+              "Keep the 72 thumbnails and increase physical slots from 18 to 19.",
+              "Return to 18 slots and reduce the batch to 68."
+            ],
+            "defaults": "Open on 72 thumbnails and 18 physical slots, of which 17 take images.",
+            "mustBeTrue": [
+              "The opening result is 5 pages with 13 empty thumbnail slots.",
+              "With 19 slots there are 18 image positions per page, giving 4 full pages.",
+              "68 thumbnails fill exactly 4 pages at 18 physical slots.",
+              "Every date occupies one slot and is excluded from waste.",
+              "A layout needs at least two physical slots."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-field",
+        "facts"
+      ]
+    },
+    {
+      "id": "capability-selection-04",
+      "persona": "JavaScript developer reviewing a preference default",
+      "register": "code review",
+      "need": "Separate a deliberate zero from a missing value.",
+      "turns": [
+        {
+          "say": "In my JavaScript settings panel retries can be 0, a positive integer, null or undefined. It should default to 3 only when missing. Replace retries || 3 for me. Just the expression, no formatting.",
+          "intent": "copy-expression",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The user wants pasteable code only.",
+            "layout": "A raw JavaScript expression on one line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the exact fallback expression."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the variable retries and default 3.",
+            "mustBeTrue": [
+              "retries ?? 3 preserves zero and supplies 3 for null and undefined.",
+              "Omit assignment, explanation and formatting."
+            ]
+          }
+        },
+        {
+          "say": "My reviewer thinks those two versions are equivalent. Which inputs will settle this? I want to try 0, 5, null and undefined and see both results.",
+          "intent": "compare-defaults",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A counterexample answers the review question. The other cases show exactly when the results coincide.",
+            "layout": "Name the distinguishing input and show both evaluated expressions for the chosen value.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain falsy versus nullish."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select among the four JavaScript values."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare the two return values."
+              }
+            ],
+            "interactions": [
+              "Switch among all four inputs, ending back on zero."
+            ],
+            "defaults": "Open with numeric zero. Labels for null and undefined stand for the JavaScript values.",
+            "mustBeTrue": [
+              "At zero the OR result is 3 and the nullish result is 0.",
+              "At 5 both expressions give 5.",
+              "At null and at undefined both expressions give 3."
+            ]
+          }
+        },
+        {
+          "say": "For the review meeting, just the working comparison. Same four cases but open on null, and let me change the default as well.",
+          "intent": "reconfigure-demo",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Only the working comparison was requested.",
+            "layout": "Input choice and editable fallback above the two results.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Pick the original value."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Set the fallback."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show both evaluated results."
+              }
+            ],
+            "interactions": [
+              "Change the fallback to 8 while null is selected, then try zero and 5."
+            ],
+            "defaults": "Open with null and a fallback of 3.",
+            "mustBeTrue": [
+              "Both results change to 8 for null.",
+              "For zero only the OR expression uses 8.",
+              "For 5 both return 5 regardless of the fallback."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "table",
+        "number-field"
+      ]
+    },
+    {
+      "id": "capability-selection-05",
+      "persona": "Developer debugging a local board widget",
+      "register": "pair debugging",
+      "need": "Distinguish a current list position from a stable card key.",
+      "turns": [
+        {
+          "say": "In my board test the cards start A B C D. One operation deletes the card at index 1 and another moves the card at index 2 to the front. Each reads the current list, zero based. Should these commute? Walk me through both orders so I can pin down which card goes missing.",
+          "intent": "compare-order",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The list positions shift under both operations. Inspecting the intermediate order explains the two outcomes.",
+            "layout": "Give the verdict and show the ordered cards and card affected at each operation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why positions refer to different cards."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Reverse the two operations."
+              },
+              {
+                "kind": "table",
+                "purpose": "Track the card acted on and the resulting order."
+              }
+            ],
+            "interactions": [
+              "Switch between delete first and move first. Check the intermediate list and the missing card."
+            ],
+            "defaults": "Begin with A B C D and delete first. Moving a card removes it from its previous position.",
+            "mustBeTrue": [
+              "Deleting B leaves A C D and moving D gives D A C.",
+              "Moving C first gives C A B D and deleting A leaves C B D.",
+              "The removed card depends on order because the index is looked up at execution time."
+            ]
+          }
+        },
+        {
+          "say": "Suppose we change the operations to delete B by ID and move C by ID. Do the two orders still disagree? Give me a short review comment, no demo.",
+          "intent": "reverse-conclusion",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The fixed identities give one conclusive review comment.",
+            "layout": "One short comment stating the order and reason.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the new verdict and final order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the same four starting cards. Address B and C directly.",
+            "mustBeTrue": [
+              "The two orders agree and end at C A D.",
+              "The keys identify distinct cards even when the positions change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "capability-selection-07",
+      "persona": "Maintainer tuning a local typing indicator",
+      "register": "performance investigation",
+      "need": "Explore when a delayed action fires as the waiting period changes.",
+      "turns": [
+        {
+          "say": "I logged keypresses at 0, 120, 270 and 560 ms. Our editor runs a style check 180 ms after the last keypress, cancelling the pending check on each new key. Why did it run twice? I keep changing the delay between 100 and 250 ms and losing track of which checks survive.",
+          "intent": "explore-timing",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The timestamps determine the answer. A changing delay makes the cancellation boundary easier to see.",
+            "layout": "Explain the two runs, then relate each scheduled check to its triggering key and cancellation or firing time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the quiet intervals."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the wait over the requested range."
+              },
+              {
+                "kind": "table",
+                "purpose": "Track deadlines and actual runs."
+              }
+            ],
+            "interactions": [
+              "Move the delay to 100 ms and then 250 ms before restoring 180 ms."
+            ],
+            "defaults": "Use the four logged key times. Begin at 180 ms. Let the final pending check fire after typing ends.",
+            "mustBeTrue": [
+              "At 180 ms the checks run at 450 and 740 ms.",
+              "The 120 and 270 ms keys cancel the earlier timers before they fire.",
+              "At 100 ms all four checks run at 100, 220, 370 and 660 ms.",
+              "At 250 ms the runs are at 520 and 810 ms.",
+              "A model that includes tied deadlines states which event wins a tie."
+            ]
+          }
+        },
+        {
+          "say": "Leave the keystrokes as logged and use a 200 ms delay. Send just the firing times as comma-separated integers in ms.",
+          "intent": "read-timestamps",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single delay fixes the complete output.",
+            "layout": "Two integers in chronological order.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the firing times."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The wait is 200 ms and the original four keystrokes remain fixed.",
+            "mustBeTrue": [
+              "The only firing times are 470 and 760.",
+              "There is no unit suffix or extra text."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "table"
+      ]
+    },
+    {
+      "id": "capability-selection-08",
+      "persona": "Programmer filling a Python fixture",
+      "register": "terse lookup",
+      "need": "Recall the literal spelling of an empty sequence.",
+      "turns": [
+        {
+          "say": "Blanking on the Python literal for an empty tuple. Just those characters please.",
+          "intent": "lookup-literal",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "The answer is a fixed spelling with no state to explore.",
+            "layout": "Exactly two characters.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the literal without Markdown."
+              }
+            ],
+            "interactions": [],
+            "defaults": "An empty tuple, not a list.",
+            "mustBeTrue": [
+              "The complete reply is ()."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "capability-selection-09",
+      "persona": "Developer preparing an exercise on bounds checks",
+      "register": "workshop request",
+      "need": "Investigate lower and upper array bounds with negative, empty and end positions.",
+      "turns": [
+        {
+          "say": "For a workshop I need just a little test bench. Compare i < length with 0 <= i && i < length for integer array positions. I want to change i and length, including empty arrays up to length 8. Start at i = -1 and length 3.",
+          "intent": "build-comparison",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user requested only the working exercise.",
+            "layout": "Two integer settings and side-by-side boolean results.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Adjust the index and nonnegative length independently."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show each predicate and its boolean result."
+              }
+            ],
+            "interactions": [
+              "Try a negative position, zero and the exact end. Set length to zero and try both -1 and zero."
+            ],
+            "defaults": "Use index -1 and length 3. Keep negative indices selectable.",
+            "mustBeTrue": [
+              "Initially the first test is true and the second false.",
+              "For length zero both tests reject zero, but the first accepts -1.",
+              "Every nonnegative index below the length passes both checks.",
+              "An index equal to length fails both."
+            ]
+          }
+        },
+        {
+          "say": "Can the two checks disagree at a positive integer index? One sentence, no example.",
+          "intent": "exclude-case",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The extra lower bound is always satisfied for a positive index.",
+            "layout": "A direct answer with the reason.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the equivalence for positive indices."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original strict upper bound in both tests.",
+            "mustBeTrue": [
+              "They agree for positive indices because the nonnegative test is already true."
+            ]
+          }
+        },
+        {
+          "say": "I fixed the lower bound but wrote 0 <= i && i <= length. How does that differ from the correct check? I need to try the last valid index, the next one and the empty case without changing the code again.",
+          "intent": "move-boundary",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "This is a different defect. Direct comparison at the new boundary shows its effect at several lengths.",
+            "layout": "Explain the off-by-one error, then show the revised and correct tests against the same settings.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the extra accepted index."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Change index and length."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show both boolean outcomes."
+              }
+            ],
+            "interactions": [
+              "At length 3 compare 2 and 3. Set both inputs to zero. Increase the index beyond the end."
+            ],
+            "defaults": "Retain length 3 and include the first invalid nonnegative index as a reachable case.",
+            "mustBeTrue": [
+              "Both tests accept index 2 at length 3.",
+              "Only the inclusive upper bound accepts index 3 at length 3.",
+              "For length zero the incorrect test accepts 0 and the correct test rejects it.",
+              "Neither accepts an index strictly above the length."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "table",
+        "text"
+      ]
+    }
+  ]
+}

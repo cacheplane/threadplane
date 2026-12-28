@@ -2,62 +2,27 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-  font-family: system-ui, -apple-system, sans-serif;
+  font-family: var(--tplane-chat-font-family, 'Hanken Grotesk', system-ui, sans-serif);
   background: var(--demo-page-bg);
   color: var(--demo-page-text);
 }
 
-/*
- * Demo page color scheme — driven by `data-color-scheme` on <html>.
- * The pre-bootstrap inline script in index.html sets the attribute
- * from persisted state before any stylesheet applies; the runtime
- * effect in DemoShell keeps it in sync afterwards. Default (no
- * attribute) is dark to match prior behavior.
- */
+/* Match the persisted scheme before chat installs its shared tokens. */
 html {
-  --demo-page-bg: #0f1116;
-  --demo-page-text: #e6e9ef;
+  color-scheme: dark;
+  --demo-page-bg: var(--tplane-chat-bg, #0b1622);
+  --demo-page-text: var(--tplane-chat-text, #f5f5f5);
 }
 html[data-color-scheme="light"] {
-  --demo-page-bg: #ffffff;
-  --demo-page-text: #1c1c1c;
+  color-scheme: light;
+  --demo-page-bg: var(--tplane-chat-bg, #fff);
+  --demo-page-text: var(--tplane-chat-text, #0a0a0a);
 }
 
-/*
- * A2UI theme presets — switched at runtime via the palette "Theme"
- * dropdown by toggling `data-theme` on the document root. Mirrors the
- * preset CSS files shipped from `@threadplane/angular/chat/themes/*.css`; we inline
- * them here to avoid the workspace-vs-published-path resolution
- * complexity of importing them dynamically. Default ('default-dark')
- * uses the lib's :host defaults, so no override block is needed.
- */
-
-html[data-theme='default-light'] {
-  /* Colour */
-  --a2ui-primary: #2f6fed;
-  --a2ui-on-primary: #ffffff;
-  --a2ui-primary-hover: #245bd0;
-  --a2ui-secondary: #5f6470;
-  --a2ui-on-secondary: #ffffff;
-  --a2ui-surface: #ffffff;
-  --a2ui-on-surface: #1a1d23;
-  --a2ui-surface-variant: rgba(0, 0, 0, 0.04);
-  --a2ui-on-surface-variant: rgba(0, 0, 0, 0.6);
-  --a2ui-outline: rgba(0, 0, 0, 0.12);
-  --a2ui-outline-variant: rgba(0, 0, 0, 0.06);
-  --a2ui-error: #dc2626;
-  --a2ui-on-error: #ffffff;
-  --a2ui-scrim: rgba(0, 0, 0, 0.4);
-
-  /* Elevation */
-  --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --a2ui-elevation-2: 0 2px 4px rgba(0, 0, 0, 0.08);
-  --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.10);
-  --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.14);
-  --a2ui-elevation-5: 0 16px 32px rgba(0, 0, 0, 0.18);
-}
-
+/* The default A2UI palettes follow data-threadplane-chat-theme. Material
+   surfaces stay pinned when the surrounding chat switches schemes. */
 html[data-theme='material-dark'] {
+  --a2ui-internal-scheme: dark;
   /* Colour */
   --a2ui-primary: #d0bcff;
   --a2ui-on-primary: #381e72;
@@ -83,6 +48,7 @@ html[data-theme='material-dark'] {
 }
 
 html[data-theme='material-light'] {
+  --a2ui-internal-scheme: light;
   /* Colour */
   --a2ui-primary: #6750a4;
   --a2ui-on-primary: #ffffff;

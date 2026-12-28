@@ -1,0 +1,321 @@
+{
+  "domain": "math",
+  "area": "semantic-intent",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "fraction-quilt",
+      "persona": "A teacher preparing a textile activity",
+      "register": "classroom station",
+      "need": "Compare colored lengths on quilt borders cut into different numbers of equal pieces.",
+      "turns": [
+        {
+          "say": "Two quilt borders are the same length. Three of the four patches on the top one are blue. The kids are going to color in the bottom one a patch at a time to match it. Eight equal patches there, all blank to begin with. Just the activity for the screen, please.",
+          "intent": "match-patches",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The learner needs to try successive counts against a fixed length.",
+            "layout": "Two aligned strips with equal overall widths and a changing lower fill.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Compare fourths and eighths on equal lengths."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Change the blue patch count by one."
+              }
+            ],
+            "interactions": [
+              "Fill the bottom border one eighth at a time until the blue lengths match."
+            ],
+            "defaults": "Keep three of four equal patches blue above zero of eight below.",
+            "mustBeTrue": [
+              "The lengths match at six blue eighths.",
+              "The top border stays fixed as the bottom changes."
+            ]
+          }
+        },
+        {
+          "say": "They keep stopping at three because both would have three blue patches. How can I explain the mistake? I'd like to go back and forth between their guess and a match while we talk.",
+          "intent": "explain-parts",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The teacher needs a reason for the difference and a quick visual comparison.",
+            "layout": "A short explanation with a switch between the two lower fills.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate patch size to the number of equal pieces."
+              },
+              {
+                "kind": "fraction-strip",
+                "purpose": "Keep the top border aligned with the changing lower one."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare the guessed and correct counts."
+              }
+            ],
+            "interactions": [
+              "Alternate between three and six filled eighths."
+            ],
+            "defaults": "Use three fourths as the fixed target.",
+            "mustBeTrue": [
+              "Each eighth is half as long as a fourth of the same border.",
+              "Three eighths covers half the target length."
+            ]
+          }
+        },
+        {
+          "say": "The next border has 20 equal patches. To get that same amount of blue, how many should stay blank? Digits only for the key.",
+          "intent": "count-blank",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "exactText": "5",
+            "why": "The answer key needs the uncolored count.",
+            "layout": "One integer.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the number left blank."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Apply the same three-quarter target to twenty patches.",
+            "mustBeTrue": [
+              "Fifteen blue patches leave five blank."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "stepper",
+        "text",
+        "choice"
+      ]
+    },
+    {
+      "id": "roster-medians",
+      "persona": "A coach working through a statistics exercise",
+      "register": "practice notes",
+      "need": "See how one corrected result changes the middle of an ordered sample.",
+      "turns": [
+        {
+          "say": "The five jump counts were 8, 11, 6, 12 and 9. What's the median? I need the numeral alone for a worksheet.",
+          "intent": "read-median",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "exactText": "9",
+            "why": "The coach needs one value from a fixed sample.",
+            "layout": "One integer.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the third count after sorting."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use all five recorded counts.",
+            "mustBeTrue": [
+              "The ordered counts are 6, 8, 9, 11 and 12."
+            ]
+          }
+        },
+        {
+          "say": "Turns out the last entry is hard to read. It could be anything from 5 to 15. Can I have just a row of scores that puts each guess in the right spot and points out the middle one as I go? Start with the pencilled-in 9.",
+          "intent": "correct-entry",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Trying possible readings in order makes movement across the middle visible.",
+            "layout": "One ordered row with its middle marked and an editable fifth observation.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Try each possible reading from five to fifteen."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display all five sorted counts and distinguish the median."
+              }
+            ],
+            "interactions": [
+              "Try five and fifteen and observe the middle entry."
+            ],
+            "defaults": "Replace the original fifth entry only, starting at nine.",
+            "mustBeTrue": [
+              "At five the middle is eight.",
+              "At fifteen the middle is eleven and the row still contains five values."
+            ]
+          }
+        },
+        {
+          "say": "Why does that middle score stop moving at the high end? Put the average next to it so I can follow both as I work my way down from 15.",
+          "intent": "compare-centers",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The coach wants to understand why the two summaries respond differently.",
+            "layout": "A short reason above the mean and median driven by one shared reading.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why a high reading stops influencing the middle."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Revise the same fifth entry."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display both measures of center."
+              }
+            ],
+            "interactions": [
+              "Lower the fifth score through eleven and then ten."
+            ],
+            "defaults": "Begin with fifteen in place of the last entry.",
+            "mustBeTrue": [
+              "At fifteen the median is eleven and the mean is 10.4.",
+              "The median stays at eleven down to eleven, while the mean drops by 0.2 per point."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "cells",
+        "metric"
+      ]
+    },
+    {
+      "id": "tent-area",
+      "persona": "A scout leader setting out a rectangular tent",
+      "register": "outdoor math lesson",
+      "need": "Find a rectangular footprint that encloses the most space with a fixed perimeter.",
+      "turns": [
+        {
+          "say": "We've got 20 m of cord for all four sides of a rectangular tent pitch. Why don't all the rectangles give us the same floor space? I'm staking out whole-metre widths from 1 to 9 and want to see the shape and area as I go, starting at 2.",
+          "intent": "vary-footprint",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The leader needs a reason and a visible link between shape and area.",
+            "layout": "A short explanation with a width setting, scaled rectangle and floor area.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish a fixed sum of side lengths from their product."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Choose a whole-metre width."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Draw the resulting rectangle to scale."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show area in square metres."
+              }
+            ],
+            "interactions": [
+              "Compare widths two and five."
+            ],
+            "defaults": "Use a perimeter of twenty metres and a width of two.",
+            "mustBeTrue": [
+              "The other side is ten minus the width.",
+              "The initial two by eight rectangle has sixteen square metres of floor space."
+            ]
+          }
+        },
+        {
+          "say": "Which width gives the most room? Just the number of metres, no units.",
+          "intent": "read-best-width",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "exactText": "5",
+            "why": "One stake position settles the question.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the maximizing width."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Retain the twenty-metre perimeter.",
+            "mustBeTrue": [
+              "The five by five square encloses twenty-five square metres."
+            ]
+          }
+        },
+        {
+          "say": "For the next group I've got a 24 m cord. Leave them the activity on its own, starting at the width that won last time. They should be able to try every whole-metre width that leaves some length.",
+          "intent": "resize-perimeter",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A new group needs the same exploration with a longer cord.",
+            "layout": "A standalone scaled rectangle and area with a revised width range.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Try all positive whole widths below twelve."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Keep the side lengths in proportion."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Recompute area from the new perimeter."
+              }
+            ],
+            "interactions": [
+              "Move one metre wider than the opening width and then try eleven."
+            ],
+            "defaults": "Use twenty-four metres around a rectangle five metres wide.",
+            "mustBeTrue": [
+              "Five by seven gives an initial area of thirty-five square metres.",
+              "Widths one through eleven are possible and six gives an area of thirty-six."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "diagram",
+        "metric"
+      ]
+    }
+  ]
+}

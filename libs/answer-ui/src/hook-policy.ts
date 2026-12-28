@@ -40,6 +40,18 @@ const readers = [
   'trimEnd',
   'trimStart',
 ];
+// Only calls whose result is always text. A lookup such as find() can
+// return a record with a field called "replace" or "trim".
+const textResults = [
+  'charAt', 'join', 'padEnd', 'padStart', 'repeat', 'replace', 'replaceAll',
+  'substring', 'toFixed', 'toLocaleString', 'toLowerCase', 'toPrecision',
+  'toString', 'toUpperCase', 'trim', 'trimEnd', 'trimStart',
+];
+// Unknown record keys still support fallbacks such as value.label ?? value.
+const textMethods = new Set([
+  ...textResults, 'at', 'charCodeAt', 'codePointAt', 'endsWith', 'includes',
+  'indexOf', 'lastIndexOf', 'slice', 'split', 'startsWith',
+]);
 // Built-in functions of one value that only read it. As a value each one is
 // wrapped, so a program never holds the built-in itself.
 const functions = [
@@ -304,6 +316,14 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
     n.name === name &&
     !env.has(name) &&
     !helpers.has(name);
+  function knownText(n: Node, env: Env) {
+    if (n.type === 'StringLiteral' || n.type === 'TemplateLiteral') return true;
+    if (n.type !== 'CallExpression') return false;
+    const { callee } = n;
+    return isOwn(callee, 'String', env) ||
+      (callee.type === 'MemberExpression' && !callee.computed &&
+        callee.property.type === 'Identifier' && textResults.includes(callee.property.name));
+  }
   // Capture free lexical bindings while emitting a pure initializer. Names
   // introduced by callbacks have fresh compiler IDs, even when shadowed.
   type Capture = { outer: Env; inputs: string[]; safe: boolean };
@@ -488,7 +508,8 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
             /^[$A-Z]/.test(name) && helpers.has(name)
               ? env.get(name)
               : undefined,
-          field
+          field,
+          (value) => setters.has(idOf(value, env))
         );
       case 'JSXFragment':
         if (!jsx || !expanded) break;
@@ -622,6 +643,15 @@ export function hookPolicy(lowerLocals = true, jsx = false, expanded = false) {
           return 'Math.' + n.property.name;
         if (!n.computed && n.property.type === 'Identifier') {
           const { name } = n.property;
+          // Calls are emitted separately. Reading a bare method as a record
+          // field here would silently turn a label like n.toFixed(1).replace
+          // into undefined, even when the label is behind a conditional.
+          if (expanded && textMethods.has(name) && knownText(n.object, env))
+            throw Error(
+              'Text has no field .' + name +
+              '. Use the text directly or call a supported method at line ' +
+              n.property.loc?.start.line
+            );
           const object = builtIn(n.object, env);
           if (object === 'Number' && numberConstants.includes(name))
             return 'Number.' + name;

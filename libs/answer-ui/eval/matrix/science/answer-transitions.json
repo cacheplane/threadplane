@@ -1,0 +1,168 @@
+{
+  "domain": "science",
+  "area": "answer-transitions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "grove-07",
+      "persona": "Science tutor exploring balance",
+      "register": "casual",
+      "need": "Compare loads and distances on a simple lever.",
+      "primitives": [
+        "text",
+        "slider",
+        "metric"
+      ],
+      "turns": [
+        {
+          "say": "A model seesaw has 3 identical blocks 2 cm left of the pivot and 2 blocks 3 cm right. Ignore the board's weight. Is that balanced?",
+          "intent": "Determine the balance of two fixed loads.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single verdict with the products suffices.",
+            "layout": "Give a short answer comparing the two sides.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Compare load times distance."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Assume equal block weights and a weightless board.",
+            "mustBeTrue": [
+              "Yes, the two moments have equal magnitude.",
+              "Both products equal six block-centimeters."
+            ]
+          }
+        },
+        {
+          "say": "Could you make a balance checker for it? I only want the checker. Let me vary the right-hand distance between 1 and 6 cm.",
+          "intent": "Explore the effect of moving the right load.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user asks for a standalone checker.",
+            "layout": "Show a right distance control and a result identifying the heavier moment or balance.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the right-hand distance."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the balance outcome."
+              }
+            ],
+            "interactions": [
+              "Move the right-hand distance through 1, 3 and 6."
+            ],
+            "defaults": "Use the original arrangement, starting the right-hand distance at 3 cm.",
+            "mustBeTrue": [
+              "At 1 cm the left side wins.",
+              "At 3 cm the system balances.",
+              "At 6 cm the right side wins."
+            ]
+          }
+        },
+        {
+          "say": "I slid it to 5. Which side goes down? One word.",
+          "intent": "Read the comparison at the given distance.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested reply is one word.",
+            "layout": "Only the side name.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the descending side."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the right-hand distance of five centimeters.",
+            "mustBeTrue": [
+              "The right side goes down.",
+              "The right moment of ten exceeds the left moment of six."
+            ],
+            "maxWords": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "grove-08",
+      "persona": "Student sketching a reflection",
+      "register": "conversational",
+      "need": "Relate the two common angle references for a mirror.",
+      "primitives": [
+        "text",
+        "diagram",
+        "input"
+      ],
+      "turns": [
+        {
+          "say": "My ray comes in 25° above a flat mirror. How do I know which angle to use for reflection? I'd like to move the incoming ray and see where the other one goes.",
+          "intent": "Explain the normal and demonstrate reflection.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user asks for the convention and a ray they can adjust.",
+            "layout": "Short explanation above a labeled ray diagram and an angle control.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the normal as the angle reference."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show both rays, mirror and normal."
+              },
+              {
+                "kind": "input",
+                "purpose": "Vary the incoming direction."
+              }
+            ],
+            "interactions": [
+              "Change the incoming angle and check that the reflected direction changes symmetrically."
+            ],
+            "defaults": "Begin at 25 degrees to the mirror surface, or 65 degrees to its normal.",
+            "mustBeTrue": [
+              "The angle of incidence measured from the normal is 65 degrees.",
+              "The reflected ray makes the same angle with the normal on the opposite side."
+            ]
+          }
+        },
+        {
+          "say": "For my notes, how many degrees from the normal at that original setting? Just the number.",
+          "intent": "Recover the original angle relative to the normal.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The request asks for one literal number.",
+            "layout": "Only the digits.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the complementary angle."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original 25 degrees to the surface.",
+            "mustBeTrue": [
+              "The answer is 65.",
+              "The response omits a degree symbol."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

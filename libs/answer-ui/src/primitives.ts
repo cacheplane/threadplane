@@ -86,7 +86,7 @@ export const attributes: Record<string, readonly string[]> = {
     'onChange',
     'onMark',
   ],
-  table: ['label', 'columns', 'rows', 'mark', 'strong', 'onMark'],
+  table: ['label', 'columns', 'rows', 'rowKeys', 'mark', 'strong', 'onMark'],
   text: ['tone', 'size', 'x', 'y', 'fill', 'anchor', 'rotate', 'weight', 'code', 'opacity'],
   button: ['onPress', 'disabled', 'label', 'pressed'],
   polyline: ['points', 'stroke', 'strokeWidth', ...ends],
@@ -176,6 +176,7 @@ const travels = z
 // A theme color by name, or the real color of a thing.
 const tones = ['good', 'warn', 'bad', 'info'] as const;
 const themed = ['ink', 'muted', 'signal', 'tint', 'paper', ...tones] as const;
+const outlineShapes = ['rect', 'circle', 'ellipse'];
 const paint = z.union([
   z.enum(themed),
   z.templateLiteral(['#', z.string().regex(/^[0-9a-f]{6}$/)]),
@@ -235,7 +236,7 @@ const plain = z.strictObject({
   dragY: travels.optional(),
   pressed: z.boolean().optional(),
   change: z.literal(true).optional(),
-  columns: z.int().min(1).max(8).optional(),
+  columns: z.int().min(1).max(12).optional(),
   points: z
     .array(z.tuple([coord, coord]))
     .min(2)
@@ -264,6 +265,7 @@ const plain = z.strictObject({
   mark: z.int().min(0).max(127).optional(),
   scrub: z.literal(true).optional(),
   total: z.number().gt(0).max(chartBound).optional(),
+  rowKeys: z.array(z.string().min(1).max(128).regex(/^[^\p{Cc}]+$/u)).max(64).optional(),
   head: z.array(cell).min(1).max(8).optional(),
   rows: z.array(z.array(cell).max(8)).max(64).optional(),
   // The rows of a table to point out, and the cells that say what they mean.
@@ -282,6 +284,7 @@ const plain = z.strictObject({
   size: z.enum(['small', 'large']).optional(),
   tone: paint.optional(),
   fill: paint.optional(),
+  outline: z.literal(true).optional(),
   stroke: paint.optional(),
   x: coord.optional(),
   y: coord.optional(),
@@ -418,7 +421,7 @@ const eventProps: Record<string, string> = {
  * that takes the keyboard, and a listing has a button. None of that can be
  * inside another button.
  */
-const scrolled = ['code', 'plot', 'graph', 'sequence', 'formula'];
+const scrolled = ['lineage', 'equation', 'traces', 'edits', 'regions', 'slice', 'counterexample', 'balance', 'unicode', 'motion', 'code', 'plot', 'graph', 'sequence', 'formula'];
 /** What a card that is one button cannot hold. */
 const held = (p: Item) =>
   p.press ||
@@ -514,10 +517,25 @@ export const view = z.strictObject({
           return false;
         for (const key of Object.keys(p)) {
           if (['tag', 'depth', 'text', 'heard'].includes(key)) continue;
+          if (key === 'outline') {
+            if (!outlineShapes.includes(tag) || !p.stroke || p.fill || p.strokeWidth === 0) return false;
+            continue;
+          }
           if (!attributes[tag].includes(eventProps[key] ?? key)) return false;
         }
         if (sound[tag] && !sound[tag](p)) return false;
-        if (tag === 'grid' && !p.columns) return false;
+        if (tag === 'grid') {
+          if (!p.columns) return false;
+          // Wide boards need small tiles. Keep controls and nested layouts
+          // within the ordinary eight-column limit.
+          if (p.columns > 8) {
+            for (let k = i + 1; items[k]?.depth > depth; k++) {
+              const tile = items[k];
+              if (tile.tag !== 'text' && !(tile.tag === 'box' && !tile.press && tile.depth === depth + 1))
+                return false;
+            }
+          }
+        }
         if (tag === 'input') {
           if (!p.type || !p.change || !p.label) return false;
           if (p.type !== 'text') {
@@ -544,7 +562,7 @@ export const view = z.strictObject({
           if (p.type === 'time' && !timed(p)) return false;
         }
         if (tag === 'polyline' && (!p.points || !p.stroke)) return false;
-        if (tag === 'polygon' && (!p.points || p.points.length < 3 || !p.fill))
+        if (tag === 'polygon' && (!p.points || p.points.length < 3 || (!p.fill && !p.stroke)))
           return false;
         if (tag === 'select' && !chosen(p)) return false;
         if (tag === 'metric' && !p.label) return false;
@@ -577,6 +595,7 @@ export const view = z.strictObject({
           const { head, rows, marks = [], tones: toned = [], strong = [] } = p;
           if (!head || !rows || rows.some((row) => row.length !== head.length))
             return false;
+          if (p.rowKeys && (p.rowKeys.length !== rows.length || new Set(p.rowKeys).size !== rows.length)) return false;
           // Its rows are in `marks`. One `mark` is a chart's.
           if (p.mark !== undefined) return false;
           if (!ordered(marks.map((at) => [at]), [rows.length])) return false;
@@ -1123,6 +1142,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      const held=(v,round)=>typeof v!=="number"||Math.abs(v)<=${fine}?v:Math.max(${-bound},Math.min(${bound},round(v)));
      // A part of a way that has no length now.
      if(rest.step===0&&rest.max<=rest.min)delete rest.step;
+     if(typeof rest.step==="number"&&rest.step>0&&rest.step<${1 / grain})
+       throw Error("Input step must be at least ${1 / grain}. Use a smaller unit and rescale the values and limits");
      rest.min=held(rest.min,Math.ceil);rest.max=held(rest.max,Math.floor);
      if(rest.display!==undefined)rest.display=word(rest.display);
    },
@@ -1154,7 +1175,18 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
    },
    metric(rest){
      // {n ? 5 / n : null} has no value where a control takes n to nothing.
-     rest.text=rest.value===null&&begun()?"":word(rest.value);delete rest.value;
+     rest.text=rest.value===null&&begun()?"":cut(word(rest.value),${longest});delete rest.value;
+     // Keep formatted values and placeholders as written. A bare number
+     // (including the string returned by toFixed) takes the supplied unit.
+     const unit=take(rest,"unit");
+     if(unit!=null&&unit!==false){
+       if(typeof unit!=="string"||unit.length>64)throw Error("metric unit: expected up to 64 characters");
+       const label=unit.trim(),value=read(rest.text).trim();
+       if(label&&/^[+−-]?(?:\\d[\\d,.]*|\\.\\d+)(?:e[+-]?\\d+)?$/i.test(value)){
+         const text=/^[$€£¥]$/.test(label)?value.replace(/^([+−-]?)/,"$1"+label):value+(/^[%°′″'"]/.test(label)?"":" ")+label;
+         rest.text=cut(text,${longest});
+       }
+     }
      // It says one of four things, or nothing.
      if(!four.includes(rest.tone))delete rest.tone;
      const detail=rest.detail==null||rest.detail===false?"":word(rest.detail).replace(/\\s+/g," ").trim();
@@ -1211,6 +1243,11 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      const rows=rest.rows,marks=new Set();
      for(const v of Array.isArray(rest.mark)?rest.mark:[rest.mark]){
        if(typeof v!=="number"&&typeof v!=="string")continue;
+       if(typeof v==="string"&&rest.rowKeys){
+         const pos=rest.rowKeys.indexOf(v);
+         if(pos>=0)marks.add(pos);
+         continue;
+       }
        const at=typeof v==="string"&&!read(v).trim()?-1:Number(v);
        if(at>=0&&at<rows.length)marks.add(Math.min(rows.length-1,Math.round(at)));
        else if(at!==at){const named=rows.findIndex(row=>row[0]===v);if(named>=0)marks.add(named)}
@@ -1274,7 +1311,8 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      if(typeof node==="string"||typeof node==="number")node={tag:"text",props:{},children:[node]};
      if(typeof node.tag!=="string")throw Error("Expected an element, a text or a number");
      if(items.length>=${itemsMost})throw full();
-     const {tag,props,children}=node;
+     const {props,children}=node;
+     let tag=node.tag;
      // What a person does with a control travels with its place, which has room for so many.
      const early=()=>{if(items.length>${slots})throw Error("A control must be among the first ${slots} things of its child of the stack: put this "+tag+" before the drawing, or directly under the outer stack")};
      const {onPress,onChange,onPointer,onKey,onDrag,onEnter,onMark,...rest}=props;
@@ -1285,7 +1323,11 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      if(isPart(tag)){
        if(parent==="svg"||parent==="g")throw Error(tag+" cannot be inside a drawing: put it beside the svg");
        // What it gives back is called with what a person did: a place, or a place and a value.
-       const act=part(tag)(rest,children,{onPress,onChange,onDrag,onMark,begun:begun()});
+       // A checklist bound directly to its own state setter needs the new
+       // list. A callback or any other setter still receives the index first.
+       const ownList=tag==="steps"&&onChange&&Array.isArray(rest.checked)&&
+         rest.checked.every(v=>typeof v==="boolean")&&hooks.some(h=>h.set===onChange&&state[h.index]===rest.checked);
+       const act=part(tag)(rest,children,{onPress,onChange:ownList?(_,on,all)=>onChange(all):onChange,onDrag,onMark,begun:begun()});
        if(act===null)return none();
        items.push({tag,depth,...rest});
        if(act){early();actions[items.length]=act}
@@ -1295,6 +1337,12 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      if(lines.includes(tag)&&(tag!=="path"||unseen(rest.fill))){
        if(unseen(rest.stroke)){rest.stroke="ink";rest.opacity=0}
        else if(tag==="path"&&!rest.stroke)rest.stroke="ink";
+     }
+     // A polygon defaults to an empty interior. Other closed shapes default
+     // to ink, so preserve an explicit request for just the stroke.
+     if(unseen(rest.fill)&&rest.stroke&&!unseen(rest.stroke)){
+       if(${JSON.stringify(outlineShapes)}.includes(tag))rest.outline=true;
+       if(tag==="polygon"||rest.outline)delete rest.fill;
      }
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined){
        const said=rest[key]=color(rest[key]);
@@ -1342,7 +1390,26 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
          else if(kind&&typeof rest[key]==="number")rest[key]=Math.round(rest[key]*1000)/1000;
        }
        if(styled)look(rest,tag);
-       if(Array.isArray(rest.points)&&rest.points.length>128)throw Error(tag+" has "+rest.points.length+" points, and takes at most 128: draw it as a path");
+       // Sampled curves can exceed the points field. Keep every vertex in
+       // a checked path, joining the ends only for a polygon.
+       if((tag==="polygon"||tag==="polyline")&&Array.isArray(rest.points)&&rest.points.length>128){
+         const closed=tag==="polygon";
+         if(rest.points.length>512)
+           throw Error(tag+" has "+rest.points.length+" points, and takes at most 512: draw it as a path");
+         if(!rest.stroke&&!(closed&&rest.fill))throw Error(closed?"polygon needs fill or stroke":"polyline needs stroke");
+         // Validate before rounding, and round before joining so a long list
+         // of trigonometric coordinates fits the guest's text budget.
+         const coordinate=n=>{
+           if(!Number.isFinite(n)||Math.abs(n)>${pathLimits.far})throw Error(tag+" needs a finite coordinate within ${pathLimits.far}");
+           return Math.round(n*1000)/1000;
+         };
+         rest.d=pathOf("M"+Array.from(rest.points,at=>{
+           if(!Array.isArray(at)||at.length!==2)throw Error(tag+" needs [x,y] pairs");
+           return coordinate(at[0])+" "+coordinate(at[1]);
+         }).join("L")+(closed?"Z":""));
+         delete rest.points;
+         tag="path";
+       }
        if(Array.isArray(rest.points))rest.points=rest.points.map(at=>Array.isArray(at)?at.map(n=>typeof n==="number"?Math.round(n*1000)/1000:n):at);
      }
      // The pointer is in the coordinates of the drawing, and a group has its own.

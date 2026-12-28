@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import type { ReplyReport } from './describe.mts';
-import { isHeld, loadMatrix, type Ideal } from './matrix.mts';
+import { domains, isHeld, loadMatrix, type Ideal } from './matrix.mts';
 
 export interface Pack {
   id: string;
@@ -106,7 +106,7 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
     const verdicts: Verdict[] = readdirSync(a)
       .filter((f) => f.endsWith('.verdict.json'))
       .map((f) => JSON.parse(readFileSync(resolve(a, f), 'utf8')));
-    const packs = readdirSync(a).filter((f) => f.endsWith('.json') && !f.endsWith('.verdict.json')).length;
+    const packs = readdirSync(a).filter((f) => /\.\d+\.json$/.test(f)).length;
     const share = (list: unknown[], of: unknown[]) => (of.length ? Math.round((1000 * list.length) / of.length) / 10 : 0);
     const mean = (list: number[]) => (list.length ? Math.round((100 * list.reduce((x, y) => x + y, 0)) / list.length) / 100 : 0);
     const scored = (key: 'controls' | 'picture' | 'agreement' | 'continuity' | 'restraint' | 'answersFirst', of: Verdict[]) =>
@@ -149,7 +149,7 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
       open: total(open),
       held: total(held),
       byDomain: Object.fromEntries(
-        (['aviation', 'programming'] as const).map((d) => [d, total(open.filter((v) => threads.get(v.id)?.domain === d))])
+        domains.map((d) => [d, total(open.filter((v) => threads.get(v.id)?.domain === d))])
       ),
       ...(values.quiet
         ? {}

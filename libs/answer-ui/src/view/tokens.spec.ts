@@ -347,17 +347,19 @@ test('styles keep to the view, to the colors of the theme, and to the reader', (
   for (const [, selector] of rules.matchAll(/(?:^|[}{])\s*([^{}@]+?)\s*\{/g))
     for (const part of selector.replace(/\([^)]*\)/g, '').split(',')) expect(part.trim()).toMatch(/^\.tp-answer-ui-view /);
   for (const [, name] of tokensStyles.matchAll(/var\((--tp-[\w-]+)/g))
-    expect(name).toMatch(/^--tp-answer-ui-(ink|paper|signal|mark|muted|tint|line|good|warn|bad|info)-used$/);
+    expect(name).toMatch(/^--tp-answer-ui-(ink|paper|signal|mark|muted|tint|line|good|warn|bad|info|mono|radius)-used$/);
   for (const [, rest] of tokensStyles.matchAll(/var\(--tp-answer-ui-(?:good|warn|bad|info)-used(.)/g)) expect(rest).toBe(',');
   // A part breaks inside only when it is wider than the page, and the row breaks between parts.
   expect(tokensStyles).not.toMatch(/\.tokens-row \{[^}]*display: (?:inline-)?(?:flex|grid)/);
-  expect(tokensStyles).toMatch(/\.token \{[^}]*display: inline-block[^}]*max-width: 100%[^}]*overflow-wrap: anywhere/);
+  expect(tokensStyles).toMatch(/\.tokens-row \{ margin-block: -4px; \}/);
+  expect(tokensStyles).toMatch(/\.token \{[^}]*display: inline-block[^}]*max-width: calc\(100% - 4px\)[^}]*overflow-wrap: anywhere/);
   // The filler between them runs on as text does and wraps where a line ends. A hidden one stays hidden.
   expect(tokensStyles).toMatch(/\.token\[data-plain\]:not\(\[data-paint\], \[hidden\]\) \{[^}]*display: inline;/);
   expect(tokensStyles).toMatch(/\.tokens-list > \[data-long\] > \* \{ grid-column: 1 \/ -1; \}/);
-  // A color is never all there is: a marked part has a border, a painted one a line.
+  // Keep the selected state distinguishable from a painted token.
   expect(tokensStyles).toMatch(/\.token\[data-mark\] \{[^}]*border-color/);
-  expect(tokensStyles).toMatch(/\.token\[data-paint\] \{[^}]*box-shadow/);
+  expect(tokensStyles).toMatch(/\.token\[data-paint\] \{[^}]*border-color/);
+  expect(tokensStyles).not.toContain('border-inline-start');
   expect(tokensStyles).toContain('@media (forced-colors: active)');
   // Nothing moves, so there is nothing to still.
   expect(tokensStyles).not.toMatch(/transition|animation|url\(|@import/);

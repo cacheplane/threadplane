@@ -347,9 +347,13 @@ describe('what is not there yet', () => {
 
 describe('limits', () => {
   const many = (n: number) => Array.from({ length: n }, (_, i) => ['L' + i, curve]);
-  test('six lines, six areas, twelve dots and eight rules', () => {
-    expect(item({ label: 'A', lines: many(6) }).lines).toHaveLength(6);
-    expect(refused({ label: 'A', lines: many(7) })).toBe('plot lines: takes at most 6, and this has 7');
+  test('twelve lines, six areas, twelve dots and eight rules', () => {
+    const rules = Array.from({ length: 8 }, (_, i) => ['R' + i, 'y', 50 + i]);
+    const plot = item({ label: 'A', lines: many(12), areas: many(6), rules, mark: 30, gap: ['L11', 'R7'] });
+    expect(plot.lines).toHaveLength(12);
+    expect(plot.areas).toHaveLength(6);
+    expect(plot.gap).toEqual([11, 19, '']);
+    expect(refused({ label: 'A', lines: many(13) })).toBe('plot lines: takes at most 12, and this has 13');
     expect(refused({ label: 'A', areas: many(7) })).toBe('plot areas: takes at most 6, and this has 7');
     expect(refused({ ...base, dots: Array.from({ length: 13 }, (_, i) => ['d', i, i]) })).toBe(
       'plot dots: takes at most 12, and this has 13'
@@ -357,6 +361,18 @@ describe('limits', () => {
     expect(refused({ ...base, rules: Array.from({ length: 9 }, (_, i) => ['r', 'y', i]) })).toBe(
       'plot rules: takes at most 8, and this has 9'
     );
+  });
+
+  test('the guest and host keep the same total point budget across all lines', () => {
+    const lines = Array.from({ length: 12 }, (_, i) =>
+      ['L' + i, Array.from({ length: 128 }, (_, x) => [x, i + x])] as const
+    );
+    const plot = item({ label: 'A', lines });
+    expect(plot.lines).toEqual(lines);
+    lines[0][1].push([128, 128]);
+    const message = 'plot lines: takes at most 1536 points in total, and this has 1537';
+    expect(refused({ label: 'A', lines })).toBe(message);
+    expect(checkPlot(shape.parse({ ...plot, lines }))).toBe(message);
   });
 
   test('a line of more than 256 points keeps its ends and its peaks', () => {
@@ -795,7 +811,8 @@ describe('the item the host takes', () => {
     expect(parses({ ...good, tag: 'plot' })).toBe(false);
     expect(parses({ ...good, style: 'x' })).toBe(false);
     expect(parses({ ...good, label: ' ' })).toBe(false);
-    expect(parses({ ...good, lines: Array(7).fill(['a', curve]) })).toBe(false);
+    expect(parses({ ...good, lines: Array(13).fill(['a', curve]) })).toBe(false);
+    expect(parses({ ...good, areas: Array(7).fill(['a', curve]) })).toBe(false);
     expect(parses({ ...good, lines: [['a', []]] })).toBe(false);
     expect(parses({ ...good, lines: [['a', Array(257).fill([0, 0])]] })).toBe(false);
     expect(parses({ ...good, lines: [['a', curve, 'red']] })).toBe(false);
@@ -810,7 +827,7 @@ describe('the item the host takes', () => {
     expect(parses({ ...good, handle: [1, 2, 3] })).toBe(false);
     expect(parses({ ...good, logX: false })).toBe(false);
     expect(parses({ ...good, gap: [0, 1] })).toBe(false);
-    expect(parses({ ...good, gap: [0, 14, ''] })).toBe(false);
+    expect(parses({ ...good, gap: [0, 20, ''] })).toBe(false);
     expect(parses({ ...good, gap: [0, 0.5, ''] })).toBe(false);
     expect(parses({ ...good, xTicks: [] })).toBe(false);
     expect(parses({ ...good, xTicks: [[1, '']] })).toBe(false);

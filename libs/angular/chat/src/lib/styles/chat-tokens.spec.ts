@@ -1,6 +1,6 @@
 // libs/angular/chat/src/lib/styles/chat-tokens.spec.ts
 import { describe, expect, it } from 'vitest';
-import { ɵREDUCED_MOTION_LOOP_SELECTORS as REDUCED_MOTION_LOOP_SELECTORS, ɵROOT_TOKEN_STYLES as ROOT_TOKEN_STYLES } from '@threadplane/angular/chat/shared';
+import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS, ɵREDUCED_MOTION_LOOP_SELECTORS as REDUCED_MOTION_LOOP_SELECTORS, ɵROOT_TOKEN_STYLES as ROOT_TOKEN_STYLES } from '@threadplane/angular/chat/shared';
 import { componentStyleSources } from './style-contract';
 
 describe('ROOT_TOKEN_STYLES — prefers-reduced-motion', () => {
@@ -113,7 +113,7 @@ describe('ROOT_TOKEN_STYLES — declarations', () => {
   });
 
   it('keeps the A2UI tokens that do not depend on the scheme', () => {
-    expect(ROOT_TOKEN_STYLES).toContain('--a2ui-spacing-1: 4px;');
+    expect(ROOT_TOKEN_STYLES).toContain('--a2ui-spacing-1: var(--ds-space-1, 4px);');
     expect(ROOT_TOKEN_STYLES).toContain('--a2ui-typography-h1-size: 32px;');
     expect(ROOT_TOKEN_STYLES).toContain('--a2ui-typography-h1-line-height: 1.2;');
     expect(ROOT_TOKEN_STYLES).toContain('--a2ui-card-bg: var(--a2ui-surface);');
@@ -231,15 +231,6 @@ describe('ROOT_TOKEN_STYLES — success colors', () => {
     expect(ROOT_TOKEN_STYLES).toContain('--tplane-chat-success-text: #15803d;');
     expect(ROOT_TOKEN_STYLES).toContain('--tplane-chat-success-text: #4ade80;');
   });
-
-  it.each([
-    ['light surface', '#15803d', '#ffffff'],
-    ['light surface-alt', '#15803d', '#fbfbfb'],
-    ['dark surface', '#4ade80', '#1c1c1c'],
-    ['dark surface-alt', '#4ade80', '#2c2c2c'],
-  ])('success text meets AA contrast on the %s', (_surface, fg, bg) => {
-    expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
-  });
 });
 
 function relativeLuminance(hex: string): number {
@@ -262,6 +253,15 @@ function contrastRatio(foreground: string, background: string): number {
 }
 
 describe('ROOT_TOKEN_STYLES — theme attribute selectors', () => {
+  it('applies the forced scheme to embedded content without changing the host page', () => {
+    for (const theme of ['light', 'dark'] as const) {
+      expect(tokenValue(theme, 'internal-scheme')).toBe(theme);
+      expect(themeBlock(theme)).toContain(`--a2ui-internal-scheme: ${theme};`);
+    }
+    expect(CHAT_HOST_TOKENS).toContain('color-scheme: var(--tplane-chat-internal-scheme)');
+    expect(ROOT_TOKEN_STYLES).not.toMatch(/:root[^{}]*\{[^{}]*\scolor-scheme:/);
+  });
+
   it.each([
     '[data-theme="light"]',
     '[data-theme="dark"]',
@@ -315,7 +315,9 @@ describe('ROOT_TOKEN_STYLES — status families', () => {
     });
   it.each([
     ['error-text', 'error-bg'], ['warning-text', 'warning-bg'], ['success-text', 'success-bg'],
+    ['success-text', 'surface'], ['success-text', 'surface-alt'],
     ['text-muted', 'surface'], ['text-muted', 'surface-alt'], ['on-destructive', 'destructive'],
+    ['on-primary', 'primary'], ['primary', 'surface'], ['text', 'bg'],
   ])('--tplane-chat-%s meets 4.5:1 on --tplane-chat-%s in both themes', (fg, bg) => {
     for (const theme of ['light', 'dark'] as const) {
       expect(contrast(tokenValue(theme, fg), tokenValue(theme, bg))).toBeGreaterThanOrEqual(4.5);

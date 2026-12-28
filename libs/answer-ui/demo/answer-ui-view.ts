@@ -10,12 +10,13 @@ import {
 } from '@angular/core';
 import type { Frame } from '../src/api';
 import { createNodeView, type AnswerUiInput } from '../src/view/dom';
+import { installAnswerUiStyles } from '../src/view/styles';
 
-// One node of a frame. The markup comes from the package's shared DOM
-// renderer (src/view), the same one <tp-answer-ui-view> uses. This page keeps
-// its own style sheet.
+installAnswerUiStyles();
+
 @Component({
   selector: 'answer-node',
+  host: { 'data-node': '' },
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: '',
 })
@@ -38,6 +39,7 @@ export class NodeView implements OnChanges, OnDestroy {
 }
 @Component({
   selector: 'answer-view',
+  host: { class: 'tp-answer-ui-view' },
   imports: [NodeView],
   template: `
     @for (node of nodes(); track $index) {

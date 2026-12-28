@@ -18,7 +18,7 @@ beforeAll(async () => {
   engine = await createRuntime();
 });
 type Item = Record<string, unknown>;
-const items = (frame: { nodes: unknown[] }) => (frame.nodes[0] as { items: Item[] }).items;
+const items = (frame: { nodes: unknown[] }, index = 0) => (frame.nodes[index] as { items: Item[] }).items;
 function open(child: string, setup = '') {
   const guest = engine.open();
   const source = `:::jsx\nfunction Answer() {\nconst [n, setN] = useState(0)\n${setup}\nreturn <stack>\n${child}\n</stack>\n}\n:::`;
@@ -58,12 +58,77 @@ describe('the shapes of a drawing', () => {
     // As lists of nothing do, which would only cost time.
     expect(refusal(svg('{Array.from({ length: 5 }, () => Array(512).fill(null))}'))).toBe(full);
   });
-  test('and so do the frame, a line and a list', () => {
+  test.each([65, 81])('a polygon with two %i-point boundaries keeps every point in a closed path', (count) => {
+    const setup = `const top = Array.from({length:${count}}, (_, i) => [i, 0])
+const bottom = Array.from({length:${count}}, (_, i) => [${count - 1}-i, i===0 || i===${count - 1} ? 0.00001 : n])`;
+    const { guest, frame } = open(
+      '<input type="range" label="Height" min={0} max={10} step={1} value={n} onChange={setN} />' +
+      svg('{n>0 && <polygon points={top.concat(bottom)} fill="signal" />}'),
+      setup
+    );
+    try {
+      const next = guest.input(frame.revision, 0, viewChange(0, 5));
+      const path = items(next, 1).at(-1);
+      expect(path).toMatchObject({ tag: 'path', fill: 'signal' });
+      expect(path).not.toHaveProperty('points');
+      expect(path).not.toHaveProperty('stroke');
+      const upper = Array.from({ length: count }, (_, i) => [i, 0]);
+      const lower = upper.map(([x]) => [x, x === 0 || x === count - 1 ? 0 : 5]).reverse();
+      expect(path?.d).toBe('M' + [...upper, ...lower].map((point) => point.join(' ')).join('L') + 'Z');
+    } finally {
+      guest.dispose();
+    }
+  });
+  test('a dense polygon fits at drawing precision even when raw coordinates would fill a text', () => {
+    const [, shape] = draws(svg('<polygon points={points} fill="signal" />'),
+      'const points = Array.from({length:512}, (_, i) => [100+80*Math.cos(i*Math.PI/256),100+80*Math.sin(i*Math.PI/256)])');
+    expect(shape.tag).toBe('path');
+    expect(String(shape.d).split('L')).toHaveLength(512);
+    expect(String(shape.d)).toMatch(/^M180 100L.*Z$/);
+  });
+  test('a sampled wave keeps every point in an open path as the frequency changes', () => {
+    const { guest, frame } = open(
+      '<input type="range" label="Frequency" min={0} max={4} step={1} value={n} onChange={setN} />' +
+      svg('<polyline points={points} stroke="signal" strokeWidth={2} arrow="end" cap="round" dash={3} />'),
+      'const points = Array.from({length:241}, (_, i) => [i, 80 - 30*Math.cos(n*Math.PI*i/120)])'
+    );
+    try {
+      const before = items(frame, 1)[1];
+      expect(before).toMatchObject({ tag: 'path', stroke: 'signal', strokeWidth: 2, arrow: 'end', cap: 'round', dash: 3 });
+      expect(before).not.toHaveProperty('points');
+      expect(before).not.toHaveProperty('fill');
+      expect(before.d).toMatch(/^M0 50L1 50L.*L240 50$/);
+      const next = guest.input(frame.revision, 0, viewChange(0, 2));
+      const wave = Array.from({ length: 241 }, (_, i) =>
+        i + ' ' + Math.round((80 - 30 * Math.cos(2 * Math.PI * i / 120)) * 1000) / 1000);
+      expect(items(next, 1)[1].d).toBe('M' + wave.join('L'));
+    } finally {
+      guest.dispose();
+    }
+  });
+  test('only polylines above 128 points use a path and the limit is 512', () => {
+    const line = (length: number, extra = '') =>
+      svg(`<polyline stroke="ink" points={Array.from({length:${length}}, (_, i) => [i, i])${extra}} />`);
+    expect(draws(line(128))[1].tag).toBe('polyline');
+    expect(draws(line(129))[1].tag).toBe('path');
+    expect(String(draws(line(512))[1].d).split('L')).toHaveLength(512);
+    expect(refusal(line(512, '.concat([[512, 512]])'))).toMatch(/polyline has 513 points.*at most 512/);
+  });
+  test.each(['polygon', 'polyline'])('a dense %s still requires numeric pairs, bounded coordinates and paint', (tag) => {
+    const shape = (point: string, paint = 'stroke="ink"') =>
+      svg(`<${tag} points={Array.from({length:162}, (_,i)=>${point})} ${paint} />`);
+    expect(refusal(shape('[i, 1, 2]'))).not.toBe('drawn');
+    expect(refusal(shape('[i, "4"]'))).not.toBe('drawn');
+    expect(refusal(shape('[i, 5000]'))).not.toBe('drawn');
+    expect(refusal(shape('[i, 4096.0001]'))).not.toBe('drawn');
+    expect(refusal(shape('[i, 1]', ''))).not.toBe('drawn');
+    if (tag === 'polyline') expect(refusal(shape('[i, 1]', 'stroke="ink" fill="tint"'))).toMatch(/nothing inside to fill/);
+    expect(draws(shape('[i, i % 3]', 'stroke="ink" fill="none"'))[1])
+      .toMatchObject({ tag: 'path', stroke: 'ink' });
+  });
+  test('and so do the frame and a list', () => {
     const words = many(60, '<text x={1} y={i}>{"w".repeat(1000)}</text>');
     expect(refusal(`<stack>${svg(words)}${svg(words)}</stack>`)).toMatch(/^Frame too large: .* at most 65,536 characters/);
-    expect(refusal(svg('<polyline stroke="ink" points={Array.from({ length: 200 }, (_, i) => [i, i])} />'))).toBe(
-      'Guest event failed: polyline has 200 points, and takes at most 128: draw it as a path'
-    );
     expect(refusal(svg(many(600)))).toMatch('a new list has 0 to 512 entries, and this asks for 600');
     expect(refusal(Array(33).fill('<text>a</text>').join('\n'))).toBe('The outer stack takes at most 32 elements, and this has more');
   });

@@ -34,10 +34,10 @@ test('every rule is for a plot inside the view, and for nothing else there', () 
 
 test('the colors are those of the theme, and the four that carry a meaning fall back to a color', () => {
   for (const [name, color] of [
-    ['good', '#2a9d5c'],
-    ['warn', '#c77700'],
-    ['bad', '#e5484d'],
-    ['info', '#3b82f6'],
+    ['good', '#15803d'],
+    ['warn', '#b45309'],
+    ['bad', '#b42318'],
+    ['info', '#1d4ed8'],
   ])
     expect(plotStyles).toContain(
       `.tp-answer-ui-view .xy [data-paint='${name}'] { --paint: var(--tp-answer-ui-${name}-used, ${color}); }`
@@ -47,7 +47,7 @@ test('the colors are those of the theme, and the four that carry a meaning fall 
   // No other color is written out, but the fifth and sixth line and a shadow.
   const literal = plotStyles.match(/#[0-9a-f]{3,8}\b|rgb\([^)]*\)/g) ?? [];
   expect([...new Set(literal)].sort()).toEqual([
-    '#2a9d5c', '#3b82f6', '#6f7f1f', '#c77700', '#d1477a', '#e5484d', 'rgb(0 0 0 / 0.35)', 'rgb(0 0 0 / 0.45)',
+    '#15803d', '#1d4ed8', '#6f7f1f', '#b42318', '#b45309', '#d1477a', 'rgb(0 0 0 / 0.35)', 'rgb(0 0 0 / 0.45)',
   ]);
 });
 

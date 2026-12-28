@@ -1,3 +1,13 @@
+import { unicodePart } from './unicode.js';
+import { motionPart } from './motion-graph.js';
+import { balancePart } from './balance.js';
+import { counterexamplePart } from './counterexample.js';
+import { lineagePart } from './lineage.js';
+import { equationPart } from './equation.js';
+import { slicePart } from './slice.js';
+import { tracesPart } from './traces.js';
+import { editsPart } from './edits.js';
+import { regionsPart } from './regions.js';
 import type { ViewItem } from '../api.js';
 import { describeCells, drawCells, type CellsItem } from './cells.js';
 import { describeCode, drawCode, type CodeItem } from './code.js';
@@ -7,6 +17,9 @@ import { describeFormula, drawFormula, type FormulaItem } from './formula.js';
 import { describeGraph, drawGraph, type GraphItem } from './graph.js';
 import { describeMap, drawMap, type MapItem } from './map.js';
 import { describeMeter, drawMeter, type MeterItem } from './meter.js';
+import { describeNumberline, drawNumberline, type NumberlineItem } from './numberline.js';
+import { describeStrip, drawStrip, type StripItem } from './strip.js';
+import { describeDistribution, drawDistribution, type DistributionItem } from './distribution.js';
 import type { Drawing, Part } from './part.js';
 import { describePlayer, drawPlayer, stopPlayer, type PlayerItem } from './player.js';
 import { describePlot, drawPlot, type PlotItem } from './plot.js';
@@ -44,6 +57,24 @@ const focus = (el: HTMLElement) =>
  * aircraft of a map, which move two ways, as `viewHandle`.
  */
 export const tagParts: Partial<Record<ViewItem['tag'], Part>> = {
+  unicode: unicodePart,
+  motion: motionPart,
+  balance: balancePart,
+  counterexample: counterexamplePart,
+  lineage: lineagePart,
+  equation: equationPart,
+  slice: slicePart,
+  traces: tracesPart,
+  edits: editsPart,
+  regions: regionsPart,
+  numberline: {
+    make,
+    draw: (el, p, to) =>
+      drawNumberline(el, as<NumberlineItem>(p), (n) => tell(to, () => viewMark(to.i, n)), to.disabled),
+    focus,
+  },
+  strip: { make, draw: (el, p) => drawStrip(el, as<StripItem>(p)) },
+  distribution: { make, draw: (el, p) => drawDistribution(el, as<DistributionItem>(p)) },
   code: { make, draw: (el, p) => drawCode(el, as<CodeItem>(p)) },
   tokens: {
     make,
@@ -202,6 +233,19 @@ export const tagParts: Partial<Record<ViewItem['tag'], Part>> = {
 };
 
 const words: Partial<Record<ViewItem['tag'], (p: never) => string>> = {
+  unicode: (p: ViewItem) => p.label ?? 'Unicode',
+  motion: (p: ViewItem) => p.label ?? 'Motion',
+  balance: (p: ViewItem) => p.label ?? 'Balance',
+  counterexample: (p: ViewItem) => p.label ?? 'Counterexample',
+  lineage: (p: ViewItem) => p.label ?? 'lineage',
+  equation: (p: ViewItem) => p.label ?? 'equation',
+  slice: (p: ViewItem) => p.label ?? 'slice',
+  traces: (p: ViewItem) => p.label ?? 'traces',
+  edits: (p: ViewItem) => p.label ?? 'edits',
+  regions: (p: ViewItem) => p.label ?? 'regions',
+  numberline: describeNumberline,
+  strip: describeStrip,
+  distribution: describeDistribution,
   code: describeCode,
   tokens: describeTokens,
   plot: describePlot,
@@ -243,9 +287,12 @@ export function partLines(p: ViewItem): string[] {
  * What the page worked out in one of them, which is a result as a line of
  * text is: the sum of arrows and the two parts of one, the angle between
  * arrows or needles, the parts of a wind at each runway, and what is left of
- * a runway. Nothing for any other.
+ * a runway. Include updated distribution counts, fraction labels and code notes.
  */
 export function partResults(p: ViewItem): string[] {
+  if (p.tag === 'distribution') return partLines(p).slice(2);
+  if (p.tag === 'strip') return partLines(p).slice(p.label ? 1 : 0);
+  if (p.tag === 'code' && p.notes) return p.notes.map(([, text]) => text);
   if (p.tag === 'vectors')
     return sentences(p)
       .filter((line) => /^(Sum: |Along .* and across it: |[\d.]+° between )/.test(line))
@@ -279,6 +326,8 @@ export function partSettings(p: ViewItem): [name: string, value: string][] {
   }
   if (p.tag === 'steps' && p.scrub)
     return [[p.label ?? 'Steps', `Step ${mark + 1}: ${p.items?.[mark]?.[0] ?? ''}`]];
+  if (p.tag === 'numberline' && p.scrub)
+    return [[p.label ?? 'Number line', String(mark) + (p.unit ? ' ' + p.unit : '')]];
   if (p.tag === 'timeline' && p.scrub)
     return [[p.label ?? 'Timeline', after('Marked at ')]];
   if (p.tag === 'graph' && p.press) {

@@ -34,22 +34,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
-from pydantic import BaseModel, Field
+
+from src.delegation import build_router
 
 PROMPTS_DIR = Path(__file__).parent.parent / "prompts"
-
-# Gate phrase for the router's structured-output call. Kept distinct from the
-# other two system prompts so e2e fixture replay can tell the calls apart.
-ROUTER_PROMPT = (
-    "Delegation Router.\n"
-    "Decide whether answering the latest user turn requires a factual "
-    "deep dive that should be handed to the research subgraph.\n"
-    "Greetings, small talk, and questions about your own capabilities do "
-    "NOT require research. Questions about facts, comparisons, or how a "
-    "technology works DO.\n"
-    "When research is required, restate the request as one focused topic "
-    "line for the subgraph."
-)
 
 RESEARCH_PROMPT = (
     "Research Subgraph.\n"
@@ -59,18 +47,6 @@ RESEARCH_PROMPT = (
     "Your output is an internal brief the parent orchestrator will use to "
     "write the user-facing answer."
 )
-
-
-class DelegationDecision(BaseModel):
-    """Structured routing decision produced by the `orchestrate` node."""
-
-    needs_research: bool = Field(
-        description="True when answering requires a factual deep dive that the research subgraph should handle."
-    )
-    topic: str = Field(
-        default="",
-        description="One focused topic line for the subgraph. Empty string when needs_research is false.",
-    )
 
 
 # region state
@@ -100,7 +76,7 @@ class OrchestratorState(TypedDict):
 def build_subgraphs_graph():
     """Constructs a parent graph that conditionally enters a child subgraph."""
     llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
-    router = ChatOpenAI(model="gpt-6.1-terra", tags=["nostream"], reasoning_effort="none").with_structured_output(DelegationDecision)
+    decide = build_router()
     researcher = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
 
     # region research-subgraph
@@ -135,9 +111,7 @@ def build_subgraphs_graph():
         Both shared keys are reset every turn so a topic left over from an
         earlier turn in the same thread can't re-trigger the subgraph.
         """
-        decision = await router.ainvoke(
-            [SystemMessage(content=ROUTER_PROMPT), *state["messages"]]
-        )
+        decision = await decide(state["messages"])
         topic = decision.topic.strip() if decision.needs_research else ""
         return {"research_topic": topic, "research_brief": ""}
 

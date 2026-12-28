@@ -1,6 +1,35 @@
 import type { Program, EarlyControl } from './language.js';
 export type { Program } from './language.js';
 
+/** Correlation key, attempt number, recorded field path and literal value. */
+export type TraceField = [
+  string,
+  number,
+  string,
+  string | number | boolean | null
+];
+/** Only the application supplies these immutable, versioned sources. Replace
+ * the map when the grant changes. A key is an opaque name@revision. */
+export type AnswerUiSources = ReadonlyMap<
+  string,
+  | { readonly kind: 'text'; readonly text: string }
+  | { readonly kind: 'trace'; readonly fields: readonly Readonly<TraceField>[] }
+  | {
+      readonly kind: 'image';
+      readonly blob: Blob;
+      readonly alt: string;
+      /** Pixel dimensions of the raster. The viewport and crop origin
+       * are in CSS pixels, as are the page scroll offsets. */
+      readonly width: number;
+      readonly height: number;
+      readonly viewport: readonly [number, number];
+      readonly crop: readonly [number, number];
+      readonly scale: number;
+      readonly scrollX: number;
+      readonly scrollY: number;
+    }
+>;
+
 export type Chart = {
   type: 'chart';
   kind: 'bar' | 'line';
@@ -28,11 +57,12 @@ export type PointerPhase = 'down' | 'move' | 'up' | 'cancel';
 /**
  * One item of a view. Ask for its `tag` first: a field is only ever on the
  * tags that hold it, and a few names mean another thing on another tag. The
- * last fifteen tags each draw one thing by themselves and hold no other
+ * self-contained tags each draw one thing by themselves and hold no other
  * item: a listing, a string taken apart, a plot, a graph, a sequence, a
  * meter, a timeline, a formula, a list of steps, a map from above, a row of
  * cells, a compass rose, arrows to one scale, a runway, and the buttons that
- * step through something.
+ * step through something, a number line, fraction strips and a distribution.
+ * Local tools also own their interaction, including their input and results.
  */
 export type ViewItem = {
   tag:
@@ -77,7 +107,20 @@ export type ViewItem = {
     | 'compass'
     | 'vectors'
     | 'runway'
-    | 'player';
+    | 'player'
+    | 'numberline'
+    | 'strip'
+    | 'distribution'
+    | 'lineage'
+    | 'equation'
+    | 'traces'
+    | 'edits'
+    | 'regions'
+    | 'slice'
+    | 'counterexample'
+    | 'unicode'
+    | 'motion'
+    | 'balance';
   depth: number;
   /** What it says. For a text field, what it holds. */
   text?: string;
@@ -126,7 +169,32 @@ export type ViewItem = {
   display?: string;
   options?: string[];
   /** A chart of bars or of lines. A `meter`: a straight scale, an arc, or parts side by side. */
-  kind?: 'bar' | 'line' | 'dial' | 'stack';
+  kind?: 'bar' | 'line' | 'dial' | 'stack' | 'histogram' | 'box';
+  /** `distribution`: raw observations. A histogram also gives the first left edge and bin width. */
+  samples?: number[];
+  /** Stable identity across table updates. Marks still travel by current position. */
+  rowKeys?: string[];
+  /** Initial data only. Local edits and host evidence never enter a frame. */
+  records?: [string, number][];
+  matches?: [string, string][];
+  original?: string;
+  /** Piecewise-linear samples in seconds, paired with meters or meters per second. */
+  mode?: 'position' | 'velocity';
+  attempt?: string;
+  offset?: number;
+  before?: string | TraceField[];
+  after?: string | TraceField[];
+  source?: string;
+  changes?: [string, string, number?][];
+  boxes?: [string, number, number, number, number][];
+  terms?: [string, number, number][];
+  /** A balance controlled by its answer solves this named term and omits its own selector. */
+  solveFor?: string;
+  operation?: 'take' | 'drop';
+  /** Initial record visibility in a bounded search, A for archived and V for visible. */
+  sample?: string;
+  binWidth?: number;
+  binStart?: number;
   unit?: string;
   /** A chart's categories. Each series has one value for each. */
   labels?: string[];
@@ -182,6 +250,8 @@ export type ViewItem = {
   /** The color of words. A note, a badge or a metric has `good`, `warn`, `bad` or `info`. */
   tone?: Paint;
   fill?: Paint;
+  /** A rectangle, circle or ellipse drawn only with its stroke. Omitted fill otherwise defaults to ink. */
+  outline?: true;
   stroke?: Paint;
   x?: number;
   y?: number;
@@ -228,8 +298,8 @@ export type ViewItem = {
   strokeWidth?: number;
   /**
    * `code`: its lines, none with a line break. `formula`: one formula as it
-   * is typed on each. `plot`: up to 6 lines of up to 256 points each. A point
-   * whose y is null is a gap in its line.
+   * is typed on each. `plot`: up to 12 lines of up to 256 points each, with
+   * 1,536 points in total. A point whose y is null is a gap in its line.
    */
   lines?: string[] | PlotSeries<number | null>[];
   /**
@@ -254,6 +324,8 @@ export type ViewItem = {
   /** `code`: the places of the lines that are new, and of those that are gone, from 1. */
   add?: number[];
   remove?: number[];
+  /** `code`: short explanations following the numbered source lines. */
+  notes?: [line: number, explanation: string][];
   /** `code`: whether the lines are numbered. Left out, the page decides. */
   numbers?: boolean;
   /** `code`: the number of the first line, 1 if left out. */
@@ -320,8 +392,12 @@ export type ViewItem = {
     | [name: string, from: number, to: number, paint: Paint, detail?: string][]
     | [row: number, from: number, to: number, name: string, paint?: Paint][]
     | [from: number, to: number, name: string, paint: Paint][];
-  /** `timeline`: positions the answer named on its axis. */
+  /** `timeline` and `numberline`: positions the answer named on its axis. */
   ticks?: [at: number, text?: string][];
+  /** `numberline`: left and right ends, with brackets for included ends. */
+  interval?: [low: number, high: number, ends: '[]' | '[)' | '(]' | '()'];
+  /** `strip`: up to 24 rows measured in the same whole. */
+  fractions?: [name: string, numerator: number, denominator: number][];
   /** `steps`: each step, and a second line for it, which is `''` for none. */
   items?: [text: string, detail: string][];
   /** `steps`: which of them are done. With `change`, a tick sends `viewChart(i, position, 1)` and clearing it `viewChart(i, position, 0)`. */

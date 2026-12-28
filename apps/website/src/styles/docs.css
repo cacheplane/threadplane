@@ -24,7 +24,7 @@
  * to 3.6:1 contrast.
  */
 :root {
-  --docs-code-bg: #15253e;
+  --docs-code-bg: var(--ds-scope);
   --docs-code-title-fg: #b7c2d3;
   --docs-code-border: rgba(255, 255, 255, 0.12);
   --docs-code-shadow: none;

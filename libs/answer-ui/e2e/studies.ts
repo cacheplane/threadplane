@@ -21,7 +21,7 @@ export async function exerciseStudy(
     if (name === 'curve') {
       const day = button(/^Day 4$/i);
       await day.press('Enter');
-      await visible('circle[aria-label="Day 4"][fill="#d47f00"]');
+      await visible('circle[aria-label="Day 4"][fill="#cb7800"]');
       assert.ok(await day.evaluate((n) => n === document.activeElement));
     } else if (name === 'kite') {
       await range('Span').fill('200');
@@ -66,8 +66,8 @@ export async function exerciseStudy(
     await output('100');
     assert.equal(await view.locator('line').count(), 2);
   } else {
-    await visible('rect[fill="#d47f00"]');
-    assert.equal(await view.locator('rect[fill="#d47f00"]').count(), 4);
+    await visible('rect[fill="#cb7800"]');
+    assert.equal(await view.locator('rect[fill="#cb7800"]').count(), 4);
     const marker = view.locator('circle:not([fill="#fff"])');
     const first = await still(marker, 'cx');
     await view.locator('button', { hasText: /^Play$/i }).click();
@@ -87,6 +87,6 @@ export async function exerciseStudy(
       .first()
       .waitFor({ state: 'detached' });
     assert.equal(await still(marker, 'cx'), first);
-    assert.equal(await view.locator('rect[fill="#d47f00"]').count(), 0);
+    assert.equal(await view.locator('rect[fill="#cb7800"]').count(), 0);
   }
 }

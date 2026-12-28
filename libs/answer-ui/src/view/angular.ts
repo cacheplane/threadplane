@@ -22,7 +22,7 @@ import {
   untracked,
   type Type,
 } from '@angular/core';
-import type { Frame, InputRejection } from '../api.js';
+import type { AnswerUiSources, Frame, InputRejection } from '../api.js';
 import {
   reloadPage,
   watchOwn,
@@ -55,6 +55,8 @@ export interface AnswerUiRange {
 }
 /** Controls an application replaces in the default renderer. */
 export interface AnswerUiComponents {
+  /** Approved evidence for this block only. Replace the map to revoke a grant. */
+  readonly sources?: AnswerUiSources;
   /**
    * A standalone component for every range: a range input inside a view and
    * a frame-level slider. It receives the control and nothing else.
@@ -154,7 +156,7 @@ export class AnswerUiViewComponent {
                 : {}
             );
           }
-          this.view.render(frame, input, state);
+          this.view.render(frame, input, { ...state, sources: components?.sources });
         } catch (error) {
           this.broken = { range };
           this.discard();
@@ -282,6 +284,7 @@ export class AnswerUiBlockComponent {
     undefined
   );
   private readonly rowIn = signal<string | undefined>(undefined);
+  private readonly settingsIn = signal<AnswerUiSettings | undefined>(undefined);
   // The overrides whose renderer threw. Other overrides get a new attempt.
   private readonly broken = signal<{
     readonly components: AnswerUiComponents | undefined;
@@ -321,7 +324,12 @@ export class AnswerUiBlockComponent {
    * Remembers where people leave the controls. It needs `rowId`. See
    * `createAnswerUiSettings`.
    */
-  @Input() settings?: AnswerUiSettings;
+  @Input() set settings(value: AnswerUiSettings | undefined) {
+    this.settingsIn.set(value);
+  }
+  get settings() {
+    return this.settingsIn();
+  }
   private readonly element: HTMLElement = inject(ElementRef).nativeElement;
 
   /** The headless binding behind this block. */
@@ -381,7 +389,11 @@ export class AnswerUiBlockComponent {
     installAnswerUiStyles(document, { nonce: inject(CSP_NONCE) ?? undefined });
     effect(() => {
       const frame = this.answer.frame();
-      this.reporter.frame(this.state().shows === 'usable' ? frame : null);
+      this.reporter.frame(
+        this.state().shows === 'usable' ? frame : null,
+        this.partIn()?.phase === 'complete' && this.answer.status() === 'ready',
+        this.answer.rejection()
+      );
     });
     afterNextRender(() =>
       keepFocus(this.element, () => {

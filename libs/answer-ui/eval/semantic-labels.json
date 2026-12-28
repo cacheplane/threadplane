@@ -1,0 +1,441 @@
+[
+  {
+    "id": "switch-board",
+    "turn": 1,
+    "goals": [
+      "lookup"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "switch-board",
+    "turn": 2,
+    "goals": [
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "switch-board",
+    "turn": 3,
+    "goals": [
+      "revise",
+      "create"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "style-preview",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "code",
+      "color"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "style-preview",
+    "turn": 2,
+    "goals": [
+      "compare",
+      "revise"
+    ],
+    "subjects": [
+      "color"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "style-preview",
+    "turn": 3,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "color"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "sort-stability",
+    "turn": 1,
+    "goals": [
+      "create",
+      "explore"
+    ],
+    "subjects": [
+      "code",
+      "data"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "sort-stability",
+    "turn": 2,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "data"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "sort-stability",
+    "turn": 3,
+    "goals": [
+      "debug",
+      "compare",
+      "understand"
+    ],
+    "subjects": [
+      "code",
+      "data"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "fraction-quilt",
+    "turn": 1,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "step"
+  },
+  {
+    "id": "fraction-quilt",
+    "turn": 2,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "fraction-quilt",
+    "turn": 3,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "roster-medians",
+    "turn": 1,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "roster-medians",
+    "turn": 2,
+    "goals": [
+      "explore"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "roster-medians",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "tent-area",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "tent-area",
+    "turn": 2,
+    "goals": [
+      "calculate",
+      "decide"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "tent-area",
+    "turn": 3,
+    "goals": [
+      "revise",
+      "explore"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "wheel-gears",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "motion",
+      "quantities"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "wheel-gears",
+    "turn": 2,
+    "goals": [
+      "explore",
+      "revise"
+    ],
+    "subjects": [
+      "motion",
+      "quantities"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "wheel-gears",
+    "turn": 3,
+    "goals": [
+      "calculate",
+      "lookup"
+    ],
+    "subjects": [
+      "motion"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "pinhole-image",
+    "turn": 1,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "pinhole-image",
+    "turn": 2,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "pinhole-image",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "light-meter",
+    "turn": 1,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "light-meter",
+    "turn": 2,
+    "goals": [
+      "compare",
+      "understand",
+      "debug"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "light-meter",
+    "turn": 3,
+    "goals": [
+      "revise",
+      "explore"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "launch-copy",
+    "turn": 1,
+    "goals": [
+      "debug",
+      "revise"
+    ],
+    "subjects": [
+      "code",
+      "language"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "launch-copy",
+    "turn": 2,
+    "goals": [
+      "revise"
+    ],
+    "subjects": [
+      "language",
+      "code"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "launch-copy",
+    "turn": 3,
+    "goals": [
+      "compare",
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "poem-breaks",
+    "turn": 1,
+    "goals": [
+      "revise",
+      "explore"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "poem-breaks",
+    "turn": 2,
+    "goals": [
+      "compare",
+      "understand"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "choose"
+  },
+  {
+    "id": "poem-breaks",
+    "turn": 3,
+    "goals": [
+      "lookup"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "proof-slips",
+    "turn": 1,
+    "goals": [
+      "lookup"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read"
+  },
+  {
+    "id": "proof-slips",
+    "turn": 2,
+    "goals": [
+      "create"
+    ],
+    "subjects": [
+      "language",
+      "time"
+    ],
+    "interaction": "adjust"
+  },
+  {
+    "id": "proof-slips",
+    "turn": 3,
+    "goals": [
+      "revise"
+    ],
+    "subjects": [
+      "language",
+      "time"
+    ],
+    "interaction": "adjust"
+  }
+]

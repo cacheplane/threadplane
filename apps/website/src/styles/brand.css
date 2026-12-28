@@ -1,69 +1,35 @@
-/* Website brand foundation. Shared package tokens stay consumer-owned.
- * Geometry follows hashbrown's LLA system; colours are Threadplane's.
- * next/font supplies --font-sans/--font-mono. Display aliases the same face;
- * Inter remains dedicated to diagrams whose geometry depends on its metrics.
- */
+/* The shared theme provides colors, type, radii and shadows. Keep the
+ * next/font display alias and the website's responsive layout here. */
 :root {
   --font-display: var(--font-sans);
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-7: 28px;
-  --space-8: 32px;
-  --space-9: 36px;
-  --space-10: 40px;
-  --space-11: 44px;
-  --space-12: 48px;
-  --space-14: 56px;
-  --space-16: 64px;
-  --space-18: 72px;
-  --space-20: 80px;
-  --space-24: 96px;
-  --site-gutter: var(--space-4);
-  --site-page-top: var(--space-8);
-  --site-section-gap: var(--space-16);
-  --site-card-padding: var(--space-6);
-  --site-control-sm: 32px;
-  --site-control-md: 36px;
-  --site-control-lg: 44px;
-  --site-highlight: #fff1d2;
-  --site-hover: #f6f7f9;
-
-  --color-bg: #fff;
-  --color-canvas: #fff;
-  --color-surface: #fff;
-  --color-surface-tinted: #f6f7f9;
-  --color-surface-dim: #f1f3f6;
-  --color-border: #e7e9ed;
-  --color-border-strong: #c8ced8;
-  --color-text-primary: #0a0a0a;
-  --color-text-secondary: #464646;
-  --color-text-muted: #5b626d;
-  --color-accent-surface: var(--site-highlight);
-  --color-accent-border: var(--color-border);
-  --color-accent-border-hover: var(--color-border-strong);
-
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
-  --radius-full: 999px;
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-lg: none;
+  --space-1: var(--ds-space-1);
+  --space-2: var(--ds-space-2);
+  --space-3: var(--ds-space-3);
+  --space-4: var(--ds-space-4);
+  --space-5: var(--ds-space-5);
+  --space-6: var(--ds-space-6);
+  --space-7: var(--ds-space-7);
+  --space-8: var(--ds-space-8);
+  --space-9: var(--ds-space-9);
+  --space-10: var(--ds-space-10);
+  --space-11: var(--ds-space-11);
+  --space-12: var(--ds-space-12);
+  --space-14: var(--ds-space-14);
+  --space-16: var(--ds-space-16);
+  --space-18: var(--ds-space-18);
+  --space-20: var(--ds-space-20);
+  --space-24: var(--ds-space-24);
+  --site-gutter: var(--ds-container-x);
+  --site-page-top: var(--ds-page-top);
+  --site-section-gap: var(--ds-section-y);
+  --site-card-padding: var(--ds-card-padding);
+  --site-control-sm: var(--ds-control-sm);
+  --site-control-md: var(--ds-control-md);
+  --site-control-lg: var(--ds-control-lg);
+  --site-highlight: var(--color-accent-surface);
+  --site-hover: var(--color-surface-tinted);
   --spacing-container-x: var(--site-gutter);
   --spacing-section-y: var(--site-section-gap);
-  --spacing-section-y-tight: var(--space-12);
-  --container-page: 1180px;
-  --text-h1: clamp(42px, 5vw, 64px);
-  --text-h1--line-height: 1.04;
-  --text-h2: clamp(30px, 3vw, 40px);
-  --text-h2--line-height: 1.15;
-  --text-body-lg: 19px;
-  --text-body-lg--line-height: 1.55;
 }
 
 @media (min-width: 768px) {
@@ -82,7 +48,7 @@
 }
 
 h1, h2, h3, h4, h5, h6 {
-  font-weight: 600;
+  font-weight: var(--text-h1--font-weight);
   text-wrap: balance;
 }
-::selection { background: var(--site-highlight); color: #15253e; }
+::selection { background: var(--site-highlight); color: var(--color-scope); }

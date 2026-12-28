@@ -1,0 +1,185 @@
+{
+  "domain": "science",
+  "area": "linked-motion",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "linked-motion-01",
+      "persona": "Physics student revising graphs",
+      "register": "curious",
+      "need": "Connect a reversal to signed area.",
+      "primitives": [
+        "motion",
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "My velocity goes in a straight line from 4 m/s to −4 m/s in 8 seconds. How can my displacement be zero? Can I scrub through it?",
+          "intent": "Relate area to the direction of travel.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation needs a working example.",
+            "layout": "Brief explanation and two graphs with one time slider.",
+            "elements": [
+              {
+                "kind": "motion",
+                "purpose": "Relate area to the direction of travel."
+              }
+            ],
+            "interactions": [
+              "Move to the zero crossing and then to the end."
+            ],
+            "defaults": "Velocity samples at zero and eight seconds.",
+            "mustBeTrue": [
+              "Displacement reaches eight meters at four seconds.",
+              "After eight seconds distance is sixteen meters."
+            ]
+          }
+        },
+        {
+          "say": "Make the final velocity −2 m/s instead. Show me what changes and let me try the graph again.",
+          "intent": "Check whether the two areas still cancel.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation needs a working example.",
+            "layout": "Updated graph below the new result.",
+            "elements": [
+              {
+                "kind": "motion",
+                "purpose": "Check whether the two areas still cancel."
+              }
+            ],
+            "interactions": [
+              "Scrub to the new reversal."
+            ],
+            "defaults": "Keep the starting velocity and duration.",
+            "mustBeTrue": [
+              "Final displacement is eight meters.",
+              "Velocity changes sign after sixteen thirds of a second."
+            ]
+          }
+        },
+        {
+          "say": "Just the final displacement with units?",
+          "intent": "Read back one value.",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader needs one result.",
+            "layout": "The number with its unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Read back one value."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the revised endpoint.",
+            "mustBeTrue": [
+              "Displacement is 8 m."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "linked-motion-02",
+      "persona": "Student checking a definition",
+      "register": "terse",
+      "need": "Distinguish distance and displacement.",
+      "primitives": [
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "Can distance travelled ever be negative? One word.",
+          "intent": "Give the verdict.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader needs one result.",
+            "layout": "One word.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the verdict."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Ordinary path length.",
+            "mustBeTrue": [
+              "The answer is no."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "linked-motion-03",
+      "persona": "Teacher illustrating piecewise motion",
+      "register": "precise",
+      "need": "Demonstrate stops and direction changes.",
+      "primitives": [
+        "motion"
+      ],
+      "turns": [
+        {
+          "say": "Draw an interactive position-time graph. I walk from 2 m to 8 m in 3 s, wait 2 s, then walk back to 2 m in 6 s. Use constant speed on each leg.",
+          "intent": "Let students inspect all three legs.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The tool itself is the requested answer.",
+            "layout": "Position and velocity linked by a time control.",
+            "elements": [
+              {
+                "kind": "motion",
+                "purpose": "Let students inspect all three legs."
+              }
+            ],
+            "interactions": [
+              "Move from the waiting interval to the return leg."
+            ],
+            "defaults": "Start at two meters. End at eleven seconds.",
+            "mustBeTrue": [
+              "The two slopes are 2 and −1 m/s.",
+              "The stop lasts from three to five seconds."
+            ]
+          }
+        },
+        {
+          "say": "Now make me just the graph with a four second wait, same walking speeds.",
+          "intent": "Extend the rest without changing either slope.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The tool itself is the requested answer.",
+            "layout": "Rescaled time axis shared by both graphs.",
+            "elements": [
+              {
+                "kind": "motion",
+                "purpose": "Extend the rest without changing either slope."
+              }
+            ],
+            "interactions": [
+              "Scrub through the longer flat section."
+            ],
+            "defaults": "Return begins at seven seconds.",
+            "mustBeTrue": [
+              "The walk ends after thirteen seconds.",
+              "Total distance remains twelve meters."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

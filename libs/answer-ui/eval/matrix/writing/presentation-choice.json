@@ -1,0 +1,313 @@
+{
+  "domain": "writing",
+  "area": "presentation-choice",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "sentence-limit",
+      "persona": "A museum editor writing an electronic sign",
+      "register": "copy review",
+      "need": "Keep an opening notice within a strict character budget.",
+      "turns": [
+        {
+          "say": "The sign has room for 18 characters including spaces. I'm torn between “West gallery open” and “West gallery opens”. Can I fit a period on either one, and how do those two endings change what a visitor will understand?",
+          "intent": "compare-sign-copy",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A tiny wording change alters both meaning and available space.",
+            "layout": "Explain the difference between current status and an opening event, then preview the alternatives.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how readers interpret the two verbs."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select the sign copy."
+              },
+              {
+                "kind": "input",
+                "purpose": "Toggle final punctuation."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count all visible characters including spaces."
+              }
+            ],
+            "interactions": [
+              "Switch endings and add or remove the period."
+            ],
+            "defaults": "Show the first phrase without punctuation and exclude the surrounding quotation marks.",
+            "mustBeTrue": [
+              "The messages have 17 and 18 characters before punctuation.",
+              "Only the first can end in a period within the 18-character budget."
+            ]
+          }
+        },
+        {
+          "say": "Use the first wording with the period. Send that exact sign text for me to paste, no quotes.",
+          "intent": "copy-sign",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "West gallery open.",
+            "maxCharacters": 18,
+            "why": "The message has already been selected.",
+            "layout": "Return the finished sign verbatim.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the selected phrase with its period."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original capitalization.",
+            "mustBeTrue": [
+              "The finished sign uses all 18 available characters."
+            ]
+          }
+        },
+        {
+          "say": "The lobby display is even smaller. Could I have only a live character counter with an editable line and a 15-character limit indicator? Load the text we picked so I can shorten it.",
+          "intent": "edit-sign",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The editor needs a working counter without additional copy.",
+            "layout": "One editable line with a count and an over-limit indicator.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Edit the complete sign text."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report size and available space."
+              }
+            ],
+            "interactions": [
+              "Change the message to Gallery open."
+            ],
+            "defaults": "Open with the selected 18-character message including its period and a budget of 15 characters.",
+            "mustBeTrue": [
+              "The starting copy is three characters too long.",
+              "Gallery open. uses 13 characters including its period."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "input",
+        "metric"
+      ]
+    },
+    {
+      "id": "workshop-note",
+      "persona": "A host rehearsing a workshop introduction",
+      "register": "rehearsal",
+      "need": "Fit a script and its pauses inside a fixed speaking slot.",
+      "turns": [
+        {
+          "say": "My workshop intro has 150 words. At 125 words per minute with no pauses, how many seconds am I speaking? I only need the digits for the run sheet.",
+          "intent": "read-speaking-time",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "72",
+            "maxCharacters": 2,
+            "why": "The run sheet has a single numeric field.",
+            "layout": "One whole number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the speaking time."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a constant rate and no pauses.",
+            "mustBeTrue": [
+              "150 divided by 125 minutes is 72 seconds."
+            ]
+          }
+        },
+        {
+          "say": "There are also two six-second pauses for the slides. I have 80 seconds all in. Would you cut the script or pick up the pace? I can lose up to ten words but I don't want to rush.",
+          "intent": "trade-script-pace",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A few words can make the difference between a comfortable reading and an overrun.",
+            "layout": "Recommend a cut and show how length and delivery affect the available time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Recommend an option that respects the host's preference."
+              },
+              {
+                "kind": "input",
+                "purpose": "Adjust script length or delivery rate."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show total time including both pauses."
+              }
+            ],
+            "interactions": [
+              "Reduce the copy by eight, nine and ten words at the original pace."
+            ],
+            "defaults": "Start with 150 words, 125 words per minute and 12 seconds of pauses.",
+            "mustBeTrue": [
+              "The full script takes 84 seconds including pauses.",
+              "At 125 words per minute, 142 words take 80.16 seconds overall and 141 take 79.68."
+            ]
+          }
+        },
+        {
+          "say": "Give me a single sentence I can send the writer asking for that minimum cut. Mention the number of words to remove and skip the math.",
+          "intent": "request-trim",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The host needs a sendable request without a demonstration.",
+            "layout": "One courteous sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask for the smallest sufficient cut."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Retain the relaxed pace and both slide pauses.",
+            "mustBeTrue": [
+              "The smallest whole-word reduction at the stated pace is nine words."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ]
+    },
+    {
+      "id": "door-notice",
+      "persona": "A gallery coordinator scheduling a week of door signs",
+      "register": "editing question",
+      "need": "Choose accurate wording around a temporary closure and reopening.",
+      "turns": [
+        {
+          "say": "I'm checking our gallery notices for a one-week closure. We normally open every day. One draft says “Closed through Friday” and the other says “Reopens Friday”. Would people read them the same way? I'm trying to work out what a visitor arriving Thursday, Friday or Saturday should expect from each.",
+          "intent": "compare-notices",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two drafts give different expectations on exactly one of the three days.",
+            "layout": "Identify the disagreement and compare both messages for the selected day.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the inclusive meaning of through."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose an arrival day."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the expected status under each draft."
+              }
+            ],
+            "interactions": [
+              "Check Thursday, then Friday, then Saturday."
+            ],
+            "defaults": "Start on Friday and assume ordinary daily opening outside the closure.",
+            "mustBeTrue": [
+              "Both drafts imply closure on Thursday.",
+              "Only the second says visitors can return Friday.",
+              "Both imply reopening by Saturday under the stated daily schedule."
+            ]
+          }
+        },
+        {
+          "say": "We're actually letting people back in at noon on Friday. Someone suggested “Closed until Friday” instead. How would you make the sign unambiguous for someone turning up at 11, at noon or at 1 that day?",
+          "intent": "clarify-cutoff",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A precise reopening time matters on both sides of noon and at noon itself.",
+            "layout": "Suggest wording with the exact reopening time and test the Friday boundary.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give a clear sign and explain why the time matters."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select a Friday arrival time."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show whether the doors have reopened."
+              }
+            ],
+            "interactions": [
+              "Compare 11 am, noon and 1 pm on Friday."
+            ],
+            "defaults": "Open at noon on Friday and remain open through 1 pm.",
+            "mustBeTrue": [
+              "At 11 am the gallery is still closed.",
+              "Visitors can enter at noon and 1 pm."
+            ]
+          }
+        },
+        {
+          "say": "Use “Gallery reopens Friday at noon.” exactly, including the period. I need the bare line to send to the printer.",
+          "intent": "supply-print-copy",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "Gallery reopens Friday at noon.",
+            "maxCharacters": 31,
+            "why": "The approved line must be copied exactly.",
+            "layout": "The notice on its own line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the approved copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the supplied wording and punctuation.",
+            "mustBeTrue": [
+              "No quote marks or other text accompany the notice."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "facts",
+        "metric"
+      ]
+    }
+  ]
+}

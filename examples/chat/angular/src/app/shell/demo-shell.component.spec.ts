@@ -3,6 +3,9 @@ import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, NavigationEnd } from '@angular/router';
 import { provideAgent, provideThreadDirectory } from '@threadplane/angular';
+import { AnswerUiBlockComponent } from '@threadplane/answer-ui/angular';
+import * as renderer from '@threadplane/answer-ui/angular/chat';
+import { panelTrajectories } from '@threadplane-internal/answer-ui-demo/panel-trajectory';
 import type { ThreadEntry } from '@threadplane/core';
 import {
   createSession,
@@ -17,10 +20,13 @@ import {
   withRerunPreference,
   withSubmitState,
 } from './demo-shell.component';
-import type { DemoAgent } from './agent-ref';
+import type { DemoAgent, DemoState } from './agent-ref';
 import { DEMO_AGENT_REF, type DemoSession } from './agent-ref';
 import type { DemoThreadDirectory } from './demo-threads';
 import { ItineraryStore, type ItineraryStop } from '../itinerary-store';
+import { answerUiSettings } from '../answer-ui';
+import { EmbedMode } from '../modes/embed-mode.component';
+import * as sessions from './demo-session';
 
 /**
  * What the backend answers when the shell validates a thread id from the URL.
@@ -54,6 +60,46 @@ function createDirectoryFake(): DemoThreadDirectory {
 
 const threadsAdapterProvider = provideThreadDirectory<DemoThreadDirectory>({
   createDirectory: createDirectoryFake,
+});
+
+describe('Angular chat — panel width across turns', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  panelTrajectories(async (inner, loadRuntime) => {
+    const { answerUi } = renderer;
+    vi.spyOn(renderer, 'answerUi').mockImplementation((options) =>
+      answerUi({ ...options, options: { ...options?.options, loadRuntime } }),
+    );
+    vi.spyOn(sessions, 'createDemoSession').mockReturnValue(inner as DemoSession);
+    const { component } = answerUi();
+    TestBed.configureTestingModule({
+      imports: [component],
+      providers: [threadsAdapterProvider, ItineraryStore, provideRouter([])],
+    });
+    TestBed.overrideComponent(DemoShell, {
+      set: { imports: [EmbedMode], template: '<embed-mode />' },
+    });
+    // Make the package's deferred component available to the TestBed compiler.
+    TestBed.overrideComponent(component, {
+      add: { imports: [AnswerUiBlockComponent] },
+    });
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(DemoShell);
+    const shell = fixture.componentInstance;
+    shell.genUiMode.set('answer-ui');
+    fixture.detectChanges();
+    await fixture.whenStable();
+    return {
+      async submit(message) {
+        await shell.agent.submit(message);
+        await fixture.whenStable();
+      },
+      async edit(id, message) {
+        await shell.agent.edit?.(id, message);
+        await fixture.whenStable();
+      },
+    };
+  });
 });
 
 describe('DemoShell — approval decisions', () => {
@@ -912,6 +958,35 @@ describe('DemoShell — submit injects itinerary into state', () => {
     }
   });
 
+  it('submits the live control kinds separately from used settings and clears old hints', async () => {
+    const capturing = new CapturingTransport();
+    TestBed.overrideComponent(DemoShell, {
+      set: { providers: [ItineraryStore, ...capturingAgent(capturing)] },
+    });
+    const fx = TestBed.createComponent(DemoShell);
+    fx.detectChanges();
+    const shell = fx.componentInstance;
+    shell.genUiMode.set('answer-ui');
+    await shell.agent.submit('Show a slider');
+    const rendered = { message: 'fake-ai-1', controls: ['number'] as const, changed: false };
+    const release = answerUiSettings.track(
+      () => undefined,
+      (id) => ({ ...rendered, message: id }),
+    );
+    try {
+      await shell.agent.submit('What is the value?');
+      expect(capturing.lastPayload).toMatchObject({ answer_ui_rendered: rendered, answer_ui_settings: [] });
+      shell.genUiMode.set('json-render');
+      await shell.agent.submit('Use a different format');
+      expect((capturing.lastPayload as DemoState).answer_ui_rendered).toBeUndefined();
+      shell.genUiMode.set('answer-ui');
+    } finally {
+      release();
+    }
+    await shell.agent.submit({ message: 'Again', state: { answer_ui_rendered: rendered } });
+    expect((capturing.lastPayload as DemoState).answer_ui_rendered).toBeUndefined();
+  });
+
   it('passes one Answer UI registration to every surface, and it refuses a bare fence', () => {
     TestBed.overrideComponent(DemoShell, {
       set: { providers: [ItineraryStore, ...capturingAgent(new CapturingTransport())] },
@@ -1059,26 +1134,27 @@ describe('withRerunPreference — regenerate and edit', () => {
   it('sends where the person left the controls beside the preference, read when the run starts', () => {
     const { session, regenerate, edit } = fakeSession();
     const used = [{ message: 'a1', block: 0, controls: [{ label: 'MPG', value: 31 }], shows: [] }];
+    const rendered = { message: 'a1', controls: ['number'], changed: true };
     let metadata = {};
     const derived = withRerunPreference(session, () => 'answer-ui', undefined, () => metadata);
-    metadata = { answer_ui_settings: used };
+    metadata = { answer_ui_settings: used, answer_ui_rendered: rendered };
     void derived.regenerate?.('a2');
     void derived.edit?.('u2', 'Again');
-    const sent = { metadata: { gen_ui_mode: 'answer-ui', answer_ui_settings: used } };
+    const sent = { metadata: { gen_ui_mode: 'answer-ui', answer_ui_settings: used, answer_ui_rendered: rendered } };
     expect(regenerate).toHaveBeenCalledWith('a2', sent);
     expect(edit).toHaveBeenCalledWith('u2', 'Again', sent);
   });
 
-  it('reads the controls for the message that is answered again', () => {
+  it('reads the controls for the message being answered and the current mode', () => {
     const { session } = fakeSession();
-    const targets: string[] = [];
-    const derived = withRerunPreference(session, () => 'answer-ui', undefined, (target) => {
-      targets.push(target);
-      return {};
-    });
+    const read = vi.fn(() => ({}));
+    let mode = 'answer-ui';
+    const derived = withRerunPreference(session, () => mode, undefined, read);
     void derived.regenerate?.('a2');
+    mode = 'a2ui';
     void derived.edit?.('u1', 'Again');
-    expect(targets).toEqual(['a2', 'u1']);
+    expect(read).toHaveBeenNthCalledWith(1, 'a2', 'answer-ui');
+    expect(read).toHaveBeenNthCalledWith(2, 'u1', 'a2ui');
   });
 
   it('tells the record which turn is open, without the prompt that turn sends again, and ends it with the run', async () => {

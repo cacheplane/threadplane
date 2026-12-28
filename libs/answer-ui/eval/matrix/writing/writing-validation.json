@@ -1,0 +1,232 @@
+{
+  "domain": "writing",
+  "area": "writing-validation",
+  "suite": "validation",
+  "threads": [
+    {
+      "id": "writing-study-13-1",
+      "persona": "volunteer writing a library notice",
+      "register": "conversational",
+      "need": "Resolve an ambiguous attachment while preserving either intended meaning.",
+      "turns": [
+        {
+          "say": "A note says ‘Please return the books on the blue cart.’ I can't tell whether that's where they are now or where they go. Can you put the two readings next to each other with clearer versions?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Readers need to see how the same phrase can attach to an object or an action.",
+            "layout": "Explain the ambiguity briefly. Align both intended meanings and distinct revised notices.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Pair the current-location reading with a rewrite such as ‘Please return the books that are on the blue cart.’ Pair the destination reading with ‘Please put returned books on the blue cart.’"
+              }
+            ],
+            "interactions": [],
+            "defaults": "Show both possibilities without choosing one.",
+            "mustBeTrue": [
+              "Each rewrite keeps the blue cart.",
+              "Only one version tells readers to place books on that cart."
+            ]
+          }
+        },
+        {
+          "say": "it's the destination. I have room for 38 characters including spaces. sign text only please",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 38,
+            "why": "The reader needs a copy-ready sign.",
+            "layout": "Write one plain line within the character budget.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use a short instruction such as ‘Put returned books on the blue cart.’"
+              }
+            ],
+            "interactions": [],
+            "defaults": "One line without a heading.",
+            "mustBeTrue": [
+              "The cart is the destination for book returns.",
+              "The text fits 38 characters including spaces."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "writing-study-14-5",
+      "persona": "coordinator cleaning up art club notes",
+      "register": "pasted-data",
+      "need": "Separate agreed work from tentative ideas and revise one assignment.",
+      "turns": [
+        {
+          "say": "Our sketch night notes are a mess. “June prints the maps by Thu. Maybe have name tags? Lee checks pencil supply by Wed. We already chose the room. June also sends the reminder Friday.” Can you make me a checklist I can tick off with owners and days?",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user needs a list to operate with the agreed actions clearly separated.",
+            "layout": "One checklist in day order, with the tentative idea kept outside the checkable tasks.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Give the pencil check to Lee by Wednesday, maps to June by Thursday and the reminder to June on Friday."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show completed out of three."
+              }
+            ],
+            "interactions": [
+              "Check the maps task to show one of three complete.",
+              "Clear the check to restore zero."
+            ],
+            "defaults": "All three tasks initially open.",
+            "mustBeTrue": [
+              "Room selection is already complete.",
+              "Name tags remain tentative and unassigned.",
+              "There are three outstanding commitments."
+            ]
+          }
+        },
+        {
+          "say": "Update that. Lee printed the maps already and June's doing pencils instead of Lee. Same list, keep the done item visible.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The updated state needs to reflect a reassignment and completed task at once.",
+            "layout": "Show the revised checklist including the completed maps entry.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Show June on the Wednesday pencil check and Friday reminder. Keep maps credited to Lee and checked."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Include one completion in the starting count."
+              }
+            ],
+            "interactions": [
+              "Mark the pencils done and see two of three complete while maps stays checked."
+            ],
+            "defaults": "Only the maps task is done.",
+            "mustBeTrue": [
+              "June now holds both open items.",
+              "The revised list has three tasks.",
+              "Name tags remain outside the commitments."
+            ]
+          }
+        },
+        {
+          "say": "now give me just the two things June still needs to do, as one friendly text to her",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A sendable note should omit the completed work and unrelated ideas.",
+            "layout": "Address June warmly in a short plain message.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask her to check pencils by Wednesday and send the reminder on Friday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the latest reported assignments.",
+            "mustBeTrue": [
+              "The note asks for exactly two actions.",
+              "Each action retains its own timing."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "writing-study-15-1",
+      "persona": "newsletter editor checking a modifier",
+      "register": "expert",
+      "need": "Repair a dangling modifier without introducing an unsupported detail.",
+      "turns": [
+        {
+          "say": "What's off in ‘Walking through the gallery, the new labels caught my eye’? Give me the smallest natural fix and tell me why.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One repair and a brief grammatical explanation are sufficient.",
+            "layout": "Give a corrected sentence first, then identify the implied walker.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use a sentence such as ‘As I walked through the gallery, the new labels caught my eye.’ Explain that the original opening appears to modify the labels."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Preserve the narrator and the new labels.",
+            "mustBeTrue": [
+              "The person walks through the gallery.",
+              "The edit retains the observation about the new labels."
+            ]
+          }
+        },
+        {
+          "say": "Could I switch between the original and your edit with the words you changed highlighted?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A switch and localized emphasis isolate how the modifier gained its own subject.",
+            "layout": "Briefly identify the change. Offer two versions in the same position with the changed words emphasized.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose Original or Revised."
+              },
+              {
+                "kind": "tokens",
+                "purpose": "Mark only the removed or replaced passage in each version, retaining unchanged punctuation and text."
+              }
+            ],
+            "interactions": [
+              "Switch to Original to see the original modifier.",
+              "Switch back to see the revised wording and updated highlight."
+            ],
+            "defaults": "Revised version selected.",
+            "mustBeTrue": [
+              "The original is reproduced faithfully when selected.",
+              "The revised text matches the preceding repair.",
+              "Only the edited span or spans receive emphasis."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "segmented-control",
+        "tokens"
+      ]
+    }
+  ]
+}

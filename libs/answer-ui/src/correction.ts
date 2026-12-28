@@ -283,6 +283,7 @@ const handlers: Record<string, string[]> = {
   tokens: ['onMark'],
   sequence: ['onMark'],
   timeline: ['onMark'],
+  numberline: ['onMark'],
   graph: ['onPress'],
   // A list to tick, or one with a current step.
   steps: ['onChange', 'onMark'],

@@ -237,10 +237,10 @@ describe('an arrowhead', () => {
     expect(head({})).toEqual(['ink', null]);
     for (const name of ['ink', 'paper', 'signal', 'muted', 'tint'] as const) {
       expect(head({ stroke: name })).toEqual([name, null]);
-      // One rule for a light page and a dark one, as for what is filled with it.
-      const [, color] = answerUiStyles.match(new RegExp(`\\[data-fill='${name}'\\] \\{ fill: ([^;]+); \\}`)) ?? [];
-      expect(color).toMatch(/^var\(--tp-answer-ui-\w+-used\)$/);
-      expect(answerUiStyles).toContain(`.tp-answer-ui-view [data-head='${name}'] { fill: ${color}; }`);
+      const paint = name === 'signal' ? 'mark' : name;
+      expect(answerUiStyles).toContain(
+        `.tp-answer-ui-view :is([data-fill='${name}'], [data-head='${name}']) { fill: var(--tp-answer-ui-${paint}-used); }`
+      );
     }
     expect(head({ stroke: '#2f7d5b' })).toEqual(['own', null]);
     expect(head({ stroke: 'signal', opacity: 0.4 })).toEqual(['signal', '0.4']);
@@ -299,6 +299,51 @@ describe('an arrowhead', () => {
     expect(heads(drawn()[1])[0].tip).toEqual([150, 50]);
     expect(attr('line', 'x2')).toBe('145');
   });
+});
+
+test('side labels stay clear of later filled rectangles when the margin has room', () => {
+  const caption = (x: number): Partial<ViewItem> => ({ tag: 'text', x, y: 50, text: '20 units' });
+  const panel: Partial<ViewItem> = { tag: 'rect', x: 64, y: 10, width: 72, height: 80, fill: 'paper' };
+  const { host, render } = mounted(drawing(caption(146), panel));
+  const dx = () => Number(host.querySelector('text')?.getAttribute('dx'));
+  expect(dx()).toBeGreaterThan(16);
+  render(drawing(caption(54), panel));
+  expect(dx()).toBeLessThan(-16);
+  for (const items of [
+    drawing(caption(100), panel),
+    drawing(panel, caption(146)),
+    drawing(caption(146), { ...panel, width: 80 }),
+    drawing(caption(146), { ...panel, opacity: 0 }),
+    drawing(caption(146), { ...panel, outline: true, fill: undefined }),
+    drawing(caption(146), { ...panel, y: 60 }),
+    drawing({ ...caption(146), anchor: 'start' }, panel),
+    drawing(caption(146), { ...panel, drag: true }),
+    drawing(caption(146), panel, { ...panel, x: 180, width: 20 }),
+  ]) {
+    render(items);
+    expect(dx()).toBe(0);
+  }
+});
+
+test('clipped captions move just inside the drawing without changing their coordinates', () => {
+  const caption = (x: number, props: Partial<ViewItem> = {}): Partial<ViewItem> =>
+    ({ tag: 'text', x, y: 28, text: 'Incoming', ...props });
+  const { host, render } = mounted(drawing(caption(5)));
+  const label = () => host.querySelector('text') as SVGTextElement;
+  const dx = () => Number(label().getAttribute('dx'));
+  expect(dx()).toBeGreaterThan(20);
+  expect(label().getAttribute('x')).toBe('5');
+  render(drawing(caption(195)));
+  expect(dx()).toBeLessThan(-20);
+  render(drawing(caption(100)));
+  expect(dx()).toBe(0);
+  render(drawing({ tag: 'g', x: 12, scale: 2 }, caption(2, { depth: 2 })));
+  expect(dx()).toBeGreaterThan(0);
+  for (const item of [caption(-1), caption(5, { rotate: 45 }), caption(5, { press: true }),
+    caption(5, { anchor: 'start' }), caption(5, { text: 'Long'.repeat(30) })]) {
+    render(drawing(item));
+    expect(dx()).toBe(0);
+  }
 });
 
 describe('a group', () => {
@@ -419,6 +464,49 @@ describe('a group', () => {
     render(scene(150));
     expect(host.querySelector('text')?.hasAttribute('data-over')).toBe(false);
   });
+});
+
+test('a moving handle cannot hide a second label under its own caption', () => {
+  const scene = (cx: number, x = 99) => drawing(
+    { tag: 'g', x: 1 },
+    { tag: 'text', depth: 2, x: x - 1, y: 44, text: 'B', size: 'small' },
+    { tag: 'circle', cx, cy: 50, r: 8, drag: true, dragX: [10, 190], label: 'Position' },
+    { tag: 'text', x: cx, y: 37, text: 'A', size: 'small' }
+  );
+  const { host, render } = mounted(scene(100));
+  const offsets = () => [...host.querySelectorAll('text')].map((el) => Number(el.getAttribute('dx')));
+  expect(offsets()[0]).toBeLessThan(-10);
+  expect(offsets()[1]).toBe(0);
+  expect(host.querySelector('text')?.getAttribute('x')).toBe('98');
+  render(scene(40));
+  expect(offsets()).toEqual([0, 0]);
+  render(scene(10, 9));
+  expect(offsets()[0]).toBeGreaterThan(10);
+});
+
+test('a handle keeps its own centered text and a rotated annotation keeps its coordinates', () => {
+  const { host } = mounted(drawing(
+    { tag: 'text', x: 102, y: 45, rotate: 45, text: 'Q' },
+    { tag: 'circle', cx: 100, cy: 50, r: 12, drag: true, label: 'Point' },
+    { tag: 'text', x: 100, y: 53, text: 'P' }
+  ));
+  expect(host.querySelector('text[dx]')).toBeNull();
+});
+
+test('caption placement respects scaled text, hidden groups and hidden handles', () => {
+  const scene = (opacity: number, handle = 1) => drawing(
+    { tag: 'text', x: 99, y: 44, text: 'B', size: 'small' },
+    { tag: 'g', x: 75, y: 44, scale: 0.25, opacity },
+    { tag: 'text', x: 0, y: 0, depth: 2, text: 'WW' },
+    { tag: 'circle', cx: 100, cy: 50, r: 8, drag: true, label: 'Point', opacity: handle },
+    { tag: 'text', x: 100, y: 37, text: 'A', size: 'small' }
+  );
+  const { attr, render } = mounted(scene(1));
+  expect(Number(attr('text', 'dx'))).toBeGreaterThan(10);
+  render(scene(0));
+  expect(Number(attr('text', 'dx'))).toBeLessThan(-10);
+  render(scene(0, 0));
+  expect(attr('text', 'dx')).toBeNull();
 });
 
 describe('a path', () => {
@@ -587,7 +675,8 @@ describe('words in a drawing', () => {
     expect([one('text').hasAttribute('data-code'), space()]).toEqual([true, 'preserve']);
     render(words());
     expect([one('text').hasAttribute('data-code'), space()]).toEqual([false, null]);
-    expect(answerUiStyles).toMatch(/text\[data-code\] \{ font-family: ui-monospace/);
+    expect(answerUiStyles).toContain('text[data-code] { font-family: var(--tp-answer-ui-mono-used)');
+    expect(answerUiStyles).toMatch(/--tp-answer-ui-mono-used: [^;]*ui-monospace/);
   });
   test('outside of one are bold or code as well', () => {
     const { render, one } = mounted([{ tag: 'text', depth: 0, text: 'a', weight: 'bold', code: true }]);

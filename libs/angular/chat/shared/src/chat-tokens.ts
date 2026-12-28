@@ -15,21 +15,70 @@ const WEB_CITATION_COLORS = `citation-monogram-fg: #ffffff;
   citation-type-web-bg: var(--tplane-chat-citation-accent-soft);
   citation-type-web-border: var(--tplane-chat-citation-accent-border);`;
 
+// Chat and A2UI use the same defaults but keep independent public overrides.
+// An explicit theme must also work inside a page with fixed, opposite --ds-* colors.
+function palette(dark: boolean, pinned = false): string {
+  function color(role: string, light: string, night: string): string {
+    const value = dark ? night : light;
+    return pinned ? value : `var(--ds-${role}, ${value})`;
+  }
+  const surface = color('surface', '#ffffff', '#15253e');
+  const tint = color('surface-tinted', '#f6f7f9', '#1b2e4d');
+  const text = color('text-primary', '#0a0a0a', '#f5f5f5');
+  const secondary = color('text-secondary', '#464646', '#c8c8c8');
+  const primary = color('accent', '#15253e', '#ffaf00');
+  const inverted = color('text-inverted', '#ffffff', '#0a0a0a');
+  const contrast = pinned ? inverted : `var(--ds-accent-contrast, ${inverted})`;
+  const scheme = dark ? 'dark' : 'light';
+  const border = color('border', '#e7e9ed', '#ffffff1f');
+  const strong = color('border-strong', '#c8ced8', '#ffffff33');
+  return declare(`
+  internal-scheme: ${scheme};
+  bg: ${color('canvas', '#ffffff', '#0b1622')};
+  surface: ${surface};
+  surface-alt: ${tint};
+  primary: ${primary};
+  on-primary: ${contrast};
+  text: ${text};
+  text-muted: ${color('text-muted', '#5b626d', '#a0a0a0')};
+  separator: ${border};
+  muted: ${strong};
+  focus-ring: var(--tplane-chat-primary);
+  search-accent: var(--ds-signal, #ffaf00);
+  shadow-sm: var(--tplane-chat-elevation-float);
+  shadow-md: var(--tplane-chat-elevation-float);
+  shadow-lg: var(--tplane-chat-elevation-float);
+  --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
+  --a2ui-internal-scheme: ${scheme};
+  --a2ui-primary: ${primary};
+  --a2ui-on-primary: ${contrast};
+  --a2ui-primary-hover: ${color('accent-hover', '#0e1b2e', '#ffc233')};
+  --a2ui-secondary: ${secondary};
+  --a2ui-on-secondary: ${inverted};
+  --a2ui-surface: ${surface};
+  --a2ui-on-surface: ${text};
+  --a2ui-surface-variant: ${tint};
+  --a2ui-on-surface-variant: ${secondary};
+  --a2ui-outline: ${border};
+  --a2ui-outline-variant: ${strong};
+  --a2ui-on-error: ${dark ? '#0a0a0a' : '#ffffff'};
+  --a2ui-elevation-0: none;
+  --a2ui-elevation-1: none;
+  --a2ui-card-bg: var(--a2ui-surface);
+  --a2ui-input-bg: var(--a2ui-surface);
+  --a2ui-input-text: var(--a2ui-on-surface);
+  --a2ui-label: var(--a2ui-on-surface-variant);
+  --a2ui-caption: var(--a2ui-on-surface-variant);
+  --a2ui-border: var(--a2ui-outline);
+`);
+}
+
 // Keep design notes outside the stylesheet shipped to every chat.
 // On the light error background #dc2626 measured 4.41:1 for 14px alert text.
 // #b91c1c reaches 5.9:1 there and 6.4:1 on white. White text on a destructive
 // fill has 4.8:1 contrast. Success text uses #15803d for at least 4.5:1 on
 // light surfaces. The base green (3.3:1 on white) is for icons.
 const LIGHT_TOKENS = /* @__PURE__ */ declare(`
-  bg: rgb(255, 255, 255);
-  surface: rgb(255, 255, 255);
-  surface-alt: rgb(251, 251, 251);
-  primary: rgb(28, 28, 28);
-  on-primary: rgb(255, 255, 255);
-  text: rgb(28, 28, 28);
-  text-muted: rgb(115, 115, 115);
-  separator: rgb(229, 229, 229);
-  muted: rgb(200, 200, 200);
   error-bg: #fef2f2;
   error-border: #fecaca;
   error-text: #b91c1c;
@@ -42,30 +91,10 @@ const LIGHT_TOKENS = /* @__PURE__ */ declare(`
   success-bg: #f0fdf4;
   success-border: #bbf7d0;
   success-text: #15803d;
-  shadow-sm: var(--tplane-chat-elevation-float);
-  shadow-md: var(--tplane-chat-elevation-float);
-  shadow-lg: var(--tplane-chat-elevation-float);
   elevation-float: 0 1px 2px rgb(0 0 0 / .04), 0 6px 16px rgb(0 0 0 / .08);
-  focus-ring: var(--tplane-chat-primary);
-  search-accent: #ffaf00;
-  --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   scrim: rgb(0 0 0 / .32);
-  --a2ui-primary: #15253e;
-  --a2ui-on-primary: #ffffff;
-  --a2ui-primary-hover: #0e1b2e;
-  --a2ui-secondary: #5f6470;
-  --a2ui-on-secondary: #ffffff;
-  --a2ui-surface: #ffffff;
-  --a2ui-on-surface: #0a0a0a;
-  --a2ui-surface-variant: #f5f5f5;
-  --a2ui-on-surface-variant: #464646;
-  --a2ui-outline: #e5e5e5;
-  --a2ui-outline-variant: rgba(0, 0, 0, 0.06);
   --a2ui-error: #b91c1c;
-  --a2ui-on-error: #ffffff;
   --a2ui-scrim: rgba(0, 0, 0, 0.4);
-  --a2ui-elevation-0: none;
-  --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.06);
   --a2ui-elevation-2: 0 2px 4px rgba(0, 0, 0, 0.08);
   --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.10);
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.14);
@@ -92,20 +121,11 @@ const LIGHT_TOKENS = /* @__PURE__ */ declare(`
 `);
 
 const DARK_TOKENS = /* @__PURE__ */ declare(`
-  bg: rgb(17, 17, 17);
-  surface: rgb(28, 28, 28);
-  surface-alt: rgb(44, 44, 44);
-  primary: rgb(255, 255, 255);
-  on-primary: rgb(28, 28, 28);
-  text: rgb(245, 245, 245);
-  text-muted: rgb(160, 160, 160);
-  separator: rgb(45, 45, 45);
-  muted: rgb(60, 60, 60);
   error-bg: rgb(45, 21, 21);
   error-border: #dc2626;
   error-text: #fca5a5;
   destructive: #ef4444;
-  on-destructive: rgb(28, 28, 28);
+  on-destructive: #0a0a0a;
   warning-bg: rgb(45, 35, 21);
   warning-text: #fbbf24;
   warning-border: #92400e;
@@ -113,30 +133,10 @@ const DARK_TOKENS = /* @__PURE__ */ declare(`
   success-text: #4ade80;
   success-bg: rgb(20, 45, 28);
   success-border: #166534;
-  shadow-sm: var(--tplane-chat-elevation-float);
-  shadow-md: var(--tplane-chat-elevation-float);
-  shadow-lg: var(--tplane-chat-elevation-float);
   elevation-float: 0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .5);
-  focus-ring: var(--tplane-chat-primary);
-  search-accent: #ffaf00;
-  --a2ui-focus-ring-color: var(--tplane-chat-focus-ring);
   scrim: rgb(0 0 0 / .6);
-  --a2ui-primary: #ffaf00;
-  --a2ui-on-primary: #0a0a0a;
-  --a2ui-primary-hover: #ffc233;
-  --a2ui-secondary: #8a92a3;
-  --a2ui-on-secondary: #ffffff;
-  --a2ui-surface: #1c1c1c;
-  --a2ui-on-surface: #f5f5f5;
-  --a2ui-surface-variant: #2c2c2c;
-  --a2ui-on-surface-variant: #c8c8c8;
-  --a2ui-outline: #2d2d2d;
-  --a2ui-outline-variant: rgba(255, 255, 255, 0.05);
   --a2ui-error: #fca5a5;
-  --a2ui-on-error: #ffffff;
   --a2ui-scrim: rgba(0, 0, 0, 0.6);
-  --a2ui-elevation-0: none;
-  --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3);
   --a2ui-elevation-2: 0 2px 4px rgba(0, 0, 0, 0.35);
   --a2ui-elevation-3: 0 4px 8px rgba(0, 0, 0, 0.4);
   --a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.45);
@@ -165,31 +165,31 @@ const DARK_TOKENS = /* @__PURE__ */ declare(`
 // The small radius serves inline code, source icons and task boxes. The
 // popup and its launcher share the horizontal offset from the viewport.
 const GEOMETRY_TOKENS = /* @__PURE__ */ declare(`
-  radius-bubble: 15px;
-  radius-input: 20px;
-  radius-card: 8px;
-  radius-menu: 12px;
-  radius-sheet: 16px;
-  radius-sm: 4px;
-  radius-button: 8px;
-  radius-launcher: 9999px;
+  radius-bubble: var(--ds-radius-xl, 16px);
+  radius-input: var(--ds-radius-xl, 16px);
+  radius-card: var(--ds-radius-lg, 12px);
+  radius-menu: var(--ds-radius-lg, 12px);
+  radius-sheet: var(--ds-radius-xl, 16px);
+  radius-sm: var(--ds-radius-sm, 6px);
+  radius-button: var(--ds-radius-md, 8px);
+  radius-launcher: var(--ds-radius-full, 999px);
   launcher-offset-x: 1rem;
   launcher-offset-y: 1rem;
   popup-height: 600px;
   max-width: 48rem;
-  citation-radius: 6px;
+  citation-radius: var(--ds-radius-sm, 6px);
 `);
 
 const MOTION_TOKENS = /* @__PURE__ */ declare(`
-  activity-signal: #ffaf00;
+  activity-signal: var(--ds-signal, #ffaf00);
   motion-duration: 150ms;
   motion-duration-slow: 250ms;
   motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
 `);
 
 const TYPOGRAPHY_TOKENS = /* @__PURE__ */ declare(`
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
-  font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-family: var(--ds-font-sans, "Hanken Grotesk", system-ui, -apple-system, sans-serif);
+  font-mono: var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace);
   font-size: 1rem;
   font-size-sm: 0.875rem;
   font-size-xs: 0.75rem;
@@ -198,14 +198,14 @@ const TYPOGRAPHY_TOKENS = /* @__PURE__ */ declare(`
 `);
 
 const SPACING_TOKENS = /* @__PURE__ */ declare(`
-  space-1: 4px;
-  space-2: 8px;
-  space-3: 12px;
-  space-4: 16px;
-  space-5: 20px;
-  space-6: 24px;
-  space-8: 32px;
-  edge-pad: 16px;
+  space-1: var(--ds-space-1, 4px);
+  space-2: var(--ds-space-2, 8px);
+  space-3: var(--ds-space-3, 12px);
+  space-4: var(--ds-space-4, 16px);
+  space-5: var(--ds-space-5, 20px);
+  space-6: var(--ds-space-6, 24px);
+  space-8: var(--ds-space-8, 32px);
+  edge-pad: var(--ds-space-4, 16px);
   input-gap: 0.75rem;
   sidenav-width-expanded: 280px;
   sidenav-width-collapsed: 56px;
@@ -280,8 +280,8 @@ const KEYFRAMES = `
 /**
  * Component-scoped styles. Imported into every chat component's `styles`
  * array. Carries only:
- *   - `:host` font-family + color (so the component inherits text styling)
- *   - keyframes the components use
+ *   - the host font, text color and scheme for native controls and
+ *     embedded content using light-dark(). The page keeps its own scheme.
  *
  * Token *defaults* are NOT set on `:host` — they're set on `:root` via the
  * shared style element below (`ensureChatRootStyles()`). That shift is what
@@ -291,6 +291,7 @@ const KEYFRAMES = `
  */
 export const CHAT_HOST_TOKENS = `
   :host {
+    color-scheme: var(--tplane-chat-internal-scheme);
     font-family: var(--tplane-chat-font-family);
     color: var(--tplane-chat-text);
   }
@@ -375,13 +376,13 @@ function typography(name: string, size: number, weight: number, lineHeight: numb
 
 // Theme-independent spacing, type, shape, motion, focus and aliases.
 const A2UI_INVARIANT_TOKENS = /* @__PURE__ */ declare(`
-  spacing-1: 4px;
-  spacing-2: 8px;
-  spacing-3: 12px;
-  spacing-4: 16px;
-  spacing-5: 24px;
-  spacing-6: 32px;
-  spacing-7: 40px;
+  spacing-1: var(--ds-space-1, 4px);
+  spacing-2: var(--ds-space-2, 8px);
+  spacing-3: var(--ds-space-3, 12px);
+  spacing-4: var(--ds-space-4, 16px);
+  spacing-5: var(--ds-space-6, 24px);
+  spacing-6: var(--ds-space-8, 32px);
+  spacing-7: var(--ds-space-10, 40px);
   ${typography('h1', 32, 700, 1.2)}
   ${typography('h2', 24, 600, 1.3)}
   ${typography('h3', 20, 600, 1.3)}
@@ -391,23 +392,17 @@ const A2UI_INVARIANT_TOKENS = /* @__PURE__ */ declare(`
   ${typography('caption', 12, 400, 1.4)}
   typography-label-size: 14px;
   typography-label-weight: 600;
-  shape-extra-small: 4px;
-  shape-small: 6px;
-  shape-medium: 8px;
-  shape-large: 16px;
-  shape-extra-large: 28px;
+  shape-extra-small: var(--ds-radius-sm, 6px);
+  shape-small: var(--ds-radius-md, 8px);
+  shape-medium: var(--ds-radius-lg, 12px);
+  shape-large: var(--ds-radius-xl, 16px);
+  shape-extra-large: var(--ds-radius-full, 999px);
   focus-ring-width: 2px;
   motion-duration-short: 100ms;
   motion-duration-medium: 200ms;
   motion-duration-long: 300ms;
   motion-easing-standard: cubic-bezier(0.2, 0, 0, 1);
   motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1.4);
-  card-bg: var(--a2ui-surface);
-  input-bg: var(--a2ui-surface);
-  input-text: var(--a2ui-on-surface);
-  label: var(--a2ui-on-surface-variant);
-  caption: var(--a2ui-on-surface-variant);
-  border: var(--a2ui-outline);
 `, 'a2ui');
 
 // Pure, so a bundler drops it when unused: an interpolated template literal
@@ -428,6 +423,7 @@ export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
   `
 @layer tplane-chat {
   :root {
+    ${palette(false)}
     ${LIGHT_TOKENS}
     ${GEOMETRY_TOKENS}
     ${MOTION_TOKENS}
@@ -438,16 +434,16 @@ export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
     ${A2UI_INVARIANT_TOKENS}
   }
   @media (prefers-color-scheme: dark) {
-    :root { ${DARK_TOKENS} }
+    :root { ${palette(true)} ${DARK_TOKENS} }
   }
   :root[data-theme="light"],
   [data-theme="light"],
   :root[data-threadplane-chat-theme="light"],
-  [data-threadplane-chat-theme="light"] { ${LIGHT_TOKENS} }
+  [data-threadplane-chat-theme="light"] { ${palette(false, true)} ${LIGHT_TOKENS} }
   :root[data-theme="dark"],
   [data-theme="dark"],
   :root[data-threadplane-chat-theme="dark"],
-  [data-threadplane-chat-theme="dark"] { ${DARK_TOKENS} }
+  [data-threadplane-chat-theme="dark"] { ${palette(true, true)} ${DARK_TOKENS} }
   :root[data-threadplane-chat-sidebar="open"] {
     --tplane-chat-sidebar-claim-right: var(--tplane-chat-sidebar-width-drawer, 28rem);
     --tplane-chat-occupy-right: var(--tplane-chat-sidebar-width-drawer, 28rem);

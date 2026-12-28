@@ -1,0 +1,314 @@
+{
+  "domain": "programming",
+  "area": "control-revisions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "unicode-literal",
+      "persona": "Web developer checking a label",
+      "register": "direct",
+      "need": "Count UTF-8 bytes with no workbench.",
+      "primitives": [
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "In UTF-8, what’s the byte count of the single character ø? Just the number.",
+          "intent": "The user wants a count to compare with a test fixture.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Return the byte count alone.",
+            "layout": "One digit, no units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "The user wants a count to compare with a test fixture."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use lowercase U+00F8 with no quotes or newline.",
+            "mustBeTrue": [
+              "The entire answer is 2."
+            ],
+            "maxCharacters": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-02",
+      "persona": "Developer reviewing a JavaScript importer",
+      "register": "casual",
+      "need": "Understand how duplicate IDs affect a small label index.",
+      "primitives": [
+        "text",
+        "player",
+        "table",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "My JS importer calls map.set(id, name) for 7 Oak, 4 Ash, then 7 Elm. Why am I missing a tree? I'd love to walk through the inserts one at a time.",
+          "intent": "Trace key collisions in insertion order.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The developer wants both the reason and a trace they can advance.",
+            "layout": "A short explanation above a stepper and the current entries.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain replacement by key."
+              },
+              {
+                "kind": "player",
+                "purpose": "Move between inserts."
+              },
+              {
+                "kind": "table",
+                "purpose": "Pair each ID with the current name."
+              }
+            ],
+            "interactions": [
+              "Step through the last insertion, then go back to see Oak."
+            ],
+            "defaults": "Begin with an empty Map or the first insertion.",
+            "mustBeTrue": [
+              "The final size is two.",
+              "Elm replaces Oak under ID 7 without moving the key after ID 4."
+            ]
+          }
+        },
+        {
+          "say": "I'm on the last step. What does [...map.keys()] give me? Just the array.",
+          "intent": "Read out the final key order.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested result is one literal value.",
+            "layout": "A single array literal.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the two keys in insertion order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use all three inserts.",
+            "mustBeTrue": [
+              "The array is [7, 4].",
+              "Updating an existing entry leaves its key in the original position."
+            ]
+          }
+        },
+        {
+          "say": "Could I get the little stepper on its own with a switch for keeping the first name instead?",
+          "intent": "Explore an alternative collision policy in the same trace.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The developer asks for the demo by itself.",
+            "layout": "One stepper with a policy toggle and a live entries list.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Replay the three inserts."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch between keeping the first and last name."
+              },
+              {
+                "kind": "table",
+                "purpose": "Display the resulting entries."
+              }
+            ],
+            "interactions": [
+              "On the final step switch policies and compare the name at 7.",
+              "Go back one step and confirm the two policies agree."
+            ],
+            "defaults": "Keep the original three inserts. Open on the final step with the original policy.",
+            "mustBeTrue": [
+              "Keeping the first name leaves Oak at 7.",
+              "Both policies leave Ash at 4 and preserve key order."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-03",
+      "persona": "Developer localizing profile fields",
+      "register": "direct",
+      "need": "Determine why a short name fails an encoded length check.",
+      "primitives": [
+        "text",
+        "unicode",
+        "code"
+      ],
+      "turns": [
+        {
+          "say": "Our API caps initials at 4 UTF-8 bytes. Does ÅB fit?",
+          "intent": "Check an exact encoded length.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single fixed input calls for a verdict and its length.",
+            "layout": "One sentence with the encoded size.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Confirm the byte count."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Treat Å as U+00C5.",
+            "mustBeTrue": [
+              "Å uses two UTF-8 bytes and B uses one.",
+              "Three bytes fit within four."
+            ]
+          }
+        },
+        {
+          "say": "A tester pasted ÅB instead and got a different count. What's going on? Can I paste both versions somewhere here and check?",
+          "intent": "Compare composed and decomposed Unicode representations.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cause and the hands-on inspection are both requested.",
+            "layout": "Explain equivalent spellings above an editable inspector with the four-byte budget.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain combining marks."
+              },
+              {
+                "kind": "unicode",
+                "purpose": "Explore counts before and after normalization."
+              }
+            ],
+            "interactions": [
+              "Paste either spelling and inspect the byte count.",
+              "Change from original to NFC and verify the count drops for the decomposed form."
+            ],
+            "defaults": "Open on A followed by U+030A and B with a four-byte limit.",
+            "mustBeTrue": [
+              "The decomposed spelling takes four bytes.",
+              "Both spellings have two grapheme clusters and fit the limit.",
+              "NFC composes the ring with A."
+            ]
+          }
+        },
+        {
+          "say": "I picked NFC. Give me the one JS expression to measure the bytes that way. The variable is initials.",
+          "intent": "Return a copyable expression preserving normalization.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer needs a small piece of code for the current selection.",
+            "layout": "A single JS expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Measure normalized UTF-8 bytes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the provided variable initials.",
+            "mustBeTrue": [
+              "Normalize to NFC before encoding with TextEncoder.",
+              "Return the byte length rather than the JavaScript string length."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-05",
+      "persona": "Mentor teaching list slices",
+      "register": "conversational",
+      "need": "Explore Python slice boundaries on a small sequence.",
+      "primitives": [
+        "input",
+        "cells",
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "For my Python lesson I just need a demo where I can change the stop in colors[1:stop] and see which entries survive. colors is ['red', 'teal', 'gold', 'blue'].",
+          "intent": "Explore a variable exclusive endpoint.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user asks for the demo alone.",
+            "layout": "A stop control beside an indexed row of names and a result.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Set the stop index."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Identify selected colors."
+              }
+            ],
+            "interactions": [
+              "Set stop to 1 and then 4 to test empty and full suffixes."
+            ],
+            "defaults": "Use the given sequence in order with start fixed at one.",
+            "mustBeTrue": [
+              "A stop of 1 yields an empty result.",
+              "A stop of 3 yields teal and gold.",
+              "A stop of 4 includes blue."
+            ]
+          }
+        },
+        {
+          "say": "I set it to 3. Why isn't blue included? Let me compare that side by side with stop set to 4, and move the first one around.",
+          "intent": "Explain the exclusive stop while retaining an editable comparison.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner asks why and wants to test two cases.",
+            "layout": "Explain exclusion above two parallel result rows and an adjustable first endpoint.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe the stop index."
+              },
+              {
+                "kind": "input",
+                "purpose": "Move the first endpoint."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Compare both resulting slices."
+              }
+            ],
+            "interactions": [
+              "Move the first stop to 4 and verify that both results match."
+            ],
+            "defaults": "Start the adjustable case at 3 and pin the second at 4.",
+            "mustBeTrue": [
+              "Blue has index 3 and is excluded at stop 3.",
+              "The reference case always shows teal, gold and blue."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

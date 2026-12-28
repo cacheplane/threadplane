@@ -6,8 +6,8 @@ import type {
 import {
   createAnswerUiSettings,
   type AnswerUiBlockSettings,
+  type AnswerUiRendered,
   type AnswerUiSettings,
-  type AnswerUiTurn,
 } from '@threadplane/answer-ui/react/chat';
 import type { GenUiMode } from './preference';
 import { createProvenance, type Provenance } from './provenance';
@@ -20,6 +20,8 @@ export interface DemoState {
   gen_ui_mode?: string | null;
   /** Where the person left the controls of earlier blocks. Never saved. */
   answer_ui_settings?: AnswerUiBlockSettings[];
+  /** Enabled controls in the latest reply, including untouched examples. */
+  answer_ui_rendered?: AnswerUiRendered;
 }
 
 /** The LangGraph session behind the shell. */
@@ -61,7 +63,7 @@ export interface Shell {
  */
 function withPreference(
   options: LangGraphRunOptions | undefined,
-  preference: Pick<DemoState, 'answer_ui_settings'> & {
+  preference: Pick<DemoState, 'answer_ui_settings' | 'answer_ui_rendered'> & {
     readonly gen_ui_mode: GenUiMode;
   }
 ): LangGraphRunOptions {
@@ -87,7 +89,7 @@ export function withSubmitState(
   inner: DemoSession,
   readMode: () => GenUiMode,
   provenance: Provenance,
-  readSettings: (turn: AnswerUiTurn) => AnswerUiBlockSettings[]
+  settings: AnswerUiSettings
 ): DemoSession {
   /**
    * What a turn carries: the format, and the controls. Empty says none were
@@ -95,9 +97,13 @@ export function withSubmitState(
    */
   function preference(mode: GenUiMode, target?: string) {
     const { messages } = inner.getSnapshot();
+    const turn = { messages, target };
     return {
       gen_ui_mode: mode,
-      answer_ui_settings: readSettings({ messages, target }),
+      // Read the preceding reply before read() counts the new send.
+      answer_ui_rendered:
+        mode === 'answer-ui' ? settings.rendered?.(turn) : undefined,
+      answer_ui_settings: settings.read(turn),
     };
   }
   /** Opens a turn in `mode`, starts its run, and ends the turn with the run. */
@@ -200,7 +206,7 @@ export function createShell(options: {
     });
     inner = opened;
     snapshot = Object.freeze({
-      session: withSubmitState(opened, () => mode, provenance, settings.read),
+      session: withSubmitState(opened, () => mode, provenance, settings),
       mode,
     });
   }

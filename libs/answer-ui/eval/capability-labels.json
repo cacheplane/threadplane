@@ -1,0 +1,544 @@
+[
+  {
+    "id": "album-accent",
+    "turn": 1,
+    "goals": [
+      "debug",
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "text-encoding"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "album-accent",
+    "turn": 2,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "text-encoding"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "album-accent",
+    "turn": 3,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "text-encoding"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "library-tags",
+    "turn": 1,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "data"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "library-tags",
+    "turn": 2,
+    "goals": [
+      "debug",
+      "understand"
+    ],
+    "subjects": [
+      "data",
+      "code"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "library-tags",
+    "turn": 3,
+    "goals": [
+      "compare",
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "data",
+      "code"
+    ],
+    "interaction": "choose",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "archived-pins",
+    "turn": 1,
+    "goals": [
+      "explore",
+      "create",
+      "compare"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "archived-pins",
+    "turn": 2,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "archived-pins",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "debug",
+      "compare"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "cube-window",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "space"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "cube-window",
+    "turn": 2,
+    "goals": [
+      "calculate",
+      "lookup"
+    ],
+    "subjects": [
+      "space"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "cube-window",
+    "turn": 3,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "space"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "chalkboard-check",
+    "turn": 1,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "chalkboard-check",
+    "turn": 2,
+    "goals": [
+      "explore",
+      "debug",
+      "create"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "chalkboard-check",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "rehearsal-times",
+    "turn": 1,
+    "goals": [
+      "explore",
+      "calculate",
+      "create"
+    ],
+    "subjects": [
+      "time",
+      "quantities"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "rehearsal-times",
+    "turn": 2,
+    "goals": [
+      "calculate",
+      "understand"
+    ],
+    "subjects": [
+      "time",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "rehearsal-times",
+    "turn": 3,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "time",
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "beetle-track",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "motion"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "beetle-track",
+    "turn": 2,
+    "goals": [
+      "explore",
+      "compare",
+      "revise"
+    ],
+    "subjects": [
+      "motion"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "beetle-track",
+    "turn": 3,
+    "goals": [
+      "lookup"
+    ],
+    "subjects": [
+      "motion"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "seedling-bins",
+    "turn": 1,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "seedling-bins",
+    "turn": 2,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "seedling-bins",
+    "turn": 3,
+    "goals": [
+      "explore",
+      "revise"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "choose",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "ant-grid",
+    "turn": 1,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "navigation",
+      "space"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "ant-grid",
+    "turn": 2,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "navigation",
+      "space"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "ant-grid",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "navigation",
+      "space"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "poster-proof",
+    "turn": 1,
+    "goals": [
+      "debug",
+      "understand",
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "poster-proof",
+    "turn": 2,
+    "goals": [
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "copyable",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "poster-proof",
+    "turn": 3,
+    "goals": [
+      "revise",
+      "explore"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "choose",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "coral-swatch",
+    "turn": 1,
+    "goals": [
+      "calculate",
+      "lookup"
+    ],
+    "subjects": [
+      "color"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "coral-swatch",
+    "turn": 2,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "color"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "coral-swatch",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "compare",
+      "create"
+    ],
+    "subjects": [
+      "color",
+      "language"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "archive-line",
+    "turn": 1,
+    "goals": [
+      "revise",
+      "explore"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "choose",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "archive-line",
+    "turn": 2,
+    "goals": [
+      "compare",
+      "decide",
+      "understand"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "archive-line",
+    "turn": 3,
+    "goals": [
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "copyable",
+      "no-commentary"
+    ]
+  }
+]

@@ -8,7 +8,10 @@ export interface AnswerUiTurn {
 }
 
 /** No block runs here, so there are never controls to report. */
-export const answerUiSettings = { read: (_turn?: AnswerUiTurn): DemoBlockSettings[] => [] };
+export const answerUiSettings = {
+  read: (_turn?: AnswerUiTurn): DemoBlockSettings[] => [],
+  rendered: (_turn: AnswerUiTurn) => undefined,
+};
 
 /**
  * Replaces the demo's `src/app/answer-ui.ts` in the generated consumer.

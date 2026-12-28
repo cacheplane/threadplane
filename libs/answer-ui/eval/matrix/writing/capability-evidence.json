@@ -1,0 +1,303 @@
+{
+  "domain": "writing",
+  "area": "capability-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "poster-proof",
+      "persona": "An editor checking a school play poster",
+      "register": "proofreading request",
+      "need": "Separate verb agreement corrections from optional wording edits.",
+      "turns": [
+        {
+          "say": "I'm proofreading our poster. “Each of the actors wear a mask. The lights over the stage shines blue. The curtain rises at noon.” Which verbs need changing, and why do the words closest to them lead me astray?",
+          "intent": "diagnose-verbs",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reviewing individual edits makes it clear which subject controls each verb.",
+            "layout": "Name the subjects and show each correction in place.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate agreement to each head word."
+              },
+              {
+                "kind": "edits",
+                "purpose": "Review the changes in the complete poster."
+              }
+            ],
+            "interactions": [
+              "Undo one correction while keeping the other."
+            ],
+            "defaults": "Show both agreement fixes and preserve the last line.",
+            "mustBeTrue": [
+              "Each takes wears and lights takes shine.",
+              "Rises already agrees with curtain."
+            ]
+          }
+        },
+        {
+          "say": "Replace “Each of the actors” with “Every actor” and give me just the corrected first sentence to paste. Keep the mask and the period. No quotation marks.",
+          "intent": "replace-subject",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "Every actor wears a mask.",
+            "maxCharacters": 25,
+            "why": "The editor needs one line ready to print.",
+            "layout": "A single sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Apply the new subject and retain agreement."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the singular verb with Every actor.",
+            "mustBeTrue": [
+              "The sentence ends with a mask and a period."
+            ]
+          }
+        },
+        {
+          "say": "For the full proof, start over from the original three sentences. Let me accept the two verb fixes separately and decide whether to change noon to midday. Only show the proof.",
+          "intent": "choose-revisions",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Independent review keeps a stylistic choice distinct from the corrections.",
+            "layout": "One editable proof with three independent changes.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Offer separate toggles for the two verbs and time wording."
+              }
+            ],
+            "interactions": [
+              "Reject the midday change and turn off just the first verb correction."
+            ],
+            "defaults": "Begin with the original three sentences as the source.",
+            "mustBeTrue": [
+              "The original subject still begins with Each.",
+              "Rejecting the wording change restores noon without affecting the two verbs."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "edits"
+      ]
+    },
+    {
+      "id": "coral-swatch",
+      "persona": "A designer drafting color names for a style guide",
+      "register": "design review",
+      "need": "Connect changes in a hex color code with color wording.",
+      "turns": [
+        {
+          "say": "Our style guide uses #FF8060 for Coral. What's the green channel in decimal? Send only the digits for the spec sheet.",
+          "intent": "read-green",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "128",
+            "maxCharacters": 3,
+            "why": "One decimal value belongs in the spec sheet.",
+            "layout": "An integer without a unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Convert the middle pair from hexadecimal."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original Coral code.",
+            "mustBeTrue": [
+              "Hexadecimal 80 equals decimal 128."
+            ]
+          }
+        },
+        {
+          "say": "I'm naming a second shade. Just give me a swatch where I can vary green from 0 to 255 and watch the six-digit hex code update. Keep red and blue as they were and open on Coral.",
+          "intent": "adjust-swatch",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The designer wants to vary a single channel and read off a valid code.",
+            "layout": "A green control with a live swatch and full hex value.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the green byte."
+              },
+              {
+                "kind": "box",
+                "purpose": "Display the resulting color."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show all three hex pairs."
+              }
+            ],
+            "interactions": [
+              "Set green to zero and then to 192."
+            ],
+            "defaults": "Begin with green at 128, red at 255 and blue at 96.",
+            "mustBeTrue": [
+              "Green zero yields #FF0060.",
+              "Green 192 yields #FFC060."
+            ]
+          }
+        },
+        {
+          "say": "If I call the version with green at 192 Apricot, how would I explain the difference between that and Coral to someone reading the guide? Why would the new one look more yellow?",
+          "intent": "describe-palette",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Comparing the colors alongside their channel values grounds the description in a visible change.",
+            "layout": "Describe the warmer yellow shift and compare the two shades.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what adding green to a red-rich color does."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare Coral and Apricot."
+              },
+              {
+                "kind": "box",
+                "purpose": "Show the selected swatch."
+              }
+            ],
+            "interactions": [
+              "Switch from Coral to Apricot and back."
+            ],
+            "defaults": "Use the two named green values of 128 and 192.",
+            "mustBeTrue": [
+              "Only the green channel increases.",
+              "The second color has the code #FFC060."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "box",
+        "metric",
+        "choice"
+      ]
+    },
+    {
+      "id": "archive-line",
+      "persona": "A museum editor tightening a label",
+      "register": "line edit",
+      "need": "Review changes to repeated wording without losing the original meaning.",
+      "turns": [
+        {
+          "say": "Here's a label I'm trimming. “The first room shows a map. The second room shows a model. The last room shows a film.” Give me only a proof where I can decide separately whether to replace the second “shows” with “houses” and the third with “screens”.",
+          "intent": "review-repeats",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Each proposed replacement belongs to a specific occurrence in the same source.",
+            "layout": "One proof with separate decisions for the two replacements.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Target the second and third occurrences independently."
+              }
+            ],
+            "interactions": [
+              "Keep screens but reject houses."
+            ],
+            "defaults": "Use the complete original with the first shows unchanged.",
+            "mustBeTrue": [
+              "Houses applies only to the model.",
+              "Screens applies only to the film."
+            ]
+          }
+        },
+        {
+          "say": "There's a scene in the film where they move the model to the courtyard. How does “houses” change what we imply about the second room compared with “shows”? Would “features” avoid that?",
+          "intent": "compare-verbs",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Trying each alternative in context exposes how much it implies about location.",
+            "layout": "Explain the difference and compare the candidate verbs in the second sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the location implied by houses."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select shows, houses or features."
+              },
+              {
+                "kind": "edits",
+                "purpose": "Preview a replacement in its original context."
+              }
+            ],
+            "interactions": [
+              "Compare houses with features in the second sentence."
+            ],
+            "defaults": "Keep the room and model in the same positions.",
+            "mustBeTrue": [
+              "Houses suggests that the room contains the model.",
+              "The film scene alone does not establish where the model is now."
+            ]
+          }
+        },
+        {
+          "say": "Let's use features for the model and screens for the film. Send the whole label as a single paragraph I can paste. Change nothing else, no quotes or notes.",
+          "intent": "deliver-label",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "The first room shows a map. The second room features a model. The last room screens a film.",
+            "maxCharacters": 91,
+            "why": "The label is ready for copy and paste.",
+            "layout": "Three sentences on one line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Apply both choices to their intended occurrences."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Leave the first sentence untouched.",
+            "mustBeTrue": [
+              "The three verbs in order are shows, features and screens."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "edits",
+        "text",
+        "choice"
+      ]
+    }
+  ]
+}

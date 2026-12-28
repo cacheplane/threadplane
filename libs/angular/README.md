@@ -19,12 +19,13 @@ to install the matching adapter or keep an existing 0.3.7 integration.
 
 ## Chat theme
 
-Chat injects its defaults on first use. For the gallery palette, import
-`@threadplane/angular/chat/themes/threadplane.css` once in your global styles.
+Chat injects its light and dark themes on first use. For a compact `0.9375rem` base
+size, import `@threadplane/angular/chat/themes/threadplane.css` in your global styles.
 Set `data-theme="light"` or `data-theme="dark"` on a container to pin the scheme.
 Override `--tplane-chat-primary`, `--tplane-chat-on-primary` and
 `--tplane-chat-font-family` in an unlayered rule on that container.
-The preset uses Archivo when available and downloads no fonts.
+Chat uses Hanken Grotesk and JetBrains Mono when available, with system
+fallbacks. It downloads no fonts.
 
 ## Session API
 
