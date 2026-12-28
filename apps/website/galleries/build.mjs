@@ -42,6 +42,7 @@ export async function bundleGallery({ entry, outdir }) {
   const { metafile } = await build({
     entryPoints: [entry],
     bundle: true,
+    loader: { '.txt': 'text' },
     platform: 'browser',
     target: 'es2022',
     minify: true,

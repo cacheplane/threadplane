@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronRight, Search } from 'lucide-react';
 import { useDocsFramework } from '../../lib/use-docs-framework';
-import { NAV_TRIGGERS, TALK_TO_US_HREF } from '../shared/nav-config';
+import { BLOG_HREF, TALK_TO_US_HREF } from '../shared/nav-config';
 import { resolveApiEntrypoints } from '../../lib/api-entrypoints';
 import { GITHUB_REPO_URL } from '../../lib/positioning';
 import type { DocsControlPlaneProps } from './DocsControlPlane';
@@ -30,12 +30,6 @@ const TABS: readonly { id: Tab; label: string }[] = [
 ];
 
 const DEMOS_HREF = '/docs/examples';
-// The pricing link is read from the site header's own configuration.
-const PRICING_HREF =
-  NAV_TRIGGERS.find(
-    (trigger): trigger is Extract<typeof trigger, { kind: 'link' }> =>
-      trigger.kind === 'link' && trigger.id === 'pricing'
-  )?.href ?? '/pricing';
 
 function ApiScopeControl({
   apiContext,
@@ -219,8 +213,8 @@ export function DocsMobileMenu({
           >
             Demos
           </Link>
-          <Link href={resolveHref(PRICING_HREF)} onClick={onNavigate}>
-            Pricing
+          <Link href={resolveHref(BLOG_HREF)} onClick={onNavigate}>
+            Blog
           </Link>
           <a
             href={GITHUB_REPO_URL}

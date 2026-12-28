@@ -1,8 +1,6 @@
 import type { ComponentType } from 'react';
 import {
   BarChart3,
-  History,
-  ListChecks,
   BookOpen,
   Braces,
   Building2,
@@ -11,7 +9,6 @@ import {
   Lightbulb,
   Map as MapIcon,
   MessageSquare,
-  Newspaper,
   Play,
   Rocket,
   ShieldCheck,
@@ -19,6 +16,8 @@ import {
 } from 'lucide-react';
 import type { LibraryId } from '../../lib/docs-config';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
+import { libraryLabels } from './library-labels';
+import { PlaneMark } from '../ui/PlaneMark';
 import { DEMOS, demoCtaSuffix } from '../../lib/demos';
 
 export type NavIcon = ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
@@ -46,6 +45,7 @@ export interface NavColumn {
 
 /** Destination of the header's "Talk to Us" button, shared with the docs phone menu. */
 export const TALK_TO_US_HREF = '/contact';
+export const BLOG_HREF = '/blog';
 
 export interface NavPanel {
   readonly columns: readonly NavColumn[];
@@ -61,46 +61,46 @@ const LIBRARIES: NavPanel = {
     {
       items: [
         {
-          label: 'LangGraph',
+          label: libraryLabels.langgraph,
           description: 'LangGraph and LangChain agents',
           href: '/langgraph',
           library: 'langgraph',
           ctaId: 'libraries_langgraph',
         },
         {
-          label: 'AG-UI',
+          label: libraryLabels['ag-ui'],
           description: 'The AG-UI protocol — CrewAI, Mastra, MAF',
           href: '/ag-ui',
           library: 'ag-ui',
           ctaId: 'libraries_ag_ui',
         },
         {
-          label: 'Chat and conversations',
+          label: libraryLabels.chat,
           description: 'Chat, timeline, and thread primitives',
           href: '/chat',
           library: 'chat',
           ctaId: 'libraries_chat',
         },
         {
-          label: 'Generative UI',
+          label: libraryLabels.render,
           description: 'Render forms and dashboards',
           href: '/render',
           library: 'render',
           ctaId: 'libraries_render',
         },
         {
-          label: 'Human approvals',
-          description: 'Review and resume agent actions',
-          href: '/human-in-the-loop',
-          icon: ListChecks,
-          ctaId: 'libraries_approvals',
+          label: libraryLabels.a2ui,
+          description: 'Render interfaces from agent messages',
+          href: '/a2ui',
+          library: 'a2ui',
+          ctaId: 'libraries_a2ui',
         },
         {
-          label: 'Durable threads',
-          description: 'Return to saved work',
-          href: '/durable-threads',
-          icon: History,
-          ctaId: 'libraries_threads',
+          label: libraryLabels['answer-ui'],
+          description: 'Add interactive blocks to chat answers',
+          href: '/answer-ui',
+          icon: PlaneMark,
+          ctaId: 'libraries_answer_ui',
         },
         {
           label: 'Angular',
@@ -249,13 +249,6 @@ const SOLUTIONS: NavPanel = {
           ctaId: 'solutions_pilot_to_prod',
         },
         {
-          label: 'Blog',
-          description: 'Engineering notes and release write-ups',
-          href: '/blog',
-          icon: Newspaper,
-          ctaId: 'solutions_blog',
-        },
-        {
           label: 'About',
           description: 'Who is behind Threadplane',
           href: '/about',
@@ -272,7 +265,7 @@ export const NAV_TRIGGERS: readonly NavTrigger[] = [
   { kind: 'panel', id: 'docs', label: 'Docs', panel: DOCS },
   { kind: 'panel', id: 'demos', label: 'Demos', panel: DEMO_PANEL },
   { kind: 'panel', id: 'solutions', label: 'Solutions', panel: SOLUTIONS },
-  { kind: 'link', id: 'pricing', label: 'Pricing', href: '/pricing', ctaId: 'pricing' },
+  { kind: 'link', id: 'blog', label: 'Blog', href: BLOG_HREF, ctaId: 'blog' },
 ];
 
 /** Every destination in the nav, flattened — for tests and for analytics audits. */

@@ -1,0 +1,88 @@
+.pd-team h3 {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.pd-team a {
+  font-weight: 600;
+  color: #305782;
+  font-size: 14px;
+}
+.pd-team a:hover {
+  text-decoration: underline;
+}
+.pd-team .pd-line {
+  gap: 8px;
+}
+.pd-team small,
+.ag-count span {
+  font-size: 13px;
+  color: var(--sub);
+  font-weight: 400;
+}
+.pd-team .ag-cities {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pd-team .ag-cities select {
+  min-width: 0;
+  width: 100%;
+  padding: 8px;
+  font-size: 14px;
+}
+.pd-team .pd-hours button:hover {
+  outline: 2px solid var(--ink);
+}
+.ag-count {
+  font-size: 15px;
+}
+.ag-count span {
+  display: block;
+}
+.ag-text,
+.ag-clock {
+  border-radius: 14px;
+  background: #f1f5f9;
+  padding: 20px;
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.ag-clock strong {
+  display: block;
+  letter-spacing: -0.04em;
+  font-size: clamp(20px, 2.2vw, 30px);
+}
+#ag-events {
+  scroll-margin-top: clamp(145px, 15vw, 190px);
+}
+.ag-events .pd-list button {
+  font-size: 13px;
+  justify-content: start;
+  gap: 16px;
+  padding: 12px;
+}
+.ag-events .pd-list button span + span {
+  margin-left: auto;
+}
+.ag-events > div:last-child > p {
+  line-height: 1.6;
+  color: #d4dfed;
+  margin: 0 0 16px;
+}
+@container preview (max-width:410px) {
+  .pd-team .ag-cities {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pd-team .ag-cities select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 950px) {
+  .ag-events .pd-list button {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .ag-events .pd-list button span + span {
+    display: none;
+  }
+}

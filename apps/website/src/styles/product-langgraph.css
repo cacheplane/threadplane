@@ -1,0 +1,165 @@
+.lg-docs .lg-title {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.lg-title strong {
+  font-size: 22px;
+  letter-spacing: -0.04em;
+}
+.lg-title a,
+.lg-integration a {
+  font-weight: 600;
+  color: #305782;
+  font-size: 14px;
+}
+.lg-title a:hover,
+.lg-integration a:hover {
+  text-decoration: underline;
+}
+.lg-docs small {
+  font-size: 13px;
+  color: var(--sub);
+}
+.lg-docs select {
+  width: 100%;
+}
+.lg-docs .pd-list > strong {
+  font-size: 15px;
+  margin: 4px 0;
+}
+.lg-docs .pd-list > button span {
+  font-weight: 600;
+}
+.lg-docs .pd-list > a.lg-selected {
+  background: #e0f5ef;
+}
+#lg-checkpoints {
+  scroll-margin-top: clamp(136px, 15vw, 192px);
+}
+.product[data-product='langgraph'] .pd-band .pd-switch {
+  margin-top: 24px;
+}
+.lg-history .pd-list button {
+  display: grid;
+  grid-template-columns: 7.5ch auto minmax(0, 1fr);
+  padding: 16px;
+}
+.lg-history .pd-list button span:last-child {
+  text-align: right;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.lg-history .pd-list button strong {
+  font: 600 16px/1.4 var(--ds-font-sans, var(--font-sans)), sans-serif;
+}
+.lg-history .pd-code {
+  min-width: 0;
+}
+.lg-pipeline {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 40px;
+  margin-top: 36px;
+}
+.lg-pipeline > div {
+  position: relative;
+  border-radius: 18px;
+  padding: 24px;
+  background: #f1f5f9;
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+.lg-pipeline > div:nth-child(2) {
+  background: #fff2d4;
+}
+.lg-pipeline > div + div:before {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  left: -40px;
+  width: 40px;
+  text-align: center;
+  transform: translateY(-50%);
+  font-size: 24px;
+}
+.lg-pipeline code {
+  font: 13px/1.5 var(--font-mono), monospace;
+  color: var(--sub);
+}
+.lg-setup,
+.lg-integration p {
+  font-size: 18px;
+  line-height: 1.55;
+  color: var(--sub);
+  max-width: 72ch;
+  margin: 24px 0 12px;
+}
+.lg-setup code {
+  font-size: 16px;
+}
+.lg-integration.pd-cols {
+  margin-top: 0;
+  background: #f1f5f9;
+  border-radius: 22px;
+  gap: 0;
+}
+.lg-integration > div:first-child {
+  padding: round(nearest, clamp(24px, 4.5vw, 56px), 4px);
+}
+.lg-integration h3 {
+  font-size: clamp(26px, 3.2vw, 38px);
+  line-height: 1.1;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.lg-integration p {
+  margin: 16px 0 24px;
+}
+@media (max-width: 760px) {
+  .lg-pipeline {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .lg-pipeline > div {
+    padding: 16px 20px;
+  }
+  .lg-pipeline > div + div:before {
+    content: '↓';
+    top: -32px;
+    left: calc(50% - 20px);
+    line-height: 32px;
+    transform: none;
+  }
+  .lg-history .pd-list button {
+    padding: 12px;
+    font-size: 12px;
+  }
+  .lg-history .pd-list button strong {
+    font-size: 14px;
+  }
+  .lg-docs form {
+    flex-wrap: nowrap;
+  }
+  .lg-docs form button {
+    padding-inline: 12px;
+  }
+  .lg-docs .pd-list :is(button, a) {
+    padding: 12px;
+  }
+}
+.lg-origin {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--sub);
+}
+.lg-docs .pd-list > a.lg-selected:hover {
+  background: #fff0cb;
+}

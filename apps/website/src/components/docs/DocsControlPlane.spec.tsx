@@ -9,12 +9,12 @@ import {
 } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DocsContextContent } from './DocsControlPlane';
-import { docsConfig } from '../../lib/docs-config';
 import { declarationsFor } from '../../styles/style-contract';
 
-const LIBRARY_TITLES = docsConfig
-  .filter((l) => l.group === 'library')
-  .map((l) => l.title);
+const LIBRARY_TITLES = [
+  'Chat and conversations', 'Vercel json-render', 'Google A2UI',
+  'Intelligent Answer UI', 'Middleware', 'Runtimes', 'Deep Agents',
+];
 
 const workspaceRoot = process.cwd().endsWith('/apps/website')
   ? resolve(process.cwd(), '../..')
@@ -235,9 +235,9 @@ describe('DocsContextContent', () => {
     if (!title || !tagline) throw new Error('Expected a title and a tagline');
 
     // The collision regression: both spans rendered inline on one line, so the
-    // row read as "LangGraphTalk to LangGraph directly".
+    // row read as "LangGraphLangGraph and LangChain".
     expect(title.textContent).toBe('LangGraph');
-    expect(tagline.textContent).toBe('Talk to LangGraph directly');
+    expect(tagline.textContent).toBe('LangGraph and LangChain');
     const wrapper = title.parentElement;
     if (!wrapper) throw new Error('Expected a text wrapper');
     expect(wrapper.className).toContain('docs-sidebar-lib-item-text');
@@ -263,16 +263,27 @@ describe('DocsContextContent', () => {
         .getAllByRole('menuitemradio')
         .map((i) => i.textContent)
     ).toEqual([
-      'LangGraphTalk to LangGraph directly',
+      'LangGraphLangGraph and LangChain',
       'AG-UIAny AG-UI backend',
     ]);
-    // Libraries are checked against config so adding one does not churn this
-    // test — misclassifying one still fails the assertion above.
+    // The shared library order is followed by the docs-only entries.
     expect(
       within(libraries)
         .getAllByRole('menuitemradio')
         .map((i) => i.textContent)
     ).toEqual(LIBRARY_TITLES);
+  });
+
+  it.each(['angular', 'react'] as const)('selects Answer UI within the %s Render guides', framework => {
+    route.pathname = `/docs/${framework}/render/guides/answer-ui`;
+    render(<DocsContextContent activeLibrary="render" activeSection="guides" activeSlug="answer-ui" scope={framework} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Intelligent Answer UI' }));
+    const current = screen.getByRole('menuitemradio', { checked: true });
+    expect(current.textContent).toBe('Intelligent Answer UI');
+    expect(current.getAttribute('href')).toBe(route.pathname);
+    expect(document.activeElement).toBe(current);
+    expect(screen.getByRole('menuitemradio', { name: 'Google A2UI' }).getAttribute('href'))
+      .toBe(`/docs/${framework}/a2ui/getting-started/introduction`);
   });
 
   it('renders menu entries as real links with the current one checked', () => {
@@ -351,7 +362,7 @@ describe('DocsContextContent', () => {
     const selected = screen.getByRole('menuitemradio', { name: /AG-UI/ });
     expect(document.activeElement).toBe(selected);
     fireEvent.keyDown(selected, { key: 'c' });
-    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Chat' }));
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Chat and conversations' }));
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'AG-UI' }));

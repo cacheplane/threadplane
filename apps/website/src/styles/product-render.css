@@ -1,0 +1,33 @@
+.render-registry {
+  margin-top: var(--gap);
+}
+
+.render-registry .pd-pair {
+  margin-top: round(nearest, clamp(24px, 3vw, 40px), 4px);
+}
+
+.render-registry dl {
+  display: grid;
+  margin-block: 28px;
+  gap: 16px;
+}
+
+.render-registry dl > div {
+  display: grid;
+  grid-template-columns: 5ch minmax(0, 1fr);
+  gap: 20px;
+  align-items: baseline;
+}
+
+.render-registry dt {
+  font: 600 14px var(--font-mono), monospace;
+}
+
+.render-registry dd {
+  margin: 0;
+}
+
+.render-registry .pd-view > p {
+  color: var(--sub);
+  text-wrap: pretty;
+}

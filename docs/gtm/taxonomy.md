@@ -170,20 +170,22 @@ drill-in drawer. Add a destination there and its id appears on both surfaces
 automatically; there is no second list to keep in sync.
 
 - Libraries panel — `nav_libraries_langgraph` `nav_libraries_ag_ui` `nav_libraries_chat`
-  `nav_libraries_render` `nav_libraries_choosing_an_adapter`
-  `nav_libraries_approvals` `nav_libraries_threads` `nav_libraries_angular` `nav_libraries_react`
+  `nav_libraries_render` `nav_libraries_a2ui` `nav_libraries_answer_ui`
+  `nav_libraries_angular` `nav_libraries_react` `nav_libraries_choosing_an_adapter`
 - Docs panel — `nav_docs_documentation` `nav_docs_quick_start`
   `nav_docs_choosing_an_adapter` `nav_docs_component_galleries`
   `nav_docs_guides` `nav_docs_concepts` `nav_docs_api_reference`
 - Demos panel, external demos — `nav_demos_langgraph` `nav_demos_ag_ui`
   (derived from `DEMOS` in `lib/demos.ts`, so a new demo adds its own id)
 - Solutions panel — `nav_solutions_customer_support` `nav_solutions_analytics`
-  `nav_solutions_compliance` `nav_solutions_pilot_to_prod` `nav_solutions_blog`
+  `nav_solutions_compliance` `nav_solutions_pilot_to_prod`
   `nav_solutions_about`
-- Bar itself — `nav_pricing` `nav_github` `nav_talk_to_us`
+- Bar itself — `nav_blog` `nav_github` `nav_talk_to_us`
 - Mobile drawer only — `mobile_nav_docs_page` (any link inside the docs tree, with the
   page title in `cta_text` and the library in `library`)
 
+- retired 2026-12-27: `nav_libraries_approvals` `nav_libraries_threads` `nav_pricing`
+  `nav_solutions_blog` (Blog moved to the top bar as `nav_blog`)
 - retired 2026-11-06: `nav_docs_demo_langgraph` / `nav_docs_demo_ag_ui` (moved to the
   top-level Demos panel as `nav_demos_langgraph` / `nav_demos_ag_ui`)
 

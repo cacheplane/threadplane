@@ -1258,8 +1258,19 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
 .docs-sidebar-lib-item[data-active] {
   background: var(--color-accent-surface);
 }
-.docs-sidebar-lib-item-icon {
-  margin-top: 1px;
+.docs-picker-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--color-accent);
+}
+.docs-picker-mark .docs-library-mark {
+  display: contents;
+}
+.docs-picker-mark :is(img, svg) {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 .docs-sidebar-lib-item-text {
   /* The title and tagline are sibling spans; this column is the only thing

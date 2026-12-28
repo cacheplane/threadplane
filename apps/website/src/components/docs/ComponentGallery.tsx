@@ -9,21 +9,16 @@ import { goToGalleryComponent, useGallerySelection } from './use-gallery';
 
 export function ComponentGallery({
   library,
-  workspace = false,
 }: {
   library: keyof typeof galleries;
-  workspace?: boolean;
 }) {
   const layout = useContext(WebsiteWorkspaceLayoutContext);
   const framework = useDocsFramework(usePathname());
   const selection = useGallerySelection(library);
   const router = useRouter();
   const frame = useRef<HTMLIFrameElement>(null);
-  const className = workspace
-    ? 'docs-gallery-browser'
-    : 'docs-component-gallery';
+  const className = 'docs-gallery-browser';
   useEffect(() => {
-    if (!workspace) return;
     function findComponent(event: KeyboardEvent) {
       if (
         event.key !== '/' ||
@@ -48,7 +43,7 @@ export function ComponentGallery({
     }
     document.addEventListener('keydown', findComponent);
     return () => document.removeEventListener('keydown', findComponent);
-  }, [workspace]);
+  }, []);
 
   // Keep the mounted docs workspace when following a guide or API link.
   function navigate(event: MouseEvent) {
@@ -67,7 +62,7 @@ export function ComponentGallery({
     if (link?.origin !== location.origin || !link.pathname.startsWith('/docs/'))
       return;
     event.preventDefault();
-    if (workspace && link.pathname === galleries[library].path && link.hash) {
+    if (link.pathname === galleries[library].path && link.hash) {
       goToGalleryComponent(library, link.hash.slice(1).split('/').at(-1) ?? '');
     } else {
       router.push(link.pathname + link.search + link.hash);
@@ -85,18 +80,17 @@ export function ComponentGallery({
       key={gallery.entry}
       ref={frame}
       title={label + ' ' + gallery.title + ' component gallery'}
-      src={gallery.entry + (workspace ? '?workspace' : '?embed')}
+      src={gallery.entry + '?workspace'}
       data-framework={framework}
-      data-component={workspace ? selection.name : undefined}
+      data-component={selection.name}
       data-catalog={
-        workspace && library === 'a2ui'
+        library === 'a2ui'
           ? selection.catalog === 'foundation'
             ? 'Foundation'
             : 'Basic'
           : undefined
       }
-      data-opt-in={workspace && selection.needsOptIn ? 'required' : undefined}
-      loading={workspace ? 'eager' : 'lazy'}
+      data-opt-in={selection.needsOptIn ? 'required' : undefined}
       className={className}
       onLoad={(event) =>
         event.currentTarget.contentDocument?.addEventListener('click', navigate)

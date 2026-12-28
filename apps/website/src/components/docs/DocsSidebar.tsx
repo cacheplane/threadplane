@@ -21,16 +21,18 @@ import {
 } from 'lucide-react';
 import {
   galleryDirectory,
-  getFrameworkDocsConfig,
-  getLibraryConfig,
+  getDocsNavigation,
   libraryIntroPath,
   specialDocsPages,
+  type DocsLibrary,
   type DocsSection,
   type LibraryGroup,
   type LibraryId,
 } from '../../lib/docs-config';
 import { DocsGalleryTree } from './DocsGalleryTree';
 import { LibraryMark } from './LibraryMark';
+import { PlaneMark } from '../ui/PlaneMark';
+import { libraryLabels } from '../shared/library-labels';
 import { useDocsDropdown } from './use-docs-dropdown';
 import type { DocsFramework } from '@threadplane/cockpit-registry/docs-routes';
 import { preferredDocsHref } from '../../lib/framework-preference';
@@ -53,7 +55,45 @@ const LIBRARY_GROUPS: { id: LibraryGroup; label: string }[] = [
   { id: 'library', label: 'Libraries' },
 ];
 
+type PickerId = LibraryId | 'answer-ui';
+type PickerItem = Pick<DocsLibrary, 'title' | 'group' | 'tagline'> & {
+  id: PickerId;
+  href: string;
+};
+const pickerLabels: Partial<Record<PickerId, string>> = libraryLabels;
+const pickerOrder = Object.keys(libraryLabels);
+function pickerRank(id: PickerId) {
+  return pickerLabels[id] ? pickerOrder.indexOf(id) : pickerOrder.length;
+}
+
+function PickerMark({ id }: { id: PickerId }) {
+  return (
+    <span className="docs-picker-mark" aria-hidden="true">
+      {id === 'answer-ui' ? <PlaneMark /> : <LibraryMark library={id} size={20} />}
+    </span>
+  );
+}
+
+function pickerItems(libraries: DocsLibrary[], framework: DocsFramework) {
+  const items: PickerItem[] = libraries.map(({ id, title, group, tagline }) => ({
+    id,
+    group,
+    tagline,
+    title: pickerLabels[id] ?? title,
+    href: libraryIntroPath(id, framework),
+  }));
+
+  // Answer UI has its own menu entry but shares Render's section tree.
+  const answer = libraries.find(({ id }) => id === 'render')?.sections
+    .find(({ id }) => id === 'guides')?.pages.find(({ slug }) => slug === 'answer-ui');
+  if (answer?.href) {
+    items.push({ id: 'answer-ui', group: 'library', title: libraryLabels['answer-ui'], href: answer.href });
+  }
+  return items.sort((a, b) => pickerRank(a.id) - pickerRank(b.id));
+}
+
 function LibraryDropdown({
+  libraries,
   framework,
   activeLibrary,
   compact = false,
@@ -61,20 +101,19 @@ function LibraryDropdown({
   resolveHref = href => href,
 }: {
   framework: DocsFramework;
-  activeLibrary: LibraryId | null;
+  libraries: DocsLibrary[];
+  activeLibrary: PickerId | null;
   compact?: boolean;
   onNavigate?: () => void;
   resolveHref?: (href: string) => string;
 }) {
-  const libraries = getFrameworkDocsConfig(framework);
+  const items = pickerItems(libraries, framework);
   const { open, setOpen, ref, triggerRef, menuRef, menuId, openMenu, closeMenu, onMenuKeyDown } = useDocsDropdown();
 
-  const currentLibrary = activeLibrary
-    ? getLibraryConfig(activeLibrary)
-    : undefined;
+  const currentLibrary = items.find(({ id }) => id === activeLibrary);
 
   return (
-    <div ref={ref} className="docs-sidebar-library" onBlur={(event) => {
+    <div ref={ref} className="docs-sidebar-library docs-library-picker" onBlur={(event) => {
       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false);
     }}>
       {compact ? <span className="docs-sidebar-picker-label">Library</span> : null}
@@ -99,7 +138,7 @@ function LibraryDropdown({
       >
         <span className="docs-sidebar-lib-trigger-inner">
           {activeLibrary ? (
-            <LibraryMark library={activeLibrary} size={20} />
+            <PickerMark id={activeLibrary} />
           ) : null}
           <span
             className="docs-sidebar-lib-trigger-label"
@@ -133,7 +172,7 @@ function LibraryDropdown({
               <span className="docs-sidebar-lib-group" aria-hidden="true">
                 {group.label}
               </span>
-              {libraries
+              {items
                 .filter((library) => library.group === group.id)
                 .map((library) => {
                   const isActive = library.id === activeLibrary;
@@ -143,7 +182,7 @@ function LibraryDropdown({
                       aria-checked={isActive}
                       tabIndex={-1}
                       key={library.id}
-                      href={resolveHref(libraryIntroPath(library.id, framework))}
+                      href={resolveHref(library.href)}
                       data-workspace-navigation-link
                       onClick={() => {
                         closeMenu();
@@ -152,9 +191,7 @@ function LibraryDropdown({
                       className="docs-sidebar-lib-item"
                       data-active={isActive || undefined}
                     >
-                      <span className="docs-sidebar-lib-item-icon">
-                        <LibraryMark library={library.id} size={20} />
-                      </span>
+                      <PickerMark id={library.id} />
                       <span className="docs-sidebar-lib-item-text">
                         <span
                           className="docs-sidebar-lib-item-title"
@@ -280,7 +317,7 @@ export function DocsNavigation({
   onNavigate,
   resolveHref = href => href,
 }: DocsNavigationProps) {
-  const libraries = getFrameworkDocsConfig(framework);
+  const libraries = getDocsNavigation(framework);
   const library = libraries.find(candidate => candidate.id === activeLibrary);
   const migrations = libraries.find(candidate => candidate.id === 'chat')?.sections.find(section => section.id === 'migrations');
   const pathname = usePathname();
@@ -356,7 +393,14 @@ export function DocsNavigation({
     <div data-docs-navigation>
       {!supportingAtEnd && supportingLinks}
 
-      <LibraryDropdown framework={framework} activeLibrary={activeLibrary} compact={compact} onNavigate={onNavigate} resolveHref={resolveHref} />
+      <LibraryDropdown
+        libraries={libraries}
+        framework={framework}
+        activeLibrary={activeLibrary === 'render' && activeSlug === 'answer-ui' ? 'answer-ui' : activeLibrary}
+        compact={compact}
+        onNavigate={onNavigate}
+        resolveHref={resolveHref}
+      />
 
       {/* No library means no section tree. Narrowing on `activeLibrary` rather
        * than `library` keeps SectionGroup's non-null contract honest. */}

@@ -649,30 +649,6 @@
     }
   },
   {
-    "id": "render/guides/component-gallery",
-    "title": "Component Gallery",
-    "library": "render",
-    "section": "guides",
-    "slug": "component-gallery",
-    "order": 25,
-    "variants": {
-      "angular": {
-        "source": "angular/render/guides/component-gallery.mdx",
-        "description": "Explore a sample json-render registry in Angular, change state and copy the JSON for each example.",
-        "apiEntrypointIds": [
-          "angular/render"
-        ]
-      },
-      "react": {
-        "source": "react/render/guides/component-gallery.mdx",
-        "description": "Explore a sample json-render registry in React, change state and copy the JSON for each example.",
-        "apiEntrypointIds": [
-          "react/render"
-        ]
-      }
-    }
-  },
-  {
     "id": "render/guides/registry",
     "title": "Component Registry",
     "library": "render",
@@ -1069,33 +1045,6 @@
       "react": {
         "source": "react/chat/getting-started/changelog.mdx",
         "description": "Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI."
-      }
-    }
-  },
-  {
-    "id": "chat/guides/component-gallery",
-    "title": "Component Gallery",
-    "library": "chat",
-    "section": "guides",
-    "slug": "component-gallery",
-    "order": 41,
-    "variants": {
-      "angular": {
-        "source": "angular/chat/guides/component-gallery.mdx",
-        "description": "Try native Angular Chat components with local streaming replies, editable messages, tool results and approvals.",
-        "apiEntrypointIds": [
-          "angular/chat",
-          "angular/chat/citations",
-          "angular/chat/select",
-          "angular/chat/threads"
-        ]
-      },
-      "react": {
-        "source": "react/chat/guides/component-gallery.mdx",
-        "description": "Try native React Chat components with local streaming replies, editable messages, tool results and approvals.",
-        "apiEntrypointIds": [
-          "react/chat"
-        ]
       }
     }
   },
@@ -2631,34 +2580,6 @@
           "react/a2ui"
         ],
         "description": "Render an editable Basic 1.0 form in React and inspect the action after validation."
-      }
-    }
-  },
-  {
-    "id": "a2ui/guides/component-gallery",
-    "title": "Component Gallery",
-    "library": "a2ui",
-    "section": "guides",
-    "slug": "component-gallery",
-    "order": 103,
-    "variants": {
-      "angular": {
-        "source": "angular/a2ui/guides/component-gallery.mdx",
-        "description": "Try all 18 Basic components with the native Angular renderer and explore experimental Foundation on demand.",
-        "apiEntrypointIds": [
-          "a2ui",
-          "angular/a2ui",
-          "angular/a2ui/foundation"
-        ]
-      },
-      "react": {
-        "source": "react/a2ui/guides/component-gallery.mdx",
-        "description": "Try all 18 Basic components with the native React renderer and explore experimental Foundation on demand.",
-        "apiEntrypointIds": [
-          "a2ui",
-          "react/a2ui",
-          "react/a2ui/foundation"
-        ]
       }
     }
   },

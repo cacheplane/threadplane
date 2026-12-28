@@ -152,9 +152,6 @@ body:has([data-docs-reading]) {
     font-size: 14px;
     line-height: 20px;
   }
-  .docs-sidebar-lib-item-icon {
-    margin-top: 0;
-  }
   .docs-sidebar-lib-item-check {
     display: block;
     margin-top: 2px;

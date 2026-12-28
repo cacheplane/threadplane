@@ -467,6 +467,7 @@ a.expand {
   }
 }
 
+
 [data-single] .cells {
   grid-template-columns: minmax(0, 1fr);
 }

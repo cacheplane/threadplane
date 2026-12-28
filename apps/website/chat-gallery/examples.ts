@@ -402,17 +402,19 @@ export const activeChildren = [
   },
 ] as const;
 export const childReply = traces.done.detail;
+export const replies = [
+  'For the afternoon, take the tram to **Belém** and try a warm pastel de nata.',
+  'Finish the day with a sunset walk along the Tagus.',
+];
+export const tokenDelay = 85;
 export const chatSession: FakeAgentSessionInit = {
   messages,
   async onSubmit(_input, fake) {
     const stops = fake.stopCount;
     const stream = fake.stream();
-    const reply =
-      fake.submits.length % 2
-        ? 'For the afternoon, take the tram to **Belém** and try a warm pastel de nata.'
-        : 'Finish the day with a sunset walk along the Tagus.';
+    const reply = replies[(fake.submits.length - 1) % replies.length];
     for (const token of reply.split(/(?<= )/)) {
-      await new Promise((resolve) => window.setTimeout(resolve, 85));
+      await new Promise((resolve) => window.setTimeout(resolve, tokenDelay));
       if (fake.disposed || fake.stopCount !== stops) return 'aborted';
       stream.append(token);
     }

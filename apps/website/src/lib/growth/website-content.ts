@@ -30,6 +30,8 @@ function catalogs(): { all: WebsiteCatalog; shell: WebsiteCatalog } {
     '/langgraph',
     '/chat',
     '/render',
+    '/a2ui',
+    '/answer-ui',
     '/ag-ui',
     '/angular',
     '/react',

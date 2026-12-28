@@ -23,7 +23,7 @@ afterEach(() => {
 
 describe('DocsNavigation galleries', () => {
   it('keeps the directory link compact on library documentation pages', () => {
-    route.pathname = '/docs/react/chat/guides/component-gallery';
+    route.pathname = '/docs/react/chat/getting-started/introduction';
     render(
       <DocsNavigation {...props} activeLibrary="chat" framework="react" />
     );

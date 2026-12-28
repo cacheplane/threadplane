@@ -1,6 +1,7 @@
 // @vitest-environment node
 import { unstable_getResponseFromNextConfig } from 'next/experimental/testing/server';
 import { describe, expect, it } from 'vitest';
+import { GET as galleryMarkdown } from './src/app/api/markdown/galleries/[gallery]/route';
 import legacyPaths from './docs-legacy-paths.json';
 import { nextConfig } from './next.config';
 import { GET as getApiMarkdown } from './src/app/api/markdown/api/[...segments]/route';
@@ -163,7 +164,13 @@ describe('published documentation links', () => {
         permanent: true,
         destination: destination.replace('/docs/', '/api/markdown/'),
       });
-      if (!destination.startsWith('/docs/api/')) {
+      if (destination.startsWith('/docs/galleries/')) {
+        const response = await galleryMarkdown(new Request(getCanonicalUrl(mirror)), {
+          params: Promise.resolve({ gallery: canonical.split('/').at(-1)! }),
+        });
+        expect(response.status).toBe(200);
+        expect(await response.text()).toContain(getCanonicalUrl(canonical));
+      } else if (!destination.startsWith('/docs/api/')) {
         expect(getDocMetadataByPath(canonical)?.alternates?.canonical).toBe(
           canonical
         );

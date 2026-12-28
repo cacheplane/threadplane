@@ -1,6 +1,6 @@
 # Component galleries
 
-The [gallery directory](/docs/galleries) and individual galleries share the docs workspace, navigation, and search. Each gallery loads its live examples in an isolated frame that fills the docs pane. Framework guides embed a compact version of the same examples. The framework bundles load only when a reader opens a preview.
+The [gallery directory](/docs/galleries) and individual galleries share the docs workspace, navigation, and search. Each gallery loads its live examples in an isolated frame that fills the docs pane. Framework guides link directly to each gallery. The framework bundles load only when a reader opens a preview.
 
 ## Run the galleries locally
 
@@ -12,7 +12,7 @@ Run `GROWTH_FORM_POLICY=growth_v1 npx nx serve website` to build the gallery bun
 | A2UI | `/docs/galleries/a2ui` | `npx nx run website:build-a2ui-gallery` |
 | json-render | `/docs/galleries/json-render` | `npx nx run website:build-render-gallery` |
 
-The docs sidebar and mobile menu share a [gallery tree](src/components/docs/DocsGalleryTree.tsx). Docs search includes the active catalog. The shared [gallery shell](galleries/gallery.tsx) renders the selected framework, preview controls and usage code. Each gallery has a single active example. Guide embeds show every example in the selected catalog. The builds share the Angular linker and design assets. Each library supplies its own components and optional row actions.
+The docs sidebar and mobile menu share a [gallery tree](src/components/docs/DocsGalleryTree.tsx). Docs search includes the active catalog. The shared [gallery shell](galleries/gallery.tsx) renders the selected framework, preview controls and usage code. Each gallery has a single active example. The A2UI landing page pairs every component with its original message and framework binding. The builds share the Angular linker and design assets. Each library supplies its own components and optional row actions.
 
 Use the shipped styles and public tokens in both frameworks. Keep gallery CSS limited to preview layout, example triggers and app-owned views. Check both themes at phone and desktop widths. A preview should expose the same focus, disabled, hover and selected states a consumer gets after importing the package.
 
@@ -33,7 +33,7 @@ The `render` library uses a sample registry owned by the docs. Define each row's
 ## Add a library
 
 1. Register the library slug in [docs-galleries.json](src/lib/docs-galleries.json). Provide a title, description, path under `/docs/galleries/` and static HTML entry under `public/`. Set `count` and `featured` to the default catalog's component count and a few component names. Use an empty `catalog` for unprefixed fragments. The registry supplies the directory card, docs route, navigation, search result and sitemap entry. The [directory](src/app/docs/galleries/page.tsx) uses a generic icon unless you add a custom preview.
-2. Add the ordered groups to [gallery-catalogs.ts](src/lib/gallery-catalogs.ts) and a short description for each component to [descriptions.ts](galleries/descriptions.ts). Build the library's preview independently using the shared gallery shell. The docs route uses `?workspace` and keeps component fragments in the browser address bar. Guides use `?embed` and keep their own URL. Give each example a stable fragment and link back to the relevant framework guides.
+2. Add the ordered groups to [gallery-catalogs.ts](src/lib/gallery-catalogs.ts) and a short description for each component to [descriptions.ts](galleries/descriptions.ts). Build the library's preview independently using the shared gallery shell. The docs route uses `?workspace` and keeps component fragments in the browser address bar. The A2UI landing page mounts the same renderers directly with the `tp-a2ui-examples` custom element. Give each example a stable fragment and link back to the relevant framework guides.
 3. For a generated preview, declare its Nx inputs, dependencies and output directory. Wire its build into the website's build, dev, serve and relevant end-to-end targets. Ignore generated assets in Git and ESLint.
-4. Add `<ComponentGallery library="a2ui" />` with the new key to the matching MDX guides. Link to the full page from the guides and the library's docs landing card. Register new guides in the docs catalog and navigation.
+4. Link to the gallery path from the introduction, quickstart and docs landing card.
 5. Cover both entry points in [the docs browser tests](e2e/docs.spec.ts). Check keyboard navigation, narrow screens, reloadable links, independent state and any optional downloads.

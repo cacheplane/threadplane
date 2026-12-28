@@ -35,9 +35,7 @@
   border-radius: 24px 24px 0 0;
 }
 .heading,
-.featured,
-.card footer,
-.card footer a {
+.featured {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -78,12 +76,6 @@
 .featured a:hover {
   background: var(--site-highlight);
 }
-.card footer {
-  margin: 0 var(--inset);
-  padding: 16px 0;
-  border-top: 1px solid var(--color-border);
-  gap: 4px 22px;
-}
 @container (max-width: 380px) {
   .card .heading h2 {
     font-size: 26px;
@@ -93,8 +85,7 @@
   }
   .card .heading,
   .card p,
-  .card .featured,
-  .card footer {
+  .card .featured {
     margin-inline: 18px;
   }
   .featured {
@@ -105,17 +96,7 @@
     padding-inline: 6px;
   }
 }
-.card footer a {
-  min-height: 36px;
-  font-size: 14px;
-  font-weight: 600;
-}
-.card footer svg {
-  width: 18px;
-  height: 18px;
-}
-.open:hover h2,
-.card footer a:hover {
+.open:hover h2 {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
