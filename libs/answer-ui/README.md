@@ -16,18 +16,18 @@ This page takes you through all three. The [reference](REFERENCE.md) has every o
 
 ## Install
 
-All `@threadplane` packages of an app have to be the same version. The first version of this one is the release after `0.5.0-rc.5`. From that release on, npm installs it with `@threadplane/react` and `@threadplane/angular`.
+Use the same version for all `@threadplane` packages in your app. npm installs `@threadplane/answer-ui` with `@threadplane/react` and `@threadplane/angular`.
 
 React:
 
 ```sh
-npm install --save-exact react react-dom @threadplane/react@0.5.0-rc.5 @threadplane/core@0.5.0-rc.5 @threadplane/content@0.5.0-rc.5
+npm install --save-exact react react-dom @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
 ```
 
 Angular:
 
 ```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.5 @threadplane/core@0.5.0-rc.5 @threadplane/content@0.5.0-rc.5
+npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
 ```
 
 `@threadplane/angular` needs `@angular/router`, which every new Angular app has. If yours does not, install the version of your other Angular packages first, or npm picks the newest one and stops.
@@ -35,7 +35,7 @@ npm install --save-exact @threadplane/angular@0.5.0-rc.5 @threadplane/core@0.5.0
 Add this package to your own dependencies only when your code imports from it:
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.5
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
 ```
 
 **If your page sends a Content Security Policy**, it needs `'wasm-unsafe-eval'` in `script-src` and `worker-src 'self' blob:`. Without them a block can say that it is unavailable. See the [whole policy](#content-security-policy).
