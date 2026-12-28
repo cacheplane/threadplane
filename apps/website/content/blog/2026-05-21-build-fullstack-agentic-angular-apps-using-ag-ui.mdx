@@ -181,6 +181,9 @@ Do the lines appear one by one, or all together?
 All together here means the server itself isn't streaming.
 If it's fine here and lumpy through your public URL, a proxy is [holding the response](/blog/build-a-streaming-chat-ui-in-angular-with-langgraph).
 
+If the events arrive one by one but the chat still updates all at once, [test the Angular client with a fake AG-UI agent](/docs/angular/ag-ui/guides/fake-agent#use-the-class-directly).
+`FakeAgent` streams events in memory, so you can check the same chat component without the server or proxy.
+
 ## Do tools follow the same rules?
 
 They do, with a tool call ID in place of a message ID:
