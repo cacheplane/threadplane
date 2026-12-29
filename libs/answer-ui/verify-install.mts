@@ -12,6 +12,8 @@
  *                       default, and upgrade it.
  * --registry <version>  Install from npm instead of from this checkout. Use
  *                       --registry-ui when Answer UI has its own version.
+ * --guide-only          Run just the two apps copied from the installed README
+ *                       (added after the published 0.5.0-rc.6).
  * --keep                Leave the temporary folder in place.
  */
 import assert from 'node:assert/strict';
@@ -20,6 +22,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { lstatSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import {
   cp,
+  mkdir,
   mkdtemp,
   readFile,
   readdir,
@@ -44,6 +47,7 @@ const { values: flags } = parseArgs({
     previous: { type: 'string' },
     registry: { type: 'string' },
     'registry-ui': { type: 'string' },
+    'guide-only': { type: 'boolean', default: false },
     keep: { type: 'boolean', default: false },
   },
 });
@@ -203,9 +207,12 @@ async function run(cwd: string, file: string, args: string[]) {
     let output = '';
     child.stdout.on('data', (data) => (output += data));
     child.stderr.on('data', (data) => (output += data));
+    const timeout = 300_000;
+    let timedOut = false;
     const timer = setTimeout(() => {
+      timedOut = true;
       if (pid) process.kill(-pid, 'SIGTERM');
-    }, 300_000);
+    }, timeout);
     const ended = () => {
       clearTimeout(timer);
       if (pid) running.delete(pid);
@@ -214,17 +221,14 @@ async function run(cwd: string, file: string, args: string[]) {
       ended();
       fail(error);
     });
-    child.on('close', (code) => {
+    child.on('close', (code, signal) => {
       ended();
-      if (code === 0) done(output);
-      else
-        fail(
-          Error(
-            `${basename(file)} ${args.join(
-              ' '
-            )} ended with ${code}\n${output.slice(-4000)}`
-          )
-        );
+      if (code === 0 && !timedOut) return done(output);
+      const reason = timedOut
+        ? `timed out after ${timeout / 1000}s`
+        : `ended with ${signal ?? code}`;
+      const command = [basename(file), ...args].join(' ');
+      fail(Error(`${command} ${reason}\n${output.slice(-4000)}`));
     });
   });
 }
@@ -320,13 +324,18 @@ async function install(app: string, framework: Framework, wanted: Specs) {
   ]);
 }
 
-async function createApp(folder: string, framework: Framework, kind: Kind) {
+async function createApp(
+  folder: string,
+  framework: Framework,
+  kind: Kind | 'guide'
+) {
   const { config, main, extension } = frameworks[framework];
   const app = join(folder, framework + '-' + kind);
   const copy = (from: string, to: string) =>
     cp(join(sources, from), join(app, to));
   for (const file of config)
     await copy(join(framework, basename(file)), file);
+  if (kind === 'guide') return app;
   await copy(join(framework, main), join('src', main));
   await copy(
     join(framework, `chat.${kind}${extension}`),
@@ -476,6 +485,7 @@ const types: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
   '.wasm': 'application/wasm',
 };
 const policy = (baseUri: string, workers: string, styles: string) =>
@@ -816,6 +826,149 @@ async function visitDevelopment(
 }
 
 // ------------------------------------------------------------------ lanes
+
+/** Copy both chat walkthroughs from the installed package, including the reply. */
+async function copyGuide(app: string, framework: Framework) {
+  const { main, extension } = frameworks[framework];
+  const guide = await readFile(
+    join(app, 'node_modules', ui, 'README.md'),
+    'utf8'
+  );
+  const snippet = (title: string) => {
+    const text = guide.split('// ' + title + '\n')[1]?.split('\n```')[0];
+    assert.ok(text, 'Missing README example: ' + title);
+    return text;
+  };
+  const message = guide.split('````markdown\n')[1]?.split('````')[0];
+  assert.ok(message, 'Missing README answer.md');
+  await mkdir(join(app, 'public'));
+  await writeFile(join(app, 'public/answer.md'), message);
+  assert.match(
+    await run(app, 'npx', [
+      '--no-install',
+      ui,
+      'check-message',
+      'public/answer.md',
+    ]),
+    /1 interactive/
+  );
+
+  const react = framework === 'react';
+  const src = join(app, react ? 'src' : 'src/app');
+  await mkdir(src, { recursive: true });
+  const file = react ? 'App.tsx' : 'app.ts';
+  await writeFile(join(src, 'scripted-reply.ts'), snippet('scripted-reply.ts'));
+  await writeFile(join(src, file), snippet(file));
+  await writeFile(
+    join(src, 'observed' + extension),
+    snippet(file + ' with events')
+  );
+  await writeFile(
+    join(app, 'src', main),
+    react
+      ? `import { createRoot } from 'react-dom/client';
+         import App from './App';
+         import Observed from './observed';
+         createRoot(document.getElementById('root')!).render(
+           location.search === '?events' ? <Observed /> : <App />
+         );`
+      : `import { bootstrapApplication } from '@angular/platform-browser';
+         import { App } from './app/app';
+         import { App as Observed } from './app/observed';
+         bootstrapApplication(location.search === '?events' ? Observed : App);`
+  );
+}
+
+async function verifyGuide(
+  browser: Browser,
+  folder: string,
+  framework: Framework,
+  specs: Specs
+) {
+  const { chat, dist, baseUri } = frameworks[framework];
+  const app = await createApp(folder, framework, 'guide');
+  const wanted = pick(chat, specs, true);
+  await install(app, framework, wanted);
+  const detail = await assertInstalled(app, wanted);
+  await copyGuide(app, framework);
+  await build(app, framework);
+  const site = await serve(join(app, dist), baseUri, {
+    inlineStyles: framework === 'react',
+  });
+  try {
+    for (const query of ['', 'events']) {
+      await visit(browser, site, query, false, async ({ page, errors }) => {
+        const events: string[] = [];
+        page.on('console', (message) => {
+          const event = /^Answer UI ([\w-]+) [\d.]+$/.exec(message.text());
+          if (event) events.push(event[1]);
+        });
+        // The controls and the last line can appear before the final frame.
+        const ready = () =>
+          page.waitForEvent('console', (message) =>
+            message.text().startsWith('Answer UI ready ')
+          );
+        if (!query) {
+          // A dev server can serve the app shell for a missing Markdown file.
+          await page.route(
+            site.origin + base + 'answer.md',
+            (route) =>
+              route.fulfill({ contentType: 'text/html', body: '<html>' }),
+            { times: 1 }
+          );
+          await ask(page);
+          await page.getByText('Cannot load answer.md').waitFor();
+          assert.equal(page.workers().length, 0);
+          await ask(page);
+        } else await Promise.all([ready(), ask(page)]);
+        const copies = page.getByRole('slider', { name: 'Copies' });
+        const rush = page.getByRole('checkbox', { name: 'Ready tomorrow' });
+        const price = (value: number) =>
+          page.getByText('$' + value, { exact: true }).waitFor();
+        await price(60);
+        await copies.press('ArrowRight');
+        await price(70);
+        assert.equal(await copies.inputValue(), '35');
+        await rush.check();
+        await price(88);
+        await page.getByText('Order ten first').waitFor();
+        if (query) {
+          const attempt = ['start', 'first-frame', 'ready'];
+          assert.deepEqual(events, attempt);
+          const toggle = page.getByRole('checkbox', {
+            name: 'Interactive answers',
+          });
+          const [worker] = page.workers();
+          assert.ok(worker, 'Expected a worker for the visible block');
+          await Promise.all([worker.waitForEvent('close'), toggle.uncheck()]);
+          assert.equal(page.workers().length, 0);
+          assert.match(
+            await page.locator('pre').innerText(),
+            /function Answer\(\)/
+          );
+          assert.equal(await copies.count(), 0);
+          assert.equal(await rush.count(), 0);
+          assert.deepEqual(events, [...attempt, 'disposed']);
+          await Promise.all([ready(), toggle.check()]);
+          await price(60);
+          assert.equal(await copies.inputValue(), '30');
+          assert.equal(await rush.isChecked(), false);
+          await rush.check();
+          await price(78);
+          assert.deepEqual(events, [...attempt, 'disposed', ...attempt]);
+        }
+        const replies = site.requests.filter(
+          (r) => r.path === base + 'answer.md'
+        );
+        assert.equal(replies.length, 1, 'An edit fetched another reply');
+        assert.deepEqual(errors, []);
+      });
+    }
+  } finally {
+    await site.close();
+  }
+  return detail;
+}
 
 async function verify(
   browser: Browser,
@@ -1361,12 +1514,23 @@ try {
         .map((spec) => basename(spec))
         .join(', ')
   );
+  // The first published Answer UI predates these examples. Its original
+  // registry checks still run. Local tarballs always exercise the guide.
+  const hasGuide = specs[ui] !== '0.5.0-rc.6';
+  if (!hasGuide && flags['guide-only'])
+    throw Error('The published 0.5.0-rc.6 README has no event walkthrough.');
   const chrome = (browser = await chromium.launch());
   // One heavy job at a time in each, so never more than two on the computer.
   const ends = await Promise.allSettled(
-    (['react', 'angular'] as const).map((name) =>
-      verify(chrome, folder, name, specs)
-    )
+    (['react', 'angular'] as const).map(async (name) => {
+      if (hasGuide)
+        await check(
+          name,
+          'README: play the recording, edit, observe, disable and recover',
+          () => verifyGuide(chrome, folder, name, specs)
+        );
+      if (!flags['guide-only']) await verify(chrome, folder, name, specs);
+    })
   );
   for (const end of ends)
     if (end.status === 'rejected') {

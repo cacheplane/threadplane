@@ -4,7 +4,7 @@ Interactive blocks inside a chat answer. The model writes Markdown, and up to fo
 
 **This package is experimental.** The language of a block and the API can change in any release, so install an exact version.
 
-**Stock chat runs blocks with nothing to set up.** `Chat` from `@threadplane/react` and `<chat>` from `@threadplane/angular` find the blocks in an answer and run them. Your server has one thing to do: [give the model its instructions](#instructions-for-the-model). Without them the model writes no blocks and nothing changes.
+**Stock chat runs blocks with nothing to set up.** `Chat` from `@threadplane/react` and `<chat>` from `@threadplane/angular` find the blocks in an answer and run them. Try the [recorded answer](#one-message-with-a-block) locally, then [give the model its instructions](#instructions-for-the-model) on your server.
 
 There are three ways to use this package, each for React 19 and for Angular 20 to 22:
 
@@ -16,12 +16,12 @@ This page takes you through all three. The [reference](REFERENCE.md) has every o
 
 ## Install
 
-Use the same version for all `@threadplane` packages in your app. npm installs `@threadplane/answer-ui` with `@threadplane/react` and `@threadplane/angular`.
+Start in a React 19 app with Vite and TypeScript or a standalone Angular app. Run the commands from the app root, beside `package.json`. Use the same version for all `@threadplane` packages. npm installs `@threadplane/answer-ui` with `@threadplane/react` and `@threadplane/angular`.
 
 React:
 
 ```sh
-npm install --save-exact react react-dom @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
+npm install --save-exact react@19 react-dom@19 @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
 ```
 
 Angular:
@@ -42,7 +42,7 @@ npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
 
 ## One message with a block
 
-Save this as `public/answer.md`. Both chat examples play it as the reply, so you need no model and no server. Both are chat as it comes: nothing in them is about blocks.
+Save the whole message below as `public/answer.md`, including the three backticks around the block. Both examples stream that file from your app's development server. You need no API key, model or backend.
 
 ````markdown
 Two dollars a copy, and eighteen more if you need them tomorrow.
@@ -65,7 +65,11 @@ function Answer() {
 Order ten first if you want to see a proof.
 ````
 
-A block in a message is plain JSX, with one component named `Answer`. Lines that begin with `:::` belong only to the [standalone answers](REFERENCE.md#standalone-answers) in the reference. Check a message with `npx @threadplane/answer-ui check-message public/answer.md`.
+A block in a message is plain JSX, with one component named `Answer`. Lines that begin with `:::` belong only to the [standalone answers](REFERENCE.md#standalone-answers) in the reference. Check the file with the installed compiler before opening the app. Expect one interactive region.
+
+```sh
+npx --no-install @threadplane/answer-ui check-message public/answer.md
+```
 
 For common tasks, [local tools](REFERENCE.md#local-tools-and-source-references) come with their own controls. For example, `<slice offset={1.5} />` lets readers turn a cube and move the cutting plane. `<balance>` splits a total and includes a **Solve for** menu. When another control already selects a term, bind its name with `solveFor={selectedTerm}` to use that control alone.
 
@@ -75,11 +79,23 @@ Every other file on this page goes in `src` for React or in `src/app` for Angula
 // scripted-reply.ts
 import type { FakeAgentSession } from '@threadplane/core/testing';
 
+async function readAnswer() {
+  const response = await fetch(new URL('answer.md', document.baseURI));
+  const type = response.headers.get('content-type');
+  if (!response.ok || type?.includes('text/html')) return '';
+  return response.text();
+}
+
 /** Plays public/answer.md, line by line, as the reply to every message. */
 export async function scriptedReply(_input: unknown, fake: FakeAgentSession) {
-  const response = await fetch(new URL('answer.md', document.baseURI));
+  const text = await readAnswer().catch(() => '');
   const reply = fake.stream();
-  for (const line of (await response.text()).split(/(?<=\n)/)) {
+  if (!text) {
+    reply.append('Cannot load answer.md. Check public/ and try again.');
+    reply.complete();
+    return;
+  }
+  for (const line of text.split(/(?<=\n)/)) {
     reply.append(line);
     await new Promise((resolve) => setTimeout(resolve, 40));
   }
@@ -134,7 +150,102 @@ export class App {
 }
 ```
 
-If the block says that part of the page did not load, see [when a block does not appear](#when-a-block-does-not-appear).
+### Check the result
+
+Send any message. **Printing** starts at **$60**. Focus **Copies** and press the right arrow once. The slider moves from 30 to 35 and the price becomes **$70**. Check **Ready tomorrow** to see **$88**. Neither edit submits another message.
+
+If the reply says it cannot load the file, open `/answer.md` on the development server. It should show the Markdown. Check that your app serves `public/` at its root. For a missing block or a **Run** button, see [when a block does not appear](#when-a-block-does-not-appear).
+
+### Watch events and turn execution off
+
+This optional step uses `onEvent` and `workers: 'visible'`, added after 0.5.0-rc.6. Use a matching build of all the packages that includes them. [Add Answer UI as a direct dependency](#install) because the following code imports it. Keep `answer.md` and `scripted-reply.ts`. Replace just the app component with the version for your framework.
+
+**React** in `src/App.tsx`
+
+```tsx
+// App.tsx with events
+import { useState } from 'react';
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { answerUi } from '@threadplane/answer-ui/react/chat';
+import { scriptedReply } from './scripted-reply';
+
+const createSession = async () =>
+  createFakeAgentSession({ onSubmit: scriptedReply }).session;
+
+const answers = answerUi({
+  options: {
+    workers: 'visible',
+    onEvent(event) {
+      console.log('Answer UI', event.type, event.elapsedMs);
+    },
+  },
+});
+
+export default function App() {
+  const [enabled, setEnabled] = useState(true);
+  return (
+    <AgentProvider createSession={createSession}>
+      <label>
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => setEnabled(e.currentTarget.checked)}
+        />
+        Interactive answers
+      </label>
+      <Chat generativeUi={{ answerUi: enabled ? answers : false }} />
+    </AgentProvider>
+  );
+}
+```
+
+**Angular** in `src/app/app.ts`
+
+<!-- prettier-ignore -->
+```ts
+// app.ts with events
+import { Component, signal } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { provideFakeAgent } from '@threadplane/angular/testing';
+import { answerUi } from '@threadplane/answer-ui/angular/chat';
+import { scriptedReply } from './scripted-reply';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  providers: [provideFakeAgent({ session: { onSubmit: scriptedReply } })],
+  template: `
+    <label>
+      <input #toggle type="checkbox" [checked]="enabled()"
+        (change)="enabled.set(toggle.checked)" />
+      Interactive answers
+    </label>
+    <chat [agent]="agent" [answerUi]="enabled() ? answers : false" />
+  `,
+})
+export class App {
+  protected readonly agent = injectAgent();
+  protected readonly enabled = signal(true);
+  protected readonly answers = answerUi({
+    options: {
+      workers: 'visible',
+      onEvent(event) {
+        console.log('Answer UI', event.type, event.elapsedMs);
+      },
+    },
+  });
+}
+```
+
+Open the browser console and send a message. With the block in view, look for `start`, `first-frame` and `ready`. The number is milliseconds since the attempt began. React Strict Mode in development may start and dispose an extra attempt. [Observe a binding](REFERENCE.md#observe-a-binding) explains the other events and error codes.
+
+Change the price, then clear **Interactive answers**. The controls disappear, the program becomes readable code and the console reports `disposed`. Check the box again. In this session the block can run again from **$60**. A reopened thread may ask you to press **Run**. See [roll back an integration](REFERENCE.md#roll-back-an-integration) for disabling execution across your app.
+
+If Vite reports `504 Outdated Optimize Dep` after adding the import, stop the development server, run `npm run dev -- --force` and reload the page.
 
 ### Instructions for the model
 
