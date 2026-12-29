@@ -45,7 +45,7 @@ export const tracesPart = evidencePart((el, p, sources) => {
       ? grant.fields
       : undefined;
     if (!Array.isArray(fields) || fields.length > 128 || !fields.every(isField))
-      return;
+      return undefined;
     for (const f of fields) {
       const key = JSON.stringify(f.slice(0, 3));
       const pair: Pair = pairs.get(key) ?? { field: f };

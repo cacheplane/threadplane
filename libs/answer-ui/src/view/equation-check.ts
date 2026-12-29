@@ -140,7 +140,7 @@ function distribution(before: Equation, after: Equation, same: boolean) {
   const [lhs, rhs] = before.text.split('=');
   const [next, other] = after.text.split('=');
   const match = /^(-?\d+)\*?\(x([+-])(\d+)\)$/.exec(lhs);
-  if (!match || other !== rhs) return;
+  if (!match || other !== rhs) return undefined;
   const [, factor, sign, term] = match;
   const expanded = next.replace('*x', 'x');
   if (expanded === factor + 'x' + sign + term && before.left.b !== after.left.b)
@@ -168,9 +168,9 @@ function division(before: Equation, after: Equation) {
   const side = before.left.a ? 'left' : 'right';
   const numerator = before[side].a * after[side].d;
   const denominator = after[side].a * before[side].d;
-  if (!denominator || numerator % denominator) return;
+  if (!denominator || numerator % denominator) return undefined;
   const divisor = numerator / denominator;
-  if (divisor >= -1n && divisor <= 1n) return;
+  if (divisor >= -1n && divisor <= 1n) return undefined;
   const scaled = (from: Linear, to: Linear) =>
     from.a * to.d === divisor * to.a * from.d &&
     from.b * to.d === divisor * to.b * from.d;

@@ -4,7 +4,7 @@ import { element, evidencePart, status } from './evidence.js';
 
 function imageSource(sources: AnswerUiSources | undefined, key?: string) {
   const source = key && sources?.get(key);
-  if (!source || source.kind !== 'image' || !source.alt.trim()) return;
+  if (!source || source.kind !== 'image' || !source.alt.trim()) return undefined;
   const { blob, width, height, scale, scrollX, scrollY } = source;
   if (
     !source.viewport?.every((n) => Number.isFinite(n) && n > 0) ||
@@ -12,7 +12,7 @@ function imageSource(sources: AnswerUiSources | undefined, key?: string) {
     !source.crop?.every(Number.isFinite) ||
     source.crop.length !== 2
   )
-    return;
+    return undefined;
   if (
     !['image/png', 'image/jpeg', 'image/webp'].includes(blob.type) ||
     !blob.size ||
@@ -25,12 +25,12 @@ function imageSource(sources: AnswerUiSources | undefined, key?: string) {
     ![scale, scrollX, scrollY].every(Number.isFinite) ||
     scale <= 0
   )
-    return;
+    return undefined;
   return source;
 }
 
 export const regionsPart = evidencePart((el, p, sources) => {
-  if (typeof p.before !== 'string' || Array.isArray(p.after)) return;
+  if (typeof p.before !== 'string' || Array.isArray(p.after)) return undefined;
   const a = imageSource(sources, p.before),
     b = imageSource(sources, p.after);
   const boxes = p.boxes ?? [];
@@ -40,7 +40,7 @@ export const regionsPart = evidencePart((el, p, sources) => {
     !boxes.length ||
     !globalThis.URL?.createObjectURL
   )
-    return;
+    return undefined;
   const compatible =
     b &&
     a.width === b.width &&

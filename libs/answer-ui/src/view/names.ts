@@ -51,7 +51,7 @@ function extent(p: ViewItem, group: Group) {
  * it together. Keep the authored position if neither side has room.
  */
 export function labelOffsets(items: readonly ViewItem[], groups: readonly Group[], size: number) {
-  if (!items.some((p) => p.tag === 'circle' && p.drag)) return;
+  if (!items.some((p) => p.tag === 'circle' && p.drag)) return undefined;
   let hiddenDepth = Infinity;
   const boxes = items.flatMap((p, i) => {
     if (p.depth > hiddenDepth) return [];

@@ -72,6 +72,10 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
 }
 .tp-answer-ui-view label.words { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tp-answer-ui-view [data-primitive='row'] > .words { flex: 1 1 12em; }
+.tp-answer-ui-view [data-primitive='row'] > label.choice:has(> input[type='checkbox']) {
+  display: grid; padding-inline: var(--ds-space-3, 12px);
+}
+.tp-answer-ui-view .choice > input[type='checkbox'] { margin: 0; }
 .tp-answer-ui-view [data-primitive='row'] > :is([data-primitive='input'], [data-primitive='select']):not(.words, :has([type='checkbox'])) { flex: 1 1 8em; min-width: auto; overflow-wrap: break-word; }
 .tp-answer-ui-view .words input[type='text'] { max-width: none; min-height: max(44px, var(--ds-control-lg, 44px)); font-size: max(16px, 1em); text-align: start; }
 .tp-answer-ui-view figure[data-primitive='chart'] { width: 100%; margin: 0; box-sizing: border-box; }

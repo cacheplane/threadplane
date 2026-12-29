@@ -245,10 +245,10 @@ function edgeOffset(drawing: readonly ViewItem[], index: number, group: Group, s
   const p = drawing[index];
   const width = drawing[0].width ?? 0;
   const [scale, turn] = group;
-  if (turn || scale <= 0 || p.rotate || (p.anchor && p.anchor !== 'middle')) return;
+  if (turn || scale <= 0 || p.rotate || (p.anchor && p.anchor !== 'middle')) return undefined;
   const [x, y] = inGroup(group, p.x ?? 0, p.y ?? 0);
   const half = span * scale / 2;
-  if (x < 0 || x > width || half + 2 > width / 2) return;
+  if (x < 0 || x > width || half + 2 > width / 2) return undefined;
   // A later fill can hide the beginning of a dimension written beside it.
   // Stay in the available margin, leaving labels inside shapes in place.
   if (p.depth === drawing[0].depth + 1) {
@@ -262,7 +262,7 @@ function edgeOffset(drawing: readonly ViewItem[], index: number, group: Group, s
       const stroke = r.stroke ? (r.strokeWidth ?? 1) / 2 : 0;
       if (x > end) left = Math.max(left, end + stroke);
       else if (x < start) right = Math.min(right, start - stroke);
-      else return;
+      else return undefined;
     }
     if (right - left >= 2 * half + 4) {
       if (x - half < left) return (left + half + 2 - x) / scale;

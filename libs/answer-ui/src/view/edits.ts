@@ -47,7 +47,7 @@ export const editsPart = evidencePart((el, p, sources) => {
       ? grant.text
       : undefined
     : p.original;
-  if (source === undefined || !p.changes) return;
+  if (source === undefined || !p.changes) return undefined;
   const changes = p.changes;
   const selected = changes.map(() => true);
   const preview = element('pre');
