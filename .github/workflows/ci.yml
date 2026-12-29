@@ -32,6 +32,7 @@ permissions:
 
 env:
   DO_NOT_TRACK: '1'
+  AIMOCK_MODE: replay
 
 # Keep the locked Playwright native recipes and canonical Python 3.12 fixtures
 # on their supported runner baseline; ubuntu-latest may move ahead of both.
@@ -2451,14 +2452,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # Check readiness and graph wiring without running a model or creating threads.
       - name: Verify shared LangGraph backend
         run: npx tsx scripts/verify-shared-deployment.ts
-        env:
-          LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
-      # The graph still answers when its decision model fails, so a generic
-      # "did it reply" smoke cannot see a broken decision key.
-      - name: Verify deployed model decision
-        run: npx tsx scripts/decisions/verify-deployed-example.ts
         env:
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
       - name: Configure bounded Ubuntu package downloads
@@ -2477,7 +2473,6 @@ jobs:
           EXAMPLES_URL: https://examples.threadplane.ai
           RUNTIME_PARENT_PREVIEW_ORIGINS: ${{ needs.deploy.outputs.runtime_parent_preview_origin }}
           DEMO_URL: https://demo.threadplane.ai
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       - name: Check this commit is still the tip before recording promotion
         id: freshness
         run: |

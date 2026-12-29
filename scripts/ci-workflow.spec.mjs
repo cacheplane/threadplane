@@ -1693,12 +1693,27 @@ describe('CI workflow', () => {
   it('verifies the shared backend before installing Playwright browsers', async () => {
     const productionSmokeJob = await readProductionSmokeJob();
 
+    assert.match(productionSmokeJob, /run: npx tsx scripts\/verify-shared-deployment\.ts\s/);
     assert.ok(
       productionSmokeJob.indexOf('Verify shared LangGraph backend') <
         productionSmokeJob.indexOf(
           CHROMIUM_INSTALL
         )
     );
+  });
+
+  it('keeps provider requests out of automatic smoke and weekly replay', async () => {
+    const ci = await readFile('.github/workflows/ci.yml', 'utf8');
+    const weekly = await readFile('.github/workflows/aimock-drift.yml', 'utf8');
+    assert.equal(parseYaml(ci).env.AIMOCK_MODE, 'replay');
+    const replay = Object.values(parseYaml(weekly).jobs).flatMap((job) =>
+      job.steps.filter((step) => step.run?.includes('--grep @drift'))
+    );
+    assert.equal(replay.length, 1);
+    assert.equal(replay[0].env?.AIMOCK_MODE, 'replay');
+    for (const workflow of [ci, weekly]) {
+      assert.doesNotMatch(workflow, /secrets\.(?:OPENAI|ANTHROPIC|TYPESAFE)_API_KEY|--live\b|AIMOCK_MODE[:=]\s*['"]?record/);
+    }
   });
 
   it('runs production smoke against Threadplane domains', async () => {

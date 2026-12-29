@@ -1,4 +1,14 @@
-import { expect, test, type Page, type Response } from '@playwright/test';
+import {
+  expect,
+  test as base,
+  type Page,
+  type Response,
+} from '@playwright/test';
+import {
+  agUiGreeting,
+  chatGreeting,
+  installProductionReplay,
+} from './fixtures/production-replay';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateRuntimeParentOrigins } from '@threadplane/cockpit-runtime-bridge';
@@ -11,17 +21,14 @@ import {
  * Production platform smoke: verifies the Website, deployed examples,
  * canonical demo, and shared runtimes as one product.
  *
- * Requires:
- *   EXAMPLES_URL - e.g. https://examples.threadplane.ai
- *   OPENAI_API_KEY - optional; enables the canonical LangGraph telemetry canary
- *
- * AG-UI canaries always exercise the deployed services' own provider keys.
- * They must not skip when the test runner has no local provider key.
+ * The browser loads deployed pages. Agent sends, resumes and telemetry are
+ * intercepted in the browser context. The separate request fixture checks
+ * real hosts and proxy rejection paths without submitting a valid run.
  *
  * Run:
  *   PRODUCTION_SMOKE=true \
  *   EXAMPLES_URL=https://examples.threadplane.ai \
- *   npx playwright test apps/website/e2e/platform-production-smoke.spec.ts
+ *   npx playwright test -c apps/website/playwright.config.ts platform-production-smoke.spec.ts
  */
 
 const EXAMPLES_URL =
@@ -30,6 +37,24 @@ const DEMO_URL = process.env['DEMO_URL'] ?? 'https://demo.threadplane.ai';
 const WEBSITE_URL = process.env['WEBSITE_URL'] ?? 'https://threadplane.ai';
 const AG_UI_DEMO_URL =
   process.env['AG_UI_DEMO_URL'] ?? 'https://ag-ui.threadplane.ai';
+
+const test = base.extend({
+  context: async ({ context }, use) => {
+    const blocked = await installProductionReplay(context, {
+      website: new URL(WEBSITE_URL).origin,
+      examples: new URL(EXAMPLES_URL).origin,
+      demo: new URL(DEMO_URL).origin,
+      agUi: new URL(AG_UI_DEMO_URL).origin,
+    });
+    await use(context);
+    expect(
+      blocked,
+      'Unexpected browser requests blocked by the smoke fixture'
+    ).toEqual([]);
+  },
+});
+test.use({ serviceWorkers: 'block' });
+
 // Playwright transpiles specs to CJS, so `import.meta.url` here compiles to a
 // `require` the ESM-loaded output cannot resolve and the whole file fails to
 // load. `__dirname` is what the emitted module actually has. Don't "modernise"
@@ -231,8 +256,12 @@ test.describe('Production: unified runtime embedding policy', () => {
       iframeReferrer = request.headers()['referer'];
     });
 
-    await page.goto(`${WEBSITE_URL}/docs/angular/langgraph/guides/streaming?mode=run`);
-    await page.getByRole('button', { name: 'Page and workspace tools', exact: true }).click();
+    await page.goto(
+      `${WEBSITE_URL}/docs/angular/langgraph/guides/streaming?mode=run`
+    );
+    await page
+      .getByRole('button', { name: 'Page and workspace tools', exact: true })
+      .click();
     await page.getByRole('menuitem', { name: 'Settings', exact: true }).click();
     await expect(
       page.locator('[data-runtime-target-settings]')
@@ -247,7 +276,13 @@ test.describe('Production: unified runtime embedding policy', () => {
 });
 
 test.describe('Production: canonical demo sends runtime telemetry', () => {
-  test.skip(() => !process.env['OPENAI_API_KEY'], 'Requires OPENAI_API_KEY');
+  test('the deployed telemetry proxy requires POST', async ({ request }) => {
+    const response = await request.get(`${DEMO_URL}/api/ingest`);
+    expect(response.status()).toBe(405);
+    expect(await response.json()).toMatchObject({
+      error: 'method_not_allowed',
+    });
+  });
 
   test('demo chat sends and receives a message with runtime lifecycle telemetry', async ({
     page,
@@ -257,7 +292,7 @@ test.describe('Production: canonical demo sends runtime telemetry', () => {
       [];
     page.on('request', (request) => {
       const url = request.url();
-      if (!url.includes('/api/ingest')) return;
+      if (url !== `${DEMO_URL}/api/ingest`) return;
       const body = request.postData();
       if (!body) return;
       try {
@@ -270,14 +305,16 @@ test.describe('Production: canonical demo sends runtime telemetry', () => {
     await page.goto(`${DEMO_URL}/embed`, { timeout: 15_000 });
     await expect(page.locator('chat')).toBeVisible({ timeout: 10_000 });
 
-    await page.locator('textarea[name="messageText"]').fill('hello');
+    await page
+      .locator('textarea[name="messageText"]')
+      .fill(chatGreeting.match.userMessage);
     await page.getByRole('button', { name: /send message/i }).click();
 
-    await expect(
-      page.locator('chat-message[data-role="assistant"]').last()
-    ).toBeVisible({
+    const reply = page.locator('chat-message[data-role="assistant"]').last();
+    await expect(reply).toBeVisible({
       timeout: SEND_RECEIVE_TIMEOUT_MS,
     });
+    await expect(reply).toContainText(chatGreeting.response.content);
 
     for (const event of [
       'tplane:runtime_request_created',
@@ -319,6 +356,20 @@ test.describe('AG-UI Railway runtime', () => {
     expect(await res.json()).toMatchObject({ ok: true });
   });
 
+  test('Mastra rejects malformed JSON before starting a turn', async ({
+    request,
+  }) => {
+    // Text passes through scripts/ag-ui-proxy.ts verbatim. The Node service
+    // parses it after checking the internal token and looking up the topic.
+    const res = await request.post(`${EXAMPLES_URL}/runtimes/mastra/agent`, {
+      headers: { Origin: EXAMPLES_URL, 'content-type': 'text/plain' },
+      data: '{',
+      maxRedirects: 0,
+    });
+    expect(res.status()).toBe(400);
+    expect(await res.json()).toMatchObject({ detail: 'invalid JSON body' });
+  });
+
   for (const topic of AG_UI_TOPICS) {
     test(`ag-ui/${topic} page is reachable`, async ({ page }) => {
       const res = await page.goto(`${EXAMPLES_URL}/ag-ui/${topic}/`, {
@@ -347,6 +398,7 @@ test.describe('AG-UI Railway runtime', () => {
       const res = await request.post(`${EXAMPLES_URL}/ag-ui/${topic}/agent`, {
         headers: { Origin: EXAMPLES_URL, 'content-type': 'application/json' },
         data: {},
+        maxRedirects: 0,
       });
       const status = res.status();
       expect(
@@ -357,7 +409,7 @@ test.describe('AG-UI Railway runtime', () => {
         status,
         `POST /ag-ui/${topic}/agent returned 401 — AG_UI_INTERNAL_TOKEN mismatch between the Vercel proxy and Railway`
       ).not.toBe(401);
-      expect(status).toBeLessThan(500);
+      expect(status, 'Expected FastAPI to reject the incomplete run').toBe(422);
     });
   }
 });
@@ -375,7 +427,6 @@ test.describe('AG-UI Railway runtime', () => {
 test.describe('examples langgraph proxy hardening', () => {
   const streamPath = () =>
     `${EXAMPLES_URL}/api/threads/00000000-0000-0000-0000-000000000000/runs/stream`;
-  const runBody = { assistant_id: 'streaming', input: { messages: [] } };
 
   test('rejects a forbidden Origin with 403', async ({ request }) => {
     const res = await request.post(streamPath(), {
@@ -383,7 +434,9 @@ test.describe('examples langgraph proxy hardening', () => {
         Origin: 'https://evil.example.com',
         'content-type': 'application/json',
       },
-      data: runBody,
+      // No assistant or input, even if the proxy stops rejecting this request.
+      data: {},
+      maxRedirects: 0,
     });
     expect(res.status()).toBe(403);
     expect(await res.json()).toMatchObject({ error: 'origin_not_allowed' });
@@ -392,16 +445,16 @@ test.describe('examples langgraph proxy hardening', () => {
   test('rejects an oversized body with 413', async ({ request }) => {
     const res = await request.post(streamPath(), {
       headers: { Origin: EXAMPLES_URL, 'content-type': 'application/json' },
-      data: { assistant_id: 'streaming', input: { blob: 'A'.repeat(70_000) } },
+      data: { padding: 'A'.repeat(70_000) },
+      maxRedirects: 0,
     });
     expect(res.status()).toBe(413);
     expect(await res.json()).toMatchObject({ error: 'payload_too_large' });
   });
 });
 
-// A provider authentication error can close an HTTP-200 stream before an
-// interrupt or reply arrives. Require protocol completion, not just transport
-// success, so this fails promptly with a useful diagnostic in that case.
+// Keep the wire assertions alongside the UI assertions. A truncated fixture
+// must not pass just because the first message or interrupt was visible.
 async function completedAgentEvents(response: Response) {
   expect(response.status(), response.url()).toBe(200);
   const events = (await response.text())
@@ -410,10 +463,9 @@ async function completedAgentEvents(response: Response) {
     .map((line) => JSON.parse(line.slice(5).trim()) as Record<string, unknown>);
   const types = events.map((event) => event['type']);
   expect(types, 'Agent returned RUN_ERROR').not.toContain('RUN_ERROR');
-  expect(
-    types,
-    'Agent stream ended without RUN_FINISHED; check deployed provider credentials and runtime logs'
-  ).toContain('RUN_FINISHED');
+  expect(types, 'Agent replay ended without RUN_FINISHED').toContain(
+    'RUN_FINISHED'
+  );
   return events;
 }
 
@@ -426,15 +478,11 @@ function nextAgentResponse(page: Page) {
   );
 }
 
-test.describe('Production: live AG-UI provider canaries', () => {
-  // These are synthetic demo operations. Run sequentially and bound retries
-  // separately from dev-server startup retries to limit live provider usage.
-  test.describe.configure({ mode: 'default', timeout: 120_000, retries: 1 });
-
+test.describe('Production: AG-UI fixture replay', () => {
   for (const runtime of ['refund', 'mastra'] as const) {
     for (const approved of [true, false]) {
       const action = approved ? 'Approve' : 'Cancel';
-      test(`${runtime}: ${action} completes the live approval flow`, async ({
+      test(`${runtime}: ${action} completes the approval flow`, async ({
         page,
       }) => {
         const mastra = runtime === 'mastra';
@@ -473,8 +521,8 @@ test.describe('Production: live AG-UI provider canaries', () => {
         const label = mastra
           ? action
           : approved
-            ? 'Issue refund'
-            : "Don't refund";
+          ? 'Issue refund'
+          : "Don't refund";
         await dialog.getByRole('button', { name: label, exact: true }).click();
         const response = await resumedResponse;
         const body = response.request().postDataJSON();
@@ -538,11 +586,11 @@ test.describe('Production: live AG-UI provider canaries', () => {
     }
   }
 
-  test('AG-UI demo completes a live reply', async ({ page }) => {
+  test('AG-UI demo completes a replayed reply', async ({ page }) => {
     await page.goto(`${AG_UI_DEMO_URL}/embed`);
     await page
       .locator('textarea[name="messageText"]')
-      .fill('Say hello in one sentence.');
+      .fill(agUiGreeting.match.userMessage);
     const response = nextAgentResponse(page);
     await page.getByRole('button', { name: /send message/i }).click();
     const events = await completedAgentEvents(await response);
@@ -556,7 +604,7 @@ test.describe('Production: live AG-UI provider canaries', () => {
     );
     await expect(
       page.locator('chat-message[data-role="assistant"]').last()
-    ).toContainText(/\S/);
+    ).toContainText(agUiGreeting.response.content);
   });
 });
 
@@ -577,7 +625,17 @@ test.describe('AG-UI demo (ag-ui.threadplane.ai)', () => {
         'content-type': 'application/json',
       },
       data: {},
+      maxRedirects: 0,
     });
     expect(res.status()).toBe(403);
+  });
+
+  test('the deployed demo rejects an incomplete run', async ({ request }) => {
+    const res = await request.post(`${DEMO}/agent`, {
+      headers: { Origin: DEMO, 'content-type': 'application/json' },
+      data: {},
+      maxRedirects: 0,
+    });
+    expect(res.status()).toBe(422);
   });
 });

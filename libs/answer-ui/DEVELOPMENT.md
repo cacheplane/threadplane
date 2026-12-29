@@ -278,9 +278,13 @@ The 826 turns include 420 that ask for an interaction. Three conversations pair 
 
 ### Replay the references
 
-From `libs/answer-ui` on Node 24, start with the [hand-written reference answers](eval/reference.mts). This **offline** check replays 126 turns in 43 open conversations spanning all 32 areas and renders pictures at desktop and phone widths. See the [reference tests](src/reference.spec.ts) for multi-step checks and the [local controls tests](src/local-reference.spec.ts) for examples such as changing a skip count while keeping the same list.
+From the workspace root on Node 24 with dependencies installed, run `npx nx run answer-ui:verify-fixtures`. It builds the local QuickJS variant and scores the [hand-written reference answers](eval/reference.mts) in memory. It needs no API key, model, registry access or private recordings.
+
+The command reports conversations, areas, turns, blocks and edit probes. It applies `golden.mts --strict`, requires coverage of every everyday area and fails on any missing element flagged for review. Each turn that calls for interaction needs at least one edit that changes a result beyond the control itself. Several probes can exercise one turn. See the [reference tests](src/reference.spec.ts) for multi-step checks and the [local controls tests](src/local-reference.spec.ts) for examples such as changing a skip count while keeping the same list.
 
 For the ten [local interactions](eval/reference/local.mts) and their plain-answer counterparts, export `--suite everyday --part open --area run-checks,practice,lab-checks,revision-review,text-encoding,linked-motion`. The 22 conversations contain 52 turns. The offline probes use [synthetic newsletter captures](eval/local-sources.ts) for the screenshot comparison. The first two have matching dimensions. The third tests a narrower viewport.
+
+To save the intermediate files and render desktop and phone pictures, run these commands from `libs/answer-ui` after the fixture check.
 
 ```sh
 OUT=$(mktemp -d)

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
@@ -32,7 +33,7 @@ interface GuardCase {
 }
 
 // The Python tests read this same file, so both languages are held to one table.
-const { selectFormat, answerGuard } = JSON.parse(
+const { selectFormat, answerGuard, anthropic } = JSON.parse(
   readFileSync(
     fileURLToPath(
       new URL(
@@ -42,7 +43,15 @@ const { selectFormat, answerGuard } = JSON.parse(
     ),
     'utf8'
   )
-) as { selectFormat: SelectCase[]; answerGuard: GuardCase[] };
+) as {
+  selectFormat: SelectCase[];
+  answerGuard: GuardCase[];
+  anthropic: {
+    complete: GuardCase['message'];
+    text: string;
+    rejected: Pick<GuardCase, 'name' | 'message'>[];
+  };
+};
 
 const FORMATS = ['a2ui', 'json-render', 'answer-ui', 'markdown', 'intelligent-ui'];
 /** The former name and the current one are one format. */
@@ -337,19 +346,66 @@ describe('answerUiNode', () => {
   });
 });
 
-// The cases above hand the guard a prebuilt message. These run a real chat model inside a
-// graph, because a model that reports no provider ID only gets one from the run.
-describe('answerUiNode in a graph with a real chat model', () => {
+describe('answerUiNode in a graph', () => {
   const input = { messages: [new HumanMessage({ id: 'human-1', content: 'Plan a trip' })] };
 
-  function graph(model = new FakeListChatModel({ responses: ['hello world'] })) {
+  function graph(
+    model: Parameters<typeof answerUiNode>[0] = new FakeListChatModel({
+      responses: ['hello world'],
+    }),
+    compile?: (text: string) => void
+  ) {
     return new StateGraph(MessagesAnnotation)
-      .addNode('answer', answerUiNode(model, 'Format rules'))
+      .addNode('answer', answerUiNode(model, 'Format rules', { compile }))
       .addEdge(START, 'answer')
       .addEdge('answer', END)
       .compile();
   }
 
+  it('compiles only the visible Anthropic text and keeps the full provider message', async () => {
+    const reply = new AIMessage(anthropic.complete);
+    const compile = vi.fn((text: string) => {
+      // Run the real first-frame check directly from source, even before packaging.
+      const output = execFileSync(
+        process.execPath,
+        [
+          '--import',
+          'tsx',
+          'libs/answer-ui/package/cli.ts',
+          'check-message',
+          '--json',
+          '-',
+        ],
+        {
+          cwd: new URL('../../../', import.meta.url),
+          input: text,
+          encoding: 'utf8',
+          timeout: 30_000,
+        }
+      );
+      expect(JSON.parse(output)).toMatchObject({ blocks: 1, diagnostics: [] });
+    });
+    const state = await graph(modelReturning(reply), compile).invoke(input);
+    expect(compile.mock.calls).toEqual([[anthropic.text]]);
+    expect(state.messages).toEqual([
+      ...input.messages,
+      new AIMessage(anthropic.complete),
+    ]);
+  }, 35_000);
+
+  it.each(anthropic.rejected)(
+    'rejects Anthropic $name before compiling',
+    async ({ message }) => {
+      const compile = vi.fn();
+      const app = graph(modelReturning(new AIMessage(message)), compile);
+      await expect(app.invoke(input)).rejects.toThrow(
+        'Expected a complete interactive answer'
+      );
+      expect(compile).not.toHaveBeenCalled();
+    }
+  );
+
+  // A model that reports no provider ID only gets one from the run.
   it('returns the answer under a run ID when the graph is invoked without token streaming', async () => {
     const state = await graph().invoke(input);
     expect(state.messages).toHaveLength(2);

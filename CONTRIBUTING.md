@@ -72,6 +72,12 @@ suite with `npx nx test <project>` (for example, `npx nx test chat`). CI runs
 `lint`, `test`, and `build` across the publishable libraries on every pull
 request, so changes that break or skip tests are caught before merge.
 
+For Answer UI, run `npx nx run answer-ui:verify-fixtures` to score the
+reference conversations and exercise their controls without a provider.
+`npx tsx scripts/provider-smoke.ts` checks both provider response formats
+using fixtures. See [model verification](docs/operator-tools.md#verify-model-integrations)
+for the scope and cost of each check.
+
 See [Manual operator tools](docs/operator-tools.md) to compare website styles,
 check a cockpit deployment, or regenerate Angular production environments.
 

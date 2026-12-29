@@ -42,6 +42,57 @@
     { "name": "a server that allows both names answers with the one asked for", "input": { "preference": "intelligent-ui", "allowed": ["answer-ui", "intelligent-ui"] }, "expected": "intelligent-ui" },
     { "name": "the fallback may use the former name", "input": { "allowed": ["answer-ui"], "fallback": "intelligent-ui" }, "expected": "answer-ui" }
   ],
+  "anthropic": {
+    "description": "Synthetic LangChain AIMessage values after provider normalization. The answer contains two text blocks and a separate thinking block.",
+    "text": "At $30 per day, adjust the length of your trip.\n\n```answer-ui-v1\nfunction Answer() {\n  const [days, setDays] = useState(2)\n  return <stack><input type=\"range\" label=\"Days\" min={1} max={7} step={1} value={days} onChange={setDays} /><metric label=\"Budget\" value={days * 30} /></stack>\n}\n```",
+    "complete": {
+      "id": "msg_trip",
+      "content": [
+        { "type": "thinking", "thinking": "Internal note, excluded from the compiler input.", "signature": "fixture" },
+        { "type": "text", "text": "At $30 per day, adjust the length of your trip.\n\n" },
+        { "type": "text", "text": "```answer-ui-v1\nfunction Answer() {\n  const [days, setDays] = useState(2)\n  return <stack><input type=\"range\" label=\"Days\" min={1} max={7} step={1} value={days} onChange={setDays} /><metric label=\"Budget\" value={days * 30} /></stack>\n}\n```" }
+      ],
+      "response_metadata": { "model_provider": "anthropic", "stop_reason": "end_turn" }
+    },
+    "rejected": [
+      {
+        "name": "max_tokens inside a block",
+        "message": {
+          "id": "msg_partial",
+          "content": [{ "type": "text", "text": "Budget\n\n```answer-ui-v1\nfunction Answer() {\n  return <metric" }],
+          "response_metadata": { "model_provider": "anthropic", "stop_reason": "max_tokens" }
+        }
+      },
+      {
+        "name": "refusal with visible text",
+        "message": {
+          "id": "msg_refusal",
+          "content": [{ "type": "text", "text": "I cannot answer this request." }],
+          "response_metadata": { "model_provider": "anthropic", "stop_reason": "refusal" }
+        }
+      },
+      {
+        "name": "tool_use with a pending call",
+        "message": {
+          "id": "msg_tool",
+          "content": [
+            { "type": "text", "text": "I will look up the fares." },
+            { "type": "tool_use", "id": "toolu_trip", "name": "fares", "input": { "days": 2 } }
+          ],
+          "tool_calls": [{ "id": "toolu_trip", "name": "fares", "args": { "days": 2 }, "type": "tool_call" }],
+          "response_metadata": { "model_provider": "anthropic", "stop_reason": "tool_use" }
+        }
+      },
+      {
+        "name": "thinking without an answer",
+        "message": {
+          "id": "msg_thinking",
+          "content": [{ "type": "thinking", "thinking": "No visible text.", "signature": "fixture" }],
+          "response_metadata": { "model_provider": "anthropic", "stop_reason": "end_turn" }
+        }
+      }
+    ]
+  },
   "answerGuard": [
     { "name": "complete answer with an id", "message": { "id": "run-1", "content": "Answer", "response_metadata": { "finish_reason": "stop" } }, "error": null },
     { "name": "complete answer with no finish metadata", "message": { "id": "run-1", "content": "Answer" }, "error": null },

@@ -290,7 +290,11 @@ export function compareRuns(questions: Question[], runs: ReplyReport[][]) {
   };
 }
 
-if (import.meta.url === new URL(process.argv[1], 'file:').href) {
+export function passesStrict(result: ReturnType<typeof compareRuns>) {
+  return result.turns > 0 && result.passedEveryRun === result.turns;
+}
+
+if (import.meta.main) {
   const { values, positionals: [questions, ...runs] } = parseArgs({
     allowPositionals: true,
     options: { strict: { type: 'boolean' } },
@@ -298,5 +302,5 @@ if (import.meta.url === new URL(process.argv[1], 'file:').href) {
   const read = (file: string) => JSON.parse(readFileSync(file, 'utf8'));
   const result = compareRuns(read(questions), runs.map(read));
   console.log(JSON.stringify(result, null, 2));
-  if (values.strict && result.passedEveryRun !== result.turns) process.exitCode = 1;
+  if (values.strict && !passesStrict(result)) process.exitCode = 1;
 }

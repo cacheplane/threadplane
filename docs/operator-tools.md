@@ -45,6 +45,45 @@ The snippet samples layout, typography and color properties on elements with
 change when DOM order or classes change. Inspect unexpected differences on
 the page, including the winning CSS rule and any responsive states.
 
+## Verify model integrations
+
+Start with fixtures. These commands work without a provider key. Having a
+key in the environment does not enable live mode.
+
+| Command | What it checks |
+| --- | --- |
+| `npx nx run answer-ui:verify-fixtures` | Compiles [reference conversations](../libs/answer-ui/DEVELOPMENT.md#replay-the-references), checks the intended presentation and edits controls to observe changes to the answer. |
+| `npx nx test middleware --testFile=src/generative-ui.spec.ts` | Runs the graph with normalized messages. The [shared cases](../packages/threadplane-middleware/tests/fixtures/generative-ui.json) include Anthropic text, unfinished tool use, thinking, refusal and truncation. The Python middleware tests consume the same cases. |
+| `npx tsx scripts/provider-smoke.ts` | Validates the [sample responses](../scripts/fixtures/provider-smoke.json) for both providers. Fixture mode reports zero requests and zero tokens spent. |
+
+The weekly Angular chat job replays committed examples. Production browser
+checks load the deployed frontends and intercept chat and approval traffic
+with [recorded examples](../apps/website/e2e/fixtures/production-replay.ts).
+Unexpected sends fail the check. Deployment checks still inspect service
+health, registered graphs and proxy responses to invalid requests.
+
+These checks can catch a broken renderer or message contract. They cannot
+detect a provider outage, an expired model key, a change in model behavior
+or a regression in the model's selection of an answer format. Keep fixture
+results separate from held-out model scores.
+
+### Optional paid connectivity check
+
+Only when a provider call is authorized, select **one** provider explicitly.
+Set its key in the environment (`ANTHROPIC_API_KEY` or `OPENAI_API_KEY`).
+For example, to check Anthropic, run
+`npx tsx scripts/provider-smoke.ts --provider anthropic --live`.
+For OpenAI, substitute `openai` as the provider.
+
+Each invocation makes one direct request with the message `Reply only OK`,
+an eight-token output limit and a 15-second timeout. Input and provider
+overhead also count toward usage. No history, Answer UI instructions or
+tools are sent. The command checks the completion status, exact reply and
+reported usage. It never retries, follows redirects or switches providers.
+On HTTP 429, stop and continue with fixtures. A successful reply verifies
+access from the calling machine only. The product's deployed credentials
+and agent path are independent.
+
 ## Check cockpit deployments and Angular environments
 
 Use [deployment-urls.json](../deployment-urls.json) for capability keys.
@@ -54,7 +93,7 @@ demos stay local or static.
 ### Verify a deployment
 
 The [verifier](../scripts/verify-langgraph-deployments.ts) sends a health
-request to `/ok` for each selected active key. Set `LANGSMITH_API_KEY` in
+request to `/ok` once per distinct active URL. Set `LANGSMITH_API_KEY` in
 your shell if the deployment requires authentication. The verifier sends
 the key as `x-api-key` to the selected URLs, so check their destinations first.
 
@@ -69,16 +108,17 @@ The verifier skips empty URLs, `PENDING_DEPLOYMENT` and URLs containing
 or a selection with no active deployments returns a nonzero exit status.
 Check the skipped entries even when the command succeeds.
 
-**A smoke test creates a real thread and starts a run.** It sends `hello`,
-looks for an AI message in the stream and leaves the thread on the server.
-Use it only on a deployment where you intend to create that traffic.
+Add `--smoke` to read the graph for each selected assistant. It checks
+the entry path without creating a thread or executing a run.
 
 ```sh
 npx tsx scripts/verify-langgraph-deployments.ts --capability planning --smoke
 ```
 
-The verifier maps the `planning` key to the `da-planning` assistant. Without
-a selector, `--smoke` runs once per healthy key, even on a shared URL.
+The verifier maps the `planning` key to the `da-planning` assistant. For the
+same checks as deployment CI, run `npx tsx scripts/verify-shared-deployment.ts`.
+This also verifies the decision path from `choose_components` to `generate`.
+Use `--dry-run` to check the local URL configuration without network access.
 
 ### Regenerate Angular production environments
 

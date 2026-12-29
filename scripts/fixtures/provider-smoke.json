@@ -1,0 +1,17 @@
+{
+  "anthropic": {
+    "role": "assistant",
+    "stop_reason": "end_turn",
+    "content": [{ "type": "text", "text": "OK" }],
+    "usage": { "input_tokens": 12, "output_tokens": 1 }
+  },
+  "openai": {
+    "choices": [
+      {
+        "message": { "role": "assistant", "content": "OK" },
+        "finish_reason": "stop"
+      }
+    ],
+    "usage": { "prompt_tokens": 11, "completion_tokens": 1 }
+  }
+}
