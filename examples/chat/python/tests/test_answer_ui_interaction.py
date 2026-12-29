@@ -71,6 +71,13 @@ async def test_search_history_is_shared_and_no_probe_becomes_a_predecessor(sessi
         assert run[0]["repeat"] == int(key[-1])
         assert first["interaction"] == "step" and first["capabilities"] == ["execution"]
         assert second["interaction"] == "read" and second["capabilities"] == ["records"]
+        for row, origin in [(first, "tool"), (second, "planner")]:
+            assert row["rounds"] == 1
+            plan, = row["plans"]
+            assert plan["origin"] == origin
+            assert plan["capabilities"] == row["capabilities"]
+            expected = "unspecified" if key.startswith("omitted") else row["interaction"]
+            assert plan["semantic"]["interaction"] == expected
         assert first["contextDigest"] != second["contextDigest"]
 
 
@@ -144,6 +151,7 @@ async def test_group_replay_only_changes_the_specialist_sections(session, subjec
         r, = run[0]["replies"]
         assert r["subjects"] == ["data"] and r["interaction"] == "read"
         assert r["capabilities"] == (offered if key.startswith("labeled") else ["records"])
+        assert r["plans"][0]["semantic"]["subjects"] == (subjects if key.startswith("labeled") else ["data"])
         assert calls[int(r["text"])][0].text == (revised if key.startswith("labeled") else original)
 
 
@@ -188,6 +196,7 @@ async def test_presentation_replaces_only_the_final_directive_even_for_plain_aft
             assert r["capabilities"] == ["records"] and r["interaction"] == "read"
             if index:
                 assert r["ruleMode"] == "plain"
+            assert r["plans"][0].get("ruleMode") == (r["ruleMode"] if key.startswith("routed") else None)
             probe = calls[int(r["text"])]
             assert probe[1:] == anchor[1:]
             expected = modes[r["ruleMode"]] if key.startswith("routed") else guidance

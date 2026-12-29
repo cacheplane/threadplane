@@ -158,18 +158,30 @@ def test_existing_output_is_never_replaced(collect):
 def test_strict_offline_replay_across_search_rounds(collect, tmp_path, monkeypatch):
     run, calls, out = collect
     usage = {"input_tokens": 11, "output_tokens": 2, "total_tokens": 13}
-    run(AIMessage("", tool_calls=[_SEARCH], usage_metadata=usage), AIMessage("First", usage_metadata=usage),
+    run(AIMessage("", id="search", tool_calls=[_SEARCH], usage_metadata=usage),
+        AIMessage("First", id="first", usage_metadata=usage),
         AIMessage("Next", usage_metadata=usage), extra=["--capture-instructions"])
+    assert calls[2][-2].id == "first"
     original = out.read_bytes()
     first, _ = json.loads(original)[0]["replies"]
     assert first["usage"] == dict(calls=2, inputTokens=22, outputTokens=4, costMicros=34, estimated=False)
     assert first["instructions"] == calls[1][0].text and len(first["requestKeys"]) == 2
     out.rename(tmp_path / "source.json")
     calls.clear()
+    generate = chat.generate
+    preceding_ids = []
+
+    async def observe(state, *args, **kwargs):
+        if len(state["messages"]) > 1:
+            preceding_ids.append(state["messages"][-2].id)
+        return await generate(state, *args, **kwargs)
+
+    monkeypatch.setattr(chat, "generate", observe)
     monkeypatch.delenv("OPENAI_API_KEY")
     flags = ["--stage", "local", "--recordings", str(tmp_path / "recordings.db"), "--capture-instructions"]
     run(live=False, extra=flags)
     assert out.read_bytes() == original and not calls
+    assert preceding_ids == ["search", "first"]
     out.rename(tmp_path / "replay.json")
     monkeypatch.setattr(chat, "_SHARED_PROMPT", "Changed")
     with pytest.raises(SystemExit):

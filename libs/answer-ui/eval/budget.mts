@@ -55,7 +55,7 @@ export interface Evidence {
   instructions?: string;
 }
 
-type Recorded<T> = { value?: T; error?: string; ms: number; usage: Usage; requestKeys: string[] };
+export type Recorded<T> = { value?: T; error?: string; ms: number; usage: Usage; requestKeys: string[] };
 const pending = new WeakMap<Journal, Map<string, Promise<Recorded<unknown>>>>();
 
 export async function recorded<T>(

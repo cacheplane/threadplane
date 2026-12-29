@@ -141,7 +141,14 @@ class _RecordedModel:
             turn["plannerMs"] = result["ms"]
         if "error" in result:
             raise RecordedError(result["error"])
-        return (self.schema or AIMessage).model_validate(result["value"])
+        if self.schema:
+            return self.schema.model_validate(result["value"])
+        message = AIMessage.model_validate(result["value"])
+        # Older journals omitted message IDs. Bind those replies to the same
+        # local identity on every replay without changing the provider input.
+        if not message.id:
+            message.id = entry["key"]
+        return message
 
     async def _send(self, kwargs, messages, config):
         start = time.monotonic()
@@ -160,7 +167,7 @@ class _RecordedModel:
                 # Keep the portable message and only metadata relevant to
                 # completion. Never serialize headers or extra provider payloads.
                 result["value"] = raw.model_dump(mode="json", include={
-                    "content": True, "name": True, "tool_calls": True, "invalid_tool_calls": True,
+                    "id": True, "content": True, "name": True, "tool_calls": True, "invalid_tool_calls": True,
                     "usage_metadata": True, "response_metadata": {
                         "status", "incomplete_details", "finish_reason", "stop_reason",
                         "done_reason", "finishReason", "stopReason",

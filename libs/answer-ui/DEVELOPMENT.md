@@ -106,6 +106,10 @@ Reuse a sample ID (default `1`) and rerun with the original inputs to resume. Co
 
 Choose a fresh output path. The exported `replies` include request keys and original usage. A replay preserves the original evidence, so use ledger totals for actual attempts across exports. A turn's `usage.estimated` marks a retained reservation. The Python timer sums recorded model latencies. Frozen samples report their own calls, and shared anchors count once in ledger totals. Use `--capture-instructions` only for open examples with reviewed system text. It includes the exact final instructions in each answer for local inspection.
 
+Screenshot revisions record the reviewer’s model and any captured instructions alongside `reviseMs` and `revisionUsage`. The elapsed time, request keys and usage cover both passes. When a legacy draft has no usage, the combined usage is omitted. Compare revised answers separately from drafts. The revision fingerprint covers the source policy and the reviewer. Stream marks and agent plans belong to the draft.
+
+In a frozen comparison, the turn’s `interaction`, `subjects` and `ruleMode` describe the common observation or rule when available. Check `plans` for the actual instructions selected in each arm. For example, the omitted arm can retain `interaction: "step"` for comparing pairs while its plan says `"unspecified"`.
+
 ### Score agent proposals
 
 Use the [Python chat collector](../../examples/chat/python/scripts/answer_ui_eval.py) to compare `rules`, `semantic-tool` and `semantic`. It runs before repair and supplies no client edits. The [chat guide](../../examples/chat/python/README.md) covers the paid calls and limits. Each policy builds its own transcript from the same user messages. The two semantic policies use the same search schema. Only `semantic` calls the router before answering. For an explicit format proposal use `tool` or `planned` instead.

@@ -9,6 +9,8 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import OpenAI from 'openai';
 import { budgetFlags, checkBudget, publish, recorded } from './budget.mts';
+import type { Answer, Turn } from './generate.mts';
+import { revisedReply, revisionSettings } from './revision';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true, options: { effort: { type: 'string' }, ...budgetFlags },
@@ -25,14 +27,13 @@ const request = `This picture shows your last message as the person sees it on a
 - What will catch them next that you have not said, or what did you say that they do not need?
 Then send the whole message again, better: change what is weak, replace a poor picture with the right one, cut what adds nothing, keep what is good. Do not mention this review, the picture or an earlier version. If it cannot be better, send it as it is.`;
 
-type Reply = { question: string; text: string; ms: number; [k: string]: unknown };
-const answers = JSON.parse(readFileSync(from, 'utf8')) as { id: string; replies: Reply[] }[];
+const answers = JSON.parse(readFileSync(from, 'utf8')) as Answer[];
 const jobs = answers.flatMap((a) => a.replies.map((_, i) => ({ a, i })));
 const journal = checkBudget(values, jobs.length, `revision, ${model}, ${jobs.length} saved replies`,
   answers.map(a => a.id), out);
 if (!journal) process.exit(0);
 const client = values.live ? new OpenAI({ maxRetries: 0, timeout: 120_000 }) : undefined;
-const fresh = new Map<Reply, Reply>();
+const fresh = new Map<Turn, Turn>();
 let errors = 0;
 await Promise.all(
   Array.from({ length: 10 }, async () => {
@@ -54,22 +55,26 @@ await Promise.all(
       });
       const params = { model, instructions, input, store: false, max_output_tokens: journal.limits.maxOutputTokens,
         ...(effort ? { reasoning: { effort } } : {}) };
-      const { value, ms, error, usage, requestKeys } = await recorded(journal, { kind: 'revise', params }, async () => {
+      const result = await recorded(journal, { kind: 'revise', params }, async () => {
         const start = performance.now();
         if (!client) throw Error('Cannot collect during replay.');
         const answer = await client.responses.create(params);
-        return { value: answer.output_text, ms: Math.round(performance.now() - start),
+        const value = { text: answer.output_text, model: answer.model, effort: answer.reasoning?.effort ?? undefined,
+          tokens: answer.usage?.output_tokens };
+        return { value, ms: Math.round(performance.now() - start),
           error: answer.status === 'completed' && answer.output_text ? undefined : 'incomplete revision',
           inputTokens: answer.usage?.input_tokens, outputTokens: answer.usage?.output_tokens,
           totalTokens: answer.usage?.total_tokens };
       });
-      if (error) errors++;
-      fresh.set(reply, { ...reply, usage, requestKeys, instructions: values['capture-instructions'] ? instructions : undefined,
-        text: error ? reply.text : value ?? reply.text, error: error ?? reply['error'], ms: reply.ms + ms, marks: [], reviseMs: ms });
+      if (result.error) errors++;
+      fresh.set(reply, revisedReply(reply, result, model, instructions, !!values['capture-instructions']));
     }
   })
 );
-for (const a of answers) a.replies = a.replies.map((r) => fresh.get(r) ?? r);
+for (const a of answers) {
+  Object.assign(a, revisionSettings(a, model, effort ?? 'default', instructions, request));
+  a.replies = a.replies.map((r) => fresh.get(r) ?? r);
+}
 publish(journal, out, answers);
 const all = answers.flatMap((a) => a.replies);
 const times = all.map((r) => r.ms).sort((x, y) => x - y);

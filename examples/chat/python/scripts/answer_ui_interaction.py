@@ -60,7 +60,7 @@ def _digest(*parts):
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
-async def _sample(state, turn_id, facts, groups, rule_mode=None):
+async def _sample(state, turn_id, facts, groups, rule_mode=None, *, origin=None):
     preference = SemanticIntent.model_validate(facts) if facts else None
     trace = dict(plans=[], rounds=1)
     start = time.monotonic()
@@ -69,20 +69,20 @@ async def _sample(state, turn_id, facts, groups, rule_mode=None):
         # groups in that case, preserving the absence of an observation.
         policy = "semantic-routed" if rule_mode else "semantic"
         message = await _answer_call(state, policy, semantic_search, preference, turn_id, trace,
-                                     capabilities=None if facts else groups)
+                                     capabilities=None if facts else groups, origin=origin)
     except JournalError:
         raise
     except Exception as exc:
-        return {"error": error_name(exc)}
+        return {**trace, "error": error_name(exc)}
     plan, = trace["plans"]
     if (plan.get("semantic") != facts or plan["capabilities"] != groups or plan["decision"] != "defer"
             or plan.get("ruleMode") != rule_mode):
         raise ValueError("Unexpected change to the replay conditions.")
     if message.tool_calls or message.invalid_tool_calls:
-        return {"error": "tool requested"}
+        return {**trace, "error": "tool requested"}
     if not complete_answer(message):
-        return {"error": "incomplete reply"}
-    return dict(text=message.text, ms=round(1000 * (time.monotonic() - start)))
+        return {**trace, "error": "incomplete reply"}
+    return dict(**trace, text=message.text, ms=round(1000 * (time.monotonic() - start)))
 
 
 async def collect(threads, labels=None, *, presentation=False):
@@ -163,7 +163,8 @@ async def collect(threads, labels=None, *, presentation=False):
                     with evidence([diagnostic, arm, repeat]) as trace:
                         async with limit:
                             reply = await _sample(frozen, turn_id, observation, offered,
-                                                  base["ruleMode"] if arm == "routed" else None)
+                                                  base["ruleMode"] if arm == "routed" else None,
+                                                  origin=plan.get("origin"))
                     samples[arm + repeat]["replies"].append({**base, "capabilities": offered, **reply, **trace})
                 order.reverse()
         return samples

@@ -6,6 +6,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { recorded } from '../eval/budget.mts';
 import { Journal, validateStage, type Limits, type Options } from '../eval/journal.mts';
 import { isHeld } from '../eval/matrix.mts';
+import { revisedReply, revisionSettings } from '../eval/revision';
 
 const dirs: string[] = [];
 const journals: Journal[] = [];
@@ -95,6 +96,39 @@ test.each([[0, 0, 0], [0, 4, 4], [10, 0, 10], [10, 2, 100]])(
     expect(() => journal.begin('two')).toThrow('token limit');
   }
 );
+
+test('a revision combines both attempts without crediting the original plan or model', async () => {
+  const journal = open(setup());
+  const first = await recorded(journal, 'original', async () => ({ value: 'Draft', ms: 50 }));
+  const revision = await recorded(journal, 'revision', async () => ({
+    value: { text: 'Final', model: 'revision-snapshot', tokens: 2 }, ms: 20, inputTokens: 10, outputTokens: 2,
+  }));
+  const source = {
+    ...first, question: 'How?', text: 'Draft', instructions: 'Original prompt', model: 'original',
+    tokens: 4, rounds: 1, plans: [{ decision: 'prose' }], marks: [] as [number, number][],
+  };
+  const result = revisedReply(source, revision, 'revision', 'New prompt', false);
+  expect(result).toMatchObject({
+    question: 'How?', text: 'Final', ms: 70, reviseMs: 20, usage: journal.totals(), tokens: 2,
+    model: 'revision-snapshot', requestKeys: [...first.requestKeys, ...revision.requestKeys],
+  });
+  expect(result.usage?.estimated).toBe(true);
+  expect(JSON.stringify(result)).not.toMatch(/Original prompt|New prompt|plans|rounds/);
+  const legacy = revisedReply({ ...source, usage: undefined }, { ...revision, value: 'Legacy' }, 'revision', 'New prompt', true);
+  expect(legacy).toMatchObject({
+    model: 'revision', text: 'Legacy', instructions: 'New prompt', revisionUsage: revision.usage,
+  });
+  expect(legacy.usage).toBeUndefined();
+  const error = revisedReply(source, { ...revision, error: 'failed' }, 'revision', 'New prompt', false);
+  expect(error).toMatchObject({ error: 'failed', text: 'Draft', usage: journal.totals() });
+
+  const prior = { requestedModel: 'original', requestedEffort: 'low', instructionDigest: 'x' };
+  const settings = revisionSettings(prior, 'revision', 'high', 'Prompt', 'Review');
+  expect(settings).toMatchObject({ requestedModel: 'revision', requestedEffort: 'high' });
+  expect(settings.instructionDigest).not.toBe(prior.instructionDigest);
+  expect(revisionSettings({ ...prior, instructionDigest: 'y' }, 'revision', 'high', 'Prompt', 'Review')).not.toEqual(settings);
+  expect(revisionSettings(prior, 'revision', 'high', 'Changed', 'Review')).not.toEqual(settings);
+});
 
 test('the generator replays a complete two-turn stream without credentials', async () => {
   const options = setup();

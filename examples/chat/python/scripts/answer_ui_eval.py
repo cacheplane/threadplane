@@ -96,7 +96,7 @@ def _questions(path):
     return threads
 
 
-async def _answer_call(state, policy, search, preference, turn_id, reply, *, capabilities=None):
+async def _answer_call(state, policy, search, preference, turn_id, reply, *, capabilities=None, origin=None):
     proposal = preference.bind(turn_id) if preference else None
     routed = policy == "semantic-routed"
     with chat.answer_ui_run(proposal=proposal, capabilities=capabilities, rule_presentation=routed) as plans:
@@ -104,7 +104,7 @@ async def _answer_call(state, policy, search, preference, turn_id, reply, *, cap
             message, = (await chat.generate(state, {}, _search=search, _model_factory=recording_factory()))["messages"]
         finally:
             if preference and plans:
-                plans[0]["origin"] = "planner" if reply["rounds"] == 1 else "tool"
+                plans[0]["origin"] = origin or ("planner" if reply["rounds"] == 1 else "tool")
             reply["plans"].extend(plans)
     if not marked_answer_ui(message) or len(plans) != int(policy != "rules"):
         raise RuntimeError("Unexpected answer policy")
