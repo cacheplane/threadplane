@@ -44,7 +44,7 @@ test('all browser runners measure once before setup and post even on failure', (
       covered.push(name);
     }
   }
-  for (const name of ['website-e2e', 'cockpit-e2e', 'website-preview-e2e', 'drift', 'test', 'deploy', 'production-smoke'])
+  for (const name of ['website-e2e', 'cockpit-e2e', 'website-preview-e2e', 'replay', 'test', 'deploy', 'production-smoke'])
     assert.ok(covered.includes(name), name);
 });
 
