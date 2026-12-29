@@ -305,7 +305,9 @@ async function install(app: string, framework: Framework, wanted: Specs) {
               Object.values(wanted).some((spec) => spec.startsWith('file:'))
           ),
           ...Object.keys(wanted)
-            .filter((name) => name !== ui)
+            // Only the app depends on @threadplane/angular. Overriding it
+            // too makes npm 11.6 reject telemetry's matching Angular peer.
+            .filter((name) => name !== ui && name !== '@threadplane/angular')
             .map((name) => [name, '$' + name]),
         ]),
       },
