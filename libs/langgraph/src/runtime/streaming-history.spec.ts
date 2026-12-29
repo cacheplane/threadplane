@@ -1,5 +1,6 @@
 import { ɵsameMessageHistory } from '@threadplane/core';
 import { describe, expect, it, vi } from 'vitest';
+import * as transcript from './shared-transcript';
 import { saved } from './testing/checkpoint-fixture';
 import { controlledSession } from './testing/controlled-session';
 import type { StreamEvent } from './transport.types';
@@ -19,10 +20,11 @@ function chunk(id: string, content: string, reasoning?: string): StreamEvent {
   };
 }
 
-// Count operations on large transcript and tool arrays during a single delta.
+// Count operations on large transcript and tool arrays in the measured phase.
 async function scansDuring(emit: () => Promise<void>) {
   const scans: string[] = [];
   const methods = [
+    'every',
     'findIndex',
     'includes',
     'some',
@@ -45,6 +47,257 @@ async function scansDuring(emit: () => Promise<void>) {
 }
 
 describe('streaming over saved history', () => {
+  it('keeps the first occurrence when a resumed step repeats a verified ID', async () => {
+    const f = controlledSession();
+    const savedRows = history.slice(0, 4);
+    f.getHistory.mockResolvedValue([saved('start', savedRows)]);
+    try {
+      await f.session.load?.();
+      const run = f.session.submit(null);
+      await f.started();
+      await f.emit(chunk('tail', 'draft'));
+      await f.emit({
+        type: 'values',
+        data: {
+          messages: [
+            ...savedRows.slice(0, 3),
+            { ...savedRows[1], content: 'duplicate' },
+            { type: 'ai', id: 'tail', content: 'done' },
+          ],
+        },
+      });
+      expect(f.session.getSnapshot().messages[1].content).toBe('saved');
+      f.streams[0].finish();
+      expect(await run).toBe('success');
+      expect(f.session.getSnapshot().messages.at(-1)?.content).toBe('done');
+    } finally {
+      f.session.dispose();
+    }
+  });
+
+  it.each([size, 10_000])(
+    'validates %i history rows once and replays only the tail',
+    async (count) => {
+      const f = controlledSession();
+      const baseline = Array.from({ length: count }, (_, i) => ({
+        ...history[i % size],
+        id: 'history-' + i,
+      }));
+      f.getHistory.mockResolvedValue([saved('start', baseline)]);
+      const lookup = vi.spyOn(transcript, 'rowAt');
+      const copies = vi.spyOn(transcript, 'copyRows');
+      try {
+        await f.session.load?.();
+        const run = f.session.submit(null);
+        await f.started();
+        await f.emit(chunk('tail', 'draft'));
+        let ids = 0;
+        let contents = 0;
+        const rows = baseline.map((row) => ({
+          type: row.type,
+          get id() {
+            ids++;
+            return row.id;
+          },
+          get content() {
+            contents++;
+            return row.content;
+          },
+        }));
+        let historyReads = 0;
+        let tailReads = 0;
+        const messages = new Proxy(
+          [...rows, { type: 'ai', id: 'tail', content: 'final' }],
+          {
+            get(target, key, receiver) {
+              if (key === String(count)) tailReads++;
+              else if (typeof key === 'string' && /^\d+$/.test(key))
+                historyReads++;
+              return Reflect.get(target, key, receiver);
+            },
+          }
+        );
+        lookup.mockClear();
+        copies.mockClear();
+        await f.emit({ type: 'values', data: { messages } });
+        expect(historyReads).toBe(count);
+        // Response identity and usage accounting both inspect the live row.
+        expect(tailReads).toBeLessThanOrEqual(2);
+        expect({ ids, contents }).toEqual({ ids: count, contents: count });
+        expect(lookup.mock.calls.filter(([, i]) => i < count)).toHaveLength(
+          count
+        );
+        lookup.mockClear();
+        f.streams[0].finish();
+        expect(await run).toBe('success');
+        expect(lookup.mock.calls.some(([, i]) => i < count)).toBe(false);
+        expect(copies).not.toHaveBeenCalled();
+        expect(transcript.hasArray(f.session.getSnapshot())).toBe(false);
+        expect(f.session.getSnapshot().messages.at(-1)?.content).toBe('final');
+      } finally {
+        lookup.mockRestore();
+        copies.mockRestore();
+        f.session.dispose();
+      }
+    }
+  );
+
+  it.each([0, size / 2, size - 1])(
+    'retains a correction at %i through a later partial terminal frame',
+    async (position) => {
+      const f = controlledSession();
+      f.getHistory.mockResolvedValue([saved('start', history)]);
+      try {
+        await f.session.load?.();
+        const before = f.session.getSnapshot().messages;
+        const run = f.session.submit(null);
+        await f.started();
+        await f.emit(chunk('tail', 'draft'));
+        const rows = history.map((row) => ({ ...row }));
+        rows[position].content = 's';
+        const tail = { type: 'ai', id: 'tail', content: 'draft' };
+        await f.emit({ type: 'values', data: { messages: [...rows, tail] } });
+        await f.emit({
+          type: 'values',
+          data: { messages: [{ ...tail, content: 'done' }] },
+        });
+        f.streams[0].finish();
+        expect(await run).toBe('success');
+        const after = f.session.getSnapshot().messages;
+        expect(after[position].content).toBe('s');
+        expect(after.at(-1)?.content).toBe('done');
+        expect(before[position].content).toBe('saved');
+        expect(before.filter((row, i) => row === after[i])).toHaveLength(
+          size - 1
+        );
+      } finally {
+        f.session.dispose();
+      }
+    }
+  );
+
+  it('excludes usage on edited baseline rows and counts the live tail once', async () => {
+    const f = controlledSession();
+    f.getHistory.mockResolvedValue([saved('start', history)]);
+    try {
+      await f.session.load?.();
+      const run = f.session.submit(null);
+      await f.started();
+      await f.emit(chunk('tail', 'draft'));
+      const rows = history.map((row) => ({
+        ...row,
+        usage_metadata: { total_tokens: 500 },
+      }));
+      rows[1].content = 'revised';
+      await f.emit({
+        type: 'values',
+        data: {
+          messages: [
+            ...rows,
+            {
+              id: 'tail',
+              type: 'ai',
+              content: 'done',
+              usage_metadata: { total_tokens: 7 },
+            },
+          ],
+        },
+      });
+      f.streams[0].finish();
+      expect(await run).toBe('success');
+      const { messages, usage } = f.session.getSnapshot();
+      expect(messages[1].content).toBe('revised');
+      expect(usage?.entries).toEqual([{ totalTokens: 7 }]);
+    } finally {
+      f.session.dispose();
+    }
+  });
+
+  it.each([false, true])(
+    'only probes the baseline set for out-of-position IDs (reordered %s)',
+    async (reordered) => {
+      const f = controlledSession();
+      f.getHistory.mockResolvedValue([saved('start', history)]);
+      try {
+        await f.session.load?.();
+        const run = f.session.submit(null);
+        await f.started();
+        await f.emit(chunk('tail', 'draft'));
+        const rows = [...history];
+        if (reordered) [rows[1], rows[3]] = [rows[3], rows[1]];
+        const has = vi.spyOn(Set.prototype, 'has');
+        const probes = new Set<string>();
+        try {
+          await f.emit({
+            type: 'values',
+            data: {
+              messages: [...rows, { type: 'ai', id: 'tail', content: 'final' }],
+            },
+          });
+          has.mock.calls.forEach(([id], i) => {
+            const target = has.mock.contexts[i];
+            if (
+              target instanceof Set &&
+              target.size === size &&
+              typeof id === 'string' &&
+              id.startsWith('history-')
+            )
+              probes.add(id);
+          });
+        } finally {
+          has.mockRestore();
+        }
+        f.streams[0].finish();
+        expect(await run).toBe('success');
+        expect(f.session.getSnapshot().messages.at(-1)?.content).toBe('final');
+        expect([...probes].sort()).toEqual(
+          reordered ? ['history-1', 'history-3'] : []
+        );
+      } finally {
+        f.session.dispose();
+      }
+    }
+  );
+
+  it('finishes an ordered response without rescanning history after locking', async () => {
+    const f = controlledSession();
+    f.getHistory.mockResolvedValue([saved('start', history)]);
+    try {
+      await f.session.load?.();
+      const run = f.session.submit(null);
+      await f.started();
+      await f.emit(chunk('tail', 'draft response'));
+      const terminal = await scansDuring(() =>
+        f.emit({
+          type: 'values',
+          data: {
+            messages: [
+              ...history,
+              { type: 'ai', id: 'tail', content: 'draft' },
+            ],
+          },
+        })
+      );
+      expect(terminal).toEqual([]);
+      const before = f.session.getSnapshot().messages;
+      const scans = await scansDuring(async () => {
+        f.streams[0].finish();
+        expect(await run).toBe('success');
+      });
+      const after = f.session.getSnapshot().messages;
+      expect(before.at(-1)?.content).toBe('draft response');
+      expect(after.at(-1)).toMatchObject({
+        content: 'draft',
+        delivery: { phase: 'complete', outcome: 'success' },
+      });
+      expect(after[0]).toBe(before[0]);
+      expect(ɵsameMessageHistory(before, after)).toBe(true);
+      expect(scans).toEqual([]);
+    } finally {
+      f.session.dispose();
+    }
+  });
+
   it.each([false, true])(
     'reuses checked tool history (missing result %s)',
     async (missing) => {

@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DestroyRef, getDebugNode } from '@angular/core';
+import { createAgent } from '@threadplane/angular';
+import { ɵregisterMessageReader } from '@threadplane/core';
 import { TestBed } from '@angular/core/testing';
 import { rawMessagesAgent } from '../../../testing/raw-messages-agent';
 import { mockAgent } from '../../testing/mock-agent';
@@ -11,6 +13,67 @@ describe('measured history window', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  it('renders 200 deltas over 10,000 rows without materializing the public array', async () => {
+    vi.stubGlobal('ResizeObserver', class {
+      observe() { /* static sizes */ }
+      unobserve() { /* static sizes */ }
+      disconnect() { /* static sizes */ }
+    });
+    TestBed.configureTestingModule({ providers: [ɵprovideMeasuredHistory()] });
+    const history: Message[] = Array.from({ length: 10_000 }, (_, i) => ({
+      id: String(i), role: 'user', content: 'Question', delivery: staticDelivery(String(i)),
+    }));
+    let snapshot = { messages: history };
+    let notify = () => { /* no subscriber yet */ };
+    const session = {
+      getSnapshot: () => snapshot,
+      subscribe(callback: () => void) {
+        notify = callback;
+        return () => { /* fixture owns the session */ };
+      },
+      dispose: async () => undefined,
+    };
+    const source = TestBed.runInInjectionContext(() => createAgent({ createSession: async () => session }));
+    await Promise.resolve();
+    const agent = Object.assign(mockAgent(), { messages: source.messages });
+    const fixture = TestBed.createComponent(ChatComponent);
+    fixture.componentRef.setInput('agent', agent);
+    fixture.detectChanges();
+    let reads = 0;
+    let historyReads = 0;
+    const key = { base: history };
+    for (let step = 0; step <= 200; step++) {
+      historyReads = 0;
+      const content = 'x'.repeat(Math.min(200, step + 1));
+      const delivery = step === 200 ? staticDelivery('a') : streamingDelivery('a');
+      const answer: Message = { id: 'a', role: 'assistant', content, delivery };
+      snapshot = { get messages() { reads++; return [...history, answer]; } };
+      ɵregisterMessageReader(snapshot, {
+        length: history.length + 1,
+        at(index) {
+          const i = index < 0 ? this.length + index : index;
+          if (i === history.length) return answer;
+          if (i >= 0 && i < history.length) historyReads++;
+          return i < 0 ? undefined : history[i];
+        },
+      }, key);
+      notify();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('[data-message-id="a"]').textContent).toContain(content);
+      expect(reads).toBe(0);
+      // Allow the mounted window and its neighbors, independent of transcript size.
+      expect(historyReads).toBeLessThan(128);
+    }
+    expect(Array.isArray(source.messages())).toBe(true);
+    expect(source.messages().at(-1)?.content).toBe('x'.repeat(200));
+    expect(reads).toBe(1);
+    snapshot = { messages: history };
+    notify();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[data-message-id="a"]')).toBeNull();
+    fixture.destroy();
   });
 
   it('starts long histories at the tail without first mounting the whole transcript', () => {

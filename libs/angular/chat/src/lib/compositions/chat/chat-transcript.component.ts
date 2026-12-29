@@ -16,7 +16,8 @@ import {
 } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { MEASURED_HISTORY } from './measured-history';
-import { ɵcontinuesReasoning, ɵsameMessageHistory } from '@threadplane/core';
+import { ɵagentMessageRows } from '@threadplane/angular';
+import { ɵcontinuesReasoning, ɵsameMessageHistory, type ɵMessageReader } from '@threadplane/core';
 import type { ChatComponent } from './chat.component';
 import type { Message } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -297,7 +298,7 @@ export class ChatTranscriptComponent {
 
   // A plain field lets targeted row checks see the latest neighbors without
   // subscribing the whole transcript template to the messages signal.
-  protected currentMessages: readonly Message[] = [];
+  protected currentMessages: ɵMessageReader = [];
   private initialized = false;
   private readonly invalid = new Set<string>();
   private readonly revision = signal(0);
@@ -322,12 +323,20 @@ export class ChatTranscriptComponent {
   constructor() {
     effect(() => {
       this.revision();
-      const messages = this.chat().host.agent().messages();
-      this.history?.trackSession();
+      const agent = this.chat().host.agent();
       const container = this.container();
       const template = this.template();
       const response = this.responseContainer();
-      untracked(() => this.reconcile(messages, container, response, template));
+      const history = this.history;
+      if (history) {
+        history.trackSession();
+        const messages = ɵagentMessageRows(agent);
+        this.currentMessages = messages;
+        untracked(() => history.render(messages, container, response, template, this.invalid));
+      } else {
+        const messages = agent.messages();
+        untracked(() => this.reconcile(messages, container, response, template));
+      }
     });
   }
 
@@ -337,9 +346,8 @@ export class ChatTranscriptComponent {
     response: ViewContainerRef,
     template: TemplateRef<RowContext>
   ): void {
-    const { rows, invalid, history, currentMessages } = this;
+    const { rows, invalid, currentMessages } = this;
     this.currentMessages = messages;
-    if (history) return history.render(messages, container, response, template, invalid);
     // A classifier may invalidate an older view independently of the stream.
     const tailOnly = ɵsameMessageHistory(currentMessages, messages) &&
       (!invalid.size || (invalid.size === 1 && invalid.has(messages[messages.length - 1].id)));

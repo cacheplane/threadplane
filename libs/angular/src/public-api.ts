@@ -1,7 +1,7 @@
 export { observeAgent } from './observe-agent';
 export { observeAgentState } from './observe-agent-state';
 export type { AgentStateSession } from './observe-agent-state';
-export { createAgent, ɵagentConfig } from './agent';
+export { createAgent, ɵagentConfig, ɵagentMessageRows } from './agent';
 export type {
   Agent,
   AgentConfig,

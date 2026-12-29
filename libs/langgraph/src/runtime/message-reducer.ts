@@ -1,4 +1,14 @@
 import {
+  appendAssistant,
+  replaceAssistant,
+  copyRows,
+  rowsOf,
+  rowAt,
+  withRows,
+  asArray,
+  type Transcript,
+} from './shared-transcript.js';
+import {
   completeDelivery,
   type CompleteOutcome,
   type Message,
@@ -22,6 +32,8 @@ export interface MessageState {
   readonly invocations: readonly ToolInvocation[];
   readonly messages: readonly Message[];
   readonly toolCalls: readonly ToolCall[];
+  /** Static history locks have generation === id. Keep their owned ID set. */
+  readonly canonicalHistory?: ReadonlySet<string>;
   readonly canonical: readonly {
     readonly id: string;
     readonly generation: string;
@@ -61,6 +73,34 @@ export type MessageEvent =
       readonly outcome: CompleteOutcome;
     };
 
+// Spreading the old state would read its lazy messages field.
+function publishRows(
+  state: MessageState,
+  rows: Transcript,
+  canonical = state.canonical,
+  history = state.canonicalHistory
+): MessageState {
+  return Object.freeze(
+    withRows(
+      {
+        invocations: state.invocations,
+        aliases: state.aliases,
+        toolCalls: state.toolCalls,
+        canonical,
+        ...(history ? { canonicalHistory: history } : {}),
+      },
+      rows
+    )
+  );
+}
+function shareTail(rows: Transcript, next: Message, append = false) {
+  const result = append
+    ? appendAssistant(rows, next)
+    : replaceAssistant(rows, next);
+  uniqueTranscripts.add(result);
+  return result;
+}
+
 export function initialMessageState(): MessageState {
   return Object.freeze({
     invocations: Object.freeze([]),
@@ -92,8 +132,9 @@ export function reduceMessages(
     return Object.freeze({
       ...state,
       messages: Object.freeze(messages),
+      canonicalHistory: undefined,
       canonical: Object.freeze(
-        state.canonical.filter(
+        expandedLocks(state).filter(
           (entry) =>
             entry.id !== event.provisionalId &&
             !(
@@ -194,27 +235,42 @@ export function reduceMessages(
     });
   }
   if (event.type === 'complete') {
-    let changed = false;
-    const messages = state.messages.map((message) => {
-      if (
-        message.delivery.generation !== event.generation ||
-        message.delivery.phase === 'complete'
-      )
-        return message;
-      changed = true;
-      return ownMessage({
-        ...message,
-        delivery: completeDelivery(event.generation, event.outcome),
+    const rows = rowsOf(state);
+    if (completedGeneration.get(rows) === event.generation) return state;
+    const scope = scopes.get(rows);
+    const start = scope?.generation === event.generation ? scope.start : 0;
+    let messages: Message[] | undefined;
+    if (start) {
+      for (let i = start; i < rows.length; i++) {
+        const message = rowAt(rows, i);
+        const next = finishMessage(message, event.generation, event.outcome);
+        if (next !== message) {
+          if (!messages && i === rows.length - 1 && next.role === 'assistant') {
+            state = publishRows(state, shareTail(rows, next));
+          } else (messages ??= copyRows(rows))[i] = next;
+        }
+      }
+    } else {
+      // Unproven history already needs a full pass. Build the output in it.
+      let changed = false;
+      const all = state.messages.map((message) => {
+        const next = finishMessage(message, event.generation, event.outcome);
+        if (next !== message) changed = true;
+        return next;
       });
-    });
-    return changed
-      ? Object.freeze({
-          ...state,
-          messages: uniqueTranscripts.has(state.messages)
-            ? freezeUniqueMessages(messages)
-            : Object.freeze(messages),
-        })
-      : state;
+      if (changed) messages = all;
+    }
+    if (messages)
+      state = publishRows(
+        state,
+        uniqueTranscripts.has(rows)
+          ? freezeUniqueMessages(messages)
+          : Object.freeze(messages)
+      );
+    const result = rowsOf(state);
+    if (uniqueTranscripts.has(result))
+      completedGeneration.set(result, event.generation);
+    return state;
   }
 
   const batch = createMessageBatch(state, 1);
@@ -224,15 +280,35 @@ export function reduceMessages(
 
 type TextEvent = Extract<MessageEvent, { type: 'message' }>;
 
+// Successful execution and detach can settle the same generation twice.
+// An immutable array replacement invalidates this proof, even for a reused ID.
+const completedGeneration = new WeakMap<Transcript, string>();
+
+function finishMessage(
+  message: Message,
+  generation: string,
+  outcome: CompleteOutcome
+): Message {
+  if (
+    message.delivery.generation !== generation ||
+    message.delivery.phase === 'complete'
+  )
+    return message;
+  return ownMessage({
+    ...message,
+    delivery: completeDelivery(generation, outcome),
+  });
+}
+
 // Only history hydration and keyed reducer writes guarantee unique IDs.
 // Other inputs must retain first-occurrence lookup, even on a positional hit.
-const uniqueTranscripts = new WeakSet<readonly Message[]>();
+const uniqueTranscripts = new WeakSet<Transcript>();
 
-export function isUniqueTranscript(messages: readonly Message[]): boolean {
+export function isUniqueTranscript(messages: Transcript): boolean {
   return uniqueTranscripts.has(messages);
 }
 
-export function freezeUniqueMessages(
+function freezeUniqueMessages(
   messages: Message[],
   unchangedHistory?: readonly Message[]
 ): readonly Message[] {
@@ -244,6 +320,56 @@ export function freezeUniqueMessages(
 // repeatedly asks the same question of the same immutable lock array.
 type Lock = MessageState['canonical'][number];
 type Locks = MessageState['canonical'];
+
+// An immutable version inherits this boundary only on writes to the suffix.
+// A changed prefix, rebase, alias or unfamiliar transcript uses normal replay.
+interface GenerationScope {
+  readonly generation: string;
+  readonly start: number;
+  readonly history?: ReadonlySet<string>;
+  readonly locks: Locks;
+}
+const scopes = new WeakMap<Transcript, GenerationScope>();
+
+// Hydration assigns complete delivery with the message ID as generation.
+// Only successful ordered replay can extend this proof to later turns.
+const hydrated = new WeakSet<readonly Message[]>();
+const fullyLocked = new WeakSet<MessageState>();
+
+export function freezeHydratedMessages(messages: Message[]) {
+  const result = freezeUniqueMessages(messages);
+  hydrated.add(result);
+  return result;
+}
+
+export function messageBaseline(state: MessageState, generation: string) {
+  const { messages, canonical, canonicalHistory } = state;
+  const baselineOrder = messages.map((m) => m.id);
+  const baselineIds = new Set(baselineOrder);
+  const fresh =
+    hydrated.has(messages) && !canonicalHistory && !canonical.length;
+  if (!state.aliases.length && (fresh || fullyLocked.has(state)))
+    scopes.set(rowsOf(state), {
+      generation,
+      start: messages.length,
+      history: fresh ? baselineIds : canonicalHistory,
+      locks: canonical,
+    });
+  return { baselineIds, baselineOrder };
+}
+
+// Recovery and identity changes can remove individual locks. Expand on these
+// exceptional paths so their existing per-generation filtering stays exact.
+export function expandedLocks(state: MessageState): Locks {
+  if (!state.canonicalHistory) return state.canonical;
+  return [
+    ...Array.from(state.canonicalHistory, (id) =>
+      Object.freeze({ id, generation: id })
+    ),
+    ...state.canonical,
+  ];
+}
+
 const lastLockMiss = new WeakMap<Locks, Lock | null>();
 
 function freezeLocks(draft: Lock[], prior: Locks): Locks {
@@ -268,9 +394,11 @@ function hasLock(locks: Locks, id: string, generation: string) {
  * Single deltas avoid building a transcript-sized index. */
 export function createMessageBatch(state: MessageState, size: number) {
   let messages: Message[] | undefined;
+  let split: Transcript | undefined;
   let tailOnly = true;
   let canonical: Lock[] | undefined;
-  let unique = !state.messages.length || uniqueTranscripts.has(state.messages);
+  let unique = !rowsOf(state).length || uniqueTranscripts.has(rowsOf(state));
+  let scope = scopes.get(rowsOf(state));
   let positions: Map<string, number> | undefined;
   // Most IDs have one locked generation. Only allocate a set on a collision.
   const generations =
@@ -294,17 +422,19 @@ export function createMessageBatch(state: MessageState, size: number) {
   indexState();
 
   function position(id: string, hint?: number) {
-    const rows = messages ?? state.messages;
-    if (unique && hint !== undefined && rows[hint]?.id === id) return hint;
+    const rows = messages ?? split ?? rowsOf(state);
+    if (unique && hint !== undefined && rowAt(rows, hint)?.id === id)
+      return hint;
     if (size <= 1) {
       // A chunk usually targets the active assistant. A tail hit is only
       // conclusive when an earlier occurrence of the same ID is impossible.
-      if (unique && rows.at(-1)?.id === id) return rows.length - 1;
-      return rows.findIndex((message) => message.id === id);
+      if (unique && rowAt(rows, rows.length - 1)?.id === id)
+        return rows.length - 1;
+      return asArray(rows).findIndex((message) => message.id === id);
     }
     if (!positions) {
       const index = new Map<string, number>();
-      rows.forEach(({ id }, i) => {
+      asArray(rows).forEach(({ id }, i) => {
         if (!index.has(id)) index.set(id, i);
       });
       positions = index;
@@ -313,22 +443,26 @@ export function createMessageBatch(state: MessageState, size: number) {
   }
 
   function finish(): MessageState {
-    if (messages || canonical) {
-      state = Object.freeze({
-        ...state,
-        messages: messages
+    if (messages || split || canonical) {
+      const previous = rowsOf(state);
+      const result =
+        split ??
+        (messages
           ? unique
             ? freezeUniqueMessages(
                 messages,
-                tailOnly ? state.messages : undefined
+                tailOnly ? asArray(previous) : undefined
               )
             : Object.freeze(messages)
-          : state.messages,
-        canonical: canonical
-          ? freezeLocks(canonical, state.canonical)
-          : state.canonical,
-      });
+          : previous);
+      state = publishRows(
+        state,
+        result,
+        canonical ? freezeLocks(canonical, state.canonical) : state.canonical
+      );
+      if (scope && result !== previous) scopes.set(result, scope);
       messages = undefined;
+      split = undefined;
       tailOnly = true;
       canonical = undefined;
     }
@@ -342,11 +476,11 @@ export function createMessageBatch(state: MessageState, size: number) {
       const before = finish();
       state = reduceMessages(before, event);
       if (
-        state.messages !== before.messages ||
+        rowsOf(state) !== rowsOf(before) ||
         state.canonical !== before.canonical
       ) {
-        unique =
-          !state.messages.length || uniqueTranscripts.has(state.messages);
+        unique = !rowsOf(state).length || uniqueTranscripts.has(rowsOf(state));
+        scope = scopes.get(rowsOf(state));
         indexState();
       }
       return;
@@ -358,13 +492,15 @@ export function createMessageBatch(state: MessageState, size: number) {
     );
     const id = event.existingId ?? alias?.to ?? incoming.id;
     const index = position(id, hint);
-    const previous = (messages ?? state.messages)[index];
+    const previous = rowAt(messages ?? split ?? rowsOf(state), index);
     const known = generations?.get(id);
-    const locked = generations
-      ? typeof known === 'string'
-        ? known === generation
-        : known?.has(generation) ?? false
-      : hasLock(canonical ?? state.canonical, id, generation);
+    const locked =
+      (id === generation && !!state.canonicalHistory?.has(id)) ||
+      (generations
+        ? typeof known === 'string'
+          ? known === generation
+          : known?.has(generation) ?? false
+        : hasLock(canonical ?? state.canonical, id, generation));
     if (
       event.mode === 'delta' &&
       previous?.delivery.generation === generation &&
@@ -378,12 +514,36 @@ export function createMessageBatch(state: MessageState, size: number) {
         ? previous
         : mergeMessage(event, id, previous, locked);
     if (next !== previous) {
-      if (index < 0 || index !== state.messages.length - 1) tailOnly = false;
-      messages ??= [...state.messages];
-      if (index < 0) {
-        positions?.set(id, messages.length);
-        messages.push(next);
-      } else messages[index] = next;
+      if (scope && index >= 0 && index < scope.start) scope = undefined;
+      const source = rowsOf(state);
+      const append = index < 0;
+      if (append || index !== source.length - 1) tailOnly = false;
+      // The server may replace the draft with different final text. A
+      // snapshot of that same assistant can reuse the prefix too. Further
+      // writes in this batch fall back to a copy of the updated rows.
+      const singleDelta = size === 1 && event.mode === 'delta';
+      if (
+        unique &&
+        !messages &&
+        !split &&
+        !alias &&
+        next.role === 'assistant' &&
+        (append
+          ? singleDelta
+          : (singleDelta || event.mode === 'snapshot') &&
+            index === source.length - 1 &&
+            previous?.role === 'assistant' &&
+            previous.id === next.id)
+      ) {
+        split = shareTail(source, next, append);
+      } else {
+        messages ??= copyRows(split ?? source);
+        split = undefined;
+        if (append) {
+          positions?.set(id, messages.length);
+          messages.push(next);
+        } else messages[index] = next;
+      }
     }
     if (incoming.id !== id && !alias && previous) {
       const binding = Object.freeze({ from: incoming.id, to: id, generation });
@@ -399,9 +559,22 @@ export function createMessageBatch(state: MessageState, size: number) {
     }
   }
 
+  let matched = 0;
   return {
-    get: (id: string, hint?: number): Message | undefined =>
-      (messages ?? state.messages)[position(id, hint)],
+    get(id: string, hint?: number): Message | undefined {
+      const rows = messages ?? split ?? rowsOf(state);
+      if (unique && hint !== undefined) {
+        const row = rowAt(rows, hint);
+        if (row?.id === id) {
+          if (hint === matched) matched++;
+          return row;
+        }
+      }
+      return rowAt(rows, position(id));
+    },
+    get matchedPrefix() {
+      return matched;
+    },
     apply,
     finish,
   };
@@ -444,44 +617,183 @@ export function placeAdded(
   });
 }
 
-/** Matching a unique live prefix proves each candidate needs exactly one new
- * lock. A changed row still goes through the normal canonical merge at EOF. */
-export function replayCanonical(
+/** Validate positions, install generation locks and settle a successful run in
+ * one pass. No draft escapes on a mismatch, including a late duplicate ID. */
+function replayOrdered(
   state: MessageState,
-  candidates: readonly Message[]
-): MessageState {
-  if (!candidates.length) return state;
-  if (
-    !state.canonical.length &&
-    !state.aliases.length &&
-    uniqueTranscripts.has(state.messages) &&
-    candidates.every((m, i) => state.messages[i]?.id === m.id)
-  ) {
-    let messages: Message[] | undefined;
-    const canonical = candidates.map((message, i) => {
-      const previous = state.messages[i];
+  candidates: readonly Message[],
+  successGeneration?: string,
+  start = 0,
+  candidateStart = 0,
+  history?: ReadonlySet<string>,
+  prefix?: CanonicalPrefix
+): MessageState | undefined {
+  const canonical: Lock[] = state.canonical.length ? [...state.canonical] : [];
+  let allComplete = true;
+  let messages: Message[] | undefined;
+  const rows = rowsOf(state);
+  let shared: Transcript | undefined;
+  let tailOnly = true;
+  // Full frames can skip the certified prefix. A suffix-only frame starts
+  // at candidate zero. Legacy partial frames still lock just their prefix.
+  const count = (prefix?.length ?? 0) + candidates.length;
+  const length = successGeneration === undefined ? count : rows.length;
+  for (let i = start; i < length; i++) {
+    const previous = rowAt(rows, i);
+    let next = previous;
+    const index = i - start + candidateStart;
+    if (index < count) {
+      const message = candidateAt(candidates, prefix, index);
       const id = message.id;
-      if (message !== previous) {
-        const next = mergeMessage(
+      if (previous.id !== id) return undefined;
+      if (message !== previous)
+        next = mergeMessage(
           { type: 'message', mode: 'canonical', message },
           id,
           previous,
           false
         );
-        if (next !== previous) (messages ??= [...state.messages])[i] = next;
-      }
-      return Object.freeze({ id, generation: message.delivery.generation });
-    });
-    return Object.freeze({
-      ...state,
-      messages: messages ? freezeUniqueMessages(messages) : state.messages,
-      canonical: freezeLocks(canonical, state.canonical),
-    });
+      canonical.push(
+        Object.freeze({ id, generation: message.delivery.generation })
+      );
+    }
+    if (successGeneration !== undefined)
+      next = finishMessage(next, successGeneration, 'success');
+    if (next.delivery.phase !== 'complete') allComplete = false;
+    if (next !== previous) {
+      if (i !== rows.length - 1) tailOnly = false;
+      if (
+        tailOnly &&
+        next.role === 'assistant' &&
+        previous.role === 'assistant' &&
+        next.id === previous.id
+      )
+        shared = shareTail(rows, next);
+      else (messages ??= copyRows(rows))[i] = next;
+    }
   }
-  const batch = createMessageBatch(state, candidates.length);
-  for (const [i, message] of candidates.entries())
-    batch.apply({ type: 'message', mode: 'canonical', message }, i);
-  return batch.finish();
+  const result =
+    shared ??
+    (messages
+      ? freezeUniqueMessages(messages, tailOnly ? asArray(rows) : undefined)
+      : rows);
+  if (successGeneration !== undefined)
+    completedGeneration.set(result, successGeneration);
+  const settled = publishRows(
+    state,
+    result,
+    freezeLocks(canonical, state.canonical),
+    history
+  );
+  if (
+    history &&
+    allComplete &&
+    history.size + canonical.length === result.length
+  )
+    fullyLocked.add(settled);
+  return settled;
+}
+
+export interface CanonicalPrefix {
+  readonly messages: Transcript;
+  readonly length: number;
+}
+
+function candidateAt(
+  candidates: readonly Message[],
+  prefix: CanonicalPrefix | undefined,
+  index: number
+): Message {
+  if (!prefix) return candidates[index];
+  return index < prefix.length
+    ? rowAt(prefix.messages, index)
+    : candidates[index - prefix.length];
+}
+
+/** Recovery and later frames need the exact earlier wire order, even if
+ * the current transcript has since changed. */
+export function expandCanonical(
+  candidates: readonly Message[],
+  prefix?: CanonicalPrefix
+): readonly Message[] {
+  if (!prefix) return candidates;
+  const result: Message[] = [];
+  for (let i = 0; i < prefix.length; i++)
+    result.push(rowAt(prefix.messages, i));
+  for (const candidate of candidates) result.push(candidate);
+  return result;
+}
+
+export function replayCanonical(
+  state: MessageState,
+  candidates: readonly Message[],
+  successGeneration?: string,
+  verifiedPrefix = 0,
+  prefix?: CanonicalPrefix
+): MessageState {
+  const rows = rowsOf(state);
+  const scope = scopes.get(rows);
+  const count = (prefix?.length ?? 0) + candidates.length;
+  if (
+    scope &&
+    scope.generation === successGeneration &&
+    scope.start &&
+    !state.aliases.length &&
+    state.canonical === scope.locks &&
+    (!state.canonicalHistory || state.canonicalHistory === scope.history)
+  ) {
+    const suffix = rows.length - scope.start;
+    const full =
+      count === rows.length &&
+      (verifiedPrefix >= scope.start ||
+        (prefix?.messages === rows && prefix.length >= scope.start));
+    if (full || (count && count === suffix)) {
+      const next = replayOrdered(
+        state,
+        candidates,
+        successGeneration,
+        scope.start,
+        full ? scope.start : 0,
+        full ? scope.history : state.canonicalHistory,
+        prefix
+      );
+      if (next) return next;
+    }
+  }
+  if (
+    count &&
+    !state.canonicalHistory &&
+    count <= rows.length &&
+    !state.canonical.length &&
+    !state.aliases.length &&
+    uniqueTranscripts.has(rows)
+  ) {
+    const ordered = replayOrdered(
+      state,
+      candidates,
+      successGeneration,
+      0,
+      0,
+      undefined,
+      prefix
+    );
+    if (ordered) return ordered;
+  }
+  if (count) {
+    const batch = createMessageBatch(state, count);
+    for (let i = 0; i < count; i++) {
+      const message = candidateAt(candidates, prefix, i);
+      batch.apply({ type: 'message', mode: 'canonical', message }, i);
+    }
+    state = batch.finish();
+  }
+  return successGeneration === undefined
+    ? state
+    : reduceMessages(state, {
+        type: 'complete',
+        generation: successGeneration,
+        outcome: 'success',
+      });
 }
 
 function mergeMessage(

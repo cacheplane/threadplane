@@ -11,7 +11,12 @@ import {
   type Signal,
   type WritableSignal,
 } from '@angular/core';
-import type { AgentSession, AgentSessionCustomEvent } from '@threadplane/core';
+import {
+  ɵmessageReader,
+  type ɵMessageReader,
+  type AgentSession,
+  type AgentSessionCustomEvent,
+} from '@threadplane/core';
 import { AgentLifecycleRegistry, type AgentLifecycle } from './agent-lifecycle';
 import {
   AGENT_CLIENT_OPTIONS,
@@ -301,6 +306,15 @@ const LIFECYCLE_KEYS = [
 ] as const;
 
 type Members = Record<string, unknown>;
+// Associate the reader with the field signal so derived agents that forward
+// messages inherit it, while adapters that replace messages keep their own data.
+const messageRows = new WeakMap<object, Signal<ɵMessageReader>>();
+
+/** @internal Read the current transcript without requesting its public array. */
+export function ɵagentMessageRows(agent: { messages(): ɵMessageReader }): ɵMessageReader {
+  return messageRows.get(agent.messages)?.() ?? agent.messages();
+}
+
 const configs = new WeakMap<object, object>();
 
 /** @internal The config an agent was created from. */
@@ -785,6 +799,15 @@ export function createAgent<TSession extends AgentSessionLike>(
       // A computed notifies only when this field's own value changes.
       value = computed(() => (source() as Members)[key]);
       fields.set(key, value);
+      if (key === 'messages') {
+        messageRows.set(
+          value,
+          computed(() => {
+            const snapshot = source() as Members;
+            return ɵmessageReader(snapshot) ?? (snapshot['messages'] as ɵMessageReader);
+          })
+        );
+      }
     }
     return value;
   }

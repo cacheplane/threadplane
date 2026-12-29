@@ -266,19 +266,25 @@ function add(a: AgentUsageEntry, b: AgentUsageEntry): AgentUsageEntry {
 export function observeUsage(
   previous: UsageObservation,
   event: StreamEvent,
-  baselineIds: ReadonlySet<string>
+  baselineIds: ReadonlySet<string>,
+  baselineOrder?: readonly string[],
+  verified?: { readonly messages: unknown; readonly length: number }
 ): UsageObservation {
   if (!isRoot(event)) return previous;
   const metadata = record(event.messageMetadata);
   let next: Map<string, UsageRecord> | undefined;
   const incoming = eventMessages(event);
-  for (const value of incoming) {
-    const raw = record(value);
+  // Only skip positions proven to belong to this command's baseline in
+  // this very frame. A transport getter can return another array.
+  const start = verified?.messages === incoming ? verified.length : 0;
+  for (let i = start; i < incoming.length; i++) {
+    const raw = record(incoming[i]);
     const id = raw?.['id'];
     if (
       !raw ||
       typeof id !== 'string' ||
       roleOf(raw) !== 'assistant' ||
+      baselineOrder?.[i] === id ||
       baselineIds.has(id)
     )
       continue;

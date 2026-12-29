@@ -1,7 +1,12 @@
 import {
+  rowAt,
+  rowsOf,
+  samePrefix,
+  type Transcript,
+} from './shared-transcript.js';
+import {
   completeDelivery,
   streamingDelivery,
-  ɵsameMessageHistory,
   type AgentError,
   type AgentRecovery,
   type Message,
@@ -9,10 +14,12 @@ import {
 } from '@threadplane/core';
 import {
   createMessageBatch,
+  expandCanonical,
   isUniqueTranscript,
   placeAdded,
   reduceMessages,
   replayCanonical,
+  type CanonicalPrefix,
   type MessageState,
 } from './message-reducer.js';
 import type { StreamEvent } from './transport.types.js';
@@ -27,12 +34,19 @@ import { projectCitations } from './citation-projection.js';
 import { projectReasoning } from './reasoning-projection.js';
 import { projectExtra, readContent } from './content-blocks.js';
 import {
-  observeResponseIdentity,
+  readResponseFrame,
   responseChunkId,
   type ResponseIdentity,
 } from './response-identity.js';
 
 export { record } from './wire-message.js';
+
+// A certificate binds the checked positions to both immutable arrays. A
+// later delta, merged frame or canonical correction breaks that association.
+const checkedPrefixes = new WeakMap<
+  readonly Message[],
+  { messages: Transcript; length: number }
+>();
 
 export interface StreamProjection {
   readonly responseIdentity?: ResponseIdentity;
@@ -49,13 +63,16 @@ export interface StreamProjection {
     readonly excludedIds?: readonly string[];
   };
   readonly baselineIds: ReadonlySet<string>;
+  readonly baselineOrder?: readonly string[];
   /** Historical completed calls may echo, but cannot become a new invocation. */
   readonly baselineCallIds?: readonly string[];
   readonly currentAssistantId?: string;
   readonly sawAssistant: boolean;
   readonly terminal: boolean;
   readonly paused: boolean;
-  /** Owned terminal candidates in wire order, including repeated IDs. */
+  /** A verified beginning of the terminal frame, shared with its snapshot. */
+  readonly canonicalPrefix?: CanonicalPrefix;
+  /** Remaining owned candidates in wire order, including repeated IDs. */
   readonly canonical: readonly Message[];
   readonly toolAssistantIds?: readonly string[];
   readonly toolCallIds?: readonly string[];
@@ -107,7 +124,29 @@ export function settledCall(
 
 // A negative search remains valid across assistant-only tail updates with
 // the same owned call list. New calls and edits to tool results invalidate it.
-const checkedResults = new WeakMap<readonly Message[], ReadonlySet<string>>();
+const checkedResults = new WeakMap<Transcript, ReadonlySet<string>>();
+
+// For a baseline echo, blocks, extras and delivery come from the held row.
+// Any field that could change the projected message or tool ledger must go
+// through the normal projection. Comparing only IDs would lose corrections.
+function plainEcho(raw: Record<string, unknown>, previous: Message): boolean {
+  return (
+    previous.role !== 'tool' &&
+    raw['type'] !== 'AIMessageChunk' &&
+    previous.role === roleOf(raw) &&
+    previous.content === raw['content'] &&
+    previous.name === raw['name'] &&
+    previous.toolCallId === undefined &&
+    raw['tool_call_id'] === undefined &&
+    previous.toolCallIds === undefined &&
+    raw['tool_calls'] === undefined &&
+    previous.reasoning === undefined &&
+    raw['reasoning'] === undefined &&
+    previous.reasoningDurationMs === undefined &&
+    previous.citations === undefined &&
+    raw['additional_kwargs'] === undefined
+  );
+}
 
 /** Pure projection of text and finalized tool data from root stream events.
  * Values are interim while the stream is open. EOF or a distinct next assistant
@@ -130,18 +169,39 @@ export function projectStream(
   if (!terminal && !messageEvent) return { state, projection };
   const mode = messageEvent && event.messageMetadata ? 'delta' : 'snapshot';
   const messageIdPrefix = projection.messageIdPrefix ?? projection.generation;
-  const incoming = Array.isArray(messages)
-    ? messages.map(record).filter((m): m is Record<string, unknown> => !!m)
-    : [];
   // The graph task a streamed message came from scopes response identity.
   const task = record(event.messageMetadata)?.['langgraph_checkpoint_ns'];
-  const identity = observeResponseIdentity(
+  const previousMessages = rowsOf(state);
+  const baselineOrder = projection.baselineOrder;
+  const checkEcho =
+    terminal &&
+    mode === 'snapshot' &&
+    baselineOrder?.length &&
+    !projection.extras &&
+    !state.aliases.length &&
+    !projection.canonicalPrefix &&
+    !projection.canonical.length &&
+    isUniqueTranscript(previousMessages)
+      ? (raw: Record<string, unknown>, id: string, i: number) => {
+          const previous = rowAt(previousMessages, i);
+          return (
+            previous?.id === id &&
+            previous.delivery.generation !== projection.generation &&
+            plainEcho(raw, previous)
+          );
+        }
+      : undefined;
+  const identity = readResponseFrame(
     projection.responseIdentity,
-    incoming,
+    Array.isArray(messages) ? messages : [],
     terminal,
     projection.baselineIds,
-    messageEvent && typeof task === 'string' ? task : undefined
+    messageEvent && typeof task === 'string' ? task : undefined,
+    projection.userId,
+    terminal ? baselineOrder : undefined,
+    checkEcho
   );
+  const { incoming, prefix } = identity;
   const canonicalId = (id: string) => responseChunkId(identity.evidence, id);
   const projectedId = (raw: Record<string, unknown>, id: string) =>
     raw['type'] === 'AIMessageChunk' &&
@@ -162,7 +222,11 @@ export function projectStream(
     ...(projection.currentAssistantId
       ? { currentAssistantId: canonicalId(projection.currentAssistantId) }
       : {}),
-    canonical: projection.canonical.filter(
+    canonicalPrefix: undefined,
+    canonical: expandCanonical(
+      projection.canonical,
+      projection.canonicalPrefix
+    ).filter(
       (candidate) =>
         !identity.merges.some(
           (binding) =>
@@ -185,30 +249,31 @@ export function projectStream(
       : {}),
   };
   const candidates: Message[] = [];
+  let unchanged = 0;
   const removedToolIds: string[] = [];
-  let anchor =
-    projection.userId === undefined
-      ? -1
-      : incoming.findIndex((message) => message['id'] === projection.userId);
-  // A run first saves the thread as it was before the run's input. The run's
-  // question comes after all of that.
-  if (
-    anchor < 0 &&
+  // Input checkpoints can predate the submitted question.
+  const beforeInput =
+    identity.anchor < 0 &&
     projection.userId !== undefined &&
     type === 'checkpoints' &&
-    record(data?.['metadata'])?.['source'] === 'input'
-  )
-    anchor = incoming.length;
-  const nextUser = incoming.findIndex(
-    (message, index) => index > anchor && roleOf(message) === 'user'
-  );
+    record(data?.['metadata'])?.['source'] === 'input';
+  const anchor = beforeInput ? prefix + incoming.length : identity.anchor;
+  const nextUser = beforeInput ? -1 : identity.nextUser;
   const turnEnded = projection.resume?.turnEnded;
   if (projection.resume && nextUser >= 0) {
+    // A partial frame can omit the resume anchor. Even verified rows after
+    // a later user must remain excluded from the resumed turn.
+    const excludedHistory: string[] = [];
+    for (let i = nextUser + 1; i < prefix; i++) {
+      const row = rowAt(previousMessages, i);
+      if (row.role === 'assistant') excludedHistory.push(row.id);
+    }
     const excludedIds = [
       ...new Set([
         ...(projection.resume.excludedIds ?? []),
+        ...excludedHistory,
         ...incoming
-          .slice(nextUser + 1)
+          .slice(Math.max(0, nextUser + 1 - prefix))
           .flatMap((message) =>
             roleOf(message) === 'assistant'
               ? [
@@ -228,7 +293,7 @@ export function projectStream(
       ),
     };
   }
-  const batch = createMessageBatch(state, incoming.length);
+  const batch = createMessageBatch(state, prefix + incoming.length);
   // A single terminal snapshot usually needs no lookup. Materialize the
   // first occurrence of each ID only for step transitions or prior candidates.
   let firstCandidate: Map<string, Message> | undefined;
@@ -243,7 +308,22 @@ export function projectStream(
   // The thread before this run's question, and what of it was not on screen.
   const order: string[] = [];
   const added = new Set<string>();
-  for (const [position, raw] of incoming.entries()) {
+  let indexedPrefix = false;
+  function stepCandidate(id: string) {
+    const index = candidateIndex();
+    // A resumed step can repeat an earlier ID. The unique prefix precedes
+    // every suffix candidate and wins ties. Index it at most once.
+    if (prefix && !indexedPrefix && projection.baselineIds.has(id)) {
+      for (let i = 0; i < prefix; i++) {
+        const row = rowAt(previousMessages, i);
+        index.set(row.id, row);
+      }
+      indexedPrefix = true;
+    }
+    return index.get(id);
+  }
+  for (const [offset, raw] of incoming.entries()) {
+    const position = prefix + offset;
     const role = roleOf(raw);
     if (!role) continue;
     const wireId =
@@ -257,7 +337,9 @@ export function projectStream(
     // From before this run's question, and not on screen until now.
     // Messages without an id share one row with the reply, so they are not.
     const stored = !previous && position < anchor && raw['id'] === wireId;
-    const baseline = projection.baselineIds.has(id);
+    const baseline =
+      projection.baselineOrder?.[position] === id ||
+      projection.baselineIds.has(id);
     const calls = Array.isArray(raw['tool_calls'])
       ? raw['tool_calls']
           .map(record)
@@ -373,7 +455,7 @@ export function projectStream(
         // projected candidates take precedence over candidates from prior events.
         const completedStep =
           (terminal
-            ? candidateIndex().get(projection.currentAssistantId)
+            ? stepCandidate(projection.currentAssistantId)
             : undefined) ??
           projection.canonical.find(
             (candidate) => candidate.id === projection.currentAssistantId
@@ -419,6 +501,8 @@ export function projectStream(
     }
     if (terminal) {
       const candidate = ownMessage(message);
+      if (unchanged === candidates.length && candidate === previous)
+        unchanged++;
       candidates.push(candidate);
       if (firstCandidate && !firstCandidate.has(id))
         firstCandidate.set(id, candidate);
@@ -451,7 +535,6 @@ export function projectStream(
         };
     }
   }
-  const previousMessages = state.messages;
   state = batch.finish();
   // They belong above the question, which the session showed first.
   if (added.size) {
@@ -465,8 +548,8 @@ export function projectStream(
     const calls = state.toolCalls;
     const checked =
       checkedResults.get(previousMessages) === pending &&
-      (state.messages === previousMessages ||
-        ɵsameMessageHistory(previousMessages, state.messages));
+      (rowsOf(state) === previousMessages ||
+        samePrefix(previousMessages, rowsOf(state)));
     if (!checked) {
       for (const message of state.messages) {
         if (
@@ -489,8 +572,8 @@ export function projectStream(
           });
       }
     }
-    if (calls === state.toolCalls && isUniqueTranscript(state.messages))
-      checkedResults.set(state.messages, pending);
+    if (calls === state.toolCalls && isUniqueTranscript(rowsOf(state)))
+      checkedResults.set(rowsOf(state), pending);
   }
   // Settle wire evidence before pruning so ToolMessages later in this same
   // batch remain conclusive. Only obsolete pending calls lose their projection.
@@ -513,10 +596,38 @@ export function projectStream(
       ],
     };
   if (terminal) {
+    const rows = rowsOf(state);
+    // If the batch replaced the draft, the shared prefix still proves
+    // every earlier row. Never include the new tail in that proof.
+    const checked =
+      previousMessages === rows
+        ? unchanged
+        : samePrefix(previousMessages, rows)
+        ? Math.min(unchanged, rows.length - 1)
+        : 0;
+    if (!prefix && checked > 0 && !projection.canonical.length) {
+      checkedPrefixes.set(Object.freeze(candidates), {
+        messages: rows,
+        length: Math.min(checked, batch.matchedPrefix),
+      });
+    }
     const payload = event['data'] != null || (event.messages?.length ?? 0) > 0;
     projection = {
       ...projection,
       terminal: projection.sawAssistant || payload,
+      ...(prefix
+        ? {
+            canonicalPrefix: {
+              // A replacement draft still shares every earlier row. Only
+              // rebind the proof when it excludes the changed tail.
+              messages:
+                prefix < rows.length && samePrefix(previousMessages, rows)
+                  ? rows
+                  : previousMessages,
+              length: prefix,
+            },
+          }
+        : {}),
       canonical: projection.canonical.length
         ? [
             ...projection.canonical.filter(
@@ -527,7 +638,13 @@ export function projectStream(
         : candidates,
     };
   }
-  return { state, projection };
+  return {
+    state,
+    projection,
+    ...(identity.baseline
+      ? { usagePrefix: { messages, length: identity.baseline } }
+      : {}),
+  };
 }
 
 /**
@@ -553,9 +670,17 @@ export function isTranscriptEvent(
 
 export function finalizeProjection(
   state: MessageState,
-  projection: StreamProjection
+  projection: StreamProjection,
+  successGeneration?: string
 ) {
-  return replayCanonical(state, projection.canonical);
+  const proof = checkedPrefixes.get(projection.canonical);
+  return replayCanonical(
+    state,
+    projection.canonical,
+    successGeneration,
+    proof?.messages === rowsOf(state) ? proof.length : 0,
+    projection.canonicalPrefix
+  );
 }
 
 /** The shared interruption vocabulary, keyed by recovery value. The neutral

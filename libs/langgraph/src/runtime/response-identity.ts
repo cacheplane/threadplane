@@ -1,4 +1,4 @@
-import { record } from './wire-message.js';
+import { record, roleOf } from './wire-message.js';
 
 type Item = {
   readonly type: 'text' | 'function_call' | 'reasoning';
@@ -260,27 +260,57 @@ function observeOpening(
     entry === unbound[0] ? { ...entry, run: id } : entry
   );
 }
-export function observeResponseIdentity(
+
+/** Collect provider evidence while filtering the frame. The first matching
+ * user anchors the turn in filtered coordinates, even with malformed rows. */
+export function readResponseFrame(
   previous: ResponseIdentity | undefined,
-  incoming: readonly Record<string, unknown>[],
+  messages: readonly unknown[],
   terminal: boolean,
   baselineIds: ReadonlySet<string>,
   /** The graph task the event's messages were streamed from, when it names
    * one (`messageMetadata.langgraph_checkpoint_ns`). */
-  scope?: string
+  scope?: string,
+  userId?: string,
+  order?: readonly string[],
+  echo?: (raw: Record<string, unknown>, id: string, position: number) => boolean
 ) {
   const chunks = [...(previous?.chunks ?? [])];
   const claims = [...(previous?.claims ?? [])];
   const aliases = [...(previous?.aliases ?? [])];
   let openings = previous?.openings ?? [];
   const canonical: (Claim & { eligible: boolean })[] = [];
-  for (const raw of incoming) {
+  const incoming: Record<string, unknown>[] = [];
+  let anchor = -1;
+  let nextUser = -1;
+  let prefix = 0;
+  let baseline = 0;
+  const length = messages.length;
+  for (let i = 0; i < length; i++) {
+    const raw = record(messages[i]);
+    if (!raw) continue;
     const id = raw['id'];
+    const position = prefix + incoming.length;
+    if (anchor < 0 && userId !== undefined && id === userId) {
+      anchor = position;
+      nextUser = -1;
+    } else if (nextUser < 0 && roleOf(raw) === 'user') {
+      nextUser = position;
+    }
+    // Usage excludes baseline IDs even after content corrections. Projection
+    // can skip only exact echoes. A malformed row breaks both wire prefixes.
+    if (i === baseline && typeof id === 'string' && id === order?.[i]) {
+      baseline++;
+      if (i === prefix && echo?.(raw, id, i)) prefix++;
+    }
+    if (i >= prefix) incoming.push(raw);
+    // Still examine every record for provider claims, including old owners.
     const metadata = record(raw['response_metadata']);
     // A full message under a placeholder id is a message of its own, whatever
     // produced it: the run it names was never part of another response.
     if (
       terminal &&
+      openings.length > 0 &&
       nonempty(id) &&
       (raw['type'] === 'ai' || raw['type'] === 'AIMessage') &&
       openings.some((entry) => entry.run === id && !entry.retired)
@@ -382,6 +412,11 @@ export function observeResponseIdentity(
     merges.push(binding);
   }
   return {
+    incoming,
+    anchor,
+    nextUser,
+    prefix,
+    baseline,
     evidence: {
       chunks,
       claims,

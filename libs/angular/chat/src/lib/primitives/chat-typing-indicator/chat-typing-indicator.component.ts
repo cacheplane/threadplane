@@ -1,3 +1,4 @@
+import { ɵagentMessageRows } from '@threadplane/angular';
 // libs/angular/chat/src/lib/primitives/chat-typing-indicator/chat-typing-indicator.component.ts
 import { Component, ChangeDetectionStrategy, input, computed } from '@angular/core';
 import { isAgentRunning, type Agent } from '../../agent';
@@ -19,9 +20,9 @@ import { injectChatRuntime } from '../../styles/chat-runtime';
  */
 export function isTyping(agent: Agent): boolean {
   if (!isAgentRunning(agent)) return false;
-  const msgs = agent.messages();
-  if (msgs.length === 0) return true;
-  const last = msgs[msgs.length - 1];
+  const msgs = ɵagentMessageRows(agent);
+  const last = msgs.at(-1);
+  if (!last) return true;
   if (last.role === 'user') return true;
   // An assistant message that holds structured blocks has started, even
   // when none of them is text yet.

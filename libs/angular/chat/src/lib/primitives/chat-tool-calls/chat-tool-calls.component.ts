@@ -1,3 +1,4 @@
+import { ɵagentMessageRows } from '@threadplane/angular';
 // libs/angular/chat/src/lib/primitives/chat-tool-calls/chat-tool-calls.component.ts
 import {
   Component,
@@ -88,11 +89,12 @@ function loosePlacement(agent: Agent): Signal<LoosePlacement> {
           (child) => child.toolCallId === undefined && child.parentId === undefined,
         );
         if (loose.length === 0) return NO_PLACEMENT;
-        const messages = agent.messages();
+        const messages = ɵagentMessageRows(agent);
         let homeId: string | undefined;
         for (let i = messages.length - 1; i >= 0; i--) {
-          if (messages[i].role === 'user') break;
-          if (messages[i].role === 'assistant') homeId = messages[i].id;
+          const message = messages.at(i);
+          if (message?.role === 'user') break;
+          if (message?.role === 'assistant') homeId = message.id;
         }
         return { homeId, loose };
       },
