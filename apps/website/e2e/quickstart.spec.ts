@@ -138,7 +138,10 @@ for (const framework of ['angular', 'react'] as const) {
     page,
   }) => {
     await page.goto(`/docs/${framework}/getting-started/quickstart`);
-    const article = page.locator('[data-quickstart] .docs-prose');
+    // The workspace replaces the server-rendered article during hydration.
+    const article = page.locator(
+      '[data-workspace-shell][data-hydrated="true"] [data-quickstart] .docs-prose'
+    );
     const download = page.waitForEvent('download');
     await article.getByRole('link', { name: 'Download agent.py' }).click();
     expect((await download).suggestedFilename()).toBe('agent.py');
