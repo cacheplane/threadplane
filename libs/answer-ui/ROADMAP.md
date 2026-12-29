@@ -1,13 +1,13 @@
 # Answer UI productization roadmap
 
-**Status · Experimental. On by default in both chats is built, not released.** Angular and React run the blocks of a new reply with no setup, ask before they run one of an older message, and keep the conversation readable when the stream or the runtime fails. The package is first published with the release after `0.5.0-rc.5`, as a dependency of `@threadplane/react` and `@threadplane/angular`.
+**Experimental in `0.5.0-rc.6`.** Both `@threadplane/react` and `@threadplane/angular` depend on `@threadplane/answer-ui` at the same version. By default, chat runs blocks in new replies, asks before running a saved block and keeps the conversation readable if the stream or runtime fails. Stable `0.4.0` chat does not include Answer UI.
 
 | Milestone | Done | Open |
 | --- | --- | --- |
 | M0 | Both chat replays and the Pancakes replay run on one candidate | Thresholds and a reference device for the [scorecard](#proposed-scorecard) |
 | M1 | Fence and line-ending failures, nesting and parser limits, work-based limits, lost files, engines that never answer, Retry and reload. Compilation stays on the page by decision, with [bounded work](#m1--keep-failures-inside-the-affected-block) | Some slow Markdown shapes need a parser release |
 | M2 | All three paths from the packed guide in both frameworks, native LangGraph, AG-UI and B4.run with live models, the engine's browser suites in CI | A real phone, a developer outside the team |
-| M3 | One package folder, [clean apps](verify-install.mts) from the packed library, upgrade from the published version, blocks off, a place in the release group. No setup in chat is built and checked locally, and no release has it | The first publication and the same check against the registry |
+| M3 | Published `@threadplane/answer-ui@0.5.0-rc.6`. All 74 [clean-app checks](verify-install.mts) passed in Angular and React with both packed and published packages. | Rehearse rollback. |
 | M4 | | Two pilots |
 
 ## What the preview must deliver
@@ -78,7 +78,7 @@ Stream two calculators and edit both early. Interrupt, retry, replace under the 
 
 1. The [builder](build-package.mts) writes the package to `dist/libs/answer-ui`, where the [release verifier](../../scripts/verify-release-versions.mjs) looks for it. The playground builds to `dist/playground/answer-ui`, and a [test](src/build-folders.spec.ts) keeps the two apart.
 2. Verify declarations, optional peers, CLI, notices, licenses and the support matrix in the tarball. Serve both builds at their actual deployed paths, including iframe URLs without a trailing slash. Verify the framework that loaded, worker URLs, Wasm MIME type and worker content security policy. Keep unrelated pages under their existing policy.
-3. Prepare both private flags, the [release group](../../nx.json), build list, publish target, peer ranges, lockfile and version checks together. Follow the [first publication process](../../docs/RELEASE.md#adding-a-package-to-the-release-group) for dry runs, approval, trusted publishing and tag verification.
+3. Follow the [release process](../../docs/RELEASE.md#phase-2-publish) for all nine packages. Once npm serves every tarball, repeat the clean-app check with `npx nx run answer-ui:verify-install --registry 0.5.0-rc.6`.
 
 **Pass when** clean apps work from the tarball before publication and from the exact registry version afterward. Verify `next` and `latest` before changing public installation guidance. Rehearse rollback and confirm that existing Markdown, A2UI and JSON Render apps upgrade without a change and without downloading the engine.
 

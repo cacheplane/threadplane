@@ -8,6 +8,8 @@ import type { Product } from './ProductPage';
 import {
   INSTALL_COMMANDS,
   REACT_INSTALL_COMMANDS,
+  UI_CANDIDATE_COMMANDS,
+  UI_CANDIDATE_VERSION,
 } from '../../lib/installation';
 
 export function ProductDemo({
@@ -50,24 +52,10 @@ export function Setup({
 }) {
   const fw = useDocsFramework();
   const commands = fw === 'angular' ? INSTALL_COMMANDS : REACT_INSTALL_COMMANDS;
-  const command =
-    slug === 'answer-ui'
-      ? 'npm ls @threadplane/' + fw + ' @threadplane/answer-ui'
-      : slug === 'a2ui'
-      ? 'npm install --save-exact ' +
-        (fw === 'angular'
-          ? ['angular', 'a2ui']
-          : ['react', 'core', 'content', 'a2ui']
-        )
-          .map((pkg) => '@threadplane/' + pkg + '@0.5.0-rc.5')
-          .join(' ')
-      : commands[
-          slug === 'ag-ui'
-            ? 'ag_ui'
-            : slug === 'langgraph'
-            ? 'langgraph'
-            : 'fake'
-        ];
+  const candidate = slug === 'answer-ui' || slug === 'a2ui';
+  const command = candidate
+    ? UI_CANDIDATE_COMMANDS[fw][slug]
+    : commands[slug === 'ag-ui' ? 'ag_ui' : slug === 'langgraph' ? 'langgraph' : 'fake'];
   const path =
     slug === 'answer-ui'
       ? 'render/guides/answer-ui'
@@ -79,16 +67,10 @@ export function Setup({
     <section id="get-started" className="pd-wrap pd-setup">
       <div>
         <h2>{title}</h2>
-        {slug === 'answer-ui' && (
+        {candidate && (
           <p>
-            Check your package versions first. Chat needs a matching Answer UI
-            release after 0.5.0-rc.5 to run these blocks.
-          </p>
-        )}
-        {slug === 'a2ui' && (
-          <p>
-            The A2UI 1.0 examples use the 0.5.0-rc.5 prerelease. Pin all
-            Threadplane packages to this version.
+            Pin all Threadplane packages to {UI_CANDIDATE_VERSION} for these
+            examples.{slug === 'answer-ui' && ' Chat includes Answer UI.'}
           </p>
         )}
         <div className="pd-actions">
@@ -99,7 +81,9 @@ export function Setup({
           <CopyExample
             label="prompt"
             text={
-              'In my ' + name + ' app, use @threadplane/' + fw + '. ' + prompt
+              `In my ${name} app, use @threadplane/${fw}. ` +
+              (candidate ? `Pin all Threadplane packages to ${UI_CANDIDATE_VERSION}. ` : '') +
+              prompt
             }
           />
         </div>
@@ -122,10 +106,7 @@ export function Setup({
               React
             </button>
           </div>
-          <CopyExample
-            label={slug === 'answer-ui' ? 'version check' : 'install command'}
-            text={command}
-          />
+          <CopyExample label="install command" text={command} />
         </div>
         <pre>{command}</pre>
       </div>

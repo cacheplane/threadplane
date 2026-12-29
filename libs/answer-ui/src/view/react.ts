@@ -47,6 +47,8 @@ export interface AnswerUiComponents {
    */
   readonly range?: ComponentType<RangeControl>;
 }
+
+/** Props for rendering a single frame and routing control changes back to the caller's input handler. */
 export interface AnswerUiViewProps {
   readonly frame: Frame | null;
   /** `input` from `useAnswerUi` or `useAnswerUiPart`. */
@@ -130,6 +132,7 @@ export function AnswerUiView({
   );
 }
 
+/** Props for a React block that manages its own session from either a message part or a standalone source. */
 export type AnswerUiBlockProps = {
   readonly components?: AnswerUiComponents;
   /** Replaces any of the English strings. */

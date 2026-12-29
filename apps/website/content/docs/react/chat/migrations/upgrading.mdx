@@ -7,11 +7,15 @@ description: Move a React app that imports Threadplane from a checkout to matchi
 
 ## Test the 0.5.0 candidate from 0.4.0
 
-Use `0.5.0-rc.5` for this test. Stable installs still use `0.4.0`.
+Use `0.5.0-rc.6` for this test. Stable installs still use `0.4.0`.
+
+`Chat` now runs [Answer UI](/docs/react/render/guides/answer-ui#install-the-release-candidate) blocks in new assistant replies by default. To keep those fences as code, pass `generativeUi={{ answerUi: false }}`. An omitted or `undefined` setting enables the default renderer.
+
+If you tried an earlier candidate, rename `generativeUi.intelligentUi` to `generativeUi.answerUi`. Update your server to emit `answer-ui-v1` fences. Saved replies using `threadplane-ui-v1` still work and show a **Run** button. If your page sends a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
 
 If you construct `MessageRow` objects from `@threadplane/content/messages` by hand, add the required `presentation` field. Use `presentMessage` to compute it. `createMessageContent` supplies it automatically.
 
-RC.5 includes `@cacheplane/partial-markdown` 0.6.2. It fixes a crash when the opening line of a Markdown code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). If you added an npm override for RC.3, remove `@cacheplane/partial-markdown` from `overrides` in your root `package.json` and run `npm install` after upgrading.
+RC.6 includes `@cacheplane/partial-markdown` 0.6.2. It fixes a crash when the opening line of a Markdown code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). If you added an npm override for RC.3, remove `@cacheplane/partial-markdown` from `overrides` in your root `package.json` and run `npm install` after upgrading.
 
 Choose one exact candidate version and update all direct `@threadplane/*` dependencies together, including any adapters. Keep your existing session provider and CSS imports. The React package depends on `@json-render/core` 0.24.0. If your app imports that package directly, align its version and check the installed tree with `npm ls @json-render/core`.
 

@@ -6,6 +6,12 @@ import type {
   WorkerPool,
   AnswerUiSnapshot,
 } from './api.js';
+import type {
+  createAnswerUi,
+  createWorkerPool,
+  prepareAnswerUi,
+  readAnswerUiStream,
+} from './index.js';
 export type { AnswerUiSnapshot } from './api.js';
 import { LoadError, loadFile } from './part-feed.js';
 import { reportFailure, reportRefusal, reportRuntime } from './runtime-report.js';
@@ -50,7 +56,8 @@ export type AnswerUiSource =
  * components watch their own element. A headless binding passes `target`.
  */
 export type WorkerPolicy = 'always' | 'managed' | 'pooled';
-type Runtime = typeof import('./index.js');
+
+/** Controls how a block loads its runtime, manages workers and recovers from a failed load. */
 export type AnswerUiBindingOptions = {
   /**
    * The worker policy. Left out, a block is `'managed'` when it has a
@@ -68,10 +75,12 @@ export type AnswerUiBindingOptions = {
    * module each time. `'pooled'` needs the module's `createWorkerPool`;
    * without it the block gets a dedicated worker.
    */
-  loadRuntime?: () => Promise<
-    Pick<Runtime, 'createAnswerUi' | 'readAnswerUiStream'> &
-      Partial<Pick<Runtime, 'createWorkerPool' | 'prepareAnswerUi'>>
-  >;
+  loadRuntime?: () => Promise<{
+    createAnswerUi: typeof createAnswerUi;
+    readAnswerUiStream: typeof readAnswerUiStream;
+    createWorkerPool?: typeof createWorkerPool;
+    prepareAnswerUi?: typeof prepareAnswerUi;
+  }>;
   /**
    * What the Reload button of a ready-made block does. It is shown in place
    * of Retry when the compiler, the runtime or the renderer failed to load,
@@ -122,6 +131,8 @@ export function watchOwn(
     ? { ...options, target: own }
     : options;
 }
+
+/** Actions for sending control input to a running block or retrying it with fresh state. */
 export interface AnswerUiActions {
   readonly input: AnswerUiHandle['input'];
   /** Start again with a new stream and fresh guest state. */

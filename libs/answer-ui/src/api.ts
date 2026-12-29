@@ -9,7 +9,7 @@ export type TraceField = [
   string | number | boolean | null
 ];
 /** Only the application supplies these immutable, versioned sources. Replace
- * the map when the grant changes. A key is an opaque name@revision. */
+ * the map when the grant changes. A key is an opaque `name@revision`. */
 export type AnswerUiSources = ReadonlyMap<
   string,
   | { readonly kind: 'text'; readonly text: string }
@@ -30,6 +30,7 @@ export type AnswerUiSources = ReadonlyMap<
     }
 >;
 
+/** A bar or line chart with a title, a shared unit and an ordered series of labeled values. */
 export type Chart = {
   type: 'chart';
   kind: 'bar' | 'line';
@@ -53,6 +54,7 @@ export type Paint =
   | 'bad'
   | 'info'
   | `#${string}`;
+/** The stage of a pointer gesture to encode with `viewPointer`. */
 export type PointerPhase = 'down' | 'move' | 'up' | 'cancel';
 /**
  * One item of a view. Ask for its `tag` first: a field is only ever on the
@@ -519,6 +521,7 @@ type Cell = [text: string, caption?: string, paint?: Paint];
 type Point = [x: number, y: number];
 /** A line or a region of a plot: its name, its points and its color. */
 type PlotSeries<Y = number> = [name: string, points: [x: number, y: Y][], paint?: Paint];
+/** One entry in a frame. Read `type` to distinguish visible content, controls and background operations. */
 export type AnswerUiNode =
   | { type: 'view'; items: ViewItem[] }
   | { type: 'button'; label: string; disabled: boolean }
@@ -567,11 +570,13 @@ export interface Frame {
   revision: number;
   nodes: AnswerUiNode[];
 }
+/** A text fragment, compiled program, error or final revision from an Answer UI stream. */
 export type StreamEvent =
   | { type: 'delta'; text: string }
   | { type: 'program'; program: Program }
   | { type: 'error'; message: string }
   | { type: 'done'; revision: number };
+/** The execution state of an answer, including suspension and restoration when visibility changes. */
 export type AnswerUiPhase =
   | 'idle'
   | 'starting'
@@ -580,6 +585,7 @@ export type AnswerUiPhase =
   | 'suspended'
   | 'restoring'
   | 'disposed';
+/** Install revisions, wait for frames, send input and release the resources of one interactive answer. */
 export interface AnswerUiHandle {
   /** Install the next revision in order. Use only authenticated compiler output. */
   install(program: Program): void;
@@ -590,12 +596,14 @@ export interface AnswerUiHandle {
   /** Release the worker or pooled lease and stop observing visibility. */
   dispose(): void;
 }
+/** A set of workers that answers can borrow and return for reuse. */
 export interface WorkerPool {
   /** Number of physical workers, including warm idle workers. */
   readonly size: number;
   /** End every remaining lease. A disposed pool cannot be reused. */
   dispose(): void;
 }
+/** Configure the worker limit, idle lifetime, engine build and size notifications for a pool. */
 export interface PoolOptions {
   /** Maximum concurrent workers. Defaults to two. */
   size?: number;
@@ -605,6 +613,7 @@ export interface PoolOptions {
   compact?: boolean;
   onSize?: (workers: number) => void;
 }
+/** Identifies the revision and explains why an edit was rejected or a clock stopped. The answer remains interactive. */
 export type InputRejection = { revision: number } & (
   /**
    * The edit was undone. In a view, `item` is the place of its control in the
@@ -626,6 +635,7 @@ export type InputRejection = { revision: number } & (
    */
   | { code: 'clock-stopped'; index?: undefined }
 );
+/** A terminal failure and the last revision the answer committed before it stopped. */
 export interface AnswerUiError {
   /**
    * `runtime-unavailable`: a file of this package did not load, and browsers
@@ -643,6 +653,7 @@ export interface AnswerUiError {
   /** Last committed revision, or zero if no frame was accepted. */
   revision: number;
 }
+/** Worker and visibility settings for `createAnswerUi`, with callbacks for frames, input rejections, phase changes and failures. */
 export type AnswerUiHandleOptions = {
   /** An optional visibility target. Offscreen suspension has a 400 ms delay. */
   target?: Element;
@@ -662,6 +673,7 @@ export type AnswerUiHandleOptions = {
   | { pool: WorkerPool; compact?: never }
   | { pool?: never; compact?: boolean }
 );
+/** The current frame, execution phase and loading status, including any rejected input or error. */
 export interface AnswerUiSnapshot {
   readonly frame: Frame | null;
   readonly phase: AnswerUiPhase;

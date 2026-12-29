@@ -23,6 +23,7 @@ export type Program = { revision: number; source: string } & (
     }
 );
 
+/** Compiles one streaming Answer UI block into successive program revisions. */
 export interface Compiler {
   /** Supply successive text deltas from one explicitly designated UI region. */
   push(chunk: string): void;

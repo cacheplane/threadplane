@@ -7,6 +7,7 @@ import {
 import { ChatSubagentCardComponent } from '@threadplane/angular/chat';
 import { SubagentCard, sessionSubagents } from '@threadplane/react/chat';
 import { completeDelivery, type AgentSubagent } from '@threadplane/core';
+import { UI_CANDIDATE_VERSION } from '../src/lib/installation';
 import { useApplication } from '../galleries/application';
 import {
   product,
@@ -431,7 +432,7 @@ function Page() {
           <p className="chat-caption">
             Use the JSON tab as the message source. The button sends a{' '}
             <code>selectTrain</code> action to your handler. A2UI 1.0 in chat
-            requires the matching 0.5.0-rc.5 packages.{' '}
+            requires matching {UI_CANDIDATE_VERSION} packages.{' '}
             <a href={'/docs/' + fw + '/chat/a2ui/overview'}>Connect A2UI ↗</a>
           </p>
           {display('A2uiMessageSurfaces')}

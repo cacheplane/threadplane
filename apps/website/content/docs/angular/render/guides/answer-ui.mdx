@@ -8,9 +8,7 @@ An answer can be interactive while its formulas are still arriving.
 The model writes a small, restricted JSX program inside a Markdown answer, and the reader changes its inputs without another model request.
 
 <Callout type="info" title="On by default, experimental">
-Angular chat runs these blocks with no setup from the release after `0.5.0-rc.5`, and `@threadplane/angular` installs `@threadplane/answer-ui` for you.
-Earlier releases show a block as code.
-The API is experimental.
+Angular chat runs these blocks by default in `0.5.0-rc.6`. Stable `0.4.0` displays them as code.
 The example on this page replays a local recording in your browser.
 </Callout>
 
@@ -47,6 +45,22 @@ In `app.ts`, `injectAnswerUi` follows the source signal. The template reads `ans
 The chart directive redraws a figure when Angular assigns a changed chart. The template and event bindings belong to the application. The model supplies values for those bindings.
 
 The bar chart labels each value. Expand the line chart’s table to read every point. The renderer creates the SVG geometry and displays labels as text.
+
+## Install the release candidate
+
+Start with an existing [Angular 20–22 app](/docs/angular/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.6` in the same install.
+
+```sh
+npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
+```
+
+`@threadplane/angular` installs `@threadplane/answer-ui` automatically. If your app omits `@angular/router`, install the version matching your other Angular packages first.
+
+If you import directly from `@threadplane/answer-ui`, add it to the project that makes the import. For example, run this in your Node server project to use the compiler.
+
+```sh
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+```
 
 ## Put blocks in a chat answer
 
@@ -121,11 +135,11 @@ function Answer() {
 
 ### Tell the model how to write a block
 
-The model still needs the instructions for the format in its prompt.
-Without that change on your server no block appears, and chat works as before.
-`messageInstructions` from `@threadplane/answer-ui/compiler` can select instructions for each answer.
-For a server in another language, `npx @threadplane/answer-ui instructions --message` prints the full set.
-[Prompt and validate on the server](#prompt-and-validate-on-the-server) shows both.
+On your server, import `messageInstructions` from `@threadplane/answer-ui/compiler`. Call `messageInstructions(questions)` with the user’s messages in order, including the current question. Add the result to the system instructions on the same request that streams the reply.
+
+The compiler selects relevant instructions locally. To let the answering model choose the format, use `messageInstructions(questions, { intent: 'agent' })`. Neither option adds a model call.
+
+For a server in another language, `npx @threadplane/answer-ui@0.5.0-rc.6 instructions --message` prints the full set. See [Prompt and validate on the server](#prompt-and-validate-on-the-server).
 
 ### Allow blocks in a content security policy
 
@@ -168,7 +182,6 @@ A user message, a tool result or fetched text that contains the same fence stays
 The fence then shows as an ordinary code block, and the Angular CLI build downloads nothing extra.
 
 If a second bundler joins that build into one script, such as a widget for other sites, the script carries the compiler and the engine from the start.
-That is about 940 kB more with gzip, whether blocks are on or off.
 To leave them out, turn blocks off on every chat and name the registration as external in the build options of `angular.json`:
 
 ```json
@@ -255,7 +268,7 @@ Your predicate then decides which messages have blocks, and nothing waits for a 
 An application that must load the engine from a place of its own copies the files after each update and says where they are.
 
 ```sh
-npx @threadplane/answer-ui assets public/runtime
+npx @threadplane/answer-ui@0.5.0-rc.6 assets public/runtime
 ```
 
 ```ts

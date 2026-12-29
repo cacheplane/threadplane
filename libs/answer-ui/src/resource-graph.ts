@@ -2,6 +2,8 @@ import type { AnswerUiNode } from './api.js';
 import type { Interpreter } from './effects.js';
 
 type Resource = Extract<AnswerUiNode, { type: 'resource' }>;
+
+/** Loads a resource from numeric arguments and the dependency results its host permits. */
 export interface ResourceHandler<T = unknown> {
   /** Only these host results may flow into the loader. */
   allowedInputs?: readonly string[];

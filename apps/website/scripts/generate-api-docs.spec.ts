@@ -341,14 +341,14 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 9 SDK projects and 46 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(46);
+it('reconciles all 10 SDK projects and 56 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(56);
   expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'angular/chat/a2ui')).toMatchObject({
     importPath: '@threadplane/angular/chat/a2ui',
     framework: 'angular',
     docLibrary: 'chat',
   });
-  expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(9);
+  expect(new Set(SDK_ENTRYPOINTS.map((entry) => entry.project)).size).toBe(10);
   expect(() => validateRegistry(root, SDK_ENTRYPOINTS)).not.toThrow();
   expect(() =>
     validateRegistry(
@@ -362,6 +362,41 @@ it('reconciles all 9 SDK projects and 46 typed import entrypoints', () => {
       SDK_ENTRYPOINTS.filter((entry) => entry.id !== 'angular/testing')
     )
   ).toThrow('angular/testing');
+});
+
+it('checks direct TypeScript exports against their registered sources', () => {
+  const id = 'answer-ui/compiler';
+  expect(() =>
+    validateRegistry(root, SDK_ENTRYPOINTS.filter((entry) => entry.id !== id))
+  ).toThrow('Unregistered typed export: answer-ui/compiler');
+  expect(() =>
+    validateRegistry(
+      root,
+      SDK_ENTRYPOINTS.map((entry) =>
+        entry.id === id ? { ...entry, source: 'libs/answer-ui/src/index.ts' } : entry
+      )
+    )
+  ).toThrow('API entrypoint source disagrees with export: answer-ui/compiler');
+});
+
+it.each([
+  ['answer-ui', 'shared'],
+  ['answer-ui/angular', 'angular'],
+  ['answer-ui/angular/chat', 'angular'],
+  ['answer-ui/compiler', 'shared'],
+  ['answer-ui/effect', 'shared'],
+  ['answer-ui/effects', 'shared'],
+  ['answer-ui/messages', 'shared'],
+  ['answer-ui/react', 'react'],
+  ['answer-ui/react/chat', 'react'],
+  ['answer-ui/tables', 'shared'],
+])('documents the %s entry point alongside the Answer UI guide', (id, framework) => {
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === id)).toMatchObject({
+    importPath: `@threadplane/${id}`,
+    framework,
+    docLibrary: 'render',
+    status: 'published',
+  });
 });
 
 it.each([

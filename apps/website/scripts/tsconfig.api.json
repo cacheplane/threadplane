@@ -12,7 +12,7 @@
     "jsx": "react-jsx",
     "esModuleInterop": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["node", "react"],
+    "types": ["node", "react", "vite/client"],
     "rootDir": "../../..",
     "outDir": "../../../tmp/api-reference/declarations"
   },

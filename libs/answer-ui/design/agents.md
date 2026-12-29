@@ -81,14 +81,13 @@ const format = selectGenerativeUiFormat({
 
 ## Python and AG-UI
 
-The [Python node](../../../packages/threadplane-middleware/src/threadplane/middleware/langgraph/answer_ui.py) accepts an async `compile_message` callback that raises when it refuses an answer. The [FastAPI example](../demo/agent_server.py) runs `answer-ui check-message -` there, with a timeout. To use the example, copy `agent_server.py` and `edit_forking_agent.py` from [`demo`](../demo) into your server. The node is experimental. `threadplane-middleware` 0.3.0 has it as `intelligent_ui_answer`; the name `answer_ui_node`, which the example imports, comes in the next version, so the commands below install it from this repository. The compiler command is not on npm before the first release after `0.5.0-rc.5`, so the commands build its package too. After that release `npm install @threadplane/answer-ui` replaces the first step. The command needs Node on the server.
+The [Python node](../../../packages/threadplane-middleware/src/threadplane/middleware/langgraph/answer_ui.py) accepts an async `compile_message` callback that raises when it refuses an answer. The [FastAPI example](../demo/agent_server.py) runs `answer-ui check-message -` there, with a timeout. To use the example, copy `agent_server.py` and `edit_forking_agent.py` from [`demo`](../demo) into your server.
+
+Use Node on the server to run the compiler. Pin it to the same experimental `0.5.0-rc.6` version as your Angular or React chat. Stable `0.4.0` chat does not include Answer UI. The Python example imports `answer_ui_node` from this repository. The published `threadplane-middleware` 0.3.0 calls it `intelligent_ui_answer`.
 
 ```sh
-# In this repository
-npx nx run answer-ui:build && npm pack ./dist/libs/answer-ui
-
 # In your server's directory, with Python 3.11 or later
-npm install /path/to/threadplane-answer-ui-*.tgz
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
 npx @threadplane/answer-ui instructions --message > instructions.txt
 pip install ag-ui-langgraph==0.1.0 langchain-openai fastapi uvicorn /path/to/threadplane/packages/threadplane-middleware
 ```

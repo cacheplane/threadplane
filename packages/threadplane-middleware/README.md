@@ -306,17 +306,22 @@ same. Both are tested against one shared case table.
 
 ## Experimental interactive answers
 
-This node is experimental. Its signature may change in a later release. It works
-with `@threadplane/answer-ui`, which is on npm from the release after
-`0.5.0-rc.5`. The `answer-ui` command below comes from that package.
+This node is experimental. Its signature may change in a later release. For
+Angular or React chat at `0.5.0-rc.6`, use the matching Answer UI CLI to generate
+the model instructions at build time. Stable `0.4.0` chat does not include Answer UI.
+
+```sh
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+npx @threadplane/answer-ui instructions --message > answer-instructions.txt
+```
+
 `answer_ui_node` itself has no dependency on that package. Pass `instructions`
 as a string or a synchronous function that returns trusted instructions for each turn.
 The function receives up to three recent user turns in chronological order,
 each limited to the last 8,192 Unicode code points of text. A turn without text
 contributes an empty string. Keep user text out of the returned system instructions.
 
-Generate `answer-instructions.txt` at build time with
-`npx @threadplane/answer-ui instructions --message`, from the version your chat uses. Use an unbound chat model and a messages reducer.
+Use an unbound chat model and a messages reducer.
 
 ```python
 from pathlib import Path
