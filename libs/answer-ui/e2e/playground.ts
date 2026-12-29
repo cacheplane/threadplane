@@ -54,6 +54,12 @@ export async function checkPlayground(
   }
   await page.click('#growth');
   await view.getByText(/dollars after compounding/).waitFor();
+  const checkWidth = async () =>
+    assert.ok(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      'Horizontal overflow at ' + page.url()
+    );
+  await checkWidth();
   if (renderer === 'angular') {
     await page.goto(new URL('gallery.html', base).href);
     await page.getByRole('button', { name: 'Recipe scaling' }).click();
@@ -92,12 +98,7 @@ export async function checkPlayground(
         });
       }), 'Player buttons leave the step number visible');
     }
+    await checkWidth();
   }
-  assert.equal(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth <= innerWidth
-    ),
-    true
-  );
   assert.deepEqual(messages, []);
 }
