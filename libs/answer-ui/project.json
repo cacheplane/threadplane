@@ -277,6 +277,12 @@
       "cache": false,
       "options": { "cwd": "libs/answer-ui", "command": "tsx e2e/live.ts" }
     },
+    "phone": {
+      "executor": "nx:run-commands",
+      "dependsOn": ["playground"],
+      "cache": false,
+      "options": { "cwd": "libs/answer-ui", "command": "tsx e2e/phone.mts" }
+    },
     "e2e-view": {
       "executor": "nx:run-commands",
       "cache": false,

@@ -59,6 +59,8 @@ See the [package guide](README.md) and its [reference](REFERENCE.md) for the sup
 
 ### Composing a linked answer
 
+For a hands-on check, run the [phone exercise](PHONE.md) with touch emulation or a real device on a private network.
+
 Open the [reference gallery](http://127.0.0.1:4328/gallery.html) to compare the same source in Angular and React. Each pane runs independently. Filter by element or example name and share the selected example using its URL. Choose light or dark mode and use **Playback** to inspect a complete answer, a stream, loading, or a failed delivery. Retry the failed delivery to recover. **Reset** starts both panes over. All examples run locally.
 
 When adding a tag, include a working example in [the gallery catalog](demo/gallery-data.ts). The [gallery tests](src/gallery.spec.ts) check coverage and compile all examples in the restricted runtime. The browser check exercises controls and recovery in both frameworks.
