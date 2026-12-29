@@ -1,0 +1,190 @@
+@import './answer.css';
+
+:root {
+  --gap: 16px;
+  --radius: 12px;
+  --danger: light-dark(#a22231, #ffaaa7);
+  font-size: 15px;
+}
+body,
+h1,
+h2,
+h3,
+p,
+pre {
+  margin: 0;
+}
+#root {
+  width: min(1220px, 100% - 32px);
+  margin-inline: auto;
+  padding-block: 24px 56px;
+  overflow-wrap: anywhere;
+}
+header,
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+header {
+  margin-bottom: 24px;
+}
+header .controls {
+  margin-inline-start: auto;
+}
+header a {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: inherit;
+  text-decoration: none;
+}
+h1,
+.controls,
+article > p,
+main > p {
+  font: inherit;
+  color: var(--muted);
+}
+h2 {
+  font-size: 20px;
+  margin-top: 12px;
+}
+h3 {
+  font-size: 16px;
+}
+main,
+.workspace,
+.comparison,
+article,
+aside,
+.score {
+  display: grid;
+  gap: var(--gap);
+  min-width: 0;
+}
+.workspace {
+  grid-template-columns: minmax(200px, 1fr) minmax(0, 2fr);
+}
+.comparison {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 450px), 1fr));
+}
+.workspace,
+.comparison,
+aside {
+  align-items: start;
+}
+article,
+aside button {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(14px, 2vw, 24px);
+}
+aside button,
+.controls :is(button, select, label) {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+aside button {
+  width: 100%;
+}
+aside button span {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+aside button[aria-current] {
+  border-color: var(--primary);
+}
+.controls :is(button, select, label) {
+  min-height: 40px;
+  max-width: 100%;
+  padding: 7px 12px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-weight: 550;
+}
+.controls label:focus-within,
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+.controls label input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.controls button.action {
+  color: var(--on-primary);
+  background: var(--primary);
+}
+.controls :disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.controls :is(label, button):hover,
+aside button:hover {
+  border-color: var(--ink);
+}
+meter,
+progress {
+  accent-color: var(--primary);
+  min-width: 48px;
+}
+progress {
+  flex: 1;
+}
+details {
+  min-width: 0;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+pre,
+.log {
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: auto;
+  max-height: 340px;
+  background: var(--tint);
+  color: var(--ink);
+  font: 13px/1.6 var(--font-mono);
+  padding: 14px;
+  border-radius: 8px;
+  margin: 12px 0 0;
+}
+.log {
+  list-style: none;
+  max-height: 140px;
+}
+.score {
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+meter {
+  width: 100%;
+}
+[role='alert'],
+.regression {
+  color: var(--danger);
+}
+@media (max-width: 700px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  aside {
+    max-height: 240px;
+    overflow-y: auto;
+  }
+}

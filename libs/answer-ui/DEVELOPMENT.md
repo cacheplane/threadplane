@@ -17,6 +17,14 @@ Run `npx nx serve answer-ui` from the workspace root and open [the playground](h
 3. Change the flour amount in the editor. Valid edits restart the preview. An incomplete edit keeps the previous working preview. **Copy** returns plain JSX. The [compiler API](REFERENCE.md#model-authored-jsx) expects a region surrounded by `:::jsx` and `:::` lines.
 4. Open **Runtime details** to see which components actually changed. Hide the preview for a second and show it again to test suspension and restoration. Use [dedicated mode](http://127.0.0.1:4328/?dedicated) to compare against the compact worker pool.
 
+### Inspect replies and compare policies
+
+Open [DevTools](http://127.0.0.1:4328/devtools.html) in the local playground. Pick a turn and press **Replay** to compile its Markdown in the browser. The examples use simulated timing. A saved collection uses its recorded stream marks when present. Pause while a control appears, change it and resume. Choose the next turn to inspect how the current policies interpret the locally rendered controls. Switching turns disposes the prior workers. The original reply stays unchanged.
+
+Open a JSON answer collection from an open run to inspect final and intermediate agent decisions, original text, timing and any recorded usage or instructions. The page keeps files in memory and makes no model requests. Only open trusted recordings. The comparison reconstructs instructions using the current catalog and local replay evidence. A missing final invocation contributes no proposal. A local edit cannot predict what a model would have generated.
+
+Open one or two JSON score reports from `eval/golden.mts` or `eval/proposals.mts` for a side-by-side comparison. Only aggregate counts are displayed. Deltas require matching panel fingerprints, diagnostic conditions, run counts and denominators. Mapped groups measure agreement with labeled subjects. The edit count measures visible output changes, not factual correctness. Keep held collections out of the inspector.
+
 ## Generate and review
 
 The key stays on the server. Set `OPENAI_API_KEY` in the environment of the dev server process, or put it in the workspace `.env`. A worktree, which has no `.env` of its own, can point at one: `THREADPLANE_OPENAI_ENV_FILE=/absolute/path/to/.env npx nx serve answer-ui`. Never put the key in browser code, a URL or a committed file. Without a key the saved examples still work, and a paid button reports that the key is missing. Use the exact loopback address. The local endpoint checks the host, origin and remote address, admits one stream at a time and times out after 45 seconds. Keep it local.
