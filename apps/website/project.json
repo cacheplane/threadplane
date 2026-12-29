@@ -579,6 +579,8 @@
   },
   "namedInputs": {
     "galleryAssets": [
+      "{projectRoot}/home-gallery/**/*",
+      "{projectRoot}/src/components/ui/FrameworkMarks.tsx",
       "{projectRoot}/src/lib/gallery-catalogs.ts",
       "{projectRoot}/src/lib/docs-galleries.json",
       "{projectRoot}/galleries/**/*",

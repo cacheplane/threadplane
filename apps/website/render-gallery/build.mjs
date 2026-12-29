@@ -1,13 +1,20 @@
 import postcss from 'postcss';
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { bundleGallery } from '../galleries/build.mjs';
+import { bundleGallery, copyReactStyles } from '../galleries/build.mjs';
 
 const dir = import.meta.dirname;
 const outdir = resolve(dir, '../public/render-gallery');
 const staging = resolve(
   dir,
   '../../../tmp/website-render-gallery/render-gallery'
+);
+await bundleGallery({ entry: resolve(staging, 'home.js'), outdir });
+// Keep gallery example classes such as .bars out of the Answer UI demo.
+copyReactStyles(
+  resolve(dir, 'examples.css'),
+  resolve(outdir, 'home-examples.css'),
+  '.home-generative #render *'
 );
 copyFileSync(
   resolve(dir, '../src/app/api/team-hours/route.ts'),

@@ -16,6 +16,10 @@ for (const name of ['area', 'pancakes', 'growth']) {
 }
 const outdir = resolve(dir, '../public/chat-gallery');
 await bundleGallery({
+  entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/home.js'),
+  outdir,
+});
+await bundleGallery({
   entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/gallery.js'),
   outdir,
 });
