@@ -8,12 +8,14 @@ import { createPageMetadata } from '../../../lib/site-metadata';
 import { extractHeadings } from '../../../lib/extract-headings';
 import { getSpecialDocByPath } from '../../../lib/docs';
 import '../../../styles/docs-entry.css';
+import '../../../styles/quickstart.css';
+import '../../../styles/adapter-guide.css';
 
 const PAGE_TITLE = 'Choosing an adapter';
 
 export const metadata = createPageMetadata({
   title: 'LangGraph vs. AG-UI — Choosing an Agent Adapter | Threadplane',
-  description: 'Compare LangGraph and AG-UI for streaming, saved threads and human approvals. Choose a backend connection and follow Angular or React examples.',
+  description: 'Compare the AG-UI and LangGraph adapters for streaming, tools, approvals and thread history. Check AG-UI provider support and get started with Angular or React.',
   pathname: '/docs/choosing-an-adapter',
   type: 'website',
 });
@@ -30,7 +32,7 @@ export default async function ChoosingAnAdapterPage() {
   });
 
   const docsSlot = (
-    <div className="docs-workspace-article docs-entry-reading">
+    <div className="docs-workspace-article docs-entry-reading" data-quickstart="adapter">
       <div className="flex min-w-0 docs-article-layout">
         <div className="flex-1 min-w-0">
           <article

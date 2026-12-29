@@ -1,0 +1,55 @@
+tp-quickstart-chat,
+tp-quickstart-chat > .native,
+tp-quickstart-chat quickstart-conversation {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+tp-quickstart-chat {
+  container-type: inline-size;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #fff;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+tp-quickstart-chat > .native {
+  --tp-chat-color-scheme: light;
+  --tplane-chat-internal-scheme: light;
+  --tplane-chat-font-family: var(--font-sans, system-ui), sans-serif;
+  --tplane-chat-line-height: 1.5;
+  --tplane-chat-text: #15253e;
+  --tplane-chat-text-muted: #536479;
+  --tplane-chat-primary: #15253e;
+  --tplane-chat-on-primary: #fff;
+  --tplane-chat-bg: #fff;
+  --tplane-chat-surface: #fff;
+  --tplane-chat-surface-alt: #f4f6f9;
+  --tplane-chat-separator: #cdd5df;
+  --tplane-chat-focus-ring: #3466a1;
+  --tplane-chat-edge-pad: clamp(12px, 4cqi, 20px);
+  --tplane-chat-space-6: var(--tplane-chat-edge-pad);
+  --tplane-chat-space-4: 8px;
+  --tplane-chat-input-gap: 8px;
+}
+
+tp-quickstart-chat :is(.chat-scroll, .tp-chat-list) {
+  overscroll-behavior-y: auto;
+  scrollbar-width: thin;
+}
+
+tp-quickstart-chat :is(.chat-input__textarea, .tp-chat-input__textarea) {
+  /* Leave room for the conversation when a long draft wraps on mobile. */
+  max-height: 6rem;
+  font-size: 16px;
+}
+
+@container (max-width: 320px) {
+  tp-quickstart-chat :is(.chat-message__bubble, .tp-chat-message--user) {
+    max-width: 90%;
+  }
+}

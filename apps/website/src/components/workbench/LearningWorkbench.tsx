@@ -196,7 +196,9 @@ export function LearningWorkbench({
     <section className="tp-learn-inspector" aria-label="Inspector">
       <div className="tp-learn-pane-heading">
         <strong>Inspector</strong>
-        <span className="tp-learn-dim">At the playhead</span>
+        <span className="tp-learn-dim">
+          {frame ? `Observation ${cursor + 1}` : 'Waiting for data'}
+        </span>
       </div>
       <div className="tp-learn-modes" role="group" aria-label="Inspector view">
         {modes.map((item) => (
@@ -240,7 +242,7 @@ export function LearningWorkbench({
               </div>
             </div>
             <p className="tp-learn-help">
-              Observed application fields, not the provider’s internal state.
+              State reported by the app at this point in the turn.
             </p>
             {frame?.state == null ? (
               <p className="tp-learn-empty">
@@ -320,9 +322,9 @@ export function LearningWorkbench({
                   Application calls
                 </div>
                 <p className="tp-learn-help">
-                  Observed submit inputs and settlement. Settled means the
-                  invocation returned; read State for its outcome. HTTP and
-                  provider requests are not captured here.
+                  “Settled” means the app finished handling the call. Check{' '}
+                  <strong>State</strong> for the turn’s outcome. Live inspection
+                  captures calls to the app and omits network traffic.
                 </p>
                 {call ? (
                   <>
@@ -413,7 +415,7 @@ export function LearningWorkbench({
     <section
       className="tp-learn not-prose"
       data-guided={guided || undefined}
-      aria-label="Streaming learning workbench"
+      aria-label="Streaming workbench"
       style={
         {
           '--learn-chat': `${layout.split}fr`,
@@ -424,7 +426,7 @@ export function LearningWorkbench({
     >
       <header className="tp-learn-header">
         <div>
-          <h2>{guided ? 'Follow one turn' : 'Watch a turn unfold.'}</h2>
+          <h2>{guided ? 'Follow one turn' : 'Live conversation'}</h2>
         </div>
         <div className="tp-learn-header-actions">
           {guided && (
@@ -443,7 +445,7 @@ export function LearningWorkbench({
               ? live.following
                 ? 'Following live'
                 : 'Live history'
-              : 'Fixture replay'}
+              : 'Recorded turn'}
           </span>
           {onToggleExpanded && (
             <button
@@ -461,7 +463,7 @@ export function LearningWorkbench({
           )}
         </div>
       </header>
-      {!guided && sessionControls}
+      {sessionControls}
       {lessonSource && (
         <section
           id={sourceRegionId ?? `${id}-source`}
@@ -504,14 +506,16 @@ export function LearningWorkbench({
         <div className="tp-learn-body" ref={bodyRef}>
           <section
             className="tp-learn-conversation"
-            aria-label="Trip conversation"
+            aria-label={live ? 'Live conversation' : 'Trip conversation'}
           >
-            <div className="tp-learn-pane-heading">
-              <strong>Trip notebook</strong>
-              <span className="tp-learn-dim">
-                {live ? `${frameworkName} application` : 'Streamed response'}
-              </span>
-            </div>
+            {!live?.following && (
+              <div className="tp-learn-pane-heading">
+                <strong>{live ? 'Conversation history' : 'Trip notebook'}</strong>
+                <span className="tp-learn-dim">
+                  {live ? `${frameworkName} app` : 'Streamed response'}
+                </span>
+              </div>
+            )}
             {live && (
               <div
                 className="tp-learn-live-frame"
@@ -529,13 +533,6 @@ export function LearningWorkbench({
               aria-label="Recorded conversation messages"
               hidden={live?.following}
             >
-              <div className="tp-learn-trip">
-                <h3>A little time in Paris.</h3>
-                <p>
-                  Follow a traveler’s prompt as a response arrives. Pause to see
-                  what the application knows.
-                </p>
-              </div>
               {frame?.messages.length ? (
                 frame.messages.map((message) => (
                   <article
@@ -568,11 +565,13 @@ export function LearningWorkbench({
                 </p>
               )}
             </div>
-            <div className="tp-learn-conversation-note">
-              {live?.following
-                ? 'The live application owns your actions'
-                : 'Read-only playback · no requests are sent'}
-            </div>
+            {!live?.following && (
+              <div className="tp-learn-conversation-note">
+                {live
+                  ? 'Choose Return to live to send another message.'
+                  : 'Read-only playback · no requests are sent'}
+              </div>
+            )}
           </section>
           <WorkbenchSeparator
             label={
@@ -764,7 +763,6 @@ export function LearningWorkbench({
           </div>
         </div>
       </div>
-      {guided && sessionControls}
       <div className="tp-learn-provenance">
         <details>
           <summary>
@@ -772,8 +770,7 @@ export function LearningWorkbench({
           </summary>
           <p>{recording.provenance.description}</p>
           <p>
-            Observation times are capture offsets. Playback is slowed for
-            reading; it does not measure model performance.
+            The timeline uses recorded timestamps. Replay runs at a reading pace.
           </p>
           {!live && (
             <p>

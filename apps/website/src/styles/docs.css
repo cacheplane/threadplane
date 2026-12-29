@@ -246,12 +246,6 @@ body:has([data-website-workspace-host]) [data-site-navigation] {
   }
 }
 
-/* NOTE: the [data-rehype-pretty-code-title] rules were deleted — no code
- * fence in the repo uses the `title=` meta, so the element is never generated
- * (findings §9). Re-add title styling if a fence ever gains one; the
- * foreground for a dark title bar lives with the --docs-code-* constants. */
-
-
 .docs-prose :not(pre) > code {
   /* .docs-prose sets word-break:break-word, which split tokens like
    * @threadplane/langgraph into two separately-backgrounded pills mid-token.

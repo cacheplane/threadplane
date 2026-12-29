@@ -1,0 +1,124 @@
+[
+  {
+    "label": "Send the tool definition",
+    "event": "http.request",
+    "state": {
+      "method": "POST",
+      "path": "/agent",
+      "tools": [
+        {
+          "name": "getCafe",
+          "description": "Look up the café saved in my Portland itinerary.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Where can I get coffee nearby? Use getCafe."
+        }
+      ]
+    }
+  },
+  {
+    "label": "Call getCafe",
+    "event": "tool.call",
+    "state": {
+      "id": "call_getCafe_1",
+      "name": "getCafe",
+      "args": {},
+      "status": "running"
+    }
+  },
+  {
+    "label": "Read the saved café",
+    "event": "tool.result",
+    "state": {
+      "id": "call_getCafe_1",
+      "name": "getCafe",
+      "args": {},
+      "status": "complete",
+      "result": {
+        "name": "Case Study Coffee",
+        "address": "802 SW 10th Ave",
+        "price": 4
+      }
+    }
+  },
+  {
+    "label": "Send the result",
+    "event": "http.request",
+    "state": {
+      "method": "POST",
+      "path": "/agent",
+      "tools": [
+        {
+          "name": "getCafe",
+          "description": "Look up the café saved in my Portland itinerary.",
+          "parameters": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          }
+        }
+      ],
+      "messages": [
+        {
+          "role": "user",
+          "content": "Where can I get coffee nearby? Use getCafe."
+        },
+        {
+          "role": "assistant",
+          "toolCalls": [
+            {
+              "id": "call_getCafe_1",
+              "type": "function",
+              "function": {
+                "name": "getCafe",
+                "arguments": "{}"
+              }
+            }
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "{\"name\":\"Case Study Coffee\",\"address\":\"802 SW 10th Ave\",\"price\":4}",
+          "toolCallId": "call_getCafe_1"
+        }
+      ]
+    }
+  },
+  {
+    "label": "Finish the reply",
+    "event": "turn.complete",
+    "state": {
+      "outcome": "success",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Where can I get coffee nearby? Use getCafe."
+        },
+        {
+          "role": "assistant",
+          "content": "",
+          "toolCallIds": [
+            "call_getCafe_1"
+          ]
+        },
+        {
+          "role": "tool",
+          "content": "{\"name\":\"Case Study Coffee\",\"address\":\"802 SW 10th Ave\",\"price\":4}",
+          "toolCallId": "call_getCafe_1"
+        },
+        {
+          "role": "assistant",
+          "content": "You can get a $4 coffee at Case Study Coffee, 802 SW 10th Ave."
+        }
+      ]
+    }
+  }
+]

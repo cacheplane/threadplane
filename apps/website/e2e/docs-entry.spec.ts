@@ -22,7 +22,7 @@ test('React quickstart leads to installation and both adapters', async ({
   await page.goto('/docs/react/getting-started/quickstart');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('React');
   await expect(page.getByRole('link', {name:'Install the React packages'})).toHaveAttribute('href', '/docs/react/chat/getting-started/installation');
-  await expect(page.locator('article')).toContainText('createFakeAgentSession');
+  await expect(page.locator('[data-quickstart] .docs-prose')).toContainText('createFakeAgentSession');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
     'href',
     'https://threadplane.ai/docs/react/getting-started/quickstart'

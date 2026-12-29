@@ -37,36 +37,49 @@ export interface WebsiteWorkspacePageModel extends WebsiteWorkspaceVariant {
   readonly apiSlot: ReactNode;
 }
 
+function isQuickstart(document: ReturnType<typeof parseDocsNarrativePath>) {
+  return document?.scope === 'framework' &&
+    document.slug.join('/') === 'getting-started/quickstart';
+}
+
 export function getWebsiteDocumentResolution(options: {
   docsPath: string;
   title: string;
 }): WorkspaceResolution {
-  let resolution = resolveDocsWorkspace(options.docsPath, options.title);
   const document = parseDocsNarrativePath(options.docsPath);
   const frontend =
     document?.scope === 'framework' ? document.framework : 'angular';
+  // Event Mapping owns the streaming lesson. Borrow its runtime while keeping
+  // the quickstart URL, page title and framework switcher on this article.
+  const quickstart = isQuickstart(document);
+  const examplePath = quickstart
+    ? docsNarrativeHref({
+        scope: 'framework',
+        framework: frontend,
+        slug: ['ag-ui', 'reference', 'event-mapping'],
+      })
+    : options.docsPath;
+  let resolution = resolveDocsWorkspace(examplePath, options.title);
   if (resolution.kind === 'mapped') {
     const descriptor = getFrontendCapabilityDescriptor(
       resolution.identity as CockpitManifestIdentity,
       frontend
     );
     if (descriptor) {
+      const modes = deriveAvailableModes({ docsPath: options.docsPath, descriptor });
       resolution = {
         ...resolution,
         identity: {
           ...resolution.identity,
+          docsPath: options.docsPath,
           id:
             frontend === 'react'
               ? `${resolution.identity.id}:react`
               : resolution.identity.id,
-          title:
-            frontend === 'react' ? descriptor.title : resolution.identity.title,
-          availableModes: [
-            ...deriveAvailableModes({
-              docsPath: options.docsPath,
-              descriptor,
-            }),
-          ],
+          title: quickstart
+            ? options.title
+            : frontend === 'react' ? descriptor.title : resolution.identity.title,
+          availableModes: modes.filter((mode) => !quickstart || mode !== 'Code'),
         },
       };
     } else if (frontend === 'react') {
@@ -92,7 +105,11 @@ export async function getWebsiteWorkspacePage(options: {
     document?.scope === 'framework'
       ? document.framework
       : options.framework ?? 'angular';
-  const presentation = getWorkspacePresentation(resolution, frontend);
+  const example = getWorkspacePresentation(resolution, frontend);
+  // The streaming lesson's files describe a different app from the tutorial.
+  const presentation = isQuickstart(document) && example.kind === 'capability'
+    ? { ...example, codeAssetPaths: [], backendAssetPaths: [], promptAssetPaths: [] }
+    : example;
 
   return {
     resolution,

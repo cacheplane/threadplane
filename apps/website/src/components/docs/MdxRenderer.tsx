@@ -11,6 +11,14 @@ import { FeatureChips } from './mdx/FeatureChips';
 import { mdxHeadingComponents } from './mdx/headings';
 import { DocsDemoVideo } from './DocsDemoVideo';
 import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
+import { WorkbenchOpen } from '../workbench/WorkbenchLauncher';
+import { WorkbenchExercise } from '../workbench/WorkbenchExercises';
+import { QuickstartChat } from './quickstart/QuickstartChat';
+import { QuickstartHeading, QuickstartMark } from './quickstart/QuickstartMark';
+import { QuickstartAnswer, QuickstartRecording } from './quickstart/QuickstartMedia';
+import { AdapterHeading, AdapterName, AdapterPicker, AdapterSetup } from './adapter/AdapterGuide';
+import { AdapterTable, AdapterTableCell, AdapterTableHead } from './adapter/AdapterComparison';
+import { TurnReplay } from './quickstart/TurnReplay';
 import {
   StackDiagram,
   HumanApprovalFlow,
@@ -148,11 +156,41 @@ export function MdxRenderer({
   docsPath,
   variant = 'docs',
 }: MdxRendererProps) {
+  const isQuickstart =
+    docsPath === '/docs/angular/getting-started/quickstart' ||
+    docsPath === '/docs/react/getting-started/quickstart';
   const content = (
     <MDXRemote
       source={source}
       components={{
         ...mdxComponents,
+        ...(docsPath === '/docs/choosing-an-adapter'
+          ? {
+              h2: AdapterHeading,
+              AdapterName,
+              AdapterPicker,
+              AdapterSetup,
+              table: AdapterTable,
+              th: AdapterTableHead,
+              td: AdapterTableCell,
+              QuickstartRecording,
+            }
+          : {}),
+        ...(docsPath?.endsWith('/getting-started/workbench') ? {
+          h2: QuickstartHeading,
+          WorkbenchOpen,
+          WorkbenchExercise,
+        } : {}),
+        ...(isQuickstart
+          ? {
+              h2: QuickstartHeading,
+              QuickstartMark,
+              QuickstartChat,
+              TurnReplay,
+              QuickstartAnswer,
+              QuickstartRecording,
+            }
+          : {}),
         ...(variant === 'blog' ? blogMdxComponents : {}),
         ExampleCode: createExampleCode(exampleCode, docsPath),
       }}

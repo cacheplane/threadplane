@@ -1,0 +1,253 @@
+.qs-turn {
+  --qs-ink: var(--color-accent, #15253e);
+  --qs-border: #e0e4eb;
+  container-type: inline-size;
+  display: grid;
+  min-width: 0;
+  margin: var(--qs-gap, 24px) 0;
+  border: 1px solid var(--qs-border);
+  border-radius: var(--qs-radius, 20px);
+  background: #fff;
+  color: var(--qs-ink);
+  font: 400 16px/1.5 var(--font-sans);
+}
+
+.qs-turn button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 100px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: 600 14px/1.25 var(--font-sans);
+}
+
+.qs-turn button:focus-visible {
+  outline: 2px solid var(--qs-ink);
+  outline-offset: 4px;
+}
+
+.qs-turn button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.qs-turn-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 12px 16px 0;
+  padding: 4px;
+  border-radius: 100px;
+  background: #f3f5f8;
+}
+
+.qs-turn-steps button span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #e2e7ee;
+  font-size: 12px;
+}
+
+.qs-turn-steps button:hover {
+  background: #e7ebf1;
+}
+
+.qs-turn-steps button[aria-current] {
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(21 37 62 / 12%);
+}
+
+.qs-turn-steps button[aria-current] span {
+  background: #ffcb42;
+}
+
+.qs-turn-body {
+  display: grid;
+  grid-template-columns: var(--qs-columns, repeat(2, minmax(0, 1fr)));
+  align-items: center;
+  gap: 24px;
+  padding: 24px;
+  min-height: 184px;
+}
+
+.qs-turn-chat {
+  display: grid;
+  gap: 24px;
+}
+
+.qs-turn-question {
+  justify-self: end;
+  max-width: 92%;
+  padding: 12px 16px;
+  border-radius: 20px 20px 4px 20px;
+  background: #fff4d6;
+}
+
+.qs-turn-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+}
+
+.qs-turn-reply img {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+}
+
+.qs-turn-reply i {
+  display: inline-block;
+  vertical-align: text-bottom;
+  width: 2px;
+  height: 1.2em;
+  margin-left: 4px;
+  background: #eaa100;
+}
+
+.qs-turn-state {
+  display: grid;
+  gap: 16px;
+  background: #f5f7fa;
+  border-radius: 12px;
+  padding: 20px 16px;
+  color: var(--color-text-secondary);
+  font: 400 12px/20px var(--font-mono);
+}
+
+.qs-turn-state > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+
+.qs-turn-state > div:last-child span {
+  font: 500 13px/20px var(--font-sans);
+}
+
+.qs-turn-state strong {
+  color: var(--qs-ink);
+  font-weight: 600;
+}
+
+.qs-turn-state [data-status='running'] {
+  padding-inline: 8px;
+  border-radius: 8px;
+  background: #ffedb9;
+  color: #6a4600;
+}
+
+.qs-turn figcaption {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--qs-border);
+  color: var(--color-text-secondary);
+  font: 400 15px/1.5 var(--font-sans);
+}
+
+.qs-turn-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--qs-ink);
+}
+
+.qs-turn-controls button {
+  width: 44px;
+  border: 1px solid var(--qs-border);
+}
+
+.qs-turn-controls .qs-turn-play {
+  width: 104px;
+  border-color: transparent;
+  background: var(--qs-ink);
+  color: #fff;
+}
+
+.qs-turn-controls button:not([aria-disabled='true']):hover {
+  background: #ffcb42;
+  color: var(--qs-ink);
+}
+
+.qs-turn-controls svg {
+  width: 16px;
+  height: 16px;
+}
+
+.qs-turn-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@container quickstart (width < 680px) {
+  .qs-turn-body {
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .qs-turn-chat {
+    gap: 16px;
+  }
+
+  .qs-turn-state {
+    gap: 8px;
+    padding: 12px;
+  }
+
+  .qs-turn figcaption {
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    text-align: center;
+  }
+}
+
+.qs-turn figcaption > span:not(.qs-turn-sr) {
+  min-height: 2lh;
+  align-content: center;
+}
+
+@container (max-width: 399px) {
+  .qs-turn-steps {
+    margin: 8px 8px 0;
+    gap: 0;
+  }
+
+  .qs-turn-steps button {
+    font-size: 13px;
+  }
+
+  .qs-turn-steps button span {
+    display: none;
+  }
+}
+
+/* Reserve the second line before the ID appears so replay controls stay put. */
+@container (max-width: 323px) {
+  .qs-turn-state > div:last-child {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-turn-controls .qs-turn-play {
+    display: none;
+  }
+}

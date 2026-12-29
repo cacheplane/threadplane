@@ -16,6 +16,18 @@ for (const name of ['area', 'pancakes', 'growth']) {
 }
 const outdir = resolve(dir, '../public/chat-gallery');
 await bundleGallery({
+  entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/quickstart.js'),
+  outdir,
+});
+await bundleGallery({
+  entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/quickstart-answer.js'),
+  outdir,
+});
+await bundleGallery({
+  entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/workbench-views.js'),
+  outdir,
+});
+await bundleGallery({
   entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/home.js'),
   outdir,
 });
@@ -37,7 +49,14 @@ copyFileSync(
   root + '/dist/libs/react/src/chat/themes/threadplane.css',
   outdir + '/threadplane.css'
 );
-for (const file of ['index.html', 'examples.css', 'preview-state.css'])
+for (const file of [
+  'index.html',
+  'examples.css',
+  'preview-state.css',
+  'quickstart.css',
+  'quickstart-answer.css',
+  'workbench-views.css',
+])
   copyFileSync(dir + '/' + file, outdir + '/' + file);
 
 await bundleGallery({

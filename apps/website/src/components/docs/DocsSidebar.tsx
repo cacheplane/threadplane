@@ -350,7 +350,7 @@ export function DocsNavigation({
           data-workspace-navigation-link
           aria-current={pathname === `/docs/${framework}/getting-started/workbench` ? 'page' : undefined}
         >
-          Learning workbench
+          Workbench
         </Link>
         <Link
           href={resolveHref(galleryDirectory.href)}

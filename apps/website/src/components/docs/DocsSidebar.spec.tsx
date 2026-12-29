@@ -54,7 +54,7 @@ describe('DocsNavigation galleries', () => {
       ...Object.values(galleries).map((gallery) => gallery.path),
     ]);
     expect(menu.getByRole('link', { current: 'page' }).textContent).toBe(
-      'Learning workbench'
+      'Workbench'
     );
   });
 

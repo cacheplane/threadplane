@@ -160,7 +160,7 @@ export const runtimeChangesScenario = {
   /** The one line the LangGraph-bridge approval example adds to the shared AG-UI config. */
   bridgeLine: "interruptTransport: 'auto',",
   sharedConfig: runtimeSwapScenario.sharedConfig,
-  /** The adapter guide's "What changes when I switch adapters?" table, verbatim. */
+  /** The four adapter tasks compared in the post. */
   tasks: [
     {
       task: 'Stream a reply',

@@ -1,86 +1,445 @@
 ---
 title: Quickstart
-description: Install Angular chat, create a fake agent, and send your first message.
+description: Build a streaming Angular chat, connect a model, run a client tool and turn its response into an interactive answer.
 ---
 
-# Angular AI chat quickstart
+# Build your first Angular conversation
 
-Add [Angular AI chat](/chat) to your app and send a message. Start with a fake agent so you can get the chat working without a backend or model key. Once it works, choose whether to learn how a turn unfolds or connect your own backend.
+Let’s plan a day in Portland. We’ll stream a reply, [connect a model](#send-your-first-message-to-a-model) and show a café from your itinerary right in the chat.
 
-## What you need
-
-An Angular 20–22 application and a Node.js version supported by that Angular version. Run the commands below from your app's directory.
-
-## 1. Install the packages
+[Install Threadplane](/docs/angular/chat/getting-started/installation) in a standalone Angular 20–22 app. The first reply runs in your browser without an API key.
 
 ```sh
 npm install --save-exact @threadplane/angular@0.4.0
 ```
 
-`@threadplane/angular/chat` is an import path in the installed package. The testing entry point supplies a fake agent that streams fixed text. See [the installation guide](/docs/angular/chat/getting-started/installation) before adding an adapter.
+Ask **Where can I get coffee nearby?** Powell’s again? Change the next reply to “Try the café inside Powell’s.” Then ask again.
 
-## 2. Create a fake agent
+<QuickstartChat framework="angular" />
 
-Add `provideFakeAgent()` to the providers in your existing application configuration. Keep the other providers your app already uses.
+## Where does the reply come from?
 
-```ts
-// app.config.ts
-import { ApplicationConfig } from '@angular/core';
+Add `provideFakeAgent` to `src/app/app.config.ts`. Keep your other providers. `messages` fills in the first exchange. Each time you press **Send**, the agent streams the same five `tokens`.
+
+```ts {6-8} title="src/app/app.config.ts"
+import type { ApplicationConfig } from '@angular/core';
 import { provideFakeAgent } from '@threadplane/angular/testing';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideFakeAgent({
-      tokens: ['Hello', ' from', ' Threadplane.'],
-      delayMs: 100,
+      tokens: ['Let’s', ' start', ' at', ' Powell’s', ' Books.'],
+      delayMs: 260,
+      session: {
+        messages: [
+          { role: 'user', content: 'Where should I start a day in Portland?' },
+          { role: 'assistant', content: 'Let’s start at Powell’s Books.' },
+        ],
+      },
     }),
   ],
 };
 ```
 
-## 3. Render the conversation
+Pass the injected agent to `ChatComponent` in `src/app/app.ts`. Keep your app’s selector and class name.
 
-Import the chat component and pass it the agent. Use this template in your app's root component, keeping its existing selector and class name if they differ.
-
-```ts
-// app.component.ts
+```ts {8,11} title="src/app/app.ts"
 import { Component } from '@angular/core';
-import { ChatComponent } from '@threadplane/angular/chat';
 import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
 
 @Component({
   selector: 'app-root',
-  standalone: true,
   imports: [ChatComponent],
   template: `<chat [agent]="agent" />`,
 })
-export class AppComponent {
+export class App {
   protected readonly agent = injectAgent();
 }
 ```
 
-## 4. Send your first message
+Run `npx ng serve` and open the URL the Angular CLI prints. Ask about coffee. To try cancellation, change `260` to `1000` in `src/app/app.config.ts`, ask again and press **Stop** mid-reply.
+
+## What happens when I press Send?
+
+This replay starts with an empty conversation. Step through **Send**, **Stream** and **Complete**. Watch the message count and ID as each word comes in.
+
+<TurnReplay framework="angular" />
+
+[Open the Workbench](/docs/angular/getting-started/workbench) to inspect a turn, or [try a hosted agent in Run](/docs/angular/getting-started/quickstart?mode=run). We’ll use your local app for the next steps.
+
+## Send your first message to a model
+
+Replace the script with a Python agent. It calls OpenAI and streams the reply back to the same chat over AG-UI. Already have a server? [Connect LangGraph](/docs/angular/langgraph/getting-started/quickstart) or [connect AG-UI](/docs/angular/ag-ui/getting-started/quickstart).
+
+For the café walkthrough, you’ll need [uv](https://docs.astral.sh/uv/getting-started/installation/), an OpenAI API key and the ID of a model that supports tool calling. Requests use your OpenAI account.
+
+<a className="qs-download" href="/quickstart/agent.py" download="agent.py">Download agent.py</a>
+
+Save `agent.py` in an empty folder and run it there in a second terminal. `uv` installs the dependencies listed in the file.
 
 ```sh
-npx ng serve
+uv run agent.py
 ```
 
-Open your app, type **Hello**, and press **Send**. Your message appears in the conversation, followed by **Hello from Threadplane.** arriving in pieces. Send another message to continue the conversation. This is a scripted reply, not a model-generated answer.
+Enter the model ID and API key when prompted. The agent also reads `OPENAI_MODEL` and `OPENAI_API_KEY` from its environment. Keep the key on the server. Restarting the agent clears its in-memory threads.
 
-If a production build reports an initial bundle budget error, see the [backend-free setup guide](/docs/angular/chat/getting-started/try-without-a-backend) for the Angular budget setting.
+Leave the agent running. Stop `ng serve` in your first terminal. Use the **AG-UI** tab below to connect your Angular app to `agent.py`.
 
-## Choose where to go next
+<Tabs>
+<Tab label="AG-UI">
 
-You now have a working chat. To show progress beside the conversation, see how to [display an agent’s plan with Angular signals](/angular).
+Replace `provideFakeAgent` with `provideAgent` in `src/app/app.config.ts`. Keep your other providers.
+
+```sh
+npm install --save-exact @threadplane/ag-ui@0.4.0
+```
+
+```ts {2,6-12} title="src/app/app.config.ts"
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent({
+      async createSession(context) {
+        const adapter = await import('@threadplane/ag-ui');
+        return adapter.createSession({
+          ...context,
+          url: 'http://127.0.0.1:8000/agent',
+        });
+      },
+    }),
+  ],
+};
+```
+
+</Tab>
+<Tab label="LangGraph">
+
+For a separate LangGraph server, use its URL and the graph ID from `langgraph.json`. Switch back to AG-UI to follow the café example.
+
+```sh
+npm install --save-exact @threadplane/langgraph@0.4.0
+```
+
+```ts {2,6-13} title="src/app/app.config.ts"
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent({
+      async createSession(context) {
+        const adapter = await import('@threadplane/langgraph');
+        return adapter.createSession({
+          ...context,
+          apiUrl: 'http://localhost:2024',
+          assistantId: 'chat',
+        });
+      },
+    }),
+  ],
+};
+```
+
+</Tab>
+<Tab label="Scripted">
+
+To test without a server, use `provideFakeAgent` in place of `provideAgent`. This version answers immediately.
+
+```ts {2,6} title="src/app/app.config.ts"
+import type { ApplicationConfig } from '@angular/core';
+import { provideFakeAgent } from '@threadplane/angular/testing';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideFakeAgent({ tokens: ['Try the café inside Powell’s.'], delayMs: 0 }),
+  ],
+};
+```
+
+</Tab>
+</Tabs>
+
+<div className="qs-pair qs-first-message">
+<div>
+
+Run `npx ng serve` again. Open the app and ask **Where should I start a day in Portland?**
+
+Follow up with **What’s within a ten-minute walk of there?** The adapter uses `context` to keep both questions on the same thread, so the model knows what “there” means.
+
+</div>
+<QuickstartRecording framework="angular" />
+</div>
+
+Still getting the same five words? Check that you replaced `provideFakeAgent` and reloaded the app. In the Network panel, look for a `POST` to `http://127.0.0.1:8000/agent`.
+
+If the browser blocks the request, check the URL the Angular CLI printed. The agent allows `http://localhost:4200`. If your port differs, add your app’s origin to `allow_origins` in `agent.py` and restart the agent.
+
+## Create a client tool
+
+The model can suggest a café. How does it know which one you saved?
+
+Create `src/app/cafe.ts`. Give the model a tool called `getCafe`. The handler runs in the browser. Here it returns one saved stop. In your app, you’d read it from state.
+
+```ts {5-9} title="src/app/cafe.ts"
+export const tools = {
+  getCafe: {
+    description: 'Look up the café saved in my Portland itinerary.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    handler: () => ({
+      name: 'Case Study Coffee',
+      address: '802 SW 10th Ave',
+      price: 4,
+    }),
+  },
+};
+```
+
+Register `tools` as the second argument to `adapter.createSession` in `src/app/app.config.ts`. Keep your other providers.
+
+```ts {3,12} title="src/app/app.config.ts"
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { tools } from './cafe';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideAgent({
+      async createSession(context) {
+        const adapter = await import('@threadplane/ag-ui');
+        return adapter.createSession(
+          { ...context, url: 'http://127.0.0.1:8000/agent' },
+          tools,
+        );
+      },
+    }),
+  ],
+};
+```
+
+Reload the app so the session picks up the tool. Ask **Where can I get coffee nearby? Use getCafe.**
+
+When the model calls `getCafe` once, you’ll see two `POST` requests to `/agent`. The first sends the tool description and input schema. Chat runs the handler and sends the result in the second request. Look for **Case Study Coffee** in its payload.
+
+In `agent.py`, `bind_client_tools` gives the model the tool definitions. The handler stays in the browser.
+
+```python {3} title="agent.py · reply"
+async def reply(state: State):
+    # AG-UI sends the browser's catalog on each request.
+    chat = bind_client_tools(model, [], state) if state.get("tools") else model
+    answer = await chat.ainvoke([prompt, *state["messages"]])
+    return {"messages": [answer]}
+```
+
+Only return fields you’re willing to send to the model. Keep credentials and permission checks on the server.
+
+## Render the tool result
+
+Let’s show the address and price as soon as `getCafe` finishes. Create `src/app/cafe-card.ts`.
+
+<div className="qs-example qs-tool">
+
+```ts title="src/app/cafe-card.ts"
+import { Component, input } from '@angular/core';
+
+@Component({
+  selector: 'app-cafe',
+  template: `
+    @if (status() === 'complete') {
+      <article>
+        <strong>{{ name() }}</strong>
+        · {{ '$' + price() }}<br />
+        {{ address() }}
+      </article>
+    }
+  `,
+  styles: `article {
+    padding: 16px;
+    border: 1px solid #d6dce4;
+    border-radius: 12px;
+  }`,
+})
+export class CafeCard {
+  readonly status = input<string>();
+  readonly name = input<string>();
+  readonly address = input<string>();
+  readonly price = input<number>();
+}
+```
+
+<img width="860" height="1400" src="/screenshots/quickstart/angular-tool.webp" alt="Angular chat showing the getCafe result as a Case Study Coffee card with a $4 price and the address 802 SW 10th Ave." />
+</div>
+
+`views` maps the tool name to the component. Chat passes the call status and result fields into matching inputs. Replace `src/app/app.ts` with the following.
+
+```ts {9,13} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent, views } from '@threadplane/angular/chat';
+import { CafeCard } from './cafe-card';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  template: '<chat [agent]="agent" [views]="cards" />',
+})
+export class App {
+  protected readonly agent = injectAgent();
+  protected readonly cards = views({ getCafe: CafeCard });
+}
+```
+
+Change `price` to `5` in `cafe.ts`. Reload and ask **Where can I get coffee nearby? Use getCafe.** You should see **$5** on the card and in the second request. Set the price back to `4` for the next step.
+
+[Try a weather card in Run](/docs/angular/ag-ui/guides/tool-views?mode=run).
+
+## Try Intelligent Answer UI
+
+What if five of us want coffee? Move **Coffees** from **2** to **5**. The total goes from **$8** to **$20** without another model call.
+
+Here’s the Markdown for that reply. Your `0.4.0` app displays the block as code until you enable Answer UI with the experimental packages below.
+
+<div className="qs-example">
+
+~~~md title="Assistant reply"
+Let’s budget **$4 per cup**.
+
+```answer-ui-v1
+function Answer() {
+  const [cups, setCups] = useState(2)
+  return (
+    <stack>
+      <input type="range"
+        label="Coffees"
+        min={1} max={8}
+        value={cups}
+        onChange={setCups} />
+      <metric label="Total"
+        value={"$" + cups * 4} />
+    </stack>
+  )
+}
+```
+~~~
+
+<QuickstartAnswer framework="angular" />
+</div>
+
+An isolated worker runs the restricted JSX in the `answer-ui-v1` block. Moving the slider calls `setCups`, which updates the total.
+
+### Enable it in your chat
+
+This step is optional. In a **copy** of your AG-UI app, install the matching experimental packages together. If you installed `@threadplane/langgraph`, include `@threadplane/langgraph@0.5.0-rc.6` in the same command.
+
+```sh title="App terminal"
+npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6 @threadplane/ag-ui@0.5.0-rc.6
+```
+
+Stop your original dev server and run `npx ng serve` in the copy. Chat runs new answer blocks by default in this version. [See how saved answers work](/docs/angular/render/guides/answer-ui#which-blocks-run-by-themselves).
+
+In the second terminal, stop the agent with **Ctrl+C**. Generate the model instructions next to `agent.py`. Once the command succeeds, restart the agent so it reads `answer-ui.txt` into its system prompt.
+
+```sh title="Agent terminal"
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 instructions --message > answer-ui.txt && uv run agent.py
+```
+
+Open the updated chat and ask **What will coffee cost our group? Give me a slider for one to eight coffees, starting with two.** Check that moving the slider updates the total.
+
+## Google A2UI
+
+When should we visit Powell’s? With A2UI, the agent describes a time picker in JSON. Threadplane finds `ChoicePicker` in the Basic catalog and binds the selection to `/time`.
+
+Use your original `0.4.0` app for the next two examples. Both use local data. Stop both servers. Save `src/app/app.ts` before replacing it.
+
+```sh
+npm install --save-exact @threadplane/a2ui@0.4.0
+```
+
+Replace `src/app/app.ts` with the <a href="/quickstart/angular-a2ui.ts" download="app.ts">Angular picker</a> and add the [picker styles](/quickstart/a2ui.css) to `src/styles.css`. The download includes the `visit` message.
+
+<div className="qs-example">
+
+```ts title="src/app/app.ts · excerpt"
+@Component({
+  selector: 'app-root',
+  imports: [A2uiV1SurfaceComponent],
+  template: `<a2ui-v1-surface
+    [runtime]="runtime" surfaceId="visit"
+  />`,
+})
+export class App {
+  readonly runtime = createA2uiRuntime();
+
+  constructor() {
+    this.runtime.apply(visit);
+  }
+
+  ngOnDestroy() {
+    this.runtime.dispose();
+  }
+}
+```
+
+<img src="/screenshots/quickstart/angular-a2ui.webp" width="800" height="242" alt="Three times to visit Powell’s Books, with 10:00 AM selected." />
+</div>
+
+Restart the original app with `npx ng serve`. Choose **10:30 AM** in your browser. The selection at `/time` changes to `["10:30 AM"]`.
+
+[Build an A2UI form](/docs/angular/a2ui/getting-started/quickstart) with `0.5.0-rc.6`.
+
+## Vercel json-render
+
+Already have an `Itinerary` component? Register it by name. The JSON picks the component and supplies the stops. Your app decides how they look.
+
+The renderer ships with `@threadplane/angular`. Replace `src/app/app.ts` with the <a href="/quickstart/angular-json-render.ts" download="app.ts">Angular itinerary</a> and add the [itinerary styles](/quickstart/json-render.css) to `src/styles.css`.
+
+<div className="qs-example">
+
+```ts title="src/app/app.ts · excerpt"
+@Component({
+  selector: 'app-root',
+  imports: [RenderSpecComponent],
+  template: `<render-spec
+    [spec]="spec" [registry]="registry"
+  />`,
+})
+export class App {
+  readonly registry =
+    defineAngularRegistry({ Itinerary });
+  readonly spec = morning;
+}
+```
+
+<img src="/screenshots/quickstart/angular-json-render.webp" width="800" height="236" alt="An itinerary with coffee on Burnside at 9 AM and Powell’s Books at 10 AM." />
+</div>
+
+Change **Coffee on Burnside** to **Case Study Coffee** in `morning.elements.morning.props.stops`. Save the file and check the first stop. Restore `src/app/app.ts` when you’re ready to go back to chat.
+
+[Render your own components from JSON](/docs/angular/render/getting-started/quickstart).
+
+## Choosing generative UI
+
+| Approach | Input | You control | When to use it |
+| --- | --- | --- | --- |
+| [<QuickstartMark option="tool" />Tool view](/docs/angular/ag-ui/guides/tool-views) | A tool call and its result | The component for each tool | Show a card every time you call `getCafe` |
+| [<QuickstartMark option="answer-ui" />Intelligent Answer UI](/docs/angular/render/guides/answer-ui) | Markdown with a restricted JSX block | Which blocks can run | Add a calculator to a reply |
+| [<QuickstartMark option="a2ui" />Google A2UI](/docs/angular/a2ui/getting-started/quickstart) | Surface and data updates | The component catalog and actions | Keep a time picker in sync across turns |
+| [<QuickstartMark option="render" />Vercel json-render](/docs/angular/render/getting-started/quickstart) | A JSON spec with elements and props | Your component registry | Compose an itinerary from existing views |
+
+You can use more than one approach in the same chat. Map `getCafe` to a card once. Let the model add a calculator when someone asks about the budget.
+
+## What can I build next?
 
 <CardGroup cols={3}>
-  <Card title="Learn about turns" href="/docs/angular/getting-started/workbench">
-    Follow the guided replay to distinguish a user message, a growing assistant response, and a completed turn. Then connect the observations to Angular source.
+  <Card title="Resume a thread" href="/docs/angular/langgraph/guides/persistence?mode=run">
+    Switch conversations and pick up where you left off.
   </Card>
-  <Card title="Connect LangGraph" href="/docs/angular/langgraph/getting-started/quickstart">
-    Set up your server and replace the fake provider with `provideAgent()` and the LangGraph `createSession`. Keep the chat component above.
+  <Card title="Approve a refund" href="/docs/angular/ag-ui/guides/interrupts?mode=run">
+    Pause a run and decide whether the agent can issue a refund.
   </Card>
-  <Card title="Connect AG-UI" href="/docs/angular/ag-ui/getting-started/quickstart">
-    Install `@threadplane/ag-ui` and pass its `createSession` to the same `provideAgent()`. Keep the same chat template.
+  <Card title="Render a chart" href="/docs/angular/ag-ui/guides/json-render?mode=run">
+    Ask about flight delays and watch the dashboard take shape.
   </Card>
 </CardGroup>

@@ -1,0 +1,124 @@
+tp-workbench-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  container-type: inline-size;
+  min-width: 0;
+  color: #15253e;
+  font: 400 16px/1.5 var(--font-sans, system-ui), sans-serif;
+  text-align: start;
+}
+
+tp-workbench-view .workbench-exercise {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+
+tp-workbench-view .a2ui-cp {
+  display: grid;
+  gap: 12px;
+}
+
+tp-workbench-view .a2ui-cp__label {
+  color: #15253e;
+  font: 600 16px/1.5 var(--font-sans, system-ui), sans-serif;
+  text-wrap: balance;
+}
+
+tp-workbench-view .a2ui-cp__chips {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 360px;
+}
+
+tp-workbench-view .a2ui-cp__chip,
+tp-workbench-view .change-cafe {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #dce2eb;
+  border-radius: 999px;
+  background: #f5f7fa;
+  color: #15253e;
+  font: 500 15px/1.5 var(--font-sans, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+tp-workbench-view .a2ui-cp__chip:hover {
+  border-color: #8592a6;
+}
+
+tp-workbench-view .a2ui-cp__chip[aria-pressed='true'] {
+  border-color: #15253e;
+  background: #15253e;
+  color: white;
+}
+
+tp-workbench-view .native p.stop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  color: #15253e;
+  font: 600 16px/1.5 var(--font-sans, system-ui), sans-serif;
+}
+
+tp-workbench-view .native p.stop + p.stop {
+  margin-top: 12px;
+}
+
+tp-workbench-view .stop time {
+  flex: 0 0 96px;
+  box-sizing: border-box;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #fff2c7;
+  color: #684800;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+tp-workbench-view .change-cafe {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-color: transparent;
+  background: #ffbf31;
+  font-weight: 600;
+}
+
+tp-workbench-view .change-cafe:hover {
+  background: #ffd068;
+}
+
+tp-workbench-view .workbench-exercise button:focus-visible {
+  outline: 2px solid #345f9d;
+  outline-offset: 4px;
+}
+
+@container (max-width: 340px) {
+  tp-workbench-view .workbench-exercise {
+    padding: 12px;
+  }
+
+  tp-workbench-view .a2ui-cp__chip {
+    padding-inline: 4px;
+    font-size: 14px;
+  }
+
+  tp-workbench-view .native p.stop {
+    gap: 12px;
+    font-size: 15px;
+  }
+
+  tp-workbench-view .stop time {
+    flex-basis: 88px;
+  }
+}

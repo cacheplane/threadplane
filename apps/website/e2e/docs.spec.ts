@@ -8,23 +8,23 @@ import { browseDocsTrigger } from './fixtures/workspace-controls';
 const galleryBrowser = '[data-workspace-shell] iframe.docs-gallery-browser';
 
 test.describe('Docs landing page', () => {
-  test('renders the start-here funnel + search prompt', async ({ page }) => {
+  test('offers working examples, guides and docs search', async ({ page }) => {
     await page.goto('/docs');
 
     // Hero
     await expect(page.locator('#docs-heading')).toBeVisible();
-    await expect(page.locator('#docs-heading')).toHaveText(/Start building\s*with Threadplane\./);
+    await expect(page.locator('#docs-heading')).toHaveText('What would you like to build?');
 
-    // Step headings (match the label text; the numbered badge is a separate aria-hidden span)
+    await expect(page.locator('.docs-task-list [role="radio"]')).toHaveCount(5);
     await expect(page.getByText('Pick your backend').first()).toBeVisible();
     await expect(page.getByText('Generative UI').first()).toBeVisible();
     await expect(page.getByText('Chat UI').first()).toBeVisible();
 
-    // Step 1 — backend quickstart links
+    // Backend quickstart links
     await expect(page.locator('main a[href="/docs/angular/langgraph/getting-started/quickstart"]').first()).toBeVisible();
     await expect(page.locator('main a[href="/docs/angular/ag-ui/getting-started/quickstart"]').first()).toBeVisible();
 
-    // Vendor logo marks on the fork cards
+    // Library marks in the guide index
     await expect(page.locator('main img[src="/logos/langgraph.svg"]').first()).toBeVisible();
     await expect(page.locator('main img[src="/logos/ag-ui.svg"]').first()).toBeVisible();
     await expect(page.locator('main img[src="/logos/providers/google.svg"]').first()).toBeVisible();
@@ -34,11 +34,11 @@ test.describe('Docs landing page', () => {
     await page.locator('.docs-entry-install summary').first().click();
     await expect(page.locator('main button[aria-label="Copy install command"]').first()).toBeVisible();
 
-    // Step 2 — generative UI links
+    // Generative UI links
     await expect(page.locator('main a[href="/docs/angular/a2ui/getting-started/introduction"]').first()).toBeVisible();
     await expect(page.locator('main a[href="/docs/angular/render/getting-started/introduction"]').first()).toBeVisible();
 
-    // Step 3 — chat
+    // Chat
     await expect(page.locator('main a[href="/docs/angular/chat/getting-started/introduction"]').first()).toBeVisible();
 
     // Helper links

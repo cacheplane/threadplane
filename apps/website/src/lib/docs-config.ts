@@ -76,7 +76,7 @@ export const specialDocsPages: SpecialDocsPage[] = [
     contentPath: 'choosing-an-adapter/index.mdx',
     title: 'Choosing an adapter',
     description:
-      'Compare LangGraph and AG-UI for streaming, saved threads and human approvals. Choose a backend connection and follow Angular or React examples.',
+      'Compare the AG-UI and LangGraph adapters for streaming, tools, approvals and thread history. Check AG-UI provider support and get started with Angular or React.',
   },
 ];
 

@@ -169,11 +169,12 @@ function WorkbenchSession(props: Props) {
           <details className="tp-learn-teaching-source">
             <summary>Connect observations to source</summary>
             <div className="tp-learn-explanation">
-              <h3>Partial text is an observation.</h3>
+              <h3>When can I send again?</h3>
               <p>
-                The view can show part of an answer while the application is
-                still busy. Completion is separate: compare <code>busy</code>{' '}
-                with <code>outcome</code> at the final observation.
+                Choose <strong>See it run</strong> to pause the recording on the
+                first words. Under <strong>Inspect data</strong>, choose{' '}
+                <strong>State</strong>. Compare <code>busy</code> and{' '}
+                <code>outcome</code> at observations 17 and 18.
               </p>
               <div className="tp-learn-snippet">
                 <div className="tp-learn-snippet-heading">
@@ -223,8 +224,8 @@ function WorkbenchSession(props: Props) {
           <aside className="tp-learn-related">
             <h3>Explore the implementation</h3>
             <p>
-              This guide’s example session and source stay here. Use the page’s
-              Docs, Run, Code, and API controls to explore the complete project.
+              Open the streaming guide to run the app and explore its source
+              alongside the API reference.
             </p>
             <a href={`/docs/${props.framework}/langgraph/guides/streaming`}>
               Open {frameworkName} streaming example

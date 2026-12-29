@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { Container } from '../../ui/Container';
 import { Section } from '../../ui/Section';
-import { Landscape } from './Landscape';
 import { HomeExamples } from './HomeExamples';
 import { libraryMarks } from './marks';
 
@@ -41,9 +40,8 @@ const libraries = [
 
 export function GenerativeUI() {
   return (
-    <Section className="home-generative" ariaLabelledBy="landscape-title">
+    <Section className="home-generative" aria-label="Generative UI libraries">
       <Container>
-        <Landscape />
         {libraries.map(({ id, name, more, intro }) => (
           <section
             key={id}

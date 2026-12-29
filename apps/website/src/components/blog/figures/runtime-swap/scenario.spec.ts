@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { statusOf } from '../../../docs/rehype-readable-tables';
 import { runtimeSwapScenario as s, type WireRow } from './scenario';
 
 const repo = join(__dirname, '../../../../../../..');
@@ -170,7 +171,12 @@ describe('runtime-swap scenario', () => {
     for (const { runtime, cells } of s.matrix) {
       const [name, qualifier] = runtime.split(' (');
       const row = `| **${name}** (${qualifier} | ${cells.join(' | ')} |`;
-      expect(guide, runtime).toContain(row);
+      // The guide qualifies each status with the provider's implementation.
+      const provider = name === 'LangGraph' ? 'LangGraph bridge' : name;
+      const guideRow = guide.split('\n').find((line) => line.startsWith(`| ${provider} |`));
+      expect(guideRow?.split('|').slice(2, -1).map(statusOf), runtime).toEqual(
+        cells.map((value) => value.toLowerCase()),
+      );
       expect(runtimesIntro, runtime).toContain(row);
       expect(post, runtime).toContain(`| ${runtime} | ${cells.join(' | ')} |`);
     }

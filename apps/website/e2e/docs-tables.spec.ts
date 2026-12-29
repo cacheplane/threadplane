@@ -46,9 +46,19 @@ async function splitWords(page: Page, selector: string): Promise<string[]> {
 }
 
 // Measure the registered article, not its temporary server/streaming copy.
-const MATRIX = '[data-website-workspace-host][data-workspace-route="/docs/choosing-an-adapter"] table[data-shape="matrix"]';
+const ADAPTER_GUIDE = '[data-website-workspace-host][data-workspace-route="/docs/choosing-an-adapter"]';
+const MATRIX = `${ADAPTER_GUIDE} table[data-shape="matrix"]`;
 
 test.describe('Docs tables', () => {
+  test('narrow phones keep method names intact in the adapter comparison', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.goto('/docs/choosing-an-adapter');
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    const capabilities = `${ADAPTER_GUIDE} table[data-shape="stack"]`;
+    await expect(page.locator(capabilities)).toBeVisible();
+    expect(await splitWords(page, capabilities)).toEqual([]);
+  });
+
   test('desktop: the runtime matrix splits no words', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/docs/choosing-an-adapter');

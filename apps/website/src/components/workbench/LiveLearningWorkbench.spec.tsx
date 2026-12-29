@@ -87,7 +87,7 @@ it('keeps the recorded session selected and its playhead when inspecting source,
     </>
   );
   const workbenches = screen.getAllByRole('region', {
-    name: 'Streaming learning workbench',
+    name: 'Streaming workbench',
   });
   const first = within(workbenches[0]);
   const session = first.getByRole('group', { name: 'Example session' });
