@@ -130,14 +130,14 @@ export and a new output file.
 uv run python -m scripts.answer_ui_eval "$OUT/questions.json" "$OUT/agent-1.json" --policy agent
 ```
 
-The preview shows the maximum calls for that file. To collect a paid run,
-add both `--live` and `--max-calls N`. Use an explicit number you are willing
-to spend on that run. The collector reserves up to five answer calls per
-turn for tool rounds, plus a planner call for each planned turn. If the
-maximum exceeds the limit, it stops before sending a request. Reduce the
-export to a few complete conversations to fit a smaller budget. Each run
-has its own limit. SDK retries, token counts and dollar costs are separate.
-For repeated comparisons, keep one file per run.
+The preview counts up to five answer calls per turn for tool rounds, plus
+a planner call for each planned turn. Both collectors use Node 24 for the
+[shared journal, stages and budget](../../../libs/answer-ui/DEVELOPMENT.md#control-evaluation-costs).
+Add `--stage local --recordings "$JOURNAL"` for strict offline replay.
+For an approved experiment of up to 12 open conversations, add
+`--stage dev --live --max-calls N --recordings "$JOURNAL" --budget "$BUDGET"`.
+SDK retries are disabled. Use the same absolute journal path across policies
+and tools. Change `--sample` for an independent repeat, and keep one export per run.
 
 | `--policy` | How the agent answers |
 | --- | --- |
@@ -181,11 +181,17 @@ uv run python -m scripts.answer_ui_eval "$OUT/questions.json" "$OUT/agent-1-retr
   --policy agent --retry-api-errors-from "$OUT/agent-1.json"
 ```
 
-With `--live --max-calls N`, each eligible conversation starts again from its first
-question so the agent can rebuild its own search and message history.
-The collector copies the other conversations into the new file unchanged,
-including tool stops and incomplete answers. It never sends saved replies
-to the model. Keep the original scores and report any recovery separately.
+Use the same journal, sample ID, endpoint and instruction capture setting.
+Before a selective retry the collector replays the whole export read-only,
+including retained conversations. Missing recordings or any difference stop
+the run before it can spend. A changed or superseded export cannot be merged.
+To resume after interruption use the original collection command with
+the same journal and a fresh output path. Only failed calls and missing
+requests need new attempts during a selective retry. The other
+conversations carry over unchanged, including tool stops and incomplete
+answers. Keep the original scores and report any recovery separately.
+Use `--retry-interrupted` only after checking
+that the previous process stopped and reviewing the extra reservation.
 
 To isolate one change in the final call, compare the
 [interaction phrase](../../../libs/answer-ui/DEVELOPMENT.md#measure-the-interaction-phrase),

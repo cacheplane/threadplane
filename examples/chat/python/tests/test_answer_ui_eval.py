@@ -1,5 +1,6 @@
 """Offline coverage of the example's question-export collector."""
 
+import asyncio
 import json
 from types import SimpleNamespace
 
@@ -19,13 +20,14 @@ _SEARCH = {"name": "search_documents", "id": "s", "args": {"query": "signals"}}
 
 
 @pytest.fixture
-def collect(tmp_path, monkeypatch):
+def collect(tmp_path, monkeypatch, recording_flags):
     calls = []
     answers = []
 
     class Model:
         def __init__(self, **kwargs):
             assert kwargs["model"] == "gpt-6.2-sol" and kwargs["reasoning"]["effort"] == "medium"
+            assert kwargs["max_retries"] == 0 and kwargs["max_tokens"] == 1500
 
         def bind_tools(self, *args, **kwargs):
             return self
@@ -41,15 +43,15 @@ def collect(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "unused")
     source, out = tmp_path / "questions.json", tmp_path / "answers.json"
 
-    def run(*responses, policy="agent", threads=None, live=True, retry=None, max_calls=12):
+    def run(*responses, policy="agent", threads=None, live=True, retry=None, max_calls=12, extra=()):
         answers.extend(responses)
         source.write_text(json.dumps([_THREAD] if threads is None else threads))
         flags = ["--retry-api-errors-from", str(retry)] if retry else []
         if live:
-            flags.append("--live")
+            flags.extend(["--live", *recording_flags])
             if max_calls is not None:
                 flags.extend(["--max-calls", str(max_calls)])
-        main([str(source), str(out), "--policy", policy, *flags])
+        main([str(source), str(out), "--policy", policy, *flags, *extra])
 
     return run, calls, out
 
@@ -153,6 +155,111 @@ def test_existing_output_is_never_replaced(collect):
     assert calls == [] and out.read_text() == "existing"
 
 
+def test_strict_offline_replay_across_search_rounds(collect, tmp_path, monkeypatch):
+    run, calls, out = collect
+    usage = {"input_tokens": 11, "output_tokens": 2, "total_tokens": 13}
+    run(AIMessage("", id="search", tool_calls=[_SEARCH], usage_metadata=usage),
+        AIMessage("First", id="first", usage_metadata=usage),
+        AIMessage("Next", usage_metadata=usage), extra=["--capture-instructions"])
+    assert calls[2][-2].id == "first"
+    original = out.read_bytes()
+    first, _ = json.loads(original)[0]["replies"]
+    assert first["usage"] == dict(calls=2, inputTokens=22, outputTokens=4, costMicros=34, estimated=False)
+    assert first["instructions"] == calls[1][0].text and len(first["requestKeys"]) == 2
+    out.rename(tmp_path / "source.json")
+    calls.clear()
+    generate = chat.generate
+    preceding_ids = []
+
+    async def observe(state, *args, **kwargs):
+        if len(state["messages"]) > 1:
+            preceding_ids.append(state["messages"][-2].id)
+        return await generate(state, *args, **kwargs)
+
+    monkeypatch.setattr(chat, "generate", observe)
+    monkeypatch.delenv("OPENAI_API_KEY")
+    flags = ["--stage", "local", "--recordings", str(tmp_path / "recordings.db"), "--capture-instructions"]
+    run(live=False, extra=flags)
+    assert out.read_bytes() == original and not calls
+    assert preceding_ids == ["search", "first"]
+    out.rename(tmp_path / "replay.json")
+    monkeypatch.setattr(chat, "_SHARED_PROMPT", "Changed")
+    with pytest.raises(SystemExit):
+        run(live=False, extra=flags)
+    assert not calls and not out.exists()
+
+
+@pytest.mark.parametrize("counts", [(0, 0, 0), (0, 3, 3), (10, 0, 10), (10, 3, 999)])
+def test_unreliable_usage_retains_the_reservation(collect, counts):
+    run, calls, out = collect
+    usage = dict(zip(("input_tokens", "output_tokens", "total_tokens"), counts))
+    run(AIMessage("Done", usage_metadata=usage), threads=[{**_THREAD, "turns": ["One question"]}])
+    recorded = json.loads(out.read_bytes())[0]["replies"][0]["usage"]
+    assert len(calls) == 1 and recorded["estimated"] is True
+    assert recorded["inputTokens"] >= 2048 and recorded["outputTokens"] == 1500
+
+
+def test_interruption_retains_completed_calls(collect, monkeypatch):
+    run, calls, out = collect
+    original = runner._turn
+
+    async def interrupt(state, *args):
+        if state["messages"][-1].id == "u2":
+            raise asyncio.CancelledError
+        return await original(state, *args)
+
+    monkeypatch.setattr(runner, "_turn", interrupt)
+    with pytest.raises(asyncio.CancelledError):
+        run(AIMessage("Saved"))
+    assert len(calls) == 1 and not out.exists()
+    monkeypatch.setattr(runner, "_turn", original)
+    run(AIMessage("Resumed"))
+    assert len(calls) == 2 and calls[-1][-2].content == "Saved"
+    assert [r["text"] for r in json.loads(out.read_bytes())[0]["replies"]] == ["Saved", "Resumed"]
+
+
+def test_real_router_adapter_tracks_planner_and_answer_in_one_ledger(tmp_path, monkeypatch, recording_flags):
+    calls = []
+    usage = {"input_tokens": 5, "output_tokens": 4, "total_tokens": 9}
+
+    class Model:
+        schema = None
+
+        def __init__(self, **kwargs):
+            assert kwargs["max_retries"] == 0 and kwargs["max_tokens"] == 1500
+            calls.append(kwargs["model"])
+
+        def with_structured_output(self, schema, *, include_raw):
+            assert include_raw
+            self.schema = schema
+            return self
+
+        def bind_tools(self, tools):
+            return self
+
+        async def ainvoke(self, messages, config=None):
+            raw = AIMessage("Answer", usage_metadata=usage)
+            if self.schema:
+                parsed = self.schema(needs_research=False, presentation=Presentation(format="prose", capabilities=[]))
+                return dict(raw=raw, parsed=parsed, parsing_error=None)
+            return raw
+
+    monkeypatch.setattr(chat, "ChatOpenAI", Model)
+    monkeypatch.setenv("OPENAI_API_KEY", "unused")
+    source, out = tmp_path / "questions.json", tmp_path / "run.json"
+    source.write_text(json.dumps([{**_THREAD, "turns": ["Hello"]}]))
+    argv = [str(source), str(out), "--policy", "planned"]
+    main([*argv, *recording_flags, "--live", "--max-calls", "6"])
+    original = out.read_bytes()
+    reply = json.loads(original)[0]["replies"][0]
+    assert reply["usage"] == dict(calls=2, inputTokens=10, outputTokens=8, costMicros=34, estimated=False)
+    assert "instructions" not in reply and reply["plans"][0]["origin"] == "planner"
+    out.rename(tmp_path / "source.json")
+    monkeypatch.delenv("OPENAI_API_KEY")
+    main([*argv, "--stage", "local", "--recordings", str(tmp_path / "recordings.db")])
+    assert out.read_bytes() == original and calls == ["gpt-6.1-terra", "gpt-6.2-sol"]
+
+
 class APIError(Exception):
     """Only the exception name is recorded in an answer export."""
 
@@ -160,33 +267,33 @@ class APIError(Exception):
 @pytest.mark.parametrize("error", [
     "APIError", "APIConnectionError", "APITimeoutError", "InternalServerError", "RateLimitError",
 ])
-def test_retry_restarts_only_failed_conversations_from_the_original_questions(collect, tmp_path, error):
+def test_retry_reuses_exact_history_and_only_retries_the_failed_request(collect, tmp_path, error):
     run, calls, out = collect
-    run(AIMessage("Saved answer"), APIError("detail"))
-    assert len(calls) == 2
-    original, = json.loads(out.read_text())
-    original["replies"][-1]["error"] = error
-    completed = {**original, "id": "done", "turns": [_THREAD["turns"][0]], "replies": original["replies"][:1]}
-    interrupted = {**original, "turns": [*_THREAD["turns"], "One more?"]}
-    stopped = {**original, "id": "stopped", "replies": [
-        {**original["replies"][-1], "question": _THREAD["turns"][0], "error": "tool requested", "toolStop": "research"},
-    ]}
-    saved = [completed, interrupted, stopped]
-    threads = [{k: t[k] for k in _THREAD} for t in saved]
+    threads = [
+        {**_THREAD, "id": "done", "turns": _THREAD["turns"][:1]},
+        {**_THREAD, "turns": [*_THREAD["turns"], "One more?"]},
+        {**_THREAD, "id": "stopped", "turns": ["Research?"]},
+    ]
+    run(AIMessage("Saved answer"), type(error, (Exception,), {})("detail"),
+        AIMessage("", tool_calls=[{**_SEARCH, "name": "research"}]), threads=threads, max_calls=25)
+    assert len(calls) == 3
+    saved = json.loads(out.read_text())
+    completed, original, stopped = saved
+    assert original["replies"][-1]["error"] == error
+    assert stopped["replies"][0]["toolStop"] == "research"
     source = out.rename(tmp_path / "previous.json")
-    source.write_text(json.dumps(saved))
     calls.clear()
     with pytest.raises(SystemExit):
         run(threads=threads, retry=source, max_calls=14)
     assert not calls and not out.exists()
-    run(AIMessage("New answer"), AIMessage("New reason"), AIMessage("Done"),
+    run(AIMessage("New reason"), AIMessage("Done"),
         threads=threads, retry=source, max_calls=15)
-    assert len(calls) == 3 and "Saved answer" not in str(calls)
-    assert calls[1][-2].content == "New answer"
+    assert len(calls) == 2 and calls[0][-2].content == "Saved answer"
+    assert calls[1][-2].content == "New reason"
     before, updated, after = json.loads(out.read_text())
     assert before == completed and after == stopped
     assert updated["id"] == "one" and updated["instructionDigest"] == original["instructionDigest"]
-    assert [r["text"] for r in updated["replies"]] == ["New answer", "New reason", "Done"]
+    assert [r["text"] for r in updated["replies"]] == ["Saved answer", "New reason", "Done"]
     assert json.loads(source.read_text()) == saved
 
 
@@ -213,14 +320,38 @@ def test_retry_needs_live_key_and_fresh_path_and_does_not_loop(collect, tmp_path
 @pytest.mark.parametrize("error", ["incomplete reply", "RuntimeError", "AuthenticationError", "BadRequestError"])
 def test_retry_keeps_other_failures_intact(collect, tmp_path, error):
     run, calls, out = collect
-    run(RuntimeError())
+    run(AIMessage("Cut off", response_metadata={"finish_reason": "length"}) if error == "incomplete reply"
+        else type(error, (Exception,), {})())
     saved = json.loads(out.read_text())
-    saved[0]["replies"][0]["error"] = error
+    assert saved[0]["replies"][0]["error"] == error
     source = out.rename(tmp_path / "previous.json")
-    source.write_text(json.dumps(saved))
     calls.clear()
     run(retry=source)
     assert not calls and json.loads(out.read_text()) == saved
+
+
+@pytest.mark.parametrize("change", ["ledger", "sample", "endpoint", "text", "key"])
+def test_retry_checks_retained_replies_before_any_new_attempt(collect, tmp_path, monkeypatch, change):
+    run, calls, out = collect
+    threads = [{**_THREAD, "id": "done", "turns": ["Other question"]}, _THREAD]
+    run(AIMessage("Retained"), APIError(), threads=threads, max_calls=15)
+    source = out.rename(tmp_path / "previous.json")
+    extra = []
+    if change == "ledger":
+        extra = ["--recordings", str(tmp_path / "unrelated.db")]
+    elif change == "sample":
+        extra = ["--sample", "independent"]
+    elif change == "endpoint":
+        monkeypatch.setenv("OPENAI_API_BASE", "https://different.invalid")
+    else:
+        saved = json.loads(source.read_bytes())
+        retained = saved[0]["replies"][0]
+        retained.update({"text": "Tampered"} if change == "text" else {"requestKeys": ["0" * 64]})
+        source.write_text(json.dumps(saved))
+    calls.clear()
+    with pytest.raises(SystemExit):
+        run(threads=threads, retry=source, extra=extra)
+    assert not calls and not out.exists()
 
 
 @pytest.mark.parametrize("change", [
