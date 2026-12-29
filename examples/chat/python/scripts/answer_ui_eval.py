@@ -16,6 +16,9 @@ from scripts.answer_ui_plans import (
     PLANNER_INSTRUCTIONS, ROUTER_PATH, SEMANTIC_INSTRUCTIONS, build_planner, explicit_search,
     planned_search, proposal_type, semantic_search, take_search_plan,
 )
+from scripts.answer_ui_recordings import (
+    JournalError, error_name, evidence, publish, recording_factory, recording_session,
+)
 from src.generative_ui import ANSWER_UI_CATALOG_PATH, complete_answer, marked_answer_ui
 
 MODEL, EFFORT, MAX_ROUNDS = "gpt-6.2-sol", "medium", 5
@@ -35,7 +38,15 @@ PLANNING = {
 def _live_options(parser):
     parser.add_argument("--live", action="store_true", help="Send questions to the model and save answers.")
     parser.add_argument("--max-calls", type=int, metavar="N",
-                        help="Required with --live. Bound model invocations per run, excluding SDK retries.")
+                        help="Required with --live. Bound model invocations per run. SDK retries are disabled.")
+    parser.add_argument("--stage", choices=("local", "dev", "candidate", "release"))
+    parser.add_argument("--recordings", help="Shared SQLite recording and spend ledger.")
+    parser.add_argument("--budget", help="Shared budget and conservative rates, in JSON.")
+    parser.add_argument("--sample", default="1", help="Reuse this ID to resume, change for an independent replicate.")
+    parser.add_argument("--approve-release", action="store_true")
+    parser.add_argument("--capture-instructions", action="store_true")
+    parser.add_argument("--retry-errors", action="store_true")
+    parser.add_argument("--retry-interrupted", action="store_true")
 
 
 def _check_budget(args, threads, policy, *, replays=0):
@@ -48,13 +59,15 @@ def _check_budget(args, threads, policy, *, replays=0):
     if replays:
         breakdown += f", {replays * turns} replay"
     print(f"{policy}, {MODEL}, {EFFORT}, {len(threads)} threads, {turns} turns, "
-          f"at most {total} model calls ({breakdown}), excluding SDK retries.")
+          f"at most {total} model calls ({breakdown}), SDK retries disabled.")
     if args.max_calls is not None and args.max_calls < total:
         raise ValueError(f"Up to {total} model calls would exceed --max-calls {args.max_calls}.")
+    if not args.live and args.stage == "local":
+        return True
     if not args.live:
         print("Dry run. No requests sent or output written.")
         return False
-    if args.max_calls is None:
+    if args.max_calls is None or args.max_calls <= 0:
         raise ValueError("--live requires an explicit --max-calls N.")
     if not os.environ.get("OPENAI_API_KEY"):
         raise ValueError("--live requires OPENAI_API_KEY.")
@@ -88,7 +101,7 @@ async def _answer_call(state, policy, search, preference, turn_id, reply, *, cap
     routed = policy == "semantic-routed"
     with chat.answer_ui_run(proposal=proposal, capabilities=capabilities, rule_presentation=routed) as plans:
         try:
-            message, = (await chat.generate(state, {}, _search=search))["messages"]
+            message, = (await chat.generate(state, {}, _search=search, _model_factory=recording_factory()))["messages"]
         finally:
             if preference and plans:
                 plans[0]["origin"] = "planner" if reply["rounds"] == 1 else "tool"
@@ -113,6 +126,11 @@ def _stop_reason(message, rounds):
 
 
 async def _turn(state, policy, planner=None):
+    with evidence() as trace:
+        return {**await _run_turn(state, policy, planner), **trace}
+
+
+async def _run_turn(state, policy, planner):
     start = time.monotonic()
     turn = state["messages"][-1]
     reply = dict(question=turn.content, marks=[], text="", plans=[])
@@ -122,16 +140,20 @@ async def _turn(state, policy, planner=None):
         try:
             decision = await planner(list(state["messages"]))
             preference = decision.presentation if policy == "planned" else decision.intent
+        except JournalError:
+            raise
         except Exception as exc:
-            reply["plannerError"] = type(exc).__name__
+            reply["plannerError"] = error_name(exc)
         reply["plannerMs"] = round(1000 * (time.monotonic() - start))
 
     for n in range(1, MAX_ROUNDS + 1):
         reply["rounds"] = n
         try:
             message = await _answer_call(state, policy, search, preference, turn.id, reply)
+        except JournalError:
+            raise
         except Exception as exc:
-            reply["error"] = type(exc).__name__
+            reply["error"] = error_name(exc)
             break
         state["messages"].append(message)
         if not message.tool_calls and not message.invalid_tool_calls:
@@ -231,20 +253,22 @@ def main(argv=None):
     parser.add_argument("out", type=Path)
     parser.add_argument("--policy", choices=("rules", "agent", *SEARCH), required=True)
     parser.add_argument("--retry-api-errors-from", type=Path, metavar="PATH",
-                        help="Retry whole conversations stopped by an API error in a matching run.")
+                        help="Resume conversations stopped by an API error in a matching run.")
     _live_options(parser)
     args = parser.parse_args(argv)
     try:
         threads = _questions(args.questions)
+        panel = threads
         if args.out.exists():
             parser.error("Choose a new output path.")
         if args.retry_api_errors_from:
             saved, indices = _retry_indices(args.retry_api_errors_from, threads, args.policy)
-            # Start from the exported questions alone, never from saved messages.
+            # Saved exports select failures. Only exact request recordings rebuild state.
             threads = [threads[i] for i in indices]
+            args.retry_errors = True
         if not _check_budget(args, threads, args.policy):
             return
-        with args.out.open("x", encoding="utf-8") as output:
+        with recording_session(args, panel):
             previous = os.environ.get("ANSWER_UI_INTENT")
             os.environ["ANSWER_UI_INTENT"] = "rules" if args.policy == "rules" else "agent"
             try:
@@ -258,7 +282,7 @@ def main(argv=None):
                 for i, answer in zip(indices, answers, strict=True):
                     saved[i] = answer
                 answers = saved
-            json.dump(answers, output)
+            publish(args.out, answers)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     replies = [r for thread in answers for r in thread["replies"]]

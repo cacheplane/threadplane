@@ -17,6 +17,7 @@ from scripts.answer_ui_eval import (
     EFFORT, MODEL, _answer_call, _check_budget, _live_options, _questions, _turn, instruction_digest,
 )
 from scripts.answer_ui_plans import SemanticIntent, build_planner, semantic_search
+from scripts.answer_ui_recordings import JournalError, error_name, evidence, publish, recording_session, transcript
 from src.generative_ui import ANSWER_UI_CATALOG_PATH, answer_ui_rule, complete_answer
 
 EVAL = Path(__file__).resolve().parents[4] / "libs/answer-ui/eval"
@@ -69,8 +70,10 @@ async def _sample(state, turn_id, facts, groups, rule_mode=None):
         policy = "semantic-routed" if rule_mode else "semantic"
         message = await _answer_call(state, policy, semantic_search, preference, turn_id, trace,
                                      capabilities=None if facts else groups)
+    except JournalError:
+        raise
     except Exception as exc:
-        return {"error": type(exc).__name__}
+        return {"error": error_name(exc)}
     plan, = trace["plans"]
     if (plan.get("semantic") != facts or plan["capabilities"] != groups or plan["decision"] != "defer"
             or plan.get("ruleMode") != rule_mode):
@@ -130,7 +133,7 @@ async def collect(threads, labels=None, *, presentation=False):
             plan = anchor["plans"][-1]
             prefix = state["messages"][:-1]
             base.update(interaction=plan.get("semantic", {}).get("interaction"), capabilities=plan["capabilities"],
-                        contextDigest=_digest(common, thread["id"], index, plan, [m.model_dump_json() for m in prefix]))
+                        contextDigest=_digest(common, thread["id"], index, plan, transcript(prefix)))
             facts = plan.get("semantic")
             conditions = {names[0]: (facts, plan["capabilities"])}
             if presentation:
@@ -157,10 +160,11 @@ async def collect(threads, labels=None, *, presentation=False):
                 for arm in order:
                     frozen = {**state, "messages": [m.model_copy(deep=True) for m in prefix]}
                     observation, offered = conditions[arm]
-                    async with limit:
-                        reply = await _sample(frozen, turn_id, observation, offered,
-                                              base["ruleMode"] if arm == "routed" else None)
-                    samples[arm + repeat]["replies"].append({**base, "capabilities": offered, **reply})
+                    with evidence([diagnostic, arm, repeat]) as trace:
+                        async with limit:
+                            reply = await _sample(frozen, turn_id, observation, offered,
+                                                  base["ruleMode"] if arm == "routed" else None)
+                    samples[arm + repeat]["replies"].append({**base, "capabilities": offered, **reply, **trace})
                 order.reverse()
         return samples
 
@@ -187,19 +191,19 @@ def main(argv=None):
             parser.error("Choose a new directory.")
         if not _check_budget(args, threads, "semantic", replays=2 * len(REPEATS)):
             return
-        args.output.mkdir()
         previous = os.environ.get("ANSWER_UI_INTENT")
         os.environ["ANSWER_UI_INTENT"] = "agent"
         try:
-            results = asyncio.run(collect(threads, labels, presentation=args.presentation))
+            with recording_session(args, threads):
+                results = asyncio.run(collect(threads, labels, presentation=args.presentation))
         finally:
             if previous is None:
                 del os.environ["ANSWER_UI_INTENT"]
             else:
                 os.environ["ANSWER_UI_INTENT"] = previous
+        args.output.mkdir(mode=0o700)
         for key, run in results.items():
-            with (args.output / f"{key}.json").open("x", encoding="utf-8") as file:
-                json.dump(run, file)
+            publish(args.output / f"{key}.json", run)
             errors = sum("error" in r for t in run for r in t["replies"])
             print(f"{key}: {errors} unavailable")
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:

@@ -67,7 +67,16 @@ The [panel fixture](../../fixtures/generative-ui/answer-ui-trajectory.json) chan
 
 Use the [offline reference check](#run-the-everyday-conversations) for rendering and interaction changes. Reuse saved answer files for scorer changes. A recorded reply cannot measure a change to the instructions the model saw.
 
-For new generations, export a small set of complete open conversations first. The Python collectors default to a dry run. Pass `--dry-run` to `eval/generate.mts` or `eval/revise.mts` for the same preview. These four commands require `--max-calls N` for paid generation. Python also requires `--live`. The limit applies separately to each command and includes every turn, even if a conversation might stop early.
+Start offline. The Python collectors default to a dry run. Pass `--dry-run` to `eval/generate.mts` or `eval/revise.mts` for the same request count. The four collectors use the same [SQLite journal](eval/journal.mts) with Node 24. Keep it, the budget file, outputs and screenshots in a private directory outside the repository. Use absolute paths for `$JOURNAL` and `$BUDGET` across commands.
+
+| Stage | Scope |
+| --- | --- |
+| `--stage local --recordings "$JOURNAL"` | Strict read-only replay without a key. Missing or interrupted requests stop the export. |
+| `--stage dev` | Up to 12 open conversations. Select complete examples with `matrix.mts questions --part open --ids …` or `--area … --limit 12`. |
+| `--stage candidate` | Up to 48 open conversations. Use [reach](eval/reach.mts) to identify changed selections, then expand to the affected panels. |
+| `--stage release --approve-release` | Larger batches or held questions, only after explicit approval of the frozen release run. Keep held output private and use aggregate scores only. |
+
+Every paid command also needs `OPENAI_API_KEY`, `--live --max-calls N --budget "$BUDGET" --recordings "$JOURNAL"`. The per-command preflight counts all turns and possible tool rounds even if some will be replayed. SDK retries are disabled. The shared ledger charges each new attempt, including manual retries, before sending. Point **every** policy, stage and replicate at the same journal. The first paid command pins the budget. A new journal starts a separate budget.
 
 | Collector | Maximum model calls per turn |
 | --- | ---: |
@@ -77,7 +86,25 @@ For new generations, export a small set of complete open conversations first. Th
 | Python chat with a planner | 6 |
 | Python frozen comparison including the anchor and four samples | 10 |
 
-The Python limits include possible search rounds. These bounds exclude SDK retries and do not limit token usage or charges. Review the total before running a loop or multiple policies. The [collector guide](../../examples/chat/python/README.md) covers recovery after an API interruption.
+Supply a JSON budget with positive integer fields. The following numbers illustrate the format only. Set the rates to conservative upper bounds for every model in the experiment, including the planner. One million microdollars is one US dollar.
+
+```json
+{
+  "maxCalls": 30,
+  "maxTokens": 300000,
+  "maxCostMicros": 1000000,
+  "maxOutputTokens": 1500,
+  "inputMicrosPerMillion": 5000000,
+  "outputMicrosPerMillion": 20000000,
+  "extraInputTokens": 4096
+}
+```
+
+Before each new request the collector reserves one call, the UTF-8 byte count of the request plus `extraInputTokens` for framing and image processing, and the full output limit enforced on the model. It prices both amounts at the configured rates, rounding up. Afterward it reconciles to reported tokens, counting cached inputs at the full rate. Unknown usage and interrupted attempts retain the full reservation. Set adequate headroom for provider overhead and screenshots. These are local token and cost estimates. Actual billing depends on provider accounting and current prices.
+
+Reuse a sample ID (default `1`) and rerun with the original inputs to resume. Completed requests replay automatically across runs. A changed model, effort, endpoint, selected instructions, message history, tools or screenshot changes the key. Use a distinct `--sample` only for an independent replicate. A recorded failure replays unless you request `--retry-errors`. After confirming that an interrupted collector has stopped, `--retry-interrupted` permits another charged attempt for an unresolved request. An interrupted provider call may already have been billed. The ledger retains both attempts. See the [Python collector guide](../../examples/chat/python/README.md) for selective API recovery.
+
+Choose a fresh output path. The exported `replies` include request keys and original usage. A replay preserves the original evidence, so use ledger totals for actual attempts across exports. A turn's `usage.estimated` marks a retained reservation. The Python timer sums recorded model latencies. Frozen samples report their own calls, and shared anchors count once in ledger totals. Use `--capture-instructions` only for open examples with reviewed system text. It includes the exact final instructions in each answer for local inspection.
 
 ### Score agent proposals
 
@@ -116,7 +143,7 @@ Use `--suite everyday --part open --area interaction-evidence` for twelve three-
 
 To test **inference**, collect normal conversations with `rules`, `semantic` and `semantic-explicit`. Compare the labels and the delivered answers separately. Only the two semantic policies report observations. Their planning and search schemas differ, so their conversations may diverge.
 
-To test **presentation**, run the following from the repository root. The first invocation of the Python script validates the open export and prints the maximum request count. The second makes paid calls.
+To test **presentation**, run the following from the repository root. The first invocation of the Python script validates the open export and prints the maximum request count. The second replays recorded calls. For an approved collection, replace `--stage local` with `--stage dev --live --max-calls 360 --budget "$BUDGET"`.
 
 ```sh
 OUT=$(mktemp -d)
@@ -125,7 +152,7 @@ node libs/answer-ui/eval/matrix.mts questions "$OUT/questions.json" \
 uv run --directory examples/chat/python \
   python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay"
 uv run --directory examples/chat/python \
-  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --live --max-calls 360
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --stage local --recordings "$JOURNAL"
 node --import tsx libs/answer-ui/eval/interaction.mts "$OUT/questions.json" \
   "$OUT/replay/kept1.json" "$OUT/replay/omitted1.json" \
   "$OUT/replay/kept2.json" "$OUT/replay/omitted2.json"
@@ -139,14 +166,14 @@ Both the collector and the scorer reject held questions. The scorer verifies the
 
 Use the same frozen conversation to test which component instructions to offer. The planner and local search establish the transcript and the original observation. One condition keeps the inferred subjects. The other maps the [independent subject labels](eval/capability-labels.json) to groups. Subjects select catalog sections without entering the prose sent to the model. Both conditions retain the original goal, interaction, constraints and presentation policy. A missing observation stays absent, even when the labeled condition offers specialist groups.
 
-From the repository root, omit `--live` for a dry run. Use all three areas below or just `capability-evidence` for 36 turns balanced across prose, examples with explanations and standalone tools.
+From the repository root, use all three areas below or just `capability-evidence` for 36 turns balanced across prose, examples with explanations and standalone tools. The example replays recordings. An approved collection of all three areas needs the candidate stage and up to 1,080 calls.
 
 ```sh
 OUT=$(mktemp -d)
 node libs/answer-ui/eval/matrix.mts questions "$OUT/questions.json" \
   --part open --suite everyday --area semantic-intent,interaction-evidence,capability-evidence
 uv run --directory examples/chat/python \
-  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --groups --live --max-calls 1080
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --groups --stage local --recordings "$JOURNAL"
 node --import tsx libs/answer-ui/eval/groups.mts "$OUT/questions.json" \
   "$OUT/replay/inferred1.json" "$OUT/replay/labeled1.json" \
   "$OUT/replay/inferred2.json" "$OUT/replay/labeled2.json"
@@ -160,14 +187,14 @@ Within each condition, `offeredTarget` and `usedTarget` count replies with at le
 
 The `presentation-choice` panel has 12 open conversations and 36 turns. It covers developer questions, science, math and writing. The user can ask for an explanation with an example, a standalone control or plain text, including an exact reply. For sentence completions with `completionPrefix`, the word limit applies to the new words after that opening. A reply that repeats only the opening fails.
 
-To isolate the final instruction, run the following from the repository root. Leave off `--live` to validate the export without paid requests.
+To isolate the final instruction, replay the following from the repository root. An approved collection needs the dev stage and up to 360 calls.
 
 ```sh
 OUT=$(mktemp -d)
 node libs/answer-ui/eval/matrix.mts questions "$OUT/questions.json" \
   --part open --suite everyday --area presentation-choice
 uv run --directory examples/chat/python \
-  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --presentation --live --max-calls 360
+  python -m scripts.answer_ui_interaction "$OUT/questions.json" "$OUT/replay" --presentation --stage local --recordings "$JOURNAL"
 node --import tsx libs/answer-ui/eval/presentation.mts "$OUT/questions.json" \
   "$OUT/replay/free1.json" "$OUT/replay/routed1.json" \
   "$OUT/replay/free2.json" "$OUT/replay/routed2.json"
@@ -242,12 +269,12 @@ For a change of format within the same task, export `--ids followup-empty-tags,f
 
 Freeze the catalog before collecting any answers. The generator uses up to three user turns. For a catalog with rendered rules it runs the preceding reply's complete blocks in the isolated guest and checks the enabled controls on their initial frames. Failed blocks provide no controls. Scoring edits never feed back into generation. The saved conversations measure untouched frames. The renderer tests exercise changes between messages. Ordinary generation never reads the target format or interaction rubric. When comparing catalogs, rerun the entire conversation if a selection changes. The generator records the length of the selected instructions for each turn as `instructionUnits` in UTF-16 code units. For the full static baseline, generate `instructions --message` into a text file, pass that file instead and omit `--catalog`.
 
-With `OPENAI_API_KEY` set, the loop below makes **two paid requests per turn** plus any provider retries. It uses the playground model and effort. For the chat example's default model, use `EVAL_MODEL=gpt-6.2-sol` and omit `--effort low`. This measures first replies before the chat server's optional correction pass. Everything after generation runs offline. Keep raw answers and pictures outside the repository.
+The loop below replays two independent samples. For an approved collection of the six open examples, replace `--stage local` with `--stage dev --live --max-calls 17 --budget "$BUDGET"` after [checking the budget](#control-evaluation-costs). It uses the playground model and effort. For the chat example's default model, use `EVAL_MODEL=gpt-6.2-sol` and omit `--effort low`. This measures first replies before the chat server's optional correction pass.
 
 ```sh
 for run in 1 2
 do
-  EVAL_MODEL=gpt-5.4-mini node --import tsx eval/generate.mts "$OUT/questions.json" "$OUT/catalog.json" "$OUT/$run.json" --catalog --effort low --max-calls 17
+  EVAL_MODEL=gpt-5.4-mini node --import tsx eval/generate.mts "$OUT/questions.json" "$OUT/catalog.json" "$OUT/$run.json" --catalog --effort low --stage local --recordings "$JOURNAL" --sample "$run"
   node --import tsx eval/describe.mts "$OUT/$run.json" "$OUT/$run-desc.json"
 done
 node --import tsx eval/golden.mts "$OUT/questions.json" "$OUT/1-desc.json" "$OUT/2-desc.json"
@@ -311,7 +338,7 @@ For the agent policy, first collect an ordinary open run with `--catalog --agent
 
 Start with two ordinary open collections made with `--catalog --model-intent` in the loop above. Keep the catalog, model and reasoning effort fixed. For a mix of changed requirements and short readouts use `--suite everyday --part open --area control-revisions,answer-transitions`. These 24 conversations cover 62 turns, including 35 required interactions.
 
-The following experiment makes **six more paid requests per turn** plus any provider retries. For each turn, all three conditions receive the same earlier replies from the corresponding ordinary run. This prevents an earlier assisted answer from changing the context of a later comparison.
+The following experiment replays six samples per turn. For an approved new collection, use the candidate stage with a maximum of 62 calls per invocation. For each turn, all three conditions receive the same earlier replies from the corresponding ordinary run. This prevents an earlier assisted answer from changing the context of a later comparison.
 
 ```sh
 for arm in replay format capabilities
@@ -320,7 +347,8 @@ do
   do
     EVAL_MODEL=gpt-5.4-mini node --import tsx eval/generate.mts \
       "$OUT/questions.json" "$OUT/catalog.json" "$OUT/$arm-$run.json" \
-      --catalog --model-intent --effort low --diagnose "$arm" --history "$OUT/$run.json" --max-calls 62
+      --catalog --model-intent --effort low --diagnose "$arm" --history "$OUT/$run.json" \
+      --stage local --recordings "$JOURNAL" --sample "$run"
     node --import tsx eval/describe.mts "$OUT/$arm-$run.json" "$OUT/$arm-$run-desc.json"
   done
   node --import tsx eval/golden.mts "$OUT/questions.json" "$OUT/$arm-1-desc.json" "$OUT/$arm-2-desc.json"

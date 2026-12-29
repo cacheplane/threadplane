@@ -104,13 +104,13 @@ def test_dry_run_only_accepts_an_unchanged_open_export(tmp_path, monkeypatch, ca
     assert not output.exists()
 
 
-def test_replay_budget_includes_planner_anchor_and_both_pairs(tmp_path, monkeypatch, session, capsys):
+def test_replay_budget_includes_planner_anchor_and_both_pairs(tmp_path, monkeypatch, session, capsys, recording_flags):
     calls, answers, routes = session
     monkeypatch.setenv("OPENAI_API_KEY", "unused")
     monkeypatch.setattr(experiment, "open_questions", lambda: [_THREAD])
     source, output = tmp_path / "questions.json", tmp_path / "new"
     source.write_text(json.dumps([_THREAD]))
-    argv = [str(source), str(output), "--presentation", "--live"]
+    argv = [str(source), str(output), "--presentation", "--live", *recording_flags]
     for extra in ([], ["--max-calls", "19"]):
         with pytest.raises(SystemExit):
             experiment.main([*argv, *extra])

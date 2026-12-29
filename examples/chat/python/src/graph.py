@@ -740,7 +740,7 @@ def _control_inputs(state: State, config: RunnableConfig) -> tuple[object, objec
     return source.get("answer_ui_settings"), source.get("answer_ui_rendered")
 
 
-async def generate(state: State, config: RunnableConfig, *, _search=None) -> dict:
+async def generate(state: State, config: RunnableConfig, *, _search=None, _model_factory=None) -> dict:
     model_name = state.get("model") or "gpt-6.2-sol"
     kwargs = {"model": model_name, "streaming": True}
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
@@ -784,7 +784,7 @@ async def generate(state: State, config: RunnableConfig, *, _search=None) -> dic
         _search if tool is search_documents else tool for tool in SERVER_TOOLS
     ]
     llm = bind_client_tools(
-        ChatOpenAI(**kwargs),
+        (_model_factory or ChatOpenAI)(**kwargs),
         [*tools, *gen_ui_tools],
         state,
     )

@@ -7,6 +7,7 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
+from scripts.answer_ui_recordings import recording_factory
 from src.generative_ui import ANSWER_UI_CATALOG_PATH
 from src.graph import search_documents
 
@@ -102,7 +103,7 @@ def build_planner(*, intent_type=None):
     fields = {"intent": (intent_type, ...)} if intent_type else {"presentation": (Presentation, ...)}
     decision = create_model("PlannedDelegation", __base__=module["DelegationDecision"], **fields)
     instructions = SEMANTIC_INSTRUCTIONS if intent_type else PLANNER_INSTRUCTIONS
-    return module["build_router"](decision, instructions=instructions)
+    return module["build_router"](decision, instructions=instructions, _model_factory=recording_factory())
 
 
 class SearchPlan(BaseModel):

@@ -1,0 +1,137 @@
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { afterEach, expect, test, vi } from 'vitest';
+import { recorded } from '../eval/budget.mts';
+import { Journal, validateStage, type Limits, type Options } from '../eval/journal.mts';
+import { isHeld } from '../eval/matrix.mts';
+
+const dirs: string[] = [];
+const journals: Journal[] = [];
+const limits: Limits = {
+  maxCalls: 3, maxTokens: 20000, maxCostMicros: 100000, maxOutputTokens: 200, extraInputTokens: 50,
+  inputMicrosPerMillion: 500000, outputMicrosPerMillion: 3000000,
+};
+function setup(changes: Partial<Limits> = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'answer-ui-journal-'));
+  dirs.push(dir);
+  const budget = join(dir, 'budget.json');
+  const recordings = join(dir, 'requests.db');
+  writeFileSync(budget, JSON.stringify({ ...limits, ...changes }));
+  return { budget, recordings, live: true, stage: 'dev' };
+}
+function open(options: Options) {
+  const journal = new Journal(options);
+  journals.push(journal);
+  return journal;
+}
+afterEach(() => {
+  for (const j of journals.splice(0)) j.close();
+  for (const dir of dirs.splice(0)) rmSync(dir, { force: true, recursive: true });
+});
+
+test('persists normalized evidence and marks, replays without a client and fails closed on a miss', async () => {
+  const options = setup();
+  const journal = open(options);
+  const send = vi.fn(async () => ({
+    value: { text: 'recorded', marks: [[12, 8]] }, inputTokens: 11, outputTokens: 2, ms: 16,
+  }));
+  const request = { instructions: 'Private instructions', model: 'provider-independent', input: ['private'] };
+  const [first, duplicate] = await Promise.all([recorded(journal, request, send), recorded(journal, request, send)]);
+  expect(first).toEqual(duplicate);
+  expect(first.usage).toEqual({ calls: 1, inputTokens: 11, outputTokens: 2, costMicros: 12, estimated: false });
+  const local = open({ recordings: options.recordings });
+  expect(await recorded(local, { ...request }, send)).toEqual(first);
+  await expect(recorded(local, { ...request, input: ['changed'] }, send)).rejects.toThrow('no matching');
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(readFileSync(options.recordings).includes('Private instructions')).toBe(false);
+  const changed = await recorded(open(options), { ...request, instructions: 'changed' }, send);
+  expect(changed.requestKeys).not.toEqual(first.requestKeys);
+  await recorded(open({ ...options, sample: '2' }), request, send);
+  expect(send).toHaveBeenCalledTimes(3);
+  expect(local.totals()).toEqual({ calls: 3, inputTokens: 33, outputTokens: 6, costMicros: 36, estimated: false });
+});
+
+test('failed, retried and uncertain attempts debit the same ledger across processes', () => {
+  const options = setup();
+  const first = open(options);
+  const other = open({ ...options, retryInterrupted: true, retryErrors: true });
+  first.begin('pending', 2147483647);
+  expect(() => first.begin('pending')).toThrow('pending');
+  const retry = other.begin('pending');
+  if (retry.id === undefined) throw Error('Expected a new reservation');
+  expect(() => other.begin('pending')).toThrow('pending');
+  other.finish(retry.id, { error: 'APIError', ms: 10 });
+  expect(first.begin('pending').result?.error).toBe('APIError');
+  other.begin('pending');
+  expect(() => first.begin('different')).toThrow('call limit');
+  expect(other.totals()).toMatchObject({ calls: 3, estimated: true, outputTokens: 600 });
+});
+
+test('the generator replays a complete two-turn stream without credentials', async () => {
+  const options = setup();
+  const journal = open(options);
+  const dir = dirname(options.recordings);
+  const file = join(dir, 'questions.json');
+  const system = join(dir, 'system.txt');
+  const output = join(dir, 'answers.json');
+  const instructions = 'reviewed system text';
+  const turns = ['Question', 'Why?'];
+  writeFileSync(file, JSON.stringify([{ id: 'one', domain: 'math', need: 'test', turns }]));
+  writeFileSync(system, instructions);
+  const input: { role: string; content: string }[] = [];
+  for (const [i, question] of turns.entries()) {
+    input.push({ role: 'user', content: question });
+    const params = { model: 'test', input, instructions, store: false, stream: true, max_output_tokens: 200 };
+    const text = 'answer-' + i;
+    await recorded(journal, { kind: 'generate', params }, async () => ({
+      value: { text, marks: [[10, 8]], tokens: 2 }, inputTokens: 10, outputTokens: 2, ms: 14,
+    }));
+    input.push({ role: 'assistant', content: text });
+  }
+  const replay = spawnSync(process.execPath, ['--import', 'tsx', 'eval/generate.mts', file, system, output,
+    '--stage', 'local', '--recordings', options.recordings, '--capture-instructions'],
+  { cwd: resolve(import.meta.dirname, '..'), encoding: 'utf8',
+    env: { EVAL_MODEL: 'test', OPENAI_BASE_URL: process.env['OPENAI_BASE_URL'] } });
+  expect(replay.status, replay.stderr).toBe(0);
+  expect(JSON.parse(readFileSync(output, 'utf8'))[0].replies).toMatchObject(turns.map((question, i) => ({
+    question, text: 'answer-' + i, instructions, marks: [[10, 8]], ms: 14, usage: { calls: 1, costMicros: 11 },
+  })));
+  expect(journal.totals().calls).toBe(2);
+});
+
+test.each([
+  [{ maxTokens: 500 }, 'token limit'],
+  [{ maxCostMicros: 1250 }, 'cost limit'],
+] as const)('reserves concurrent worst cases before invoking a provider', (changes, error) => {
+  const options = setup(changes);
+  const first = open(options);
+  const other = open(options);
+  const { id } = first.begin('one');
+  if (id === undefined) throw Error('Expected a new reservation');
+  expect(() => other.begin('two')).toThrow(error);
+  first.finish(id, { value: '1', inputTokens: 1, outputTokens: 1, ms: 5 });
+  expect(() => other.begin('two')).not.toThrow();
+  expect(() => first.finish(id, { value: '2', ms: 0 })).toThrow('finished');
+  writeFileSync(options.budget, JSON.stringify({ ...limits, maxCalls: 80 }));
+  expect(() => open(options)).toThrow('differs');
+});
+
+test('local replay cannot go live and release collection needs separate approval', () => {
+  const options = setup();
+  const ids = Array.from({ length: 100 }, (_, i) => 'thread-' + i);
+  const panel = ids.filter(id => !isHeld(id));
+  const held = ids.filter(isHeld);
+  expect(() => validateStage({ ...options, stage: 'local' }, panel)).toThrow('dev');
+  expect(() => validateStage(options, panel.slice(0, 12))).not.toThrow();
+  expect(() => validateStage(options, panel.slice(0, 13))).toThrow('12');
+  const candidate = { ...options, stage: 'candidate' };
+  expect(() => validateStage(candidate, panel.slice(0, 48))).not.toThrow();
+  expect(() => validateStage(candidate, panel.slice(0, 49))).toThrow('48');
+  expect(() => validateStage(candidate, held.slice(0, 1))).toThrow('open');
+  const release = { ...options, stage: 'release' };
+  expect(() => validateStage(release, held)).toThrow('approve-release');
+  expect(() => validateStage({ ...release, approveRelease: true }, held)).not.toThrow();
+  expect(() => validateStage({ ...release, approveRelease: true, captureInstructions: true }, held)).toThrow('open');
+});
