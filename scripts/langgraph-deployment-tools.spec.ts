@@ -26,19 +26,31 @@ beforeEach(() => {
   failAt = '';
   root = mkdtempSync(resolve(tmpdir(), 'deployment-tools-'));
   mkdirSync(resolve(root, 'scripts'));
+  // Keep the real graph reader and its dependencies in the workspace.
+  writeFileSync(
+    resolve(root, 'scripts/verify-shared-deployment.ts'),
+    `export * from ${JSON.stringify(
+      resolve(__dirname, 'verify-shared-deployment.ts')
+    )};`
+  );
   writeFileSync(resolve(root, 'deployment-urls.json'), JSON.stringify(urls));
   writeFileSync(
     resolve(root, 'mock.mjs'),
     `
     globalThis.fetch = async (url, options) => {
+      if ((options.method ?? 'GET') !== 'GET' || options.body) throw Error('Unexpected write');
+      if (options.redirect !== 'error') throw Error('Redirect allowed');
       console.log('fetch', url);
       if (process.env.FAIL_AT && url.endsWith(process.env.FAIL_AT)) {
         return Response.json({ ok: true, type: 'ai' }, { status: 503 });
       }
       if (url.endsWith('/ok')) return Response.json({ ok: true });
-      if (url.endsWith('/threads')) return Response.json({ thread_id: 'test' });
-      console.log('assistant', JSON.parse(options.body).assistant_id);
-      return Response.json({ type: 'ai' });
+      if (!url.endsWith('/graph')) throw Error('Unexpected endpoint');
+      console.log('assistant', url.split('/').at(-2));
+      return Response.json({
+        nodes: [{id: '__start__'}, {id: 'generate'}],
+        edges: [{source: '__start__', target: 'generate'}],
+      });
     };
   `
   );
@@ -68,7 +80,7 @@ function run(script: string, ...args: string[]) {
 }
 
 describe('manual deployment verification', () => {
-  it.each(['/ok', '/threads', '/runs/stream'])(
+  it.each(['/ok', '/assistants/da-planning/graph'])(
     'fails a smoke check on an HTTP error from %s even with a success-shaped body',
     (endpoint) => {
       failAt = endpoint;
@@ -108,7 +120,15 @@ describe('manual deployment verification', () => {
     expect(result.stdout).not.toContain('fetch ');
   });
 
-  it('smokes every URL key with its deployed graph name', () => {
+  it('checks health once per deployment with no graph requests by default', () => {
+    const result = run('verify-langgraph-deployments.ts');
+    expect(result.status, result.stderr).toBe(0);
+    expect(result.stdout.match(/^fetch .+$/gm)).toEqual(
+      [...new Set(Object.values(urls))].map((url) => 'fetch ' + url + '/ok')
+    );
+  });
+
+  it('checks every URL key with its deployed graph name', () => {
     const result = run('verify-langgraph-deployments.ts', '--smoke');
     expect(result.status, result.stderr).toBe(0);
     const ids = Array.from(

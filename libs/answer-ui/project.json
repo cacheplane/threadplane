@@ -24,6 +24,15 @@
       "options": { "configFile": "libs/answer-ui/vitest.config.mts" }
     },
     "lint": { "executor": "@nx/eslint:lint" },
+    "verify-fixtures": {
+      "dependsOn": ["build-wasm"],
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "cwd": "libs/answer-ui",
+        "command": "node --import tsx eval/reference.mts --verify"
+      }
+    },
     "check-package": {
       "dependsOn": ["build"],
       "executor": "nx:run-commands",

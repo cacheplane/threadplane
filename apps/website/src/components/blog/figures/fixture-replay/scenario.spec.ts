@@ -129,18 +129,28 @@ describe('fixture replay post: the harness it describes', () => {
     expect(read('libs/langgraph/src/runtime/subgraphs.spec.ts')).toContain("// The root transcript does not repeat a child's messages.");
   });
 
-  it('describes the drift run as it is', () => {
-    const drift = read('.github/workflows/aimock-drift.yml');
-    expect(drift).toContain("cron: '0 9 * * 1'");
-    expect(drift).toContain('AIMOCK_MODE: record');
-    expect(drift).toContain('--grep @drift');
-    expect(drift).toContain('working-directory: examples/chat/angular');
-    expect(drift).toContain('issues.create');
-    const lib = read('libs/e2e-harness/src/drift-lib.ts');
-    expect(lib).toContain('incompleteRecordings');
-    expect(read('examples/chat/angular/e2e/send-receive.spec.ts')).toContain('@drift');
-    expect(read('examples/chat/angular/e2e/send-receive.spec.ts')).toContain('/hi/i');
-    expect(post).toContain('Monday');
+  it('describes the Monday run as a replay of saved replies', () => {
+    const workflow = read('.github/workflows/aimock-drift.yml');
+    expect(workflow).toContain("cron: '0 9 * * 1'");
+    expect(workflow).toContain('AIMOCK_MODE: replay');
+    expect(workflow).toContain('--grep @drift');
+    expect(workflow).toContain('working-directory: examples/chat/angular');
+    expect(workflow).not.toMatch(/AIMOCK_MODE: record|OPENAI_API_KEY|issues\.create/);
+    const example = read('examples/chat/angular/e2e/send-receive.spec.ts');
+    expect(example).toContain('@drift');
+    expect(example).toContain('say hi briefly');
+    expect(example).toContain('/hi/i');
+    const greeting = loadFixtureFile(join(repo, 'examples/chat/angular/e2e/fixtures/hi.json'));
+    const hit = matchFixture(greeting, {
+      model: 'gpt',
+      messages: [{ role: 'user', content: 'say hi briefly' }],
+    });
+    expect(hit?.response).toMatchObject({ content: expect.stringMatching(/hi/i) });
+    expect(post).toContain('Every Monday');
+    expect(post).toContain('`AIMOCK_MODE=replay`');
+    expect(post).toContain('say hi briefly');
+    expect(post).toContain('`/hi/i`');
+    expect(post).not.toMatch(/AIMOCK_MODE=record|opens an issue|weekly drift run/);
   });
 
   it('keeps the post free of counts that drift', () => {

@@ -1,8 +1,8 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { describeAnswers } from '../eval/describe.mjs';
 import { compareRuns } from '../eval/golden.mjs';
-import { loadMatrix } from '../eval/matrix.mjs';
-import { references } from '../eval/reference.mjs';
+import * as matrix from '../eval/matrix.mjs';
+import { references, verifyReferenceReports } from '../eval/reference.mjs';
 import type { ViewItem } from './api';
 import { compileMessage } from './compiler-api';
 import { createRuntime } from './runtime';
@@ -11,17 +11,66 @@ import { partResults } from './view/parts';
 
 const examples = references();
 const engine = await createRuntime();
+let descriptions: ReturnType<typeof describeAnswers> | undefined;
+const describeExamples = () => descriptions ??= describeAnswers(examples);
 
 test('every complete reference conversation opens, responds and matches its intended format', async () => {
-  const areas = loadMatrix().filter((t) => t.suite === 'everyday');
+  const areas = matrix.loadMatrix().filter((t) => t.suite === 'everyday');
   const ids = new Set(examples.map((a) => a.id));
   expect(new Set(areas.filter((t) => ids.has(t.id)).map((t) => t.area)))
     .toEqual(new Set(areas.map((t) => t.area)));
-  const reports = await describeAnswers(examples);
+  const reports = await describeExamples();
   const result = compareRuns(examples, [reports]);
   expect(result.runs[0].failures, JSON.stringify(result.runs[0].details)).toEqual({});
   expect(result.runs[0].kindsToReview).toEqual({});
   expect(result.passedEveryRun).toBe(examples.reduce((n, a) => n + a.turns.length, 0));
+  const coverage = verifyReferenceReports(examples, reports);
+  expect(coverage).toMatchObject({
+    conversations: ids.size,
+    areas: new Set(areas.map(t => t.area)).size,
+    turns: reports.length,
+    blocks: reports.flatMap(r => r.blocks).length,
+    interactiveTurns: result.runs[0].interactions.expected,
+  });
+  expect(coverage.interactiveTurns).toBeGreaterThan(0);
+  expect(coverage.changedProbes).toBeGreaterThanOrEqual(coverage.interactiveTurns);
+  expect(coverage.probes).toBeGreaterThanOrEqual(coverage.changedProbes);
+}, 90_000);
+
+test('fixture verification rejects missing turns and missing areas', async () => {
+  const reports = await describeExamples();
+  expect(() => verifyReferenceReports([], [])).toThrow(/empty/i);
+  expect(() => verifyReferenceReports(examples, reports.slice(1))).toThrow(/missing or failed reply/);
+  const first = examples[0];
+  expect(() => verifyReferenceReports([first], reports.filter(r => r.id === first.id))).toThrow(/area/i);
+}, 90_000);
+
+test('a panel with no interaction targets cannot pass vacuously', async () => {
+  const reports = await describeExamples();
+  const ids = new Set(examples.map(sample => sample.id));
+  const panel = matrix.loadMatrix().filter(t => ids.has(t.id)).map(t => ({
+    ...t,
+    turns: t.turns.map(turn => ({ ...turn, ideal: { ...turn.ideal, interactions: [] } })),
+  }));
+  const mock = vi.spyOn(matrix, 'loadMatrix').mockReturnValue(panel);
+  try {
+    expect(() => verifyReferenceReports(examples, reports)).toThrow(/interactive turn/);
+  } finally {
+    mock.mockRestore();
+  }
+}, 90_000);
+
+test('fixture verification requires evidence of a changed result beyond the edited control', async () => {
+  const reports = structuredClone(await describeExamples());
+  const probes = reports.flatMap(r => r.blocks.flatMap(b => b.probes));
+  for (const probe of probes) {
+    probe.now = ['Slider moved'];
+    delete probe.outputChanged;
+  }
+  // Older score reports accepted a line change alone. Fresh fixtures must prove more.
+  expect(() => verifyReferenceReports(examples, reports)).toThrow(/outputChanged/);
+  for (const probe of probes) probe.outputChanged = false;
+  expect(() => verifyReferenceReports(examples, reports)).toThrow(/no observed change/);
 }, 90_000);
 
 // Drive several edits in order. Independent endpoint probes cannot see

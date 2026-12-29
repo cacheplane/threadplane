@@ -114,9 +114,9 @@ doesn't prove the new image started.
 - Verify Mastra still uses the same volume and can resume a suspended thread.
 
 With the workspace dependencies and Playwright Chromium installed, run the
-following from the repo root. The Mastra tests use the live model to approve
-and cancel fictional reservations. The standalone demo tests check the page
-and its origin policy.
+following from the repo root. The Mastra tests replay the approval and
+cancellation streams in the deployed UI. The standalone demo tests check
+the page and its origin policy. No provider key is needed.
 
 ```sh
 PRODUCTION_SMOKE=true BASE_URL=https://threadplane.ai \
@@ -128,8 +128,9 @@ PRODUCTION_SMOKE=true BASE_URL=https://threadplane.ai \
 
 ### Verify Mastra after sleep
 
-The smoke tests exercise both approval choices. To check persistence across
-sleep, open the [Mastra demo](https://examples.threadplane.ai/runtimes/mastra/)
+The replay does not exercise storage across sleep. The following separate
+manual check can incur model charges. When live testing is authorized,
+open the [Mastra demo](https://examples.threadplane.ai/runtimes/mastra/)
 in separate tabs with fresh threads.
 
 1. Give the trip a unique name in one conversation. In another, choose

@@ -28,6 +28,7 @@ _FIXTURE = json.loads(
 )
 _SELECT = _FIXTURE["selectFormat"]
 _GUARD = _FIXTURE["answerGuard"]
+_ANTHROPIC = _FIXTURE["anthropic"]
 _FORMATS = ("a2ui", "json-render", "answer-ui", "markdown", "intelligent-ui")
 _UNSET = object()
 
@@ -351,14 +352,12 @@ def test_compile_message_may_be_a_sync_function():
         )
 
 
-# The cases above hand the guard a prebuilt message. These run a real chat model inside a
-# graph, because a model that reports no provider ID only gets one from the run.
-
-
-def _graph(model=None):
+def _graph(model=None, compile_message=None):
     model = model or FakeListChatModel(responses=["hello world"])
     builder = StateGraph(MessagesState)
-    builder.add_node("answer", answer_ui_node(model, "Format rules"))
+    builder.add_node(
+        "answer", answer_ui_node(model, "Format rules", compile_message=compile_message)
+    )
     builder.add_edge(START, "answer")
     builder.add_edge("answer", END)
     return builder.compile()
@@ -368,6 +367,25 @@ def _input():
     return {"messages": [HumanMessage(id="human-1", content="Plan a trip")]}
 
 
+def test_anthropic_compiles_only_visible_text_and_keeps_the_full_provider_message():
+    reply = AIMessage(**_ANTHROPIC["complete"])
+    seen = []
+    state = _input()
+    result = asyncio.run(_graph(_Model(reply), seen.append).ainvoke(state))
+    assert seen == [_ANTHROPIC["text"]]
+    assert result["messages"] == [*state["messages"], AIMessage(**_ANTHROPIC["complete"])]
+
+
+@pytest.mark.parametrize("case", _params(_ANTHROPIC["rejected"]))
+def test_anthropic_rejection_precedes_compilation(case):
+    seen = []
+    graph = _graph(_Model(AIMessage(**case["message"])), seen.append)
+    with pytest.raises(ValueError, match="Expected a complete interactive answer"):
+        asyncio.run(graph.ainvoke(_input()))
+    assert seen == []
+
+
+# A model that reports no provider ID only gets one from the run.
 def test_a_real_model_without_token_streaming_returns_the_answer_under_a_run_id():
     state = asyncio.run(_graph().ainvoke(_input()))
     assert len(state["messages"]) == 2
