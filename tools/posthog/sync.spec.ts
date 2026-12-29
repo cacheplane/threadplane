@@ -23,11 +23,36 @@ test('trend mapping retains descriptions, series names and valueless presence fi
   assert.deepEqual(output.query.source.series[0].properties, [{ key: 'transport', operator: 'is_not_set', type: 'event' }]);
 });
 
+test('Web Vitals retain their p75 metric and presence filter on the wire', () => {
+  const metric = '$web_vitals_INP_value';
+  const output = toPostHogInsight({
+    kind: 'trends', name: 'Interaction latency',
+    events: [{
+      event: '$web_vitals', math: 'p75', math_property: metric, traffic: 'production',
+      properties: [{ key: metric, operator: 'is_set' }],
+    }],
+  });
+  const [series] = output.query.source.series;
+  assert.equal(series.math, 'p75');
+  assert.equal(series.math_property, metric);
+  assert.deepEqual(series.properties[0], { key: metric, type: 'event', operator: 'is_set' });
+  assert.equal(series.properties[1].type, 'hogql');
+});
+
 test('wiring preserves manual memberships and detaches stale managed tiles without deleting insights', async () => {
   const root = await fixtureRoot();
   await writeFile(join(root, 'dashboards/d1.json'), JSON.stringify({ slug: 'd1', posthog_id: 10, name: 'D1', description: '', tiles: [{ insight: 'i1' }] }));
   await writeFile(join(root, 'insights/i1.json'), JSON.stringify({ slug: 'i1', posthog_id: 1, name: 'I1', kind: 'trends', events: [{ event: '$pageview' }] }));
-  const client = fakeClient({ dashboards: [{ id: 10, name: 'D1' }], insights: [{ id: 1, name: 'I1', dashboards: [99] }, { id: 2, name: 'Stale', dashboards: [10, 99] }, { id: 3, name: 'Manual', dashboards: [99] }] });
+  await writeFile(join(root, 'insights/i2.json'), JSON.stringify({ slug: 'i2', posthog_id: 2, name: 'Stale', kind: 'trends', events: [{ event: '$pageview' }] }));
+  const client = fakeClient({
+    dashboards: [{ id: 10, name: 'D1' }],
+    insights: [
+      { id: 1, name: 'I1', dashboards: [99] },
+      { id: 2, name: 'Stale', dashboards: [10, 99] },
+      { id: 3, name: 'Manual', dashboards: [10, 99] },
+      { id: 4, name: 'Manual without visible memberships' },
+    ],
+  });
   const writes: Array<[number, unknown]> = [];
   client.updateInsight = async (id, body) => { if (body.dashboards) writes.push([id, body.dashboards]); return { id, name: 'I' }; };
   client.deleteInsight = async () => { throw new Error('must not delete'); };
@@ -39,8 +64,12 @@ test('wiring preserves manual memberships and detaches stale managed tiles witho
 test('wiring failures increment failed count', async () => {
   const root = await fixtureRoot();
   await writeFile(join(root, 'dashboards/d1.json'), JSON.stringify({ slug: 'd1', posthog_id: 10, name: 'D1', description: '', tiles: [] }));
+  await writeFile(join(root, 'insights/i2.json'), JSON.stringify({ slug: 'i2', posthog_id: 2, name: 'Stale', kind: 'trends', events: [{ event: '$pageview' }] }));
   const client = fakeClient({ dashboards: [{ id: 10, name: 'D1' }], insights: [{ id: 2, name: 'Stale', dashboards: [10] }] });
-  client.updateInsight = async () => { throw new Error('network'); };
+  client.updateInsight = async (id, body) => {
+    if (body.dashboards) throw new Error('network');
+    return { id, name: 'Stale' };
+  };
   const result = await applyPlan({ root, client, plan: await computePlan({ root, client }) });
   assert.equal(result.failed, 1);
   assert.match(result.errors[0].slug, /wiring/);

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { WEB_VITAL_PROPERTIES } from './telemetry-contract.js';
 import { trafficModes } from './traffic.js';
 
 const slug = z.string().regex(/^[a-z0-9-]+$/, 'slug must be lowercase kebab-case');
@@ -28,7 +29,8 @@ export const InsightLocal = z
           event: z.string(),
           traffic: z.enum(trafficModes).optional(),
           name: z.string().optional(),
-          math: z.enum(['total', 'dau', 'unique_session']).optional(),
+          math: z.enum(['total', 'dau', 'unique_session', 'p75']).optional(),
+          math_property: z.enum(WEB_VITAL_PROPERTIES).optional(),
           properties: z
             .array(
               z.object({
@@ -38,7 +40,12 @@ export const InsightLocal = z
               }).refine((property) => ['is_set', 'is_not_set'].includes(property.operator) || property.value !== undefined, 'comparison filters require a value'),
             )
             .optional(),
-        }),
+        }).refine(
+          series => series.math === 'p75'
+            ? series.event === '$web_vitals' && series.math_property !== undefined
+            : series.math_property === undefined,
+          { message: 'math_property requires a p75 Web Vitals measurement', path: ['math_property'] },
+        ),
       )
       .optional(),
     breakdown: z.string().optional(),

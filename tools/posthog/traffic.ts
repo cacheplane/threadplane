@@ -1,7 +1,7 @@
 /** Series selectors for managed trends. Raw capture is never modified. */
 export const trafficModes = [
   'raw', 'filtered', 'google', 'direct', 'suspected', 'missing-session',
-  'unexpected-host', 'single',
+  'unexpected-host', 'single', 'production', 'audience', 'current', 'invalid-context',
 ] as const;
 
 /** Optional traffic selection on a trend series. */
@@ -53,8 +53,16 @@ function sessions(profile?: string) {
 }
 
 const suspected = sessions(`${google} OR ${direct}`);
+const filtered = `NOT (${suspected})`;
+const validContext = "properties.project = 'threadplane' AND properties.environment = 'production' AND toString(properties.schema_version) = '2'";
+// Clients predating the schema rollout have no context fields at all.
+const hasContext = 'isNotNull(properties.project) OR isNotNull(properties.environment) OR isNotNull(properties.schema_version)';
 const filters = {
-  filtered: `NOT (${suspected})`,
+  filtered,
+  production,
+  audience: `${production} AND ${filtered}`,
+  current: `${production} AND ${validContext}`,
+  'invalid-context': `${production} AND (${hasContext}) AND NOT coalesce((${validContext}), false)`,
   google: sessions(google),
   direct: sessions(direct),
   suspected,
@@ -65,7 +73,7 @@ const filters = {
 
 /** Match managed website events only. Dedicated AI and product telemetry stay raw. */
 export function trafficProperties(event: string, mode?: TrafficMode) {
-  const browser = /^(\$pageview$|marketing:(?!ai_)|docs:|blog:)/.test(event);
+  const browser = /^(\$(pageview|pageleave|web_vitals)$|marketing:(?!ai_)|docs:|blog:)/.test(event);
   const selection = mode ?? (browser ? 'filtered' : 'raw');
   return selection === 'raw' ? [] : [{ type: 'hogql', key: filters[selection] }];
 }
