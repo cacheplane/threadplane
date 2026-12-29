@@ -89,6 +89,8 @@ export interface AnswerUiSlotProps<M> {
   readonly message: M;
   readonly labels: AnswerUiSlotLabels;
 }
+
+/** Options for `answerUi()` that control which blocks React chat runs and how it renders them. */
 export interface AnswerUiOptions<M, P = never> {
   /**
    * The authorization. Return true only for a message the application trusts

@@ -219,5 +219,8 @@ export function answerUiNode(
   };
 }
 
-/** @deprecated Renamed to `answerUiNode`. */
+/**
+ * Compatibility alias for the LangGraph node that streams interactive answers.
+ * @deprecated Use `answerUiNode`.
+ */
 export const intelligentUIAnswer = answerUiNode;

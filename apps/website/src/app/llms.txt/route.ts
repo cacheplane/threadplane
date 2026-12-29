@@ -1,7 +1,7 @@
 import { AGENT_INTRODUCTION } from '../../lib/agent-introduction';
 import { NextResponse } from 'next/server';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
-import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION } from '../../lib/installation';
+import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANGULAR_SDK_VERSION, UI_CANDIDATE_VERSION } from '../../lib/installation';
 
 function buildLlmsTxt(): string {
   return [
@@ -22,6 +22,7 @@ function buildLlmsTxt(): string {
     '- @threadplane/content — framework-neutral Markdown, message, JSON and A2UI content models',
     '- @threadplane/angular/render — generative UI runtime (Vercel json-render + Google A2UI)',
     '- @threadplane/a2ui — protocol types, JSONL parser, dynamic value resolver, and pointer helpers for A2UI streams',
+    `- @threadplane/answer-ui — experimental interactive blocks in Angular and React chat. Pin the SDK and its Threadplane peers to ${UI_CANDIDATE_VERSION} for this feature. The installation commands below use stable ${ANGULAR_SDK_VERSION}.`,
     '- @threadplane/middleware — LangGraph.js helpers for browser-executed client tools',
     '- threadplane-middleware — Python LangGraph helpers for browser-executed client tools',
     '- @threadplane/telemetry — browser, Node, and shared instrumentation helpers',

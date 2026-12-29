@@ -2,6 +2,7 @@ import { resourceGraph, type ResourceHandler } from './resource-graph.js';
 export type { ResourceHandler } from './resource-graph.js';
 import type { AnswerUiPhase, AnswerUiNode, Frame } from './api.js';
 
+/** Runs workflow tasks with timeouts and supports cancellation of both tasks and delays. */
 export interface Interpreter {
   sleep(ms: number, signal: AbortSignal): Promise<void>;
   run<T>(
@@ -11,6 +12,7 @@ export interface Interpreter {
   ): Promise<T>;
 }
 
+/** Default workflow interpreter using native promises, timers and abort signals. */
 export const lightweight: Interpreter = {
   sleep(ms, signal) {
     return new Promise((resolve, reject) => {
@@ -49,6 +51,8 @@ export const lightweight: Interpreter = {
 };
 
 type Resource = Extract<AnswerUiNode, { type: 'resource' }>;
+
+/** Current resource state, command availability and any receipt from a successful command. */
 export interface WorkflowSnapshot<T, R> {
   readonly status: 'idle' | 'loading' | 'ready' | 'failed';
   readonly value?: T;
@@ -59,6 +63,8 @@ export interface WorkflowSnapshot<T, R> {
   readonly receipt?: R;
   readonly secondsLeft?: number;
 }
+
+/** Binds an answer's named resource and command to host callbacks and a state listener. */
 export interface WorkflowOptions<T, R> extends ResourceHandler<T> {
   dependencies?: Readonly<Record<string, ResourceHandler>>;
   resource: string;

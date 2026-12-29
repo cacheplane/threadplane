@@ -5,6 +5,12 @@ description: Review the React chat APIs for 0.4.0 and follow the examples for se
 
 # React chat changelog
 
+## 0.5.0-rc.6
+
+React chat runs experimental [Answer UI blocks](/docs/react/render/guides/answer-ui) in new replies by default. Saved replies wait for the reader to press **Run**. When you send, retry or regenerate a message, Chat scrolls to the latest reply. During streaming, it keeps your place while you select text or use a control.
+
+Review the [upgrade steps](/docs/react/chat/migrations/upgrading) and [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.6). Stable installs still use `0.4.0`.
+
 ## 0.5.0-rc.5
 
 After you answer or cancel a client tool, the next request appears on its own transcript row even if the old row still looks active. The renderer also rejects custom array properties beyond the last valid index.

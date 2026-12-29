@@ -15,10 +15,12 @@ export {
 // importing this entry costs nothing until then.
 const loadCompiler = () => import('./page-compiler');
 
-type Session = {
+type MessageSubscription = {
   getSnapshot(): { readonly messages: readonly Message[] };
   subscribe(notify: () => void): () => void;
 };
+
+/** Identifies a block by its assistant message ID and zero-based index within that message. */
 export interface AnswerUiLocation {
   readonly id: string;
   /**
@@ -126,7 +128,7 @@ function compileStream(
  * {@link createPartFeed} instead.
  */
 export function fromAgentMessage(
-  session: Session,
+  session: MessageSubscription,
   { id, index }: AnswerUiLocation
 ): Source {
   if (!Number.isInteger(index) || index < 0 || index >= answerUiLimits().blocks)
@@ -162,7 +164,8 @@ export function fromAgentMessage(
   }, index);
 }
 
-export interface B4MessageFeed extends Session {
+/** Converts one B4.run event stream into snapshots of a single assistant message for subscribers. */
+export interface B4MessageFeed extends MessageSubscription {
   getSnapshot(): AgentSnapshot;
   consume(
     frames: AsyncIterable<{ event: string; data: unknown }>,

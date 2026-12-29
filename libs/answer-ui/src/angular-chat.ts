@@ -153,6 +153,7 @@ class DeferredAnswerUiBlockComponent {
   });
 }
 
+/** Options for `answerUi()` that control which blocks Angular chat runs and how it renders them. */
 export interface AnswerUiOptions<M> {
   /**
    * The authorization. Return true only for a message the application trusts

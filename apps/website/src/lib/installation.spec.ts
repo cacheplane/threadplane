@@ -8,25 +8,31 @@ import {
   REACT_CANDIDATE_COMMANDS,
   REACT_INSTALL_GUIDE,
   REACT_SDK_VERSION,
+  UI_CANDIDATE_COMMANDS,
+  UI_CANDIDATE_VERSION,
 } from './installation';
 import { resolveWebsiteDir } from './website-dir';
 
 const a2uiQuickstart = join('a2ui', 'getting-started', 'quickstart.mdx');
-const a2uiCandidate = '0.5.0-rc.5';
+const answerUiGuide = join('render', 'guides', 'answer-ui.mdx');
 
-it.each([
-  ['angular', ['angular', 'a2ui']],
-  ['react', ['react', 'core', 'content', 'a2ui']],
-] as const)('installs the verified A2UI 1.0 candidate together in the %s quickstart', (framework, packages) => {
-  const file = join(resolveWebsiteDir(), 'content/docs', framework, a2uiQuickstart);
-  const command = packages.map(name => `@threadplane/${name}@${a2uiCandidate}`).join(' ');
-  expect(readFileSync(file, 'utf8').split(/\r?\n/)).toContain(`npm install --save-exact ${command}`);
+it('pins Answer UI and A2UI to the verified release candidate', () => {
+  expect(UI_CANDIDATE_VERSION).toBe('0.5.0-rc.6');
+});
+
+it.each(['angular', 'react'] as const)('matches the %s UI guides to the candidate install commands', framework => {
+  const docs = join(resolveWebsiteDir(), 'content/docs', framework);
+  const lines = (file: string) => readFileSync(join(docs, file), 'utf8').split(/\r?\n/);
+  expect(lines(a2uiQuickstart)).toContain(UI_CANDIDATE_COMMANDS[framework].a2ui);
+  const answerUi = lines(answerUiGuide);
+  expect(answerUi).toContain(UI_CANDIDATE_COMMANDS[framework]['answer-ui']);
+  expect(answerUi).toContain(`npm install --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
 });
 
 it.each(['angular', 'react'])('keeps the %s Strands adapter aligned with the A2UI candidate', framework => {
   const docs = join(resolveWebsiteDir(), 'content/docs', framework);
   const strands = join(docs, 'runtimes/aws-strands/quickstart.mdx');
-  expect(readFileSync(strands, 'utf8')).toContain(`@threadplane/ag-ui@${a2uiCandidate}`);
+  expect(readFileSync(strands, 'utf8')).toContain(`@threadplane/ag-ui@${UI_CANDIDATE_VERSION}`);
   expect(readFileSync(join(docs, a2uiQuickstart), 'utf8')).toContain('/integrations/strands-agents#guest-form');
 });
 
@@ -47,7 +53,7 @@ it.each([
         line === 'npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7'
       ) continue;
       for (const [spec, name] of line.matchAll(/(@threadplane\/[\w-]+)(?:@\S+)?/g)) {
-        const expected = file === a2uiQuickstart ? a2uiCandidate : version;
+        const expected = file === a2uiQuickstart || file === answerUiGuide ? UI_CANDIDATE_VERSION : version;
         expect(spec, `${file}: ${line}`).toBe(`${name}@${expected}`);
       }
     }

@@ -335,10 +335,14 @@ against one shared case table.
 
 ## Experimental interactive answers
 
-This node is experimental. Its signature may change in a later release. It works with
-`@threadplane/answer-ui`, which is on npm from the release after `0.5.0-rc.5`. The
-`@threadplane/answer-ui/compiler` import and the `answer-ui` command below come from
-that package.
+This node is experimental. Its signature may change in a later release. For
+Angular or React chat at `0.5.0-rc.6`, install the matching compiler and CLI
+in your server project. Stable `0.4.0` chat does not include Answer UI.
+
+```sh
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+```
+
 `answerUiNode` itself has no dependency on that package. It accepts a string or
 a synchronous function for `instructions` and an optional `compile` callback.
 

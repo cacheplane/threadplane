@@ -32,6 +32,16 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['angular/markdown', 'angular', 'markdown/src/public-api.ts'],
   ['angular/render', 'angular', 'render/src/public-api.ts'],
   ['angular/testing', 'angular', 'testing/src/public-api.ts'],
+  ['answer-ui', 'shared', 'src/index.ts'],
+  ['answer-ui/angular', 'angular', 'src/angular.ts'],
+  ['answer-ui/angular/chat', 'angular', 'src/angular-chat.ts'],
+  ['answer-ui/compiler', 'shared', 'src/compiler-api.ts'],
+  ['answer-ui/effect', 'shared', 'src/effect.ts'],
+  ['answer-ui/effects', 'shared', 'src/effects.ts'],
+  ['answer-ui/messages', 'shared', 'src/messages.ts'],
+  ['answer-ui/react', 'react', 'src/react.ts'],
+  ['answer-ui/react/chat', 'react', 'src/react-chat.ts'],
+  ['answer-ui/tables', 'shared', 'src/tables.ts'],
   ['content', 'shared', 'src/index.ts'],
   ...['markdown', 'messages', 'message-parts', 'json', 'a2ui', 'render-state', 'testing'].map(
     (name) =>
@@ -92,7 +102,7 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
       'react/debug',
     ].includes(id)
       ? 'chat'
-      : id === 'react/render' || id === 'angular/render'
+      : id === 'react/render' || id === 'angular/render' || project === 'answer-ui'
       ? 'render'
       : [
           'react/a2ui/foundation',
@@ -145,6 +155,10 @@ export function reexportedEntries(): Readonly<Record<string, string>> {
 /** Assets and install implementation exports are intentionally outside TypeScript reference. */
 export const EXCLUDED_EXPORTS = new Set([
   'a2ui/package.json',
+  // Runtime assets added to the published manifest by build-package.mts.
+  'answer-ui/worker.js',
+  'answer-ui/engine.wasm',
+  'answer-ui/quickjs-8m.wasm',
   // The development runtime alone; `telemetry/browser` re-exports and
   // documents every symbol it has.
   'telemetry/browser/development',
@@ -191,7 +205,7 @@ export function validateRegistry(
   root: string,
   entries: readonly SdkEntrypoint[]
 ): void {
-  const imports = new Set(entries.map((entry) => entry.importPath));
+  const imports = new Map(entries.map((entry) => [entry.importPath, entry]));
   const projects = new Set(entries.map((entry) => entry.project));
   if (
     imports.size !== entries.length ||
@@ -219,9 +233,18 @@ export function validateRegistry(
         Object.entries(entry).some(
           ([name, child]) => name === 'types' || hasTypes(child)
         );
-      if (hasTypes(value) && !imports.has(`@threadplane/${id}`))
-        throw new Error(`Unregistered typed export: ${id}`);
-      if (!hasTypes(value)) throw new Error(`Unclassified asset export: ${id}`);
+      // Answer UI exports source files in the workspace and declarations on npm.
+      const sourceExport =
+        typeof value === 'string' && /^\.\/.+\.tsx?$/.test(value);
+      if (!sourceExport && !hasTypes(value))
+        throw new Error(`Unclassified asset export: ${id}`);
+      const entry = imports.get(`@threadplane/${id}`);
+      if (!entry) throw new Error(`Unregistered typed export: ${id}`);
+      if (
+        sourceExport &&
+        path.resolve(base, value) !== path.resolve(root, entry.source)
+      )
+        throw new Error(`API entrypoint source disagrees with export: ${id}`);
     }
     const walk = (dir: string): void => {
       for (const child of fs.readdirSync(dir, { withFileTypes: true })) {

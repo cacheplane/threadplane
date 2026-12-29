@@ -33,16 +33,30 @@ ${INSTALL_COMMANDS.ag_ui}
 // Advance only after the clean React consumer passes against npm.
 export const REACT_SDK_VERSION = '0.4.0';
 
-function reactCommands(version: string) {
-  const install = (...packages: string[]) =>
-    'npm install --save-exact ' +
+function installExact(version: string, ...packages: string[]) {
+  return 'npm install --save-exact ' +
     packages.map((name) => `@threadplane/${name}@${version}`).join(' ');
+}
 
+// These examples use APIs that are not in the stable SDK.
+export const UI_CANDIDATE_VERSION = '0.5.0-rc.6';
+export const UI_CANDIDATE_COMMANDS = {
+  angular: {
+    'answer-ui': installExact(UI_CANDIDATE_VERSION, 'angular', 'core', 'content'),
+    a2ui: installExact(UI_CANDIDATE_VERSION, 'angular', 'a2ui'),
+  },
+  react: {
+    'answer-ui': installExact(UI_CANDIDATE_VERSION, 'react', 'core', 'content'),
+    a2ui: installExact(UI_CANDIDATE_VERSION, 'react', 'core', 'content', 'a2ui'),
+  },
+} as const;
+
+function reactCommands(version: string) {
   return {
-    fake: install('react', 'core', 'content'),
-    langgraph: install('langgraph'),
-    ag_ui: install('ag-ui'),
-    a2ui: install('a2ui'),
+    fake: installExact(version, 'react', 'core', 'content'),
+    langgraph: installExact(version, 'langgraph'),
+    ag_ui: installExact(version, 'ag-ui'),
+    a2ui: installExact(version, 'a2ui'),
   } as const;
 }
 

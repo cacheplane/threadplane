@@ -30,6 +30,8 @@ export type {
   AnswerUiActions,
   WorkerPolicy,
 } from './binding.js';
+
+/** Angular signals for the current frame and session state, plus the block's input and retry actions. */
 export type AnswerUiSignals = AnswerUiActions & {
   [K in keyof AnswerUiSnapshot]: Signal<AnswerUiSnapshot[K]>;
 };

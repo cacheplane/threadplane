@@ -12,6 +12,7 @@ export type GenerativeUiFormat =
 const FORMATS: readonly unknown[] = ['a2ui', 'json-render', 'answer-ui', 'markdown'];
 const current = (value: unknown): unknown => (value === 'intelligent-ui' ? 'answer-ui' : value);
 
+/** The requested format, client capabilities and server policy for the next reply. */
 export interface SelectGenerativeUiFormatInput {
   /** What the next answer should use, for example a `gen_ui_mode` value from state. Untrusted. */
   preference?: string | null;
