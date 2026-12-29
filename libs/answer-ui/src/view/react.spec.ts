@@ -20,6 +20,7 @@ import {
   answerUi,
   useAnswerUiPart,
   type AnswerUiComponents,
+  type AnswerUiEvent,
   type AnswerUiPart,
   type RangeControl,
 } from '../react';
@@ -550,6 +551,53 @@ test('changing an inline observer leaves the current guest running', async () =>
   view.unmount();
   await Promise.resolve();
   expect(events).toEqual(['start', 'first-frame', 'ready', 'disposed']);
+});
+
+test('enabling and disabling observation keeps the edited answer and reads its source once', async () => {
+  const h = recording();
+  const events: string[] = [];
+  const onEvent = (event: AnswerUiEvent) => events.push(event.type);
+  const source = vi.fn(() => new Response(
+    JSON.stringify({ type: 'program', program: programs[0] }) + '\n' +
+    JSON.stringify({ type: 'done', revision: 1 }) + '\n'
+  ));
+  const element = (observe: boolean) => createElement(AnswerUiBlock, {
+    source,
+    options: { loadRuntime: h.loadRuntime, onEvent: observe ? onEvent : undefined },
+  });
+  const view = render(element(false));
+  const range = await screen.findByRole('slider', { name: 'Copies' });
+  fireEvent.input(range, { target: { value: '40' } });
+  act(() => h.created[0].onFrame(slider(40)));
+
+  view.rerender(element(true));
+  await act(async () => h.created[0].onPhase?.('suspended'));
+  view.rerender(element(false));
+  await act(async () => h.created[0].onPhase?.('restoring'));
+
+  expect(source).toHaveBeenCalledOnce();
+  expect(h.created).toHaveLength(1);
+  expect((screen.getByRole('slider') as HTMLInputElement).value).toBe('40');
+  expect(events).toEqual(['suspended']);
+});
+
+test('replacing the source and observer delivers disposal to the previous observer', async () => {
+  const h = runtime();
+  const first: string[] = [];
+  const second: string[] = [];
+  const element = (events: string[]) => createElement(AnswerUiBlock, {
+    source: [...programs],
+    options: {
+      loadRuntime: h.loadRuntime,
+      onEvent: event => { events.push(event.type); },
+    },
+  });
+  const view = render(element(first));
+  await waitFor(() => expect(first).toContain('ready'));
+  view.rerender(element(second));
+  await waitFor(() => expect(second).toContain('ready'));
+  expect(first).toEqual(['start', 'first-frame', 'ready', 'disposed']);
+  expect(second).toEqual(['start', 'first-frame', 'ready']);
 });
 
 test('the recorded two-block turn mounts one independent block per part', async () => {

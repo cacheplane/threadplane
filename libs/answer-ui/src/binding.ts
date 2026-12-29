@@ -76,9 +76,12 @@ const failures = new Set<Failure>([
   'source-refused', 'source-failed',
 ]);
 
-function observe(listener: NonNullable<AnswerUiBindingOptions['onEvent']>) {
+function observe(observer: Pick<AnswerUiBindingOptions, 'onEvent'>) {
   const began = performance.now();
   return (type: AnswerUiEvent['type'], failure?: Failure) => {
+    // Capture the listener before queuing. A render can replace it before delivery.
+    const listener = observer.onEvent;
+    if (!listener) return;
     const elapsedMs = Math.max(0, Math.round(performance.now() - began));
     const event: AnswerUiEvent = type === 'error'
       ? { type, elapsedMs, code: failure && failures.has(failure) ? failure : 'host-failed' }
@@ -196,7 +199,8 @@ export function createAnswerUiStore(
 ) {
   let state = idle;
   let mounted = false;
-  let current: { controller: AbortController; answer?: AnswerUiHandle; emit?: ReturnType<typeof observe> } | undefined;
+  const observer = { onEvent: options.onEvent };
+  let current: { controller: AbortController; answer?: AnswerUiHandle; emit: ReturnType<typeof observe> } | undefined;
   // A rejection lasts until the frame that answers the next edit. The ticks
   // of a clock and more of the answer do not take it away.
   let edited = false;
@@ -211,8 +215,8 @@ export function createAnswerUiStore(
     edited = false;
     old?.controller.abort();
     old?.answer?.dispose();
-    if (failure !== undefined) old?.emit?.('error', failure);
-    old?.emit?.('disposed');
+    if (failure !== undefined) old?.emit('error', failure);
+    old?.emit('disposed');
   }
   async function run(source: AnswerUiSource, controller: AbortController) {
     const { signal } = controller;
@@ -367,13 +371,16 @@ export function createAnswerUiStore(
     if (!mounted || source === null) return;
     close();
     const controller = new AbortController();
-    current = { controller, emit: options.onEvent && observe(options.onEvent) };
-    current.emit?.('start');
+    current = { controller, emit: observe(observer) };
+    current.emit('start');
     update({ ...idle, status: 'loading' });
     void run(source, controller);
   }
   return {
     getSnapshot: () => state,
+    setOnEvent(listener: AnswerUiBindingOptions['onEvent']) {
+      observer.onEvent = listener;
+    },
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {

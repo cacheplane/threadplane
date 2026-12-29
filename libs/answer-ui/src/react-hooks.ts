@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   createAnswerUiStore,
   idle,
@@ -30,23 +30,20 @@ export function useAnswerUi(
   options: AnswerUiBindingOptions = {}
 ): AnswerUiSnapshot & AnswerUiActions {
   const { workers, target, pool, compact, loadRuntime } = options;
-  // An inline observer may change on every frame. It must not restart the answer.
-  const listener = useRef(options.onEvent);
-  const observing = !!options.onEvent;
-  useEffect(() => {
-    listener.current = options.onEvent;
-  }, [options.onEvent]);
   const store = useMemo(
     () =>
       createAnswerUiStore(source, {
         workers,
         target,
         loadRuntime,
-        onEvent: observing ? event => listener.current?.(event) : undefined,
         ...(pool ? { pool } : { compact }),
       }),
-    [source, workers, target, loadRuntime, pool, compact, observing]
+    [source, workers, target, loadRuntime, pool, compact]
   );
+  // An observer belongs to this answer. Replacing it must not reopen the source.
+  useEffect(() => {
+    store.setOnEvent(options.onEvent);
+  }, [store, options.onEvent]);
   const snapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,
