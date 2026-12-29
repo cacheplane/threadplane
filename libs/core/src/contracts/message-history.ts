@@ -8,9 +8,34 @@ const history = new WeakMap<ɵMessageReader, { readonly base?: readonly Message[
 export type ɵMessageReader = Pick<readonly Message[], 'length' | 'at'>;
 
 const readers = new WeakMap<object, ɵMessageReader>();
+const renderSnapshots = new WeakMap<object, () => object>();
+
+/** @internal Keep lazy fields private. Public consumers may require frozen
+ * data descriptors, including when validating a saved turn. */
+export function ɵsnapshotGetter<T extends object>(read: () => T): () => T {
+  const copies = new WeakMap<T, T>();
+  const getSnapshot = () => {
+    const snapshot = read();
+    if (!readers.has(snapshot)) return snapshot;
+    let copy = copies.get(snapshot);
+    if (!copy) {
+      copy = Object.freeze({ ...snapshot });
+      copies.set(snapshot, copy);
+    }
+    return copy;
+  };
+  renderSnapshots.set(getSnapshot, read);
+  return getSnapshot;
+}
+
+/** @internal Only sessions with a registered getter have a lazy view. */
+export function ɵrenderSnapshot<T extends object>(session: { getSnapshot(): T }): T {
+  const read = renderSnapshots.get(session.getSnapshot);
+  return read ? read() as T : session.getSnapshot();
+}
 
 /** @internal Only reuse a key for immutable versions of the same assistant
- * with identical history. The snapshot's public messages getter stays lazy. */
+ * with identical history. Only the internal snapshot is lazy. */
 export function ɵregisterMessageReader(
   snapshot: object,
   reader: ɵMessageReader,

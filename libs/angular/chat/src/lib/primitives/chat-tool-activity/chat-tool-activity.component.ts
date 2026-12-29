@@ -15,7 +15,6 @@ import { CitationsResolverService } from '@threadplane/angular/chat/shared';
 import {
   ChatStatusPanelComponent,
   STATUS_PANEL_ERROR_STYLES,
-  STATUS_PANEL_RETRY_STYLES,
   STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -249,7 +248,6 @@ export class ChatToolReceiptsComponent {
   styles: [
     CHAT_HOST_TOKENS,
     activityStyles,
-    STATUS_PANEL_RETRY_STYLES,
   ],
   template: ` <section
     class="tp-tool-activity"
@@ -356,7 +354,6 @@ export class ChatToolActivityComponent {
     ACTIVITY_SUMMARY_STYLES,
     STATUS_PANEL_TEXT_STYLES,
     STATUS_PANEL_ERROR_STYLES,
-    STATUS_PANEL_RETRY_STYLES,
   ],
   template: ` <section
     class="tp-tool-activity-group"

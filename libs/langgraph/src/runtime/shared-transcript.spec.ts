@@ -1,5 +1,6 @@
 import {
   ɵmessageReader,
+  ɵrenderSnapshot,
   ɵonlyTailChanged,
   ɵsameMessageHistory,
 } from '@threadplane/core';
@@ -20,6 +21,34 @@ const chunk = (content: string, reasoning?: string) => ({
 });
 
 describe('shared transcripts', () => {
+  it('keeps public snapshots frozen plain data for descriptor-based consumers', async () => {
+    const f = controlledSession();
+    f.getHistory.mockResolvedValue([saved('start', history)]);
+    try {
+      await f.session.load?.();
+      const run = f.session.submit(null);
+      await f.started();
+      await f.emit(chunk('draft'));
+      const draft = f.session.getSnapshot();
+      expect(Object.getOwnPropertyDescriptor(draft, 'messages')).toMatchObject({
+        value: draft.messages,
+        writable: false,
+        enumerable: true,
+      });
+      expect(Object.isFrozen(draft)).toBe(true);
+      expect(f.session.getSnapshot()).toBe(draft);
+      f.streams[0].finish();
+      await run;
+      const settled = f.session.getSnapshot();
+      expect(Object.getOwnPropertyDescriptor(settled, 'messages')?.value).toBe(
+        settled.messages
+      );
+      expect(settled).not.toBe(draft);
+    } finally {
+      f.session.dispose();
+    }
+  });
+
   it('shares decision records through closure without forcing a public messages array', async () => {
     const f = controlledSession();
     const decision = {
@@ -36,7 +65,7 @@ describe('shared transcripts', () => {
       const run = f.session.submit(null);
       await f.started();
       await f.emit(chunk('draft'));
-      const draft = f.session.getSnapshot();
+      const draft = ɵrenderSnapshot(f.session);
       await f.emit({
         type: 'values',
         data: {
@@ -44,10 +73,10 @@ describe('shared transcripts', () => {
           messages: [...history, { id: 'tail', type: 'ai', content: 'final' }],
         },
       });
-      const terminal = f.session.getSnapshot();
+      const terminal = ɵrenderSnapshot(f.session);
       f.streams[0].finish();
       expect(await run).toBe('success');
-      const settled = f.session.getSnapshot();
+      const settled = ɵrenderSnapshot(f.session);
       expect(draft.decisions).toBeUndefined();
       expect(terminal.decisions).toEqual([decision]);
       expect(settled.decisions).toBe(terminal.decisions);
@@ -68,16 +97,16 @@ describe('shared transcripts', () => {
       f.getHistory.mockResolvedValue([saved('start', history)]);
       try {
         await f.session.load?.();
-        const prior = f.session.getSnapshot();
+        const prior = ɵrenderSnapshot(f.session);
         const run = f.session.submit(null);
         await f.started();
         if (reasoning) await f.emit(chunk('', 'Plan'));
         await f.emit(chunk('a'));
-        const first = f.session.getSnapshot();
+        const first = ɵrenderSnapshot(f.session);
         await f.emit(chunk('b'));
-        const second = f.session.getSnapshot();
+        const second = ɵrenderSnapshot(f.session);
         await f.emit(chunk('c'));
-        const third = f.session.getSnapshot();
+        const third = ɵrenderSnapshot(f.session);
         await f.emit({
           type: 'values',
           data: {
@@ -94,7 +123,7 @@ describe('shared transcripts', () => {
         });
         f.streams[0].finish();
         expect(await run).toBe('success');
-        const final = f.session.getSnapshot();
+        const final = ɵrenderSnapshot(f.session);
         for (const [i, snap] of [first, second, third, final].entries()) {
           expect(Object.isFrozen(snap)).toBe(true);
           const view = readRange(snap, 89, 12);
@@ -145,13 +174,13 @@ describe('shared transcripts', () => {
       const run = f.session.submit(null);
       await f.started();
       await f.emit(chunk('draft'));
-      const draft = f.session.getSnapshot();
+      const draft = ɵrenderSnapshot(f.session);
       const rows = [...history, { id: 'tail', type: 'ai', content: 'final' }];
       rows[2] = { ...rows[2], content: 'edited' };
       await f.emit({ type: 'values', data: { messages: rows } });
       f.streams[0].finish();
       expect(await run).toBe('success');
-      const final = f.session.getSnapshot();
+      const final = ɵrenderSnapshot(f.session);
       expect(draft.messages[2].content).toBe('saved');
       expect(final.messages[2].content).toBe('edited');
       expect(final.messages[3]).toBe(draft.messages[3]);
@@ -167,14 +196,14 @@ it('bounds ranges and preserves observable array behavior for subscribers', asyn
   f.getHistory.mockResolvedValue([saved('start', history)]);
   const snapshots: ReturnType<typeof f.session.getSnapshot>[] = [];
   const unsubscribe = f.session.subscribe(() =>
-    snapshots.push(f.session.getSnapshot())
+    snapshots.push(ɵrenderSnapshot(f.session))
   );
   try {
     await f.session.load?.();
     const run = f.session.submit(null);
     await f.started();
     await f.emit(chunk('one'));
-    const one = f.session.getSnapshot();
+    const one = ɵrenderSnapshot(f.session);
     expect(readRange(one, 99, 100)).toHaveLength(2);
     expect(readRange(one, 101, 1)).toEqual([]);
     expect(readRange(one, 1, 0)).toEqual([]);
@@ -190,7 +219,7 @@ it('bounds ranges and preserves observable array behavior for subscribers', asyn
       'tail',
     ]);
     await f.emit(chunk(' two'));
-    const next = f.session.getSnapshot();
+    const next = ɵrenderSnapshot(f.session);
     expect(hasArray(next)).toBe(false);
     expect(next.messages.at(-1)?.content).toBe('one two');
     expect(one.messages).toBe(array);
@@ -217,12 +246,12 @@ it('keeps 200 range reads independent of the 10,000-row prefix', async () => {
     const run = f.session.submit(null);
     await f.started();
     await f.emit(chunk(''));
-    const first = f.session.getSnapshot();
+    const first = ɵrenderSnapshot(f.session);
     let exposed = 0,
       refs = 0;
     for (let i = 0; i < 200; i++) {
       await f.emit(chunk('x'));
-      const version = f.session.getSnapshot();
+      const version = ɵrenderSnapshot(f.session);
       const range = readRange(version, 9989, 12);
       refs += range.length;
       if (hasArray(version)) exposed++;
@@ -239,7 +268,7 @@ it('keeps 200 range reads independent of the 10,000-row prefix', async () => {
     });
     f.streams[0].finish();
     expect(await run).toBe('success');
-    const last = f.session.getSnapshot();
+    const last = ɵrenderSnapshot(f.session);
     expect({ refs, exposed }).toEqual({ refs: 2400, exposed: 0 });
     expect(hasArray(first)).toBe(false);
     expect(hasArray(last)).toBe(false);

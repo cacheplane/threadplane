@@ -2,6 +2,44 @@
   "schemaVersion": 1,
   "purpose": "Planning ownership for the reviewed migration scope. Existing task assignments are preserved; in-progress records identify bounded runtime/configuration subsets, not whole-task completion. Inventory validation is not React parity.",
   "rows": [
+    {
+      "id": "export:libs/angular/src/public-api.ts#ɵagentMessageRows",
+      "taskIds": [
+        "T06"
+      ],
+      "treatment": "angular-only",
+      "status": "in-progress",
+      "reason": "Internal Angular signal reader for the measured transcript. Custom agents retain the messages array contract."
+    },
+    {
+      "id": "source:libs/angular/chat/src/lib/agent/rows.ts",
+      "taskIds": [
+        "T03",
+        "T04"
+      ],
+      "treatment": "angular-only",
+      "status": "in-progress",
+      "reason": "Bounded lookup helpers for the Angular transcript, editing and keyboard navigation."
+    },
+    {
+      "id": "source:libs/langgraph/src/runtime/shared-transcript.ts",
+      "taskIds": [
+        "T09"
+      ],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Immutable shared message prefixes and lazy array materialization inside the LangGraph runtime. Public sessions return frozen data snapshots."
+    },
+    {
+      "id": "source:libs/langgraph/src/runtime/testing/transcript-work.ts",
+      "taskIds": [
+        "T09",
+        "T15"
+      ],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Test-only operation counters for completion and publication regression budgets."
+    },
     {"id": "source:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
     {"id": "component:libs/angular/chat/debug/src/lib/compositions/chat-debug/chat-debug-panel.component.ts#ChatDebugPanelComponent", "taskIds": ["T27"], "treatment": "angular-only", "status": "complete", "reason": "Deferred Angular Devtools panel."},
     {"id": "export:libs/angular/chat/src/public-api.ts#ChatRenderCatalog", "taskIds": ["T24"], "treatment": "angular-only", "status": "complete", "reason": "Angular Chat setup without an eager renderer import."},

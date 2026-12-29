@@ -47,7 +47,6 @@ import { activitySummary, formatElapsed, workingLabel } from '../chat-tool-activ
 import {
   ChatStatusPanelComponent,
   STATUS_PANEL_ERROR_STYLES,
-  STATUS_PANEL_RETRY_STYLES,
   STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
 import { ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
@@ -134,7 +133,6 @@ let nextChatToolCallsId = 0;
     ACTIVITY_SUMMARY_STYLES,
     STATUS_PANEL_TEXT_STYLES,
     STATUS_PANEL_ERROR_STYLES,
-    STATUS_PANEL_RETRY_STYLES,
     `
       :host {
         display: block;

@@ -60,6 +60,8 @@ export {
   ɵonlyTailChanged,
   ɵrecordMessageHistory,
   ɵregisterMessageReader,
+  ɵrenderSnapshot,
+  ɵsnapshotGetter,
   ɵsameMessageHistory,
   type ɵMessageReader,
 } from './contracts/message-history.js';

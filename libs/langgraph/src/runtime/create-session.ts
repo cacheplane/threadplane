@@ -1,5 +1,6 @@
 import {
   agentDecisionsFromState,
+  ɵsnapshotGetter,
   agentPlanFromState,
   completeDelivery,
   projectErrorDiagnostic,
@@ -4848,7 +4849,7 @@ export function createSession(
     });
 
   return {
-    getSnapshot: publication.getSnapshot,
+    getSnapshot: ɵsnapshotGetter(publication.getSnapshot),
     get threadId() {
       return threadId;
     },

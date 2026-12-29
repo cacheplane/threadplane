@@ -1,4 +1,4 @@
-import { ɵsameMessageHistory } from '@threadplane/core';
+import { ɵrenderSnapshot, ɵsameMessageHistory } from '@threadplane/core';
 import { describe, expect, it, vi } from 'vitest';
 import * as transcript from './shared-transcript';
 import { saved } from './testing/checkpoint-fixture';
@@ -132,7 +132,7 @@ describe('streaming over saved history', () => {
         expect(await run).toBe('success');
         expect(lookup.mock.calls.some(([, i]) => i < count)).toBe(false);
         expect(copies).not.toHaveBeenCalled();
-        expect(transcript.hasArray(f.session.getSnapshot())).toBe(false);
+        expect(transcript.hasArray(ɵrenderSnapshot(f.session))).toBe(false);
         expect(f.session.getSnapshot().messages.at(-1)?.content).toBe('final');
       } finally {
         lookup.mockRestore();

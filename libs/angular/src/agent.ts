@@ -13,6 +13,7 @@ import {
 } from '@angular/core';
 import {
   ɵmessageReader,
+  ɵrenderSnapshot,
   type ɵMessageReader,
   type AgentSession,
   type AgentSessionCustomEvent,
@@ -567,7 +568,7 @@ export function createAgent<TSession extends AgentSessionLike>(
     active = binding;
     shown.set(session);
 
-    let snapshot = session.getSnapshot();
+    let snapshot = ɵrenderSnapshot(session);
     source.set(snapshot);
     threadId.set(binding.threadId);
     if (previous) sessionEpoch.update((epoch) => epoch + 1);
@@ -577,7 +578,7 @@ export function createAgent<TSession extends AgentSessionLike>(
     binding.releases.push(
       session.subscribe(() => {
         if (active !== binding) return;
-        const published = session.getSnapshot();
+        const published = ɵrenderSnapshot(session);
         const began =
           (published as Members)['status'] === 'running' &&
           (snapshot as Members)['status'] !== 'running';
