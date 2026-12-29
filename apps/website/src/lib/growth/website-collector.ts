@@ -1,6 +1,7 @@
 // Type-only use of the internal contract does not bundle server code.
 // eslint-disable-next-line @nx/enforce-module-boundaries
 import type { CollectionEventV1 } from '@threadplane-internal/growth';
+import { privacyRequested } from '../analytics/privacy';
 import { getAcquisitionSession } from './acquisition-session';
 import {
   acquisitionProperties,
@@ -194,8 +195,11 @@ const browserCatalog: Record<string, WebsiteCatalog[string]> = {};
 let browserCollector: ReturnType<typeof createWebsiteCollector> | undefined;
 function collector() {
   return (browserCollector ??= createWebsiteCollector({
-    enabled:
-      process.env.NEXT_PUBLIC_GROWTH_WEBSITE_COLLECTION_ENABLED === 'true',
+    // Recheck both when recording and before a queued batch is delivered.
+    get enabled() {
+      return process.env.NEXT_PUBLIC_GROWTH_WEBSITE_COLLECTION_ENABLED === 'true' &&
+        !privacyRequested();
+    },
     catalog: browserCatalog,
     session: getAcquisitionSession,
     now: () => new Date(),

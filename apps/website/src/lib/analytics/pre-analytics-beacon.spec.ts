@@ -170,6 +170,22 @@ describe('the gate matches the website host and privacy policy', () => {
 });
 
 describe('preAnalyticsBeaconScript', () => {
+  it('respects a site opt-out both before arming and before exit', () => {
+    try {
+      const install = new Function(preAnalyticsBeaconScript(CONFIG));
+      install();
+      expect(handle()).toBeDefined();
+      document.cookie = 'site_analytics_opt_out=1; path=/';
+      window.dispatchEvent(new Event('pagehide'));
+      expect(sendBeacon).not.toHaveBeenCalled();
+      delete window.__tplanePreAnalytics;
+      install();
+      expect(handle()).toBeUndefined();
+    } finally {
+      document.cookie = 'site_analytics_opt_out=; Max-Age=0; path=/';
+    }
+  });
+
   it.each([{ doNotTrack: '1' }, { globalPrivacyControl: true }])('checks opt-outs at delivery', nav => {
     new Function(preAnalyticsBeaconScript(CONFIG))();
     vi.stubGlobal('navigator', { ...nav, sendBeacon });

@@ -9,6 +9,25 @@ const budget = () => createEmissionBudget(0);
 
 describe('middleware matcher', () => {
   it.each([
+    ['/privacy/analytics', ''],
+    ['/privacy/analytics/', ''],
+    ['/docs', 'theme=auto; site_analytics_opt_out=1'],
+  ])('excludes analytics preferences and opted-out visits on %s', (path, cookie) => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy');
+    vi.stubGlobal('fetch', send);
+    try {
+      const headers = new Headers({ cookie, referer: 'https://chatgpt.com/' });
+      const nextUrl = new URL('https://threadplane.ai' + path);
+      middleware({ headers, nextUrl } as never, { waitUntil: vi.fn() } as never);
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
     ['preview.vercel.app', '0', '0', false],
     ['threadplane.ai', '1', '0', false],
     ['threadplane.ai', '0', '1', false],

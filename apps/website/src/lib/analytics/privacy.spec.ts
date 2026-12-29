@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { analyticsEnvironment, beforeSend } from './privacy';
+import { analyticsEnvironment, beforeSend, requestOptedOut } from './privacy';
 
 test('only the site and explicit loopback hosts are eligible for analytics', () => {
   expect(analyticsEnvironment('www.threadplane.ai')).toBe('production');
@@ -54,5 +54,22 @@ test('recheck privacy signals at delivery even after SDK initialization', () => 
     }
   } finally {
     vi.unstubAllGlobals();
+  }
+});
+
+test('the site opt-out works without a project token and blocks delivery in open tabs', () => {
+  const event = { event: '$pageview', properties: {}, uuid: 'example' };
+  vi.stubGlobal('window', { location: { host: 'threadplane.ai' } });
+  vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', '');
+  try {
+    expect(beforeSend(event)).not.toBeNull();
+    document.cookie = 'site_analytics_opt_out=1; path=/';
+    expect(beforeSend(event)).toBeNull();
+    expect(requestOptedOut(new Headers({ cookie: 'theme=dark; site_analytics_opt_out=1' }))).toBe(true);
+    expect(requestOptedOut(new Headers({ cookie: 'other_site_analytics_opt_out=1; site_analytics_opt_out=10' }))).toBe(false);
+  } finally {
+    document.cookie = 'site_analytics_opt_out=; Max-Age=0; path=/';
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
   }
 });

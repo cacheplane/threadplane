@@ -156,6 +156,8 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
   const response = NextResponse.next();
 
   try {
+    // The preference page must work without first recording a visit.
+    if (/^\/privacy\/analytics\/?$/.test(request.nextUrl.pathname)) return response;
     const environment = analyticsEnvironment(request.nextUrl.host);
     if (process.env.NEXT_PUBLIC_POSTHOG_TOKEN?.trim() && !requestOptedOut(request.headers) &&
         (environment === 'production' || (environment === 'local' && process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true'))) {

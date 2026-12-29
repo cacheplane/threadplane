@@ -91,11 +91,12 @@ describe('website posthog init call', () => {
     expect(disarm).toHaveBeenCalledOnce();
   });
 
-  it.each(['localStorage', 'cookie'])('skips SDK startup after an opt-out in %s', async (store) => {
-    const key = '__ph_opt_in_out_dummy';
+  it.each(['localStorage', 'cookie', 'site cookie'])('skips SDK startup after an opt-out in %s', async (store) => {
+    const key = store === 'site cookie' ? 'site_analytics_opt_out' : '__ph_opt_in_out_dummy';
     vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy');
     vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
-    if (store === 'cookie') document.cookie = key + '=0; path=/';
+    if (store === 'site cookie') document.cookie = key + '=1; path=/';
+    else if (store === 'cookie') document.cookie = key + '=0; path=/';
     else vi.stubGlobal('localStorage', { getItem: (name: string) => name === key ? '0' : null });
     vi.resetModules();
     const disarm = vi.fn();

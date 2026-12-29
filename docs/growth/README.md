@@ -118,6 +118,13 @@ failure does not itself prove a lifecycle delivery failure. See the
 
 ## Website analytics configuration
 
+To exclude your own visits, open [analytics preferences](https://threadplane.ai/privacy/analytics)
+in each browser profile you use and opt out. Reload any open site tabs.
+The `site_analytics_opt_out=1` cookie lasts up to 400 days and also stops
+the Growth website collector. Choose **Remove exclusion** on the same page
+or clear just that cookie to undo it. Other opt-outs still apply, and
+historical events remain unchanged.
+
 The website SDK, early exit beacon and AI middleware accept only
 `threadplane.ai` and `www.threadplane.ai`. Set
 `NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL=true` to test on loopback. Preview hosts

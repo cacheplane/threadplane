@@ -17,11 +17,14 @@ export function privacyRequested(token?: string): boolean {
   const win = typeof window === 'undefined' ? undefined : window as Window & { doNotTrack?: string };
   if (nav?.globalPrivacyControl === true ||
       [nav?.doNotTrack, nav?.msDoNotTrack, win?.doNotTrack].some(value => /^(1|yes)$/i.test(String(value)))) return true;
-  if (!token || !win) return false;
-  // The inline beacon runs before posthog-js can enforce a previous opt-out.
-  const key = '__ph_opt_in_out_' + token;
+  if (!win) return false;
   try {
-    return localStorage.getItem(key) === '0' || document.cookie.split(';').some(c => c.trim() === key + '=0');
+    // This function is also serialized into the inline exit beacon.
+    const cookies = document.cookie.split(';').map(part => part.trim());
+    if (cookies.includes('site_analytics_opt_out=1')) return true;
+    if (!token) return false;
+    const key = '__ph_opt_in_out_' + token;
+    return localStorage.getItem(key) === '0' || cookies.includes(key + '=0');
   } catch {
     return true;
   }
@@ -31,8 +34,10 @@ export function privacyRequested(token?: string): boolean {
 export function requestOptedOut(headers: Headers): boolean {
   if (/^(1|yes)$/i.test(headers.get('dnt') ?? '') || headers.get('sec-gpc') === '1') return true;
   const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN;
-  const cookie = headers.get('cookie');
-  return !!token && !!cookie && cookie.split(';').some(c => c.trim() === '__ph_opt_in_out_' + token + '=0');
+  const cookies = headers.get('cookie')?.split(';').map(part => part.trim());
+  if (!cookies) return false;
+  return cookies.includes('site_analytics_opt_out=1') ||
+    (!!token && cookies.includes('__ph_opt_in_out_' + token + '=0'));
 }
 
 const privateField = /^(?:email|email_domain|company|phone|password|query|prompt|input_value|search_keyword|ip|gclid|gclsrc|dclid|gbraid|wbraid|fbclid|msclkid|twclid|li_fat_id|igshid|ttclid|rdt_cid|epik|qclid|sccid|sscid|oppref|bfcid|irclid|_kx|mc_cid|mc_eid|gad_source)$/i;
