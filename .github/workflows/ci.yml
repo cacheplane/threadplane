@@ -661,8 +661,8 @@ jobs:
       - run: npx nx check growth-research
       - run: npx nx build growth-research
 
-  # Keep motion-sensitive suites serial on each runner. Only e2e builds the
-  # playground. The two source-based suites can start on their own runner.
+  # Keep motion-sensitive suites serial on each runner. Reuse the static
+  # playground for the interaction checks and the gallery snapshots.
   answer-ui-browsers:
     name: Answer UI engine — browsers (${{ matrix.lane }})
     # Both lanes build from source. Start before the package fan-out.
@@ -679,7 +679,7 @@ jobs:
       matrix:
         include:
           - { lane: interactions, targets: 'e2e-view e2e-browsers' }
-          - { lane: playground, targets: e2e }
+          - { lane: playground, targets: 'e2e visual' }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - uses: ./.github/actions/setup-workspace

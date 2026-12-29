@@ -2735,7 +2735,7 @@ it('requires both Answer UI browser lanes with every suite exactly once and isol
     'fail-fast': false,
     matrix: { include: [
       { lane: 'interactions', targets: 'e2e-view e2e-browsers' },
-      { lane: 'playground', targets: 'e2e' },
+      { lane: 'playground', targets: 'e2e visual' },
     ] },
   });
   assert.equal(steps.find(s => s.name === 'Verify the generative UI engine in Chromium, Firefox and WebKit').if, undefined);
@@ -2759,6 +2759,9 @@ it('requires both Answer UI browser lanes with every suite exactly once and isol
   const project = JSON.parse(await readFile('libs/answer-ui/project.json', 'utf8'));
   assert.deepEqual(project.targets['e2e-browsers'].dependsOn, ['build-wasm']);
   assert.deepEqual(project.targets.e2e.dependsOn, ['playground']);
+  assert.deepEqual(project.targets.visual.dependsOn, ['playground']);
+  assert.equal(project.targets.visual.cache, false);
+  assert.equal(project.targets.visual.options.command, 'bash libs/answer-ui/e2e/gallery/check.sh');
   for (const [target, command] of [['e2e-view', 'tsx e2e/view.ts'], ['e2e-browsers', 'tsx eval/browsers.mts'], ['e2e', 'tsx e2e/run.ts']])
     assert.equal(project.targets[target]?.options.command, command);
   assert.ok(project.tags.includes('scope:answer-ui'), 'a change to the engine or a library it uses must schedule this job');
