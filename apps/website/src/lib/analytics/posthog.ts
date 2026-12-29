@@ -37,7 +37,7 @@ export function rememberPendingPage() {
     event: '$pageview',
     properties: {
       $pathname: location.pathname,
-      $current_url: location.href,
+      $current_url: location.origin + location.pathname,
       title: document.title,
     },
     timestamp: new Date(),
@@ -56,7 +56,7 @@ export function capture(
     properties: {
       ...properties,
       $pathname: location.pathname,
-      $current_url: location.href,
+      $current_url: location.origin + location.pathname,
     },
     timestamp: new Date(),
   });

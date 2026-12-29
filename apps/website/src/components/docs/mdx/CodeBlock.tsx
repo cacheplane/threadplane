@@ -57,13 +57,21 @@ export function Pre({ children, className, chrome = false, ...props }: PreProps)
   const copy = async () => {
     const text = ref.current?.textContent ?? '';
     // The page can change while the browser waits for clipboard permission.
-    const surface = ref.current?.closest('.api-reference-page') ? 'api' : 'docs';
-    await navigator.clipboard.writeText(text);
+    const surface = chrome ? 'blog' : ref.current?.closest('.api-reference-page') ? 'api' : 'docs';
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Permission denied or Clipboard API unavailable.
+      return;
+    }
     observeInstallCopy(text);
-    track(analyticsEvents.docsCopyCodeClick, {
-      surface,
-      cta_id: 'copy_code',
-    });
+    const properties = { surface, cta_id: 'copy_code' } as const;
+    if (surface === 'blog') {
+      track(analyticsEvents.blogCodeCopied, properties);
+    } else {
+      track(analyticsEvents.docsCopyCodeClick, properties);
+      track(analyticsEvents.docsCodeCopied, properties);
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

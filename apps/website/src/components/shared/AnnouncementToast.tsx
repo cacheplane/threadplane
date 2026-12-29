@@ -250,7 +250,7 @@ function GuidePrompt({ formPolicy }: AnnouncementProps) {
       {step === 'form' && (
         <form
           onSubmit={handleSubmit}
-          className="toast-mt-section"
+          className="toast-mt-section ph-no-capture"
           data-ui="form"
           data-compact=""
           noValidate

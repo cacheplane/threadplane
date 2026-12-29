@@ -32,5 +32,9 @@ describe('CopyButton', () => {
       'docs:copy_code_click',
       expect.objectContaining({ surface: 'docs', cta_id: 'copy_install' }),
     );
+    expect(trackMock).toHaveBeenCalledWith(
+      'marketing:install_command_copied',
+      { surface: 'docs', cta_id: 'copy_install' },
+    );
   });
 });

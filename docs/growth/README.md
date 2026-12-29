@@ -118,20 +118,25 @@ failure does not itself prove a lifecycle delivery failure. See the
 
 ## Website analytics configuration
 
-Two PostHog settings that change what the website measures live only in the
-project UI. Neither is in this repository, and `tools/posthog/` does not sync
-them. They have opposite precedence against `apps/website/instrumentation-client.ts`:
+The website SDK, early exit beacon and AI middleware accept only
+`threadplane.ai` and `www.threadplane.ai`. Set
+`NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL=true` to test on loopback. Preview hosts
+stay excluded. Browser capture honors Do Not Track, Global Privacy Control
+and stored opt-outs. The AI middleware and public ingest route honor the
+corresponding DNT and Sec-GPC request headers.
 
-| Setting | Precedence | posthog-js resolution |
-| --- | --- | --- |
-| `autocapture_opt_out` | **Project wins.** Client config cannot re-enable autocapture. | `!!config.autocapture && !remoteOptOut` |
-| `capture_performance.web_vitals` | **Client wins** when it sets an explicit boolean. Today the deployed client sets no `capture_performance` key at all, so it falls through to the remote value (`false`). | `isBoolean(clientValue) ? clientValue : remoteValue` |
+The website uses identified-only person profiles, masked autocapture text and
+attributes, no session recording and no surveys. The final SDK hook strips URL
+queries and fragments, click IDs and sensitive fields. Only short campaign
+labels in `utm_source`, `utm_medium` and `utm_campaign` pass the UTM filter.
+The separate Growth records and framework runtime contracts have their own
+policies. See the [event taxonomy](../gtm/taxonomy.md) for copy semantics.
 
-Read the live values rather than trusting either source:
-
-```bash
-curl -s "https://threadplane.ai/ingest/array/<NEXT_PUBLIC_POSTHOG_TOKEN>/config.js"
-```
+Leave `advanced_disable_flags` enabled. Flag evaluation can transmit entry URLs
+outside the event hook. Autocapture and Web Vitals are enabled explicitly on
+the client. Keep `anonymize_ips` enabled in project settings. Dashboard sync
+does not manage IP discard and the browser SDK's deprecated `ip` option has
+no effect.
 
 The client half is pinned by `apps/website/instrumentation-client.spec.ts`,
 which asserts literal values — `capture_pageview` must equal the string

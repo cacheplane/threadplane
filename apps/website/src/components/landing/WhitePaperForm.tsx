@@ -132,7 +132,7 @@ export function WhitePaperForm({
     );
   }
   return (
-    <form onSubmit={submit} className="wp-form" data-ui="form" noValidate>
+    <form onSubmit={submit} className="wp-form ph-no-capture" data-ui="form" noValidate>
       <Honeypot />
       <Field id={inputId} label="Work email" error={emailMessage}>
         <div data-ui="form-row">

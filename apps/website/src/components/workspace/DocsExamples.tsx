@@ -55,6 +55,7 @@ export function DocsExamples({
           <label>
             Find an example
             <input
+              className="ph-no-capture"
               type="search"
               placeholder="Streaming, tools, approvals…"
               value={query}

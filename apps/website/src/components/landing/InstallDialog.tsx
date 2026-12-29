@@ -13,7 +13,8 @@ import { useDocsFramework } from '../../lib/use-docs-framework';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { AngularMark, ReactMark } from '../ui/FrameworkMarks';
-import { trackCtaClick } from '../../lib/analytics/client';
+import { track, trackCtaClick } from '../../lib/analytics/client';
+import { analyticsEvents } from '../../lib/analytics/events';
 import { observeInstallCopy } from '../../lib/growth/website-collector';
 import {
   COMPONENT_SNIPPET,
@@ -92,16 +93,17 @@ export function InstallDialog({ open, onClose }: InstallDialogProps) {
 
   const copy = useCallback(async () => {
     const context = copyContext.current;
-    trackCtaClick({
+    const properties = {
       cta_id: 'hero_install',
       adapter: option.key,
       framework,
-      track: 'developer',
       surface: 'home',
-    });
+    } as const;
+    trackCtaClick({ ...properties, track: 'developer' });
     try {
       if (!navigator.clipboard?.writeText) return;
       await navigator.clipboard.writeText(command);
+      track(analyticsEvents.marketingInstallCommandCopied, properties);
       observeInstallCopy(command);
       if (copyContext.current !== context) return;
       setCopied(true);

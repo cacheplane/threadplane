@@ -285,6 +285,7 @@ export function ApiNavigationWindow({
           <div className="api-navigation-search">
             <Search size={16} aria-hidden="true" />
             <input
+              className="ph-no-capture"
               ref={search}
               type="search"
               aria-label="Filter exports"

@@ -2,16 +2,11 @@
 
 import { capture } from './posthog';
 import { analyticsEvents, type AnalyticsEventName, type AnalyticsProperties } from './events';
-import { getSourcePage, toSafeAnalyticsString } from '@threadplane/telemetry/shared';
-
-function currentSourcePage(): string {
-  if (typeof window === 'undefined') return '/';
-  return getSourcePage(window.location.href);
-}
+import { toSafeAnalyticsString } from '@threadplane/telemetry/shared';
 
 export function track(event: AnalyticsEventName, properties: AnalyticsProperties = {}) {
   if (typeof window === 'undefined') return;
-  capture(event, { source_page: currentSourcePage(), ...properties });
+  capture(event, { source_page: window.location.pathname, ...properties });
 }
 
 export function trackCtaClick(properties: AnalyticsProperties) {

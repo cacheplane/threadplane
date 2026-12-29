@@ -27,6 +27,29 @@ describe('Pre copy button', () => {
       surface: 'docs',
       cta_id: 'copy_code',
     });
+    expect(trackMock).toHaveBeenCalledWith('docs:code_copied', {
+      surface: 'docs',
+      cta_id: 'copy_code',
+    });
+  });
+
+  it('records blog code separately and never sends the clipboard contents', async () => {
+    const { Pre } = await import('./CodeBlock');
+    render(<Pre chrome>private snippet</Pre>);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy code' }));
+    await screen.findByRole('button', { name: 'Copied' });
+    expect(trackMock.mock.calls).toEqual([
+      ['blog:code_copied', { surface: 'blog', cta_id: 'copy_code' }],
+    ]);
+  });
+
+  it('emits no success event when the browser blocks the write', async () => {
+    const { Pre } = await import('./CodeBlock');
+    writeTextMock.mockRejectedValueOnce(new Error('blocked'));
+    render(<Pre>private snippet</Pre>);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy code' }));
+    await waitFor(() => expect(writeTextMock).toHaveBeenCalled());
+    expect(trackMock).not.toHaveBeenCalled();
   });
 
   it('keeps the API surface when the page unmounts during the clipboard write', async () => {

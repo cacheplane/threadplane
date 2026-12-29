@@ -26,7 +26,15 @@ describe('website posthog init options', () => {
       capture_pageleave: 'if_capture_pageview',
       autocapture: true,
       capture_performance: { web_vitals: true },
-      person_profiles: 'always',
+      person_profiles: 'identified_only',
+      respect_dnt: true,
+      advanced_disable_flags: true,
+      disable_session_recording: true,
+      mask_all_element_attributes: true,
+      mask_all_text: true,
+      mask_personal_data_properties: true,
+      disable_capture_url_hashes: true,
+      before_send: expect.any(Function),
       __preview_deferred_init_extensions: true,
       disable_surveys: true,
     });
@@ -54,6 +62,7 @@ describe('website posthog init call', () => {
   const originalLocation = window.location;
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     delete window.__tplanePreAnalytics;
     vi.doMock('posthog-js/dist/module.slim', () => mockSdk);
     vi.doUnmock('posthog-js/dist/extension-bundles');
@@ -64,6 +73,41 @@ describe('website posthog init call', () => {
       writable: true,
       configurable: true,
     });
+  });
+
+  it.each([
+    ['preview.vercel.app', {}],
+    ['threadplane.ai', { doNotTrack: '1' }],
+    ['www.threadplane.ai', { globalPrivacyControl: true }],
+  ] as const)('declines ineligible hosts and privacy signals on %s even with local capture', async (host, nav) => {
+    Object.defineProperty(window, 'location', { value: { host }, configurable: true });
+    vi.stubGlobal('navigator', nav);
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+    vi.resetModules();
+    const disarm = vi.fn();
+    window.__tplanePreAnalytics = { disarm };
+    await import('./instrumentation-client');
+    expect(disarm).toHaveBeenCalledOnce();
+  });
+
+  it.each(['localStorage', 'cookie'])('skips SDK startup after an opt-out in %s', async (store) => {
+    const key = '__ph_opt_in_out_dummy';
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+    if (store === 'cookie') document.cookie = key + '=0; path=/';
+    else vi.stubGlobal('localStorage', { getItem: (name: string) => name === key ? '0' : null });
+    vi.resetModules();
+    const disarm = vi.fn();
+    window.__tplanePreAnalytics = { disarm };
+    mockSdk.default.init.mockClear();
+    try {
+      await import('./instrumentation-client');
+      expect(disarm).toHaveBeenCalledOnce();
+      expect(mockSdk.default.init).not.toHaveBeenCalled();
+    } finally {
+      document.cookie = key + '=; Max-Age=0; path=/';
+    }
   });
 
   it('calls posthog.init with the exported options', async () => {
