@@ -4,6 +4,7 @@ import {
   delivered,
   readScores,
   inspectPolicies,
+  usageSummary,
 } from '../demo/inspection';
 
 const question = 'Show the stack as I step through a function.';
@@ -34,6 +35,27 @@ test('rejects a mixed held and open import without naming its questions', () => 
       { ...thread, replies: [{ ...thread.replies[0], marks: [[100, 6]] }] },
     ])
   ).toThrow('timing');
+});
+
+test('keeps planner fallback, tool failure and estimated reservations distinct', () => {
+  const [reply] = readCollection([{
+    ...thread,
+    replies: [{
+      ...thread.replies[0],
+      plannerError: 'RateLimitError', error: 'tool requested', toolStop: 'limit', toolError: 'RuntimeError',
+      rounds: 1, plans: [{ reason: 'accepted', decision: 'block' }],
+      usage: { calls: 2, inputTokens: 21, outputTokens: 100, costMicros: 310, estimated: true },
+    }],
+  }])[0].replies;
+  expect(reply).toMatchObject({
+    plannerError: 'RateLimitError', toolStop: 'limit', toolError: 'RuntimeError', final: undefined,
+  });
+  expect(usageSummary(reply)).toBe(
+    '2 calls · ≈ 21 input tokens · ≈ 100 output tokens · ≈ $0.000310 · Includes reserved usage'
+  );
+  expect(usageSummary({ ...reply, estimated: false })).toBe(
+    '2 calls · 21 input tokens · 100 output tokens · $0.000310'
+  );
 });
 
 test('compares the correct final invocation with local rules and preserves captured evidence', () => {

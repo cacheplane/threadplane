@@ -1,31 +1,32 @@
 import { createMessageCompiler } from '../src/page-compiler';
 import {
   createAnswerUi,
-  type AnswerUiHandle,
   type Frame,
   type InputValue,
 } from '../src/index';
-import { renderedControls } from '../src/rendered-controls';
+import { createSettingsReporter } from '../src/view/settings-report';
 import type { Reply } from './inspection';
-import type { AnswerUiRendered } from '../src/settings';
+import { createAnswerUiSettings, type AnswerUiRendered } from '../src/settings';
 
 export interface Playback {
   event: (description: string) => void;
   progress: (offset: number) => void;
-  show: (frames: Frame[], controls: AnswerUiRendered) => void;
+  show: (frames: (Frame | undefined)[]) => void;
+  snapshot: (controls: AnswerUiRendered) => void;
   fail: (message: string) => void;
   finish: () => void;
 }
 
 /** Feed only original Markdown to the page compiler, never a program from a recording. */
 export function replay(reply: Reply, id: string, ui: Playback) {
-  const workers: AnswerUiHandle[] = [];
-  const frames: Frame[] = [];
+  const settings = createAnswerUiSettings();
+  const turn = { messages: [{ role: 'assistant', id }] };
+  const blocks: ReturnType<typeof startBlock>[] = [];
+  const frames: (Frame | undefined)[] = [];
   const { marks, text } = reply;
   let disposed = false;
   let paused = true;
-  let changed = false;
-  const pending = new Set<number>();
+  let ready = false;
   let timer: number | undefined;
   let offset = 0,
     elapsed = 0,
@@ -36,36 +37,54 @@ export function replay(reply: Reply, id: string, ui: Playback) {
     dispose();
     ui.fail(reason);
   }
-  const compiler = createMessageCompiler((block, program) => {
+  function snapshot() {
+    if (disposed || !ready || !blocks.length) return;
+    ui.snapshot(settings.rendered?.(turn) ?? { message: id, controls: [], changed: false });
+  }
+  function startBlock(block: number) {
     const name = 'Block ' + (block + 1);
-    const worker = (workers[block] ??= createAnswerUi({
+    const reporter = createSettingsReporter(() => settings, () => ({ message: id, block }));
+    const worker = createAnswerUi({
       onPhase: (phase) => {
         if (!disposed) ui.event(name + ' · ' + phase);
       },
       onError: (error) => fail(name + ' · ' + error.code),
       onInputRejected: (reason) => {
-        pending.delete(block);
+        if (disposed) return;
+        reporter.frame(frames[block] ?? null, true, reason);
         ui.event(name + ' · rejected ' + reason.code);
       },
       onFrame(frame) {
         if (disposed) return;
-        if (frames[block]?.revision !== frame.revision)
+        if (frames[block]?.revision !== frame.revision) {
           ui.event(name + ' · frame ' + frame.revision);
-        if (pending.delete(block) && frames[block]?.nodes !== frame.nodes) changed = true;
+          // Streaming revisions can change the display independently of an edit.
+          reporter.frame(frame, false);
+        }
+        reporter.frame(frame);
         frames[block] = frame;
-        const controls = new Set(frames.flatMap(renderedControls));
-        ui.show([...frames], { message: id, controls: [...controls], changed });
+        // A later block may paint first. Preserve its index for subsequent input.
+        ui.show(frames.slice());
+        // Delivery can reject the edit immediately after the restoring frame.
+        if (ready) queueMicrotask(snapshot);
       },
-    }));
-    ui.event(name + ' · compiled revision ' + program.revision);
-    worker.install(program);
+    });
+    return { name, worker, reporter };
+  }
+  const compiler = createMessageCompiler((block, program) => {
+    const current = (blocks[block] ??= startBlock(block));
+    ui.event(current.name + ' · compiled revision ' + program.revision);
+    current.worker.install(program);
   });
   function dispose() {
     if (disposed) return;
     disposed = true;
     window.clearTimeout(timer);
     compiler.dispose();
-    for (const worker of workers) worker.dispose();
+    blocks.forEach(({ worker, reporter }) => {
+      reporter.release();
+      worker.dispose();
+    });
   }
   function send(end: number) {
     if (end <= offset) return;
@@ -89,9 +108,23 @@ export function replay(reply: Reply, id: string, ui: Playback) {
         return;
       }
       send(text.length);
-      compiler.finish();
+      const programs = compiler.finish();
       ui.event('Stream complete');
       ui.finish();
+      // A preview may paint before the complete Markdown has been validated.
+      // Only the final delivered revision of every block can inform a follow-up.
+      if (blocks.length) {
+        const final = programs.map((revisions, index) => {
+          const revision = revisions.at(-1);
+          if (!revision || !blocks[index]) throw Error('Missing final block revision.');
+          return blocks[index].worker.whenFrame(revision.revision);
+        });
+        void Promise.all(final).then(() => {
+          if (disposed) return;
+          ready = true;
+          snapshot();
+        }, () => fail('Unable to deliver a final frame.'));
+      }
     } catch (e) {
       fail(e instanceof Error ? e.message : 'Unable to compile this reply.');
     }
@@ -110,10 +143,11 @@ export function replay(reply: Reply, id: string, ui: Playback) {
       window.clearTimeout(timer);
     },
     input(block: number, index: number, value: InputValue) {
-      if (disposed) return;
-      pending.add(block);
+      const current = blocks[block];
+      if (disposed || !current) return;
+      current.reporter.used();
       ui.event('Block ' + (block + 1) + ' · input ' + (index + 1));
-      workers[block].input(index, value);
+      current.worker.input(index, value);
     },
     dispose,
   };

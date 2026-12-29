@@ -6,6 +6,7 @@ import {
   delivered,
   readCollection,
   readScores,
+  usageSummary,
   type Collection,
   type Reply,
 } from './inspection';
@@ -107,7 +108,7 @@ function Player({
     'ready'
   );
   const [events, setEvents] = useState<string[]>([]);
-  const [frames, setFrames] = useState<Frame[]>([]);
+  const [frames, setFrames] = useState<(Frame | undefined)[]>([]);
   const [offset, setOffset] = useState(0);
   const [failure, setFailure] = useState('');
   useEffect(() => () => playback.current?.dispose(), []);
@@ -127,10 +128,8 @@ function Player({
       event,
       progress: setOffset,
       finish: () => setState('done'),
-      show(next, controls) {
-        setFrames(next);
-        snapshot(controls);
-      },
+      show: setFrames,
+      snapshot,
       fail(message) {
         setFailure(message);
         setFrames([]);
@@ -168,7 +167,7 @@ function Player({
         <output>{state}</output>
       </div>
       {failure && <p role="alert">{failure}</p>}
-      {frames.map((frame, block) => (
+      {frames.map((frame, block) => frame && (
         <div className="tp-answer-ui-view preview" key={block}>
           {frame.nodes.map((node, i) => (
             <NodeView
@@ -210,17 +209,7 @@ function Thread({ thread }: { thread: Collection[number] }) {
     reply,
     previous
   );
-  const usage = [
-    reply.model,
-    reply.ms !== undefined && reply.ms + ' ms',
-    reply.calls !== undefined && reply.calls + ' calls',
-    reply.input !== undefined && reply.input + ' input tokens',
-    reply.output !== undefined && reply.output + ' output tokens',
-    reply.cost !== undefined &&
-      (reply.estimated ? '≈ ' : '') + '$' + (reply.cost / 1e6).toFixed(6),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const usage = usageSummary(reply);
   return (
     <>
       <div className="workspace">
@@ -238,7 +227,10 @@ function Thread({ thread }: { thread: Collection[number] }) {
         </aside>
         <article>
           {usage && <p>{usage}</p>}
+          {reply.plannerError && <p role="alert">Planner failed · {reply.plannerError}</p>}
           {reply.error && <p role="alert">{reply.error}</p>}
+          {reply.toolStop && <p>Tool stopped · {reply.toolStop}</p>}
+          {reply.toolError && <p role="alert">Tool failed · {reply.toolError}</p>}
           <Player
             key={turn}
             reply={reply}

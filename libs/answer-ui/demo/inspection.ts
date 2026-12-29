@@ -74,6 +74,9 @@ export function readCollection(value: unknown) {
           question: prompts[i],
           text: r.text,
           error: str(r.error),
+          plannerError: str(r.plannerError),
+          toolStop: str(r.toolStop),
+          toolError: str(r.toolError),
           marks,
           ms: num(r.ms),
           instructions: str(r.instructions),
@@ -92,6 +95,19 @@ export function readCollection(value: unknown) {
 }
 export type Collection = ReturnType<typeof readCollection>;
 export type Reply = Collection[number]['replies'][number];
+
+export function usageSummary(reply: Reply) {
+  const estimate = reply.estimated ? '≈ ' : '';
+  return [
+    reply.model,
+    reply.ms !== undefined && reply.ms + ' ms',
+    reply.calls !== undefined && reply.calls + (reply.calls === 1 ? ' call' : ' calls'),
+    reply.input !== undefined && estimate + reply.input + ' input tokens',
+    reply.output !== undefined && estimate + reply.output + ' output tokens',
+    reply.cost !== undefined && estimate + '$' + (reply.cost / 1e6).toFixed(6),
+    reply.estimated && 'Includes reserved usage',
+  ].filter(Boolean).join(' · ');
+}
 
 export function delivered(reply: Reply) {
   if (reply.error || reply.text.length > answerUiLimits().messageUnits) return 'Unavailable';
