@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { capabilityCatalog, selectRule } from '../server/capabilities';
 import {
   readCollection,
   delivered,
@@ -90,6 +91,28 @@ test('compares the correct final invocation with local rules and preserves captu
   expect(current.groups).toEqual(['execution']);
   expect(current.instructions).not.toEqual('from file');
   expect(inspectPolicies([question], reply(2))[1].decision).toBe('defer');
+});
+
+test('reconstructs routed presentation only when the final plan used rules', () => {
+  const semantic = {
+    goals: ['understand'], subjects: ['code'], interaction: 'step', constraints: [],
+  };
+  const rule = selectRule([question]);
+  expect(rule).toBeDefined();
+  const compare = (ruleMode?: string) => {
+    const plan = { reason: 'accepted', decision: 'defer', semantic, ruleMode };
+    const [reply] = readCollection([{
+      ...thread,
+      replies: [{ ...thread.replies[0], rounds: 1, plans: [plan] }],
+    }])[0].replies;
+    return inspectPolicies([question], reply)[1];
+  };
+  const free = compare();
+  const guided = compare(rule?.name);
+  expect(guided.reason).toBe('accepted');
+  expect(guided.groups).toEqual(free.groups);
+  expect(free.instructions.endsWith(capabilityCatalog.agentIntent.guidance.defer)).toBe(true);
+  expect(guided.instructions.endsWith('\n\n' + rule?.text)).toBe(true);
 });
 
 test('aggregate comparison uses labeled attempts, distinct turns and interaction attempts separately', () => {

@@ -150,7 +150,11 @@ export function inspectPolicies(
           format: last.decision,
           capabilities: strings(last.capabilities),
         };
-  const current = agentPlan({ ...ids, ...context, proposal }, capabilityCatalog);
+  const current = agentPlan(
+    { ...ids, ...context, proposal },
+    capabilityCatalog,
+    str(last?.ruleMode) ? () => rule?.text : undefined
+  );
   return [
     {
       title: 'Current rules',
