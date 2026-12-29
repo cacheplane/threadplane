@@ -31,3 +31,4 @@ copyCatalogStyles(outdir);
 copyCatalogStyles(outdir, true);
 
 await bundleGallery({ entry: resolve(dir, 'a2ui-product.tsx'), outdir });
+await bundleGallery({ entry: resolve(dir, 'home.tsx'), outdir });
