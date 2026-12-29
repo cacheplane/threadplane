@@ -60,7 +60,8 @@ await Promise.all(
         const answer = await client.responses.create(params);
         return { value: answer.output_text, ms: Math.round(performance.now() - start),
           error: answer.status === 'completed' && answer.output_text ? undefined : 'incomplete revision',
-          inputTokens: answer.usage?.input_tokens, outputTokens: answer.usage?.output_tokens };
+          inputTokens: answer.usage?.input_tokens, outputTokens: answer.usage?.output_tokens,
+          totalTokens: answer.usage?.total_tokens };
       });
       if (error) errors++;
       fresh.set(reply, { ...reply, usage, requestKeys, instructions: values['capture-instructions'] ? instructions : undefined,

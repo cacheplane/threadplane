@@ -177,6 +177,16 @@ def test_strict_offline_replay_across_search_rounds(collect, tmp_path, monkeypat
     assert not calls and not out.exists()
 
 
+@pytest.mark.parametrize("counts", [(0, 0, 0), (0, 3, 3), (10, 0, 10), (10, 3, 999)])
+def test_unreliable_usage_retains_the_reservation(collect, counts):
+    run, calls, out = collect
+    usage = dict(zip(("input_tokens", "output_tokens", "total_tokens"), counts))
+    run(AIMessage("Done", usage_metadata=usage), threads=[{**_THREAD, "turns": ["One question"]}])
+    recorded = json.loads(out.read_bytes())[0]["replies"][0]["usage"]
+    assert len(calls) == 1 and recorded["estimated"] is True
+    assert recorded["inputTokens"] >= 2048 and recorded["outputTokens"] == 1500
+
+
 def test_interruption_retains_completed_calls(collect, monkeypatch):
     run, calls, out = collect
     original = runner._turn
@@ -247,19 +257,19 @@ class APIError(Exception):
 ])
 def test_retry_reuses_exact_history_and_only_retries_the_failed_request(collect, tmp_path, error):
     run, calls, out = collect
-    run(AIMessage("Saved answer"), APIError("detail"))
-    assert len(calls) == 2
-    original, = json.loads(out.read_text())
-    original["replies"][-1]["error"] = error
-    completed = {**original, "id": "done", "turns": [_THREAD["turns"][0]], "replies": original["replies"][:1]}
-    interrupted = {**original, "turns": [*_THREAD["turns"], "One more?"]}
-    stopped = {**original, "id": "stopped", "replies": [
-        {**original["replies"][-1], "question": _THREAD["turns"][0], "error": "tool requested", "toolStop": "research"},
-    ]}
-    saved = [completed, interrupted, stopped]
-    threads = [{k: t[k] for k in _THREAD} for t in saved]
+    threads = [
+        {**_THREAD, "id": "done", "turns": _THREAD["turns"][:1]},
+        {**_THREAD, "turns": [*_THREAD["turns"], "One more?"]},
+        {**_THREAD, "id": "stopped", "turns": ["Research?"]},
+    ]
+    run(AIMessage("Saved answer"), type(error, (Exception,), {})("detail"),
+        AIMessage("", tool_calls=[{**_SEARCH, "name": "research"}]), threads=threads, max_calls=25)
+    assert len(calls) == 3
+    saved = json.loads(out.read_text())
+    completed, original, stopped = saved
+    assert original["replies"][-1]["error"] == error
+    assert stopped["replies"][0]["toolStop"] == "research"
     source = out.rename(tmp_path / "previous.json")
-    source.write_text(json.dumps(saved))
     calls.clear()
     with pytest.raises(SystemExit):
         run(threads=threads, retry=source, max_calls=14)
@@ -298,14 +308,38 @@ def test_retry_needs_live_key_and_fresh_path_and_does_not_loop(collect, tmp_path
 @pytest.mark.parametrize("error", ["incomplete reply", "RuntimeError", "AuthenticationError", "BadRequestError"])
 def test_retry_keeps_other_failures_intact(collect, tmp_path, error):
     run, calls, out = collect
-    run(RuntimeError())
+    run(AIMessage("Cut off", response_metadata={"finish_reason": "length"}) if error == "incomplete reply"
+        else type(error, (Exception,), {})())
     saved = json.loads(out.read_text())
-    saved[0]["replies"][0]["error"] = error
+    assert saved[0]["replies"][0]["error"] == error
     source = out.rename(tmp_path / "previous.json")
-    source.write_text(json.dumps(saved))
     calls.clear()
     run(retry=source)
     assert not calls and json.loads(out.read_text()) == saved
+
+
+@pytest.mark.parametrize("change", ["ledger", "sample", "endpoint", "text", "key"])
+def test_retry_checks_retained_replies_before_any_new_attempt(collect, tmp_path, monkeypatch, change):
+    run, calls, out = collect
+    threads = [{**_THREAD, "id": "done", "turns": ["Other question"]}, _THREAD]
+    run(AIMessage("Retained"), APIError(), threads=threads, max_calls=15)
+    source = out.rename(tmp_path / "previous.json")
+    extra = []
+    if change == "ledger":
+        extra = ["--recordings", str(tmp_path / "unrelated.db")]
+    elif change == "sample":
+        extra = ["--sample", "independent"]
+    elif change == "endpoint":
+        monkeypatch.setenv("OPENAI_API_BASE", "https://different.invalid")
+    else:
+        saved = json.loads(source.read_bytes())
+        retained = saved[0]["replies"][0]
+        retained.update({"text": "Tampered"} if change == "text" else {"requestKeys": ["0" * 64]})
+        source.write_text(json.dumps(saved))
+    calls.clear()
+    with pytest.raises(SystemExit):
+        run(threads=threads, retry=source, extra=extra)
+    assert not calls and not out.exists()
 
 
 @pytest.mark.parametrize("change", [

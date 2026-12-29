@@ -75,6 +75,7 @@ export interface Result {
   ms: number;
   inputTokens?: number;
   outputTokens?: number;
+  totalTokens?: number;
 }
 interface Entry {
   id: number;
@@ -144,6 +145,7 @@ export class Journal {
   begin(request: unknown, pid = process.pid) {
     const key = this.requestKey(request);
     const { live, retryErrors, retryInterrupted } = this.options;
+    let committed = false;
     if (live) this.db.exec('BEGIN IMMEDIATE');
     try {
       const row = this.db.prepare('SELECT * FROM attempts WHERE key=? ORDER BY id DESC LIMIT 1').get(key) as unknown as Entry;
@@ -169,18 +171,24 @@ export class Journal {
         'INSERT INTO attempts(key,pid,input,output,cost) VALUES(?,?,?,?,?)'
       ).run(key, pid, input, output, cost);
       this.db.exec('COMMIT');
+      committed = true;
       return { key, id: Number(lastInsertRowid) };
     } finally {
-      if (live && this.db.isTransaction) this.db.exec('ROLLBACK');
+      // Node 22 runners may lack DatabaseSync.isTransaction. Every early
+      // return, including a cache hit, must release our write lock.
+      if (live && !committed) this.db.exec('ROLLBACK');
     }
   }
 
   finish(id: number, result: Result) {
     const row = this.db.prepare('SELECT * FROM attempts WHERE id=? AND result IS NULL').get(id) as unknown as Entry;
     if (!row) throw Error('Unknown or finished attempt.');
-    const { inputTokens, outputTokens } = result;
+    const { inputTokens, outputTokens, totalTokens } = result;
+    // Some adapters normalize absent usage fields to zero. A missing or
+    // contradictory count cannot justify releasing any of the reservation.
     if (inputTokens !== undefined && outputTokens !== undefined &&
-        Number.isSafeInteger(inputTokens) && inputTokens >= 0 && Number.isSafeInteger(outputTokens) && outputTokens >= 0) {
+        integer(inputTokens) && integer(outputTokens) &&
+        (totalTokens === undefined || totalTokens === inputTokens + outputTokens)) {
       row.estimated = 0;
       row.input = inputTokens;
       row.output = outputTokens;

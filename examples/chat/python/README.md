@@ -173,14 +173,16 @@ uv run python -m scripts.answer_ui_eval "$OUT/questions.json" "$OUT/agent-1-retr
   --policy agent --retry-api-errors-from "$OUT/agent-1.json"
 ```
 
-With the original journal, sample ID and paid collection flags, the collector
-rebuilds matching planner, search and answer history from exact request
-recordings. The supplied answer export selects eligible conversations.
-Only failed calls and missing requests need new attempts. The other
+Use the same journal, sample ID, endpoint and instruction capture setting.
+Before a selective retry the collector replays the whole export read-only,
+including retained conversations. Missing recordings or any difference stop
+the run before it can spend. A changed or superseded export cannot be merged.
+To resume after interruption use the original collection command with
+the same journal and a fresh output path. Only failed calls and missing
+requests need new attempts during a selective retry. The other
 conversations carry over unchanged, including tool stops and incomplete
 answers. Keep the original scores and report any recovery separately.
-For a process interruption before an export existed, rerun the original
-command with the same journal. Use `--retry-interrupted` only after checking
+Use `--retry-interrupted` only after checking
 that the previous process stopped and reviewing the extra reservation.
 
 To isolate one change in the final call, compare the

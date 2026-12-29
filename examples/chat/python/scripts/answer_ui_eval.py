@@ -247,6 +247,15 @@ async def _collect(threads, policy):
     return await asyncio.gather(*(collect(thread) for thread in threads))
 
 
+def _verify_retry(args, panel, saved):
+    """Rebuild the entire prior export read-only before allowing any new request."""
+    replay = argparse.Namespace(**{**vars(args), "live": False, "stage": "local"})
+    with recording_session(replay, panel):
+        original = asyncio.run(_collect(panel, args.policy))
+    if original != saved:
+        raise ValueError("Saved answers differ from replay. Check the journal, sample, endpoint and instruction capture.")
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("questions", type=Path)
@@ -268,21 +277,23 @@ def main(argv=None):
             args.retry_errors = True
         if not _check_budget(args, threads, args.policy):
             return
-        with recording_session(args, panel):
-            previous = os.environ.get("ANSWER_UI_INTENT")
-            os.environ["ANSWER_UI_INTENT"] = "rules" if args.policy == "rules" else "agent"
-            try:
-                answers = asyncio.run(_collect(threads, args.policy)) if threads else []
-            finally:
-                if previous is None:
-                    del os.environ["ANSWER_UI_INTENT"]
-                else:
-                    os.environ["ANSWER_UI_INTENT"] = previous
+        previous = os.environ.get("ANSWER_UI_INTENT")
+        os.environ["ANSWER_UI_INTENT"] = "rules" if args.policy == "rules" else "agent"
+        try:
             if args.retry_api_errors_from:
-                for i, answer in zip(indices, answers, strict=True):
-                    saved[i] = answer
-                answers = saved
-            publish(args.out, answers)
+                _verify_retry(args, panel, saved)
+            with recording_session(args, panel):
+                answers = asyncio.run(_collect(threads, args.policy)) if threads else []
+                if args.retry_api_errors_from:
+                    for i, answer in zip(indices, answers, strict=True):
+                        saved[i] = answer
+                    answers = saved
+                publish(args.out, answers)
+        finally:
+            if previous is None:
+                del os.environ["ANSWER_UI_INTENT"]
+            else:
+                os.environ["ANSWER_UI_INTENT"] = previous
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     replies = [r for thread in answers for r in thread["replies"]]

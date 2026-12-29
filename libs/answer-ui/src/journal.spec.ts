@@ -69,6 +69,33 @@ test('failed, retried and uncertain attempts debit the same ledger across proces
   expect(other.totals()).toMatchObject({ calls: 3, estimated: true, outputTokens: 600 });
 });
 
+test('cache hits and interrupted retries release the write lock even on Node 22', () => {
+  const options = setup();
+  const first = open(options);
+  const other = open({ ...options, retryInterrupted: true });
+  const attempt = first.begin('in flight');
+  expect(() => other.begin('in flight')).toThrow('pending');
+  expect(other.totals().calls).toBe(1);
+  if (attempt.id === undefined) throw Error('Expected a reserved attempt');
+  first.finish(attempt.id, { value: 'done', inputTokens: 5, outputTokens: 3, ms: 1 });
+  expect(other.begin('in flight').result?.value).toBe('done');
+  expect(first.begin('next').id).toBeDefined();
+  expect(other.totals().calls).toBe(2);
+});
+
+test.each([[0, 0, 0], [0, 4, 4], [10, 0, 10], [10, 2, 100]])(
+  'retains the full reservation for unreliable usage (%s, %s, %s)',
+  (inputTokens, outputTokens, totalTokens) => {
+    const journal = open(setup({ maxTokens: 400 }));
+    const attempt = journal.begin('one');
+    const reserved = journal.totals();
+    if (attempt.id === undefined) throw Error('Expected a reserved attempt');
+    journal.finish(attempt.id, { inputTokens, outputTokens, totalTokens, ms: 2 });
+    expect(journal.totals()).toEqual(reserved);
+    expect(() => journal.begin('two')).toThrow('token limit');
+  }
+);
+
 test('the generator replays a complete two-turn stream without credentials', async () => {
   const options = setup();
   const journal = open(options);

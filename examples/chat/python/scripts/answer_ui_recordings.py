@@ -167,7 +167,8 @@ class _RecordedModel:
                     },
                 })
             usage = raw.usage_metadata or {}
-            result.update(inputTokens=usage.get("input_tokens"), outputTokens=usage.get("output_tokens"))
+            result.update(inputTokens=usage.get("input_tokens"), outputTokens=usage.get("output_tokens"),
+                          totalTokens=usage.get("total_tokens"))
         except Exception as exc:
             result["error"] = error_name(exc)
         result["ms"] = round(1000 * (time.monotonic() - start))

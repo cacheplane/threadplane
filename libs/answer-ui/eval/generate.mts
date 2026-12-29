@@ -131,6 +131,7 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
     if (!client) throw Error('Cannot collect during replay.');
     const stream = await client.responses.create(params);
     let inputTokens: number | undefined;
+    let totalTokens: number | undefined;
     let completed = false;
     for await (const event of stream) {
       if (event.type === 'response.output_text.delta') {
@@ -143,6 +144,7 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
         const { usage, reasoning } = event.response;
         turn.model = event.response.model;
         inputTokens = usage?.input_tokens;
+        totalTokens = usage?.total_tokens;
         turn.tokens = usage?.output_tokens;
         turn.reasoning = usage?.output_tokens_details?.reasoning_tokens;
         turn.cached = usage?.input_tokens_details?.cached_tokens;
@@ -151,7 +153,7 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
         turn.error = event.type;
     }
     if (!completed) turn.error ??= 'Stream ended before response.completed';
-    return { value: turn, error: turn.error, inputTokens, outputTokens: turn.tokens, ms: Math.round(performance.now() - start) };
+    return { value: turn, error: turn.error, inputTokens, totalTokens, outputTokens: turn.tokens, ms: Math.round(performance.now() - start) };
   });
   return { question: input[input.length - 1].content, ...(value ?? { ...turn, text: '', marks: [] }), ...evidence,
     instructions: values['capture-instructions'] ? instructions : undefined };
