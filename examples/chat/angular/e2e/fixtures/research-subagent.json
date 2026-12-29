@@ -2,6 +2,13 @@
   "fixtures": [
     {
       "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "Use the research subagent to investigate the history and motivation behind Angular standalone components, then report back with a concise summary."
+      },
+      "response": { "content": "Angular standalone components" }
+    },
+    {
+      "match": {
         "userMessage": "Use the research subagent to investigate the history and motivation behind Angular standalone components, then report back with a concise summary.",
         "hasToolResult": true
       },

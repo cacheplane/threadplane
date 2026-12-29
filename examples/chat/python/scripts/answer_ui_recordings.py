@@ -11,6 +11,7 @@ from contextvars import ContextVar
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
+from langchain_anthropic import convert_to_anthropic_tool
 from langchain_core.messages import AIMessage
 from langchain_core.utils.function_calling import convert_to_openai_tool
 
@@ -47,14 +48,25 @@ def _journal(process, action, **fields):
     return response["data"]
 
 
+def _request_origin():
+    # Unqualified entries are the original OpenAI recordings. Keep their
+    # exact keys, even when both providers use the same local proxy.
+    if chat.chat_provider() == "anthropic":
+        base = chat.anthropic_base_url()
+        return dict(provider="anthropic", endpoint=hashlib.sha256(base.encode()).hexdigest())
+    base = os.environ.get("OPENAI_API_BASE") or os.environ.get("OPENAI_BASE_URL") or "openai"
+    return dict(endpoint=hashlib.sha256(base.encode()).hexdigest())
+
+
 @contextmanager
 def recording_session(args, threads):
+    origin = _request_origin()
     options = dict(recordings=args.recordings, budget=args.budget, live=args.live, stage=args.stage,
                    approveRelease=args.approve_release, captureInstructions=args.capture_instructions,
                    retryInterrupted=args.retry_interrupted, retryErrors=args.retry_errors, sample=args.sample)
     with subprocess.Popen(["node", str(JOURNAL)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) as process:
         limits = _journal(process, "open", options=options, ids=[t["id"] for t in threads])
-        token = _session.set((process, options, limits, {}))
+        token = _session.set((process, options, limits, {}, origin))
         try:
             yield
         finally:
@@ -80,6 +92,12 @@ def evidence(sample=None):
 
 def recording_factory():
     return _RecordedModel if _session.get() else None
+
+
+def tool_schema(tool):
+    if chat.chat_provider() == "anthropic":
+        return convert_to_anthropic_tool(tool)
+    return convert_to_openai_tool(tool)
 
 
 def publish(path, answers):
@@ -109,13 +127,11 @@ class _RecordedModel:
         return self
 
     async def ainvoke(self, messages, config=None):
-        process, options, limits, locks = _session.get()
+        process, options, limits, locks, origin = _session.get()
         turn, sample = _turn.get()
-        kwargs = dict(**self.kwargs, max_tokens=limits["maxOutputTokens"], max_retries=0)
-        base = os.environ.get("OPENAI_API_BASE") or os.environ.get("OPENAI_BASE_URL") or "openai"
-        endpoint = hashlib.sha256(base.encode()).hexdigest()
-        request = dict(kind="planner" if self.schema else "chat", endpoint=endpoint, params=kwargs, sample=sample,
-                       tools=[convert_to_openai_tool(tool) for tool in self.tools],
+        kwargs = {**self.kwargs, "max_tokens": limits["maxOutputTokens"], "max_retries": 0}
+        request = dict(kind="planner" if self.schema else "chat", **origin, params=kwargs, sample=sample,
+                       tools=[tool_schema(tool) for tool in self.tools],
                        schema=self.schema.model_json_schema() if self.schema else None,
                        messages=transcript(messages))
         if not self.schema and options["captureInstructions"]:
@@ -123,6 +139,8 @@ class _RecordedModel:
         # Duplicate prefixes within one batch share the first completed request.
         key = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).digest()
         async with locks.setdefault(key, asyncio.Lock()):
+            if origin != _request_origin():
+                raise JournalError("Provider or endpoint changed during collection.")
             entry = _journal(process, "begin", request=request)
             if "result" in entry:
                 result, usage = entry["result"], entry["usage"]
@@ -154,24 +172,27 @@ class _RecordedModel:
         start = time.monotonic()
         result = {}
         try:
-            client = chat.ChatOpenAI(**kwargs)
+            client = chat.chat_model(**kwargs)
             if self.schema:
                 decision = await client.with_structured_output(self.schema, include_raw=True).ainvoke(messages)
                 raw = decision["raw"]
                 if decision["parsing_error"]:
                     result["error"] = error_name(decision["parsing_error"])
+                elif decision["parsed"] is None:
+                    result["error"] = "MissingDecision"
                 else:
                     result["value"] = decision["parsed"].model_dump(mode="json")
             else:
                 raw = await client.bind_tools(self.tools).ainvoke(messages, config=config)
                 # Keep the portable message and only metadata relevant to
                 # completion. Never serialize headers or extra provider payloads.
+                metadata = {"status", "incomplete_details", "finish_reason", "stop_reason",
+                            "done_reason", "finishReason", "stopReason"}
+                if chat.chat_provider() == "anthropic":
+                    metadata.add("model_name")
                 result["value"] = raw.model_dump(mode="json", include={
                     "id": True, "content": True, "name": True, "tool_calls": True, "invalid_tool_calls": True,
-                    "usage_metadata": True, "response_metadata": {
-                        "status", "incomplete_details", "finish_reason", "stop_reason",
-                        "done_reason", "finishReason", "stopReason",
-                    },
+                    "usage_metadata": True, "response_metadata": metadata,
                 })
             usage = raw.usage_metadata or {}
             result.update(inputTokens=usage.get("input_tokens"), outputTokens=usage.get("output_tokens"),

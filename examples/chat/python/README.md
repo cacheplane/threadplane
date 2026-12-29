@@ -1,18 +1,56 @@
 # examples/chat/python
 
-Tiny LangGraph backend for the canonical `@threadplane/angular/chat` demo. Single-node
-graph that streams from a `ChatOpenAI` model selected by the client.
+The Angular and React examples share this LangGraph backend. The same graph
+handles streaming replies, tools, Answer UI and thread titles on either provider.
 
 ## Setup
 
 ```bash
-cp .env.example .env
-# Edit .env to add your OPENAI_API_KEY
-
-uv sync
+uv sync --locked
 ```
 
-## Run
+## Verify without a key
+
+After installing the workspace dependencies, run the following from the
+repository root. The Python smoke target includes the same check.
+
+```sh
+npx nx run examples-chat-python:verify-providers
+```
+
+The runner starts a local aimock server for each provider. The graph streams
+two calculators, receives a follow-up after a slider edit and answers a
+separate question using document search. The test checks the stream, history,
+control value, tool results, citations and all four requests per provider.
+The replies come from [committed fixtures](../angular/e2e/fixtures). This
+checks the integration. It cannot measure a model's reasoning or availability.
+
+The Angular and React browser suites default to OpenAI replay. To exercise
+the Anthropic Messages API locally, run either command from the repository
+root with the development servers stopped.
+
+```sh
+THREADPLANE_CHAT_PROVIDER=anthropic AIMOCK_MODE=replay npx nx run examples-chat-angular:e2e
+THREADPLANE_CHAT_PROVIDER=anthropic AIMOCK_MODE=replay npx nx run examples-chat-react:e2e
+```
+
+Both suites load the same graph without the live `.env` file. They use
+placeholder credentials and local URLs. Anthropic recording is disabled.
+
+## Run live chat
+
+Copy [.env.example](.env.example) to `.env` in this directory. Set the key
+for the selected provider only. Keep credentials on the server.
+
+| `THREADPLANE_CHAT_PROVIDER` | Key | Model selection |
+| --- | --- | --- |
+| `openai` (default) | `OPENAI_API_KEY` | The client can submit an OpenAI model and reasoning effort. |
+| `anthropic` | `ANTHROPIC_API_KEY` | The server selects `THREADPLANE_ANTHROPIC_MODEL`, defaulting to `claude-haiku-5-5`. Browser model and effort preferences have no effect. |
+
+Restart the server after changing providers. An invalid provider or missing
+key fails the request. The graph never switches providers on error. For a
+custom Anthropic endpoint, set `ANTHROPIC_BASE_URL` to the trusted server
+origin without `/v1`. The SDK appends `/v1/messages`.
 
 ```bash
 uv run langgraph dev --port 2024 --no-browser
@@ -117,7 +155,7 @@ graph can still call tools, generate a thread title or correct a failed block.
 
 The [trajectory tests](tests/test_answer_ui_agent.py) use the same
 control edits as Angular and React. Normal tests use a fake model.
-For eight paid requests using the configured OpenAI key, run
+For eight paid requests using the selected provider, run
 `ANSWER_UI_LIVE_TRAJECTORIES=1 uv run pytest -q tests/test_answer_ui_agent.py -k live_panel_followup`
 from this directory. Each policy gets identical synthetic histories.
 The last question asks for a calculation absent from the display.
@@ -134,6 +172,9 @@ The preview counts up to five answer calls per turn for tool rounds, plus
 a planner call for each planned turn. Both collectors use Node 24 for the
 [shared journal, stages and budget](../../../libs/answer-ui/DEVELOPMENT.md#control-evaluation-costs).
 Add `--stage local --recordings "$JOURNAL"` for strict offline replay.
+Select the original provider, model and endpoint even for offline runs.
+Recordings from one provider cannot satisfy requests for the other.
+The evaluation scripts read exported environment variables from the shell.
 For an approved experiment of up to 12 open conversations, add
 `--stage dev --live --max-calls N --recordings "$JOURNAL" --budget "$BUDGET"`.
 SDK retries are disabled. Use the same absolute journal path across policies
@@ -263,5 +304,5 @@ a release with it is the minimum.
 
 ```bash
 uv run pytest -q          # all tests
-uv run pytest -q -m smoke # smoke only
+uv run pytest -q -m "smoke and not live_model" # offline Python smoke
 ```

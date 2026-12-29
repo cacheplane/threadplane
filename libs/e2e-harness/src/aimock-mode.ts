@@ -47,6 +47,64 @@ export function resolveAimockLaunch(fixturesDir: string): AimockLaunch {
   };
 }
 
+/** Drop inherited credentials, gateway URLs, custom headers and provider proxies. */
+function withoutModelSettings(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(base).filter(
+      ([name]) => name !== 'UV_ENV_FILE' && !/^(OPENAI|ANTHROPIC|LANGCHAIN|LANGSMITH)_/i.test(name),
+    ),
+  );
+}
+
+/** Only the chat example selects a provider. Recording still uses the OpenAI proxy. */
+export function resolveChatAimockLaunch(
+  fixturesDir: string,
+  provider = process.env['THREADPLANE_CHAT_PROVIDER'] ?? 'openai',
+) {
+  if (provider !== 'openai' && provider !== 'anthropic') {
+    throw new Error('[aimock-harness] THREADPLANE_CHAT_PROVIDER must be openai or anthropic');
+  }
+  if (provider === 'anthropic' && process.env['AIMOCK_MODE'] === 'record') {
+    throw new Error('[aimock-harness] Anthropic supports replay only. Unset AIMOCK_MODE=record.');
+  }
+  const { startOptions, openaiApiKey } = resolveAimockLaunch(fixturesDir);
+  return {
+    startOptions,
+    // langgraph dev loads a configured .env *over* the child environment.
+    langgraphConfig: 'langgraph.replay.json',
+    frontendEnv: withoutModelSettings(process.env),
+    backendEnv(
+      aimock: Pick<AimockHandle, 'url' | 'baseUrl'>,
+      base: NodeJS.ProcessEnv = process.env,
+    ): NodeJS.ProcessEnv {
+      if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(aimock.url) || aimock.baseUrl !== aimock.url + '/v1') {
+        throw new Error('[aimock-harness] Expected the loopback aimock server');
+      }
+      const env = {
+        ...withoutModelSettings(base),
+        UV_NO_ENV_FILE: '1',
+        THREADPLANE_CHAT_PROVIDER: provider,
+        OPENAI_BASE_URL: aimock.baseUrl,
+        OPENAI_API_BASE: aimock.baseUrl,
+        OPENAI_API_KEY: openaiApiKey,
+      };
+      if (startOptions.mode === 'record') return env;
+      // Anthropic appends /v1/messages itself. Set both LangChain and SDK URLs.
+      return {
+        ...env,
+        ANTHROPIC_BASE_URL: aimock.url,
+        ANTHROPIC_API_URL: aimock.url,
+        ANTHROPIC_API_KEY: 'test-not-used',
+        LANGSMITH_TRACING: 'false',
+        LANGCHAIN_TRACING_V2: 'false',
+        LANGGRAPH_CLI_NO_ANALYTICS: '1',
+        NO_PROXY: '127.0.0.1,localhost',
+        no_proxy: '127.0.0.1,localhost',
+      };
+    },
+  };
+}
+
 /**
  * Environment for a spawned backend: both its chat model (OpenAI) and its
  * decision model (System One) target aimock.

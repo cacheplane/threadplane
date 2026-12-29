@@ -2,6 +2,14 @@
   "fixtures": [
     {
       "match": {
+        "userMessage": "At that distance, what is the fuel cost?"
+      },
+      "response": {
+        "content": "$60."
+      }
+    },
+    {
+      "match": {
         "systemMessage": "In 3-5 words, summarize",
         "userMessage": "flight alert form for UA 328"
       },
@@ -162,6 +170,13 @@
           }
         ]
       }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "operations dashboard for today's departures"
+      },
+      "response": { "content": "Flight operations dashboard" }
     },
     {
       "match": {

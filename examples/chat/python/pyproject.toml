@@ -4,6 +4,7 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "langgraph>=0.3",
+    "langchain-anthropic>=1.9.1,<2",
     "langchain-openai>=0.3",
     "langgraph-api>=0.8.7",
     "python-dotenv>=1.0",
@@ -27,5 +28,6 @@ packages = ["src"]
 [tool.pytest.ini_options]
 markers = [
     "smoke: smoke tests that run on every CI build",
+    "live_model: opt-in tests that use the configured model and credentials",
 ]
 asyncio_mode = "auto"

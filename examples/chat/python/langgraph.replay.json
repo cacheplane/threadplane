@@ -1,0 +1,7 @@
+{
+  "graphs": {
+    "chat": "./src/graph.py:graph"
+  },
+  "dependencies": ["."],
+  "python_version": "3.12"
+}

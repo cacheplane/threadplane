@@ -16,14 +16,22 @@
       "executor": "nx:run-commands",
       "options": {
         "cwd": "examples/chat/python",
-        "command": "uv run pytest -q"
+        "command": "uv run pytest -q -m \"not live_model\""
       }
     },
     "smoke": {
+      "dependsOn": ["verify-providers"],
       "executor": "nx:run-commands",
       "options": {
         "cwd": "examples/chat/python",
-        "command": "uv run pytest -q -m smoke"
+        "command": "uv run pytest -q -m \"smoke and not live_model\""
+      }
+    },
+    "verify-providers": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx examples/chat/python/scripts/verify-providers.ts"
       }
     },
     "answer-ui-instructions": {

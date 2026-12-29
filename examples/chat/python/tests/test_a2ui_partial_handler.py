@@ -28,6 +28,35 @@ def _make_responses_chunk(blocks: list[dict]) -> ChatGenerationChunk:
 
 
 class TestA2uiPartialHandler:
+    async def test_anthropic_arguments_follow_the_first_block_by_index(self):
+        handler = A2uiPartialHandler()
+        events = []
+        with patch("src.streaming.a2ui_partial_handler.get_stream_writer", return_value=events.append):
+            for tc in [
+                {"id": "toolu_s", "name": "search_documents", "index": 0, "args": ""},
+                {"id": "toolu_r", "name": "render_a2ui_surface", "index": 1, "args": ""},
+                {"id": None, "name": None, "index": 1, "args": '{"envelopes":'},
+                {"id": None, "name": None, "index": 0, "args": '{"query":"test"}'},
+                {"id": None, "name": None, "index": 1, "args": "[]}"},
+            ]:
+                await handler.on_llm_new_token("", chunk=_make_chunk([tc]))
+        assert [e["data"] for e in events] == [
+            {"tool_call_id": "toolu_r", "args_so_far": '{"envelopes":'},
+            {"tool_call_id": "toolu_r", "args_so_far": '{"envelopes":[]}'},
+        ]
+
+    async def test_openai_responses_may_mirror_chunks_in_content(self):
+        handler = A2uiPartialHandler()
+        events = []
+        with patch("src.streaming.a2ui_partial_handler.get_stream_writer", return_value=events.append):
+            for name, call_id, delta in [("render_a2ui_surface", "call_v", "{"), (None, None, "}")]:
+                chunk = _make_chunk([{"id": call_id, "name": name, "index": 0, "args": delta}])
+                chunk.message.content = [{
+                    "type": "function_call", "index": 0, "call_id": call_id, "name": name, "arguments": delta,
+                }]
+                await handler.on_llm_new_token("", chunk=chunk)
+        assert [e["data"]["args_so_far"] for e in events] == ["{", "{}"]
+
     @pytest.mark.asyncio
     async def test_dispatches_event_when_chunk_grows_args(self):
         handler = A2uiPartialHandler(tool_name="render_a2ui_surface")

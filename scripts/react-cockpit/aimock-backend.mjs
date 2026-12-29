@@ -94,6 +94,14 @@ export function createAimockBackend({ root, backend }) {
   const label = { 'aimock-langgraph': 'langgraph dev', 'aimock-ag-ui': 'uvicorn', 'aimock-mastra': 'ag-ui-mastra' }[backend.kind];
   async function start() {
     const dir = resolve(root, backend.fixtures);
+    // React chat and the Answer UI transcript profiler both replay this graph.
+    // Its normal LangGraph config loads .env over the injected model settings.
+    let chat;
+    if (backend.kind === 'aimock-langgraph' && resolve(root, backend.python) === resolve(root, 'examples/chat/python')) {
+      if ((process.env.AIMOCK_MODE ?? 'replay') !== 'replay') throw new Error('Canonical chat requires fixture replay here.');
+      const { resolveChatAimockLaunch } = await import('../../libs/e2e-harness/src/aimock-mode.ts');
+      chat = resolveChatAimockLaunch(dir);
+    }
     const fixtures = readdirSync(dir)
       .filter((file) => file.endsWith('.json'))
       .sort()
@@ -135,10 +143,16 @@ export function createAimockBackend({ root, backend }) {
           ? ['run', 'uvicorn', 'src.server:app', '--port', String(port)]
           : // No reloader: it adds a supervisor and a spawned worker that
             // must both stop, and nothing edits the graph during a run.
-            ['run', 'langgraph', 'dev', '--port', String(port), '--no-browser', '--no-reload'],
+            [
+              'run', 'langgraph', 'dev',
+              ...(chat ? ['--config', chat.langgraphConfig] : []),
+              '--port', String(port), '--no-browser', '--no-reload',
+            ],
         {
           cwd: resolve(root, backend.python),
-          env: { ...process.env, ...model },
+          env: chat
+            ? chat.backendEnv({ url: mock.url, baseUrl: model.OPENAI_BASE_URL })
+            : { ...process.env, ...model },
           stdio: ['ignore', 'pipe', 'pipe'],
         },
       );

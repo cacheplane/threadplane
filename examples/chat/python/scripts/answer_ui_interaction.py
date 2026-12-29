@@ -14,7 +14,7 @@ from langchain_core.messages import HumanMessage
 
 import src.graph as chat
 from scripts.answer_ui_eval import (
-    EFFORT, MODEL, _answer_call, _check_budget, _live_options, _questions, _turn, instruction_digest,
+    _answer_call, _check_budget, _initial_state, _live_options, _model_settings, _questions, _turn, instruction_digest,
 )
 from scripts.answer_ui_plans import SemanticIntent, build_planner, semantic_search
 from scripts.answer_ui_recordings import JournalError, error_name, evidence, publish, recording_session, transcript
@@ -86,6 +86,7 @@ async def _sample(state, turn_id, facts, groups, rule_mode=None, *, origin=None)
 
 
 async def collect(threads, labels=None, *, presentation=False):
+    model, effort = _model_settings()
     limit = asyncio.Semaphore(6)
     planner = build_planner(intent_type=SemanticIntent)
     common = instruction_digest("semantic")
@@ -104,11 +105,11 @@ async def collect(threads, labels=None, *, presentation=False):
 
     async def one(thread):
         samples = {
-            arm + repeat: dict(**thread, replies=[], repeat=int(repeat), requestedModel=MODEL, requestedEffort=EFFORT,
+            arm + repeat: dict(**thread, replies=[], repeat=int(repeat), requestedModel=model, requestedEffort=effort,
                                instructionDigest=digest, diagnostic=diagnostic + "-" + arm)
             for arm, digest in arms.items() for repeat in REPEATS
         }
-        state = dict(messages=[], gen_ui_mode="answer-ui", model=MODEL, reasoning_effort=EFFORT, answer_ui_settings=[])
+        state = _initial_state(model, effort)
         stopped = False
         for index, question in enumerate(thread["turns"], 1):
             turn_id = f"u{index}"

@@ -7,9 +7,9 @@ from typing import Literal, get_args
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
+import src.graph as chat
 from scripts.answer_ui_recordings import recording_factory
 from src.generative_ui import ANSWER_UI_CATALOG_PATH
-from src.graph import search_documents
 
 ROUTER_PATH = Path(__file__).resolve().parents[4] / "cockpit/langgraph/subgraphs/python/src/delegation.py"
 
@@ -96,6 +96,14 @@ class ExplicitIntent(SemanticIntent):
         return SemanticIntent(**{**self.model_dump(), "interaction": action}).bind(turn_id)
 
 
+def _planner_model(**kwargs):
+    # The shared router supplies OpenAI-specific defaults. Keep its non-streaming
+    # tag, but run the planner on the same Anthropic model as the answer.
+    if chat.chat_provider() == "anthropic":
+        kwargs = dict(model=chat.anthropic_model(), tags=kwargs["tags"])
+    return (recording_factory() or chat.chat_model)(**kwargs)
+
+
 def build_planner(*, intent_type=None):
     # The cockpit and this example both own a top-level package called src.
     # Load just the standalone router without importing either graph again.
@@ -103,7 +111,7 @@ def build_planner(*, intent_type=None):
     fields = {"intent": (intent_type, ...)} if intent_type else {"presentation": (Presentation, ...)}
     decision = create_model("PlannedDelegation", __base__=module["DelegationDecision"], **fields)
     instructions = SEMANTIC_INSTRUCTIONS if intent_type else PLANNER_INSTRUCTIONS
-    return module["build_router"](decision, instructions=instructions, _model_factory=recording_factory())
+    return module["build_router"](decision, instructions=instructions, _model_factory=_planner_model)
 
 
 class SearchPlan(BaseModel):
@@ -122,9 +130,9 @@ class ExplicitSearchIntent(BaseModel):
 
 
 # Only the model's schema changes. The actual search still receives just a query.
-planned_search = search_documents.model_copy(update={"args_schema": SearchPlan})
-semantic_search = search_documents.model_copy(update={"args_schema": SearchIntent})
-explicit_search = search_documents.model_copy(update={"args_schema": ExplicitSearchIntent})
+planned_search = chat.search_documents.model_copy(update={"args_schema": SearchPlan})
+semantic_search = chat.search_documents.model_copy(update={"args_schema": SearchIntent})
+explicit_search = chat.search_documents.model_copy(update={"args_schema": ExplicitSearchIntent})
 
 
 def proposal_type(search):

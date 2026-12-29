@@ -2,6 +2,13 @@
   "fixtures": [
     {
       "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "contact form"
+      },
+      "response": { "content": "Contact form demo" }
+    },
+    {
+      "match": {
         "userMessage": "contact form"
       },
       "response": {

@@ -22,10 +22,9 @@ simulator. There is no `renderMessage`; every row is the library's own.
 
 ## Run it
 
-Use Node 22, npm 10 and uv. From the repository root, run `npm ci` and set
-`OPENAI_API_KEY` in `examples/chat/python/.env` using the supplied
-[template](../python/.env.example). Then start the graph and the app in two
-terminals:
+Use Node 22, npm 10 and uv. From the repository root, run `npm ci` and
+[configure OpenAI or Anthropic](../python/README.md#run-live-chat) in
+`examples/chat/python/.env`. Then start the graph and the app in two terminals.
 
 ```sh
 npx nx run examples-chat-python:serve
