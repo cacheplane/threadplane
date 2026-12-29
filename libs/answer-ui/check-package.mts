@@ -34,7 +34,9 @@ try {
   );
   run('npm', [
     'install',
-    '--offline',
+    // CI restores node_modules without npm's registry cache. A fresh consumer
+    // still needs the published Pretable dependency declared by the tarball.
+    '--prefer-offline',
     '--no-audit',
     '--no-fund',
     '--ignore-scripts',

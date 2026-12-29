@@ -432,6 +432,7 @@ export function readPresentation(directory, provenance, { profile = 'markdown' }
 // dependencies install with it in every consumer that installs Angular.
 export const presentationSeeds = [
   '@json-render/core',
+  '@pretable/core',
   '@cacheplane/json-stream',
   '@cacheplane/partial-json',
   '@cacheplane/partial-markdown',
@@ -462,6 +463,7 @@ export const a2uiSurfacesPresentationSeeds = Object.freeze([...presentationSeeds
 export const renderStatePresentationSeeds = Object.freeze([...presentationSeeds]);
 export const reactLanggraphPresentationSeeds = [
   '@json-render/core',
+  '@pretable/core',
   '@cacheplane/json-stream',
   '@cacheplane/partial-markdown',
   '@langchain/langgraph-sdk',
@@ -488,6 +490,7 @@ export const angularLanggraphPresentationSeeds = [
   '@cacheplane/partial-markdown',
   '@angular/router',
   '@json-render/core',
+  '@pretable/core',
   'marked',
   'zod',
   '@angular/core',
@@ -830,9 +833,7 @@ export function derivePresentationConsumer(
     assert.deepEqual(
       [...seeds].sort(),
       [...selectedSeeds].sort(),
-      `Exactly ${
-        profile === 'a2ui-surfaces' || profile === 'render-state' ? 'twenty-two' : react ? 'eleven' : profile === 'angular-foundation' ? 'eighteen' : 'nineteen'
-      } selected ${framework} seeds required`
+      `Exactly ${selectedSeeds.length} selected ${framework} seeds required`
     );
   }
   const artifacts = localArtifactRecords(tarballs);

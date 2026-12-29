@@ -436,6 +436,18 @@ async function looks(page: Page, framework: 'react' | 'angular') {
     })
   );
   assert.deepEqual(broken, [], framework + ' whole words');
+  // A wider font can push a city name past the width of an equal share.
+  const cityLines = await button('Amsterdam').evaluate((tile) => {
+    const label = tile.querySelector('span')!;
+    const before = label.style.letterSpacing;
+    label.style.letterSpacing = '0.25em';
+    const range = document.createRange();
+    range.selectNodeContents(label);
+    const count = range.getClientRects().length;
+    label.style.letterSpacing = before;
+    return count;
+  });
+  assert.equal(cityLines, 1, framework + ' wide label stays on one line');
   // The page does not get wider, not even for two hundred letters.
   const wide = await root.evaluate((node) => node.scrollWidth - node.clientWidth);
   assert.equal(wide, 0, framework + ' width');

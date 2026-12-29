@@ -22,6 +22,8 @@ export const cardStyles = `
 }
 /* Wrap a row before splitting a word or a number between tiles. */
 .tp-answer-ui-view [data-primitive='row'] > [data-primitive='box'] { flex: 1 1 84px; min-width: auto; overflow-wrap: break-word; }
+/* Size single-label tiles from the text before flex decides where to wrap. */
+.tp-answer-ui-view [data-primitive='row'] > button[data-primitive='box']:has(> [data-primitive='text']:only-child) { flex-basis: max-content; }
 /* A row of captions should form equal tiles when it wraps. */
 .tp-answer-ui-view [data-primitive='row']:not(:has(> :not(.box-label))) {
   display: grid; grid: auto-flow 1fr / repeat(auto-fit, minmax(min(100%, 8.5em), 1fr));
