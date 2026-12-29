@@ -9,7 +9,6 @@ import time
 from pathlib import Path
 
 from langchain_core.messages import HumanMessage
-from langchain_core.utils.function_calling import convert_to_openai_tool
 
 import src.graph as chat
 from scripts.answer_ui_plans import (
@@ -17,11 +16,11 @@ from scripts.answer_ui_plans import (
     planned_search, proposal_type, semantic_search, take_search_plan,
 )
 from scripts.answer_ui_recordings import (
-    JournalError, error_name, evidence, publish, recording_factory, recording_session,
+    JournalError, error_name, evidence, publish, recording_factory, recording_session, tool_schema,
 )
 from src.generative_ui import ANSWER_UI_CATALOG_PATH, complete_answer, marked_answer_ui
 
-MODEL, EFFORT, MAX_ROUNDS = "gpt-6.2-sol", "medium", 5
+MAX_ROUNDS = 5
 RETRYABLE_ERRORS = {"APIError", "APIConnectionError", "APITimeoutError", "InternalServerError", "RateLimitError"}
 SEARCH = {
     "planned": planned_search, "tool": planned_search,
@@ -33,6 +32,19 @@ PLANNING = {
     "planned": PLANNER_INSTRUCTIONS, "semantic": SEMANTIC_INSTRUCTIONS, "semantic-explicit": SEMANTIC_INSTRUCTIONS,
     "semantic-routed": SEMANTIC_INSTRUCTIONS,
 }
+
+
+def _model_settings():
+    if chat.chat_provider() == "anthropic":
+        return chat.anthropic_model(), "default"
+    return "gpt-6.2-sol", "medium"
+
+
+def _initial_state(model, effort):
+    state = dict(messages=[], gen_ui_mode="answer-ui", model=model, answer_ui_settings=[])
+    if effort != "default":
+        state["reasoning_effort"] = effort
+    return state
 
 
 def _live_options(parser):
@@ -51,6 +63,7 @@ def _live_options(parser):
 
 def _check_budget(args, threads, policy, *, replays=0):
     """Reserve every possible search round before starting concurrent conversations."""
+    model, effort = _model_settings()
     turns = sum(len(thread["turns"]) for thread in threads)
     answers = MAX_ROUNDS * turns
     plans = turns if policy in PLANNING else 0
@@ -58,7 +71,7 @@ def _check_budget(args, threads, policy, *, replays=0):
     breakdown = f"{answers} answer, {plans} planner"
     if replays:
         breakdown += f", {replays * turns} replay"
-    print(f"{policy}, {MODEL}, {EFFORT}, {len(threads)} threads, {turns} turns, "
+    print(f"{policy}, {chat.chat_provider()}, {model}, {effort}, {len(threads)} threads, {turns} turns, "
           f"at most {total} model calls ({breakdown}), SDK retries disabled.")
     if args.max_calls is not None and args.max_calls < total:
         raise ValueError(f"Up to {total} model calls would exceed --max-calls {args.max_calls}.")
@@ -69,8 +82,9 @@ def _check_budget(args, threads, policy, *, replays=0):
         return False
     if args.max_calls is None or args.max_calls <= 0:
         raise ValueError("--live requires an explicit --max-calls N.")
-    if not os.environ.get("OPENAI_API_KEY"):
-        raise ValueError("--live requires OPENAI_API_KEY.")
+    key = "ANTHROPIC_API_KEY" if chat.chat_provider() == "anthropic" else "OPENAI_API_KEY"
+    if not os.environ.get(key, "").strip():
+        raise ValueError(f"--live requires {key}.")
     return True
 
 
@@ -159,7 +173,8 @@ async def _run_turn(state, policy, planner):
         if not message.tool_calls and not message.invalid_tool_calls:
             if not complete_answer(message):
                 reply["error"] = "incomplete reply"
-            reply.update(text=message.text, model=MODEL, effort=EFFORT,
+            reply.update(text=message.text, model=message.response_metadata.get("model_name") or state["model"],
+                         effort=state.get("reasoning_effort", "default"),
                          tokens=(message.usage_metadata or {}).get("output_tokens"))
             break
         # A failed tool step has no final answer invocation to score.
@@ -182,11 +197,14 @@ async def _run_turn(state, policy, planner):
 
 def instruction_digest(policy):
     """Fingerprint shared prompts, tool arguments and the router's model configuration."""
+    model, effort = _model_settings()
     snapshot = {
-        "policy": policy, "model": MODEL, "effort": EFFORT, "shared": chat._SHARED_PROMPT,
+        "policy": policy, "model": model, "effort": effort, "shared": chat._SHARED_PROMPT,
         "catalog": ANSWER_UI_CATALOG_PATH.read_text(encoding="utf-8"),
-        "search": convert_to_openai_tool(SEARCH.get(policy, chat.search_documents)),
+        "search": tool_schema(SEARCH.get(policy, chat.search_documents)),
     }
+    if chat.chat_provider() == "anthropic":
+        snapshot["provider"] = "anthropic"
     if policy in PLANNING:
         snapshot.update(router=ROUTER_PATH.read_text(encoding="utf-8"), instructions=PLANNING[policy],
                         observation=proposal_type(SEARCH[policy]).model_json_schema())
@@ -198,7 +216,8 @@ def _retry_indices(path, threads, policy):
     saved = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(saved, list) or len(saved) != len(threads):
         raise ValueError("Expected one saved conversation per exported thread.")
-    settings = dict(instructionDigest=instruction_digest(policy), requestedModel=MODEL, requestedEffort=EFFORT)
+    model, effort = _model_settings()
+    settings = dict(instructionDigest=instruction_digest(policy), requestedModel=model, requestedEffort=effort)
     indices = []
     for i, (row, thread) in enumerate(zip(saved, threads)):
         if not isinstance(row, dict) or {k: v for k, v in row.items() if k != "replies"} != {**thread, **settings}:
@@ -226,6 +245,7 @@ def _retry_indices(path, threads, policy):
 
 
 async def _collect(threads, policy):
+    model, effort = _model_settings()
     limit = asyncio.Semaphore(6)
     planner = None
     if policy in PLANNING:
@@ -233,7 +253,7 @@ async def _collect(threads, policy):
     digest = instruction_digest(policy)
 
     async def collect(thread):
-        state = dict(messages=[], gen_ui_mode="answer-ui", model=MODEL, reasoning_effort=EFFORT, answer_ui_settings=[])
+        state = _initial_state(model, effort)
         replies = []
         for n, question in enumerate(thread["turns"], 1):
             state["messages"].append(HumanMessage(question, id=f"u{n}"))
@@ -242,7 +262,7 @@ async def _collect(threads, policy):
             replies.append(reply)
             if "error" in reply:
                 break
-        return dict(**thread, replies=replies, instructionDigest=digest, requestedModel=MODEL, requestedEffort=EFFORT)
+        return dict(**thread, replies=replies, instructionDigest=digest, requestedModel=model, requestedEffort=effort)
 
     return await asyncio.gather(*(collect(thread) for thread in threads))
 

@@ -1,5 +1,9 @@
 """Single-node-plus-tools streaming chat graph.
 
+The server selects the provider for the whole graph with
+``THREADPLANE_CHAT_PROVIDER`` (openai by default). On Anthropic the server
+also selects the model. Client model and reasoning settings apply only to OpenAI.
+
 State the client may send via the LangGraph ``submit``'s ``state`` field:
 
   - ``model`` — OpenAI model name. Default: ``gpt-6.2-sol``.
@@ -43,6 +47,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Annotated, Literal, Optional
 from typing_extensions import TypedDict, NotRequired
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from langgraph.graph import StateGraph, END
@@ -51,6 +56,7 @@ from langgraph.constants import TAG_NOSTREAM
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
 from langgraph.types import interrupt
+from langchain_anthropic import ChatAnthropic
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import (
     AIMessage,
@@ -91,6 +97,57 @@ _TITLE_PROMPT = (
     "Output ONLY the title — no quotes, no period, no prefix."
 )
 _TITLE_MODEL = "gpt-6-luna"
+
+
+def chat_provider() -> Literal["openai", "anthropic"]:
+    provider = os.environ.get("THREADPLANE_CHAT_PROVIDER", "openai")
+    if provider not in ("openai", "anthropic"):
+        raise ValueError("THREADPLANE_CHAT_PROVIDER must be openai or anthropic")
+    return provider
+
+
+def anthropic_model() -> str:
+    model = os.environ.get("THREADPLANE_ANTHROPIC_MODEL", "claude-haiku-5-5").strip()
+    if not model:
+        raise ValueError("THREADPLANE_ANTHROPIC_MODEL must not be empty")
+    return model
+
+
+def anthropic_base_url() -> str:
+    """The Anthropic SDK appends /v1/messages to the server's origin."""
+    url = os.environ.get("ANTHROPIC_BASE_URL", "https://api.anthropic.com").strip()
+    error = "ANTHROPIC_BASE_URL must be an HTTP(S) origin without /v1"
+    try:
+        parsed = urlsplit(url)
+        port = parsed.port
+    except ValueError:
+        raise ValueError(error) from None
+    if (
+        parsed.scheme not in ("http", "https") or not parsed.hostname or port == 0
+        or parsed.username is not None or parsed.path not in ("", "/")
+        or parsed.query or parsed.fragment
+    ):
+        raise ValueError(error)
+    return url.rstrip("/")
+
+
+def chat_model(**kwargs):
+    """Construct the SDK client only after any offline replay lookup."""
+    if chat_provider() == "openai":
+        return ChatOpenAI(**kwargs)
+    key = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+    if not key:
+        raise ValueError("ANTHROPIC_API_KEY is required for Anthropic")
+    kwargs.setdefault("max_tokens", 4096)
+    return ChatAnthropic(api_key=key, base_url=anthropic_base_url(), **kwargs)
+
+
+def _helper_model(*, title: bool = False, **kwargs):
+    if chat_provider() == "anthropic":
+        if title:
+            kwargs["max_tokens"] = 64
+        return chat_model(model=anthropic_model(), **kwargs)
+    return chat_model(model=_TITLE_MODEL if title else "gpt-6.1-terra", reasoning_effort="none", **kwargs)
 
 
 @traceable(name="generate_title", run_type="tool")
@@ -142,12 +199,12 @@ async def generate_title(state: "State", config: RunnableConfig) -> dict:
             return {}
 
         # This model produces metadata, not a conversation message.
-        llm = ChatOpenAI(model=_TITLE_MODEL, tags=[TAG_NOSTREAM], reasoning_effort="none")
+        llm = _helper_model(title=True, tags=[TAG_NOSTREAM])
         response = await llm.ainvoke([
             SystemMessage(content=_TITLE_PROMPT),
             HumanMessage(content=first_user),
         ])
-        title = (response.content or "").strip().strip('"').strip("'")[:80]
+        title = _as_text(response.content).strip().strip('"').strip("'")[:80]
         if not title:
             return {}
 
@@ -394,13 +451,9 @@ class ResearchState(TypedDict):
 
 
 async def research_node(state: ResearchState) -> dict:
-    """Single-node child graph: focus on the topic, return a short brief.
-
-    Uses gpt-6.1-terra directly (the parent's model selection does not
-    propagate into the subagent — the subagent is a focused contractor).
-    """
+    """Return a short brief using the server's helper model."""
     topic = state.get("topic") or ""
-    llm = ChatOpenAI(model="gpt-6.1-terra", streaming=True, reasoning_effort="none")
+    llm = _helper_model(streaming=True)
     system = SystemMessage(content=(
         "You are a focused research subagent. Given a topic, return a "
         "concise factual summary (3-6 bullets). Do not ask the user "
@@ -449,16 +502,7 @@ async def research(
         return "(no research returned)"
     last = msgs[-1]
     content = getattr(last, "content", None) if not isinstance(last, dict) else last.get("content")
-    if isinstance(content, str):
-        return content
-    if isinstance(content, list):
-        # ChatOpenAI may return content as list of blocks; collect text.
-        parts = []
-        for b in content:
-            if isinstance(b, dict) and b.get("type") == "text":
-                parts.append(b.get("text", ""))
-        return "\n".join(parts) if parts else "(no research returned)"
-    return "(no research returned)"
+    return _as_text(content) or "(no research returned)"
 
 
 # Server-side tools bound on every turn. generate() appends the GenUI tool of
@@ -478,7 +522,7 @@ async def generate_json_render_spec(request: str) -> str:
     user asks for UI/forms/cards and state.gen_ui_mode is 'json-render'.
     Pass the user's request verbatim as the `request` argument."""
     from src.schemas.json_render import JSON_RENDER_SCHEMA_PROMPT
-    llm = ChatOpenAI(model="gpt-6.1-terra", reasoning_effort="none")
+    llm = _helper_model()
     response = await llm.ainvoke([
         SystemMessage(content=JSON_RENDER_SCHEMA_PROMPT),
         HumanMessage(content=request),
@@ -487,9 +531,7 @@ async def generate_json_render_spec(request: str) -> str:
 
 
 def _as_text(content) -> str:
-    """Normalize a langchain message content to a plain string. ChatOpenAI
-    may return content as either str or a list of typed blocks; this
-    pulls the text out of either."""
+    """Read visible text from a string or a list of typed content blocks."""
     if isinstance(content, str):
         return content
     if isinstance(content, list):
@@ -528,7 +570,7 @@ class State(TypedDict):
     # ``client_tools`` in the run payload; the threadplane-middleware
     # ``_catalog`` reads ``state["tools"]`` first and falls back to
     # ``state["client_tools"]`` — so this channel name feeds the middleware
-    # directly with no normalization needed. The channel must exist here so
+    # directly. The channel must exist here so
     # the catalog survives the generate → should_continue path.
     client_tools: Optional[list[dict]]
     # Trip itinerary the frontend client tools (add_stop/move_stop/...)
@@ -745,11 +787,22 @@ def _control_inputs(state: State, config: RunnableConfig) -> tuple[object, objec
 
 
 async def generate(state: State, config: RunnableConfig, *, _search=None, _model_factory=None) -> dict:
-    model_name = state.get("model") or "gpt-6.2-sol"
-    kwargs = {"model": model_name, "streaming": True}
-    reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
-    if reasoning is not None:
-        kwargs["reasoning"] = reasoning
+    if chat_provider() == "anthropic":
+        kwargs = {"model": anthropic_model(), "streaming": True}
+        if catalog := state.get("client_tools"):
+            # Middleware represents a no-argument client tool with {}. The
+            # Messages API expects an object schema even for those tools.
+            state = {**state, "client_tools": [
+                {**tool, "parameters": {"type": "object", "properties": {}}}
+                if isinstance(tool, dict) and not tool.get("parameters") else tool
+                for tool in catalog
+            ]}
+    else:
+        model_name = state.get("model") or "gpt-6.2-sol"
+        kwargs = {"model": model_name, "streaming": True}
+        reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
+        if reasoning is not None:
+            kwargs["reasoning"] = reasoning
     # At most ONE GenUI tool is bound per request so the parent LLM has a
     # single, unambiguous render tool to choose. ToolNode below is bound to
     # BOTH so either resolves at execution time.
@@ -788,7 +841,7 @@ async def generate(state: State, config: RunnableConfig, *, _search=None, _model
         _search if tool is search_documents else tool for tool in SERVER_TOOLS
     ]
     llm = bind_client_tools(
-        (_model_factory or ChatOpenAI)(**kwargs),
+        (_model_factory or chat_model)(**kwargs),
         [*tools, *gen_ui_tools],
         state,
     )
@@ -1034,9 +1087,7 @@ async def attach_citations(state: State) -> dict:
 async def _ask_for_correction(instructions: str, request: str) -> str:
     # Nobody reads this answer as it arrives: the client gets the corrected
     # message whole, in place of the one it has.
-    llm = ChatOpenAI(
-        model="gpt-6.1-terra",
-        reasoning_effort="none",
+    llm = _helper_model(
         max_tokens=4000,
         max_retries=0,
         tags=[TAG_NOSTREAM],

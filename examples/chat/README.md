@@ -6,8 +6,8 @@ can reopen the same saved trip and stream a follow-up from the same Python graph
 ## React quick start
 
 Use Node 22, npm 10 and uv on macOS or Linux. From the repository root,
-run `npm ci` and set `OPENAI_API_KEY` in `examples/chat/python/.env` using
-the supplied [template](python/.env.example). Then run:
+run `npm ci` and [configure OpenAI or Anthropic](python/README.md#run-live-chat)
+in `examples/chat/python/.env`. Then run
 
 ```sh
 npx nx run examples-chat:serve-react
@@ -66,7 +66,7 @@ npm ci
 
 # 2. Configure the backend
 cp examples/chat/python/.env.example examples/chat/python/.env
-# Edit .env to add your OPENAI_API_KEY
+# In .env, set THREADPLANE_CHAT_PROVIDER and the key for that provider.
 
 # 3. Sync python deps
 (cd examples/chat/python && uv sync)
@@ -77,8 +77,9 @@ npx nx run examples-chat:serve
 
 Open http://localhost:4200, click a welcome suggestion, and watch the
 response stream in. Use the floating palette top-right to switch between
-embed / popup / sidebar modes, change the model or the reasoning effort,
-and pick the generative UI mode.
+embed / popup / sidebar modes and pick the generative UI mode. The model
+and reasoning effort controls apply only to OpenAI. The
+[Python server](python/README.md#run-live-chat) selects the Anthropic model.
 
 App mode renders a Google Map, which needs a key.
 Add `GOOGLE_MAPS_API_KEY` (and optionally `GOOGLE_MAPS_MAP_ID`) to the

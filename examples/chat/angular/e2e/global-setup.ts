@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { startAimock, type AimockHandle } from './aimock-runner';
-import { resolveAimockLaunch } from '@threadplane-internal/e2e-harness';
+import { resolveChatAimockLaunch } from '@threadplane-internal/e2e-harness';
 import { freePort } from './process-utils';
 
 const LANGGRAPH_PORT = 2024;
@@ -39,6 +39,9 @@ async function waitForPort(url: string, timeoutMs: number): Promise<void> {
 }
 
 export default async function globalSetup(): Promise<void> {
+  // Validate the provider and recording mode before touching any local servers.
+  const launch = resolveChatAimockLaunch(FIXTURE_PATH);
+
   // Recover from a prior run that left an orphaned server bound to our ports
   // (teardown skipped on a hard kill, or a child outliving its parent). Without
   // this, `waitForPort` below would bind to the STALE server and silently test
@@ -46,26 +49,22 @@ export default async function globalSetup(): Promise<void> {
   freePort(LANGGRAPH_PORT);
   freePort(ANGULAR_PORT);
 
-  // Mode/key resolution is shared with the cockpit factories; passing
-  // FIXTURE_PATH keeps the AIMOCK_FIXTURE override flowing through in replay.
-  const launch = resolveAimockLaunch(FIXTURE_PATH);
   const aimock = await startAimock(launch.startOptions);
   // eslint-disable-next-line no-console
-  console.log(`[aimock-e2e] fixture server listening at ${aimock.baseUrl}`);
+  console.log(`[aimock-e2e] fixture server listening at ${aimock.url}`);
   // Specs that count model requests read the fixture server's journal
   // (`GET /__aimock/journal`); workers inherit this from the setup process.
   process.env['EXAMPLES_CHAT_AIMOCK_URL'] = aimock.url;
 
   const langgraph = spawn(
     'uv',
-    ['run', 'langgraph', 'dev', '--port', String(LANGGRAPH_PORT), '--no-browser'],
+    [
+      'run', 'langgraph', 'dev', '--config', launch.langgraphConfig,
+      '--port', String(LANGGRAPH_PORT), '--no-browser',
+    ],
     {
       cwd: resolve(REPO_ROOT, 'examples/chat/python'),
-      env: {
-        ...process.env,
-        OPENAI_BASE_URL: aimock.baseUrl,
-        OPENAI_API_KEY: launch.openaiApiKey,
-      },
+      env: launch.backendEnv(aimock),
       stdio: 'pipe',
       // Lead its own process group so teardown can reap uvicorn (the real
       // port-holder), not just the `uv`/`langgraph` parent.
@@ -84,7 +83,7 @@ export default async function globalSetup(): Promise<void> {
     ['nx', 'serve', 'examples-chat-angular', '--port', String(ANGULAR_PORT)],
     {
       cwd: REPO_ROOT,
-      env: { ...process.env },
+      env: launch.frontendEnv,
       stdio: 'pipe',
       // Lead its own process group so teardown can reap the underlying Angular
       // build server (the real port-holder), not just the `nx`/`npx` parent.

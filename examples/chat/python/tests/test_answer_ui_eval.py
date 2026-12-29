@@ -1,6 +1,7 @@
 """Offline coverage of the example's question-export collector."""
 
 import asyncio
+import hashlib
 import json
 from types import SimpleNamespace
 
@@ -12,6 +13,7 @@ import src.graph as chat
 import scripts.answer_ui_eval as runner
 from scripts.answer_ui_eval import main
 from scripts.answer_ui_plans import Presentation, planned_search, take_search_plan
+from scripts.answer_ui_recordings import transcript
 from src.generative_ui import ANSWER_UI_CATALOG_PATH
 
 pytestmark = pytest.mark.smoke
@@ -82,6 +84,27 @@ def test_dry_run_needs_no_key_and_creates_no_answers(collect, monkeypatch, capsy
     with pytest.raises(SystemExit):
         run()
     assert not out.exists()
+
+
+def test_default_openai_preserves_legacy_snapshot_and_recording_keys(collect, monkeypatch):
+    run, calls, out = collect
+    for name in ("THREADPLANE_CHAT_PROVIDER", "OPENAI_API_BASE", "OPENAI_BASE_URL"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("ANTHROPIC_BASE_URL", "https://unrelated.invalid")
+    run(AIMessage("Answer"), threads=[{**_THREAD, "turns": ["Hello"]}])
+    row, = json.loads(out.read_bytes())
+    snapshot = dict(policy="agent", model="gpt-6.2-sol", effort="medium", shared=chat._SHARED_PROMPT,
+                    catalog=ANSWER_UI_CATALOG_PATH.read_text(encoding="utf-8"),
+                    search=convert_to_openai_tool(chat.search_documents))
+    assert row["instructionDigest"] == hashlib.sha256(json.dumps(snapshot, sort_keys=True).encode()).hexdigest()
+    request = dict(
+        kind="chat", endpoint=hashlib.sha256(b"openai").hexdigest(), sample=None, schema=None,
+        params=dict(model="gpt-6.2-sol", streaming=True, reasoning=dict(summary="auto", effort="medium"),
+                    max_tokens=1500, max_retries=0),
+        tools=[convert_to_openai_tool(tool) for tool in chat.SERVER_TOOLS], messages=transcript(calls[0]),
+    )
+    canonical = json.dumps([1, "1", request], sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    assert row["replies"][0]["requestKeys"] == [hashlib.sha256(canonical.encode()).hexdigest()]
 
 
 def test_only_the_full_live_flag_can_start_collection(collect, tmp_path):

@@ -8,7 +8,7 @@ import { Client, type ThreadState } from '@langchain/langgraph-sdk';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- The harness index also loads browser test helpers; this suite needs only the model replay.
 import { startAimock } from '../../e2e-harness/src/aimock-runner';
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Same model environment the e2e harness gives its backends.
-import { backendModelEnv } from '../../e2e-harness/src/aimock-mode';
+import { backendModelEnv, resolveChatAimockLaunch } from '../../e2e-harness/src/aimock-mode';
 import { createSession } from '../src/runtime/create-session';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -80,6 +80,11 @@ async function terminate(child: ChildProcess): Promise<void> {
 export async function startLiveBackend(
   options: LiveBackendOptions
 ): Promise<LiveBackend> {
+  const cwd = resolve(root, options.python);
+  const isChat = cwd === resolve(root, 'examples/chat/python');
+  if (isChat && (process.env['AIMOCK_MODE'] ?? 'replay') !== 'replay')
+    throw new Error('The chat identity suite requires fixture replay.');
+
   // One fixture folder for the replay server: the chat-model fixtures in one
   // file, in the order the suite listed, and the decision fixtures in its
   // `decisions/` folder.
@@ -99,6 +104,9 @@ export async function startLiveBackend(
     cpSync(join(root, options.decisionFixtures), join(replay, 'decisions'), {
       recursive: true,
     });
+  // The identity assertions depend on OpenAI Responses wire IDs. Keep the
+  // developer's provider choice and the graph's live .env out of this suite.
+  const chat = isChat ? resolveChatAimockLaunch(replay, 'openai') : undefined;
   const model = await startAimock({ mode: 'replay', fixturePath: replay });
   const port = await freePort();
   const url = `http://127.0.0.1:${port}`;
@@ -109,6 +117,7 @@ export async function startLiveBackend(
       'run',
       'langgraph',
       'dev',
+      ...(chat ? ['--config', chat.langgraphConfig] : []),
       '--host',
       '127.0.0.1',
       '--port',
@@ -117,14 +126,14 @@ export async function startLiveBackend(
       '--no-reload',
     ],
     {
-      cwd: join(root, options.python),
+      cwd,
       env: {
-        // The chat model and the decision model both target the replay, with
-        // placeholder keys.
-        ...backendModelEnv(model, {
-          openaiApiKey: 'test-not-used',
-          typesafeApiKey: 'test-not-used',
-        }),
+        ...(chat
+          ? chat.backendEnv(model)
+          : backendModelEnv(model, {
+              openaiApiKey: 'test-not-used',
+              typesafeApiKey: 'test-not-used',
+            })),
         LANGGRAPH_API_URL: url,
         LANGSMITH_TRACING: 'false',
         LANGCHAIN_TRACING_V2: 'false',

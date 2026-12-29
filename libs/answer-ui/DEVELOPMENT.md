@@ -94,6 +94,11 @@ The [panel fixture](../../fixtures/generative-ui/answer-ui-trajectory.json) chan
 
 ### Control evaluation costs
 
+To test the agent and both provider clients without a key, run
+`npx nx run examples-chat-python:verify-providers` from the workspace root
+after [setting up Python](../../examples/chat/python/README.md#setup).
+The same conversations replay through aimock for OpenAI and Anthropic.
+
 Use the [offline reference check](#run-the-everyday-conversations) for rendering and interaction changes. Reuse saved answer files for scorer changes. A recorded reply cannot measure a change to the instructions the model saw.
 
 Start offline. The Python collectors default to a dry run. Pass `--dry-run` to `eval/generate.mts` or `eval/revise.mts` for the same request count. The four collectors use the same [SQLite journal](eval/journal.mts) with Node 24. Keep it, the budget file, outputs and screenshots in a private directory outside the repository. Use absolute paths for `$JOURNAL` and `$BUDGET` across commands.
@@ -105,7 +110,9 @@ Start offline. The Python collectors default to a dry run. Pass `--dry-run` to `
 | `--stage candidate` | Up to 48 open conversations. Use [reach](eval/reach.mts) to identify changed selections, then expand to the affected panels. |
 | `--stage release --approve-release` | Larger batches or held questions, only after explicit approval of the frozen release run. Keep held output private and use aggregate scores only. |
 
-Every paid command also needs `OPENAI_API_KEY`, `--live --max-calls N --budget "$BUDGET" --recordings "$JOURNAL"`. The per-command preflight counts all turns and possible tool rounds even if some will be replayed. SDK retries are disabled. The shared ledger charges each new attempt, including manual retries, before sending. Point **every** policy, stage and replicate at the same journal. The first paid command pins the budget. A new journal starts a separate budget.
+Every paid collection requires `--live --max-calls N --budget "$BUDGET" --recordings "$JOURNAL"` and a key. The TypeScript collectors use `OPENAI_API_KEY`. The Python collectors also support `THREADPLANE_CHAT_PROVIDER=anthropic` with `ANTHROPIC_API_KEY` and an optional `THREADPLANE_ANTHROPIC_MODEL`. The planner uses the selected provider too.
+
+The per-command preflight counts all turns and possible tool rounds even if some will be replayed. SDK retries are disabled. The shared ledger charges each new attempt, including manual retries, before sending. Point **every** provider, policy, stage and replicate at the same journal. The first paid command pins the budget. A new journal starts a separate budget.
 
 | Collector | Maximum model calls per turn |
 | --- | ---: |

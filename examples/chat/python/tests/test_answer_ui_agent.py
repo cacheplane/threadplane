@@ -394,6 +394,7 @@ async def test_server_scope_leaves_other_modes_independent_of_agent_catalog(call
     assert calls[0][0].content == expected
 
 
+@pytest.mark.live_model
 @pytest.mark.skipif(
     os.environ.get("ANSWER_UI_LIVE_TRAJECTORIES") != "1",
     reason="opt-in paid generation against the chat agent",
