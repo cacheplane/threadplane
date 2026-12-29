@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { existsSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { DashboardLocal, InsightLocal, CohortLocal } from './schema.js';
+import { percentageFilter, trafficProperties } from './traffic.js';
 import { z } from 'zod';
 
 // Minimal remote shapes — we only read fields we use, so we keep these loose.
@@ -215,16 +216,19 @@ export function toPostHogInsight(local: any): any {
         name: e.name ?? e.event,
         ...(e.name ? { custom_name: e.name } : {}),
         math: e.math === 'dau' ? 'dau' : e.math === 'unique_session' ? 'unique_session' : 'total',
-        properties: (e.properties ?? []).map((p: any) => ({
-          key: p.key,
-          ...(p.value !== undefined ? { value: p.value } : {}),
-          operator: p.operator ?? 'exact',
-          type: 'event',
-        })),
+        properties: [
+          ...(e.properties ?? []).map((p: any) => ({
+            key: p.key,
+            ...(p.value !== undefined ? { value: p.value } : {}),
+            operator: p.operator ?? 'exact',
+            type: 'event',
+          })),
+          ...trafficProperties(e.event, e.traffic),
+        ],
       })),
       dateRange: { date_from: local.date_from ?? '-30d' },
       interval: local.interval ?? 'day',
-      trendsFilter: {},
+      trendsFilter: local.automation_percentage ? percentageFilter : {},
     };
     if (local.breakdown) {
       source.breakdownFilter = {

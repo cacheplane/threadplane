@@ -2,7 +2,7 @@
   "slug": "developer-funnel",
   "posthog_id": 1582272,
   "name": "Growth \u00b7 Acquisition and demo engagement",
-  "description": "Website intent, client-observed form acceptance and independent demo milestones. Not a sequential install-to-email funnel. Actual install/runtime activation, enrichment and outreach outcomes are in Neon; use growth:report. https://github.com/cacheplane/threadplane/blob/main/docs/growth/README.md",
+  "description": "Website trends exclude suspected automation. See Growth · Traffic quality for raw counts. Intent, client-observed form acceptance and demo milestones are independent counts. Check Neon for install and runtime activation, enrichment and outreach outcomes via growth:report. https://github.com/cacheplane/threadplane/blob/main/docs/growth/README.md",
   "tags": [
     "gtm",
     "growth",
