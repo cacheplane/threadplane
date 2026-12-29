@@ -4,6 +4,7 @@ import {
   REACT_INSTALL_COMMANDS,
 } from '../src/lib/installation';
 import { QUESTION, REPLY } from '../src/lib/quickstart-example';
+import { expectDownload } from './fixtures/download';
 import { selectFramework } from './fixtures/framework-controls';
 import { documentationModes } from './fixtures/workspace-controls';
 
@@ -142,9 +143,11 @@ for (const framework of ['angular', 'react'] as const) {
     const article = page.locator(
       '[data-workspace-shell][data-hydrated="true"] [data-quickstart] .docs-prose'
     );
-    const download = page.waitForEvent('download');
-    await article.getByRole('link', { name: 'Download agent.py' }).click();
-    expect((await download).suggestedFilename()).toBe('agent.py');
+    await expectDownload(
+      page,
+      article.getByRole('link', { name: 'Download agent.py' }),
+      'agent.py'
+    );
 
     const recording = article.locator('.qs-recording');
     await recording.getByRole('button', { name: 'Play message' }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { expectDownload } from './fixtures/download';
 
 for (const width of [1440, 1024, 768, 375]) {
   test(`lower homepage maintains its grid and usable form at ${width}px`, async ({
@@ -69,22 +70,7 @@ test('field report validates and handles a successful signup without leaving hom
   });
   const link = section.getByRole('link', { name: 'Download the PDF directly' });
   await expect(link).toHaveAttribute('href', '/whitepaper.pdf');
-  // Chromium omits Playwright's extra headers on download requests. Seed
-  // the website's preview cookie in this browser context before clicking.
-  if (process.env['VERCEL_AUTOMATION_BYPASS_SECRET']) {
-    await page.request.get('/', {
-      headers: { 'x-vercel-set-bypass-cookie': 'true' },
-      maxRedirects: 0,
-    });
-  }
-  const [download] = await Promise.all([
-    page.waitForEvent('download'),
-    link.click(),
-  ]);
-  expect(await download.failure()).toBeNull();
-  expect(download.suggestedFilename()).toBe(
-    'threadplane-prototype-to-production.pdf'
-  );
+  await expectDownload(page, link, 'threadplane-prototype-to-production.pdf');
 });
 
 test('FAQ opens with the keyboard and homepage article styles stay on home', async ({

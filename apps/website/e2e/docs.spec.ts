@@ -348,7 +348,7 @@ test('shared A2UI gallery supports search and shareable component URLs', async (
 }) => {
   await page.goto('/docs');
   await page
-    .getByRole('link', { name: 'Browse the A2UI component gallery' })
+    .getByRole('link', { name: 'A2UI component gallery', exact: true })
     .click();
   await expect(page).toHaveURL(/\/docs\/galleries\/a2ui$/);
   const frame = page.frameLocator(galleryBrowser);
@@ -1560,7 +1560,7 @@ for (const framework of ['angular', 'react']) {
 test('json-render opens a shared spec from the docs and links to individual examples on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/docs');
-  await page.getByRole('link', { name: 'Browse the json-render component gallery' }).click();
+  await page.getByRole('link', { name: 'json-render component gallery', exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/galleries\/json-render$/);
   const frame = page.frameLocator(galleryBrowser);
   await expect(frame.locator('.native')).toHaveCount(1);

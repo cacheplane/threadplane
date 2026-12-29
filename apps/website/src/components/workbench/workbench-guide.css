@@ -220,6 +220,12 @@
   --wb-gap: 24px;
   --wb-radius: 20px;
 }
+.wb-full[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  overflow: clip;
+}
 .wb-full::backdrop {
   background: #fff;
 }
@@ -227,9 +233,6 @@
   display: none !important;
 }
 .wb-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 5;
   display: flex;
   align-items: center;
   gap: 24px;
@@ -276,11 +279,15 @@
   pointer-events: none;
 }
 .wb-canvas {
-  max-width: 1168px;
+  overflow: auto;
+  overscroll-behavior: contain;
   padding: 24px;
+}
+.wb-canvas > div {
+  max-width: 1120px;
   margin-inline: auto;
 }
-.wb-canvas:has(.tp-learn-host[data-expanded]) {
+.wb-canvas > div:has(.tp-learn-host[data-expanded]) {
   max-width: none;
 }
 .wb-canvas .tp-learn-host .tp-learn {
@@ -409,11 +416,9 @@
 .wb-canvas .tp-learn-host .tp-learn-lesson-facts {
   margin: 16px 0 0;
 }
-.wb-canvas .tp-learn-source-return {
-  scroll-margin-top: 92px;
-}
+.wb-canvas .tp-learn-source-return,
 .wb-canvas .tp-learn-host {
-  scroll-margin-top: 92px;
+  scroll-margin-top: var(--wb-pad);
 }
 .wb-lab {
   display: grid;

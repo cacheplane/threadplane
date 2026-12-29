@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useRef,
   useState,
   type ComponentProps,
   type CSSProperties,
@@ -102,6 +103,7 @@ export function WorkbenchLauncher({
   ...props
 }: ComponentProps<typeof LiveLearningWorkbench> & { children: ReactNode }) {
   const [modal, setModal] = useState<HTMLDialogElement | null>(null);
+  const canvas = useRef<HTMLDivElement>(null);
   // The docs shell replaces the temporary article on first load. Only its
   // persistent dialog can keep an open session through that handoff.
   const registerDialog = useCallback((node: HTMLDialogElement | null) => {
@@ -114,7 +116,7 @@ export function WorkbenchLauncher({
     setStarted(true);
     setActive('stream');
     modal.showModal();
-    modal.scrollTop = 0;
+    if (canvas.current) canvas.current.scrollTop = 0;
   }
   return (
     <Launch.Provider value={modal ? launch : null}>
@@ -155,7 +157,7 @@ export function WorkbenchLauncher({
           </button>
         </div>
         {started && (
-          <div className="wb-canvas">
+          <div className="wb-canvas" ref={canvas}>
             {/* Keep the running session and its playback cursor when comparing exercises. */}
             <div hidden={active !== 'stream'}>
               <LiveLearningWorkbench {...props} />
