@@ -421,7 +421,7 @@ const eventProps: Record<string, string> = {
  * that takes the keyboard, and a listing has a button. None of that can be
  * inside another button.
  */
-const scrolled = ['lineage', 'equation', 'traces', 'edits', 'regions', 'slice', 'counterexample', 'balance', 'unicode', 'motion', 'code', 'plot', 'graph', 'sequence', 'formula'];
+const scrolled = ['lineage', 'equation', 'traces', 'edits', 'regions', 'slice', 'solid', 'counterexample', 'balance', 'unicode', 'motion', 'code', 'plot', 'graph', 'sequence', 'formula'];
 /** What a card that is one button cannot hold. */
 const held = (p: Item) =>
   p.press ||

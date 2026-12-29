@@ -1,0 +1,15 @@
+function Answer() {
+  const [state, setState] = useState(1)
+  const names = ["Draft","Review","Published","Archived"]
+  const edges = [[0,1,"Submit"],[1,0,"Revise"],[1,2,"Approve"],[2,3,"Archive"],[3,0,"Restore"]]
+  const moves = edges.filter(edge => edge[0] === state)
+  const who = ["Only the author","Author and reviewers","Everyone","Only the author"]
+  return (
+    <stack>
+      <graph label="Publishing workflow" nodes={names} edges={edges} layout="ring" mark={names[state]} onPress={setState} />
+      <facts rows={[["Current state",names[state]],["Who can read it",who[state]]]} />
+      <row>{moves.map(edge => <button onPress={() => setState(edge[1])}>{edge[2]}</button>)}</row>
+      <text size="small">Select any state to inspect it. The buttons follow its outgoing arrows.</text>
+    </stack>
+  )
+}

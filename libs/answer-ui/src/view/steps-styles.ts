@@ -1,4 +1,4 @@
-const steps = `.tp-answer-ui-view [data-primitive='steps']`;
+const steps = '.tp-answer-ui-view .steps';
 const step = `${steps} .steps-list .step`;
 const good = 'var(--tp-answer-ui-good-used)';
 // Muted alone falls below text contrast on a tinted step.

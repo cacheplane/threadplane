@@ -282,6 +282,7 @@ const handlers: Record<string, string[]> = {
   rect: ['onDrag'],
   tokens: ['onMark'],
   sequence: ['onMark'],
+  frames: ['onMark'],
   timeline: ['onMark'],
   numberline: ['onMark'],
   graph: ['onPress'],

@@ -68,6 +68,8 @@ const drawn: Record<string, string> = {
   edits: '<edits original="Hello world" changes={[["Hello","Hi"]]} />',
   regions: '<regions before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]} />',
   slice: '<slice offset={1.5} />',
+  solid: '<solid vertices={[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]} plane={[0,0,1,n/10]} />',
+  frames: '<frames calls={[["main",1,[["n",n]]]]} mark={0} onMark={setN} />',
   unicode: '<unicode original="café" limit={8} />',
   motion: '<motion mode="velocity" points={[[0,6],[4,-2]]} />',
   counterexample: '<counterexample limit={2} length={3} />',

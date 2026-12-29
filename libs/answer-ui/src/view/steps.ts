@@ -108,8 +108,9 @@ export function drawSteps(
   el: HTMLElement,
   p: StepsItem,
   act: StepsAct = {},
-  options: { readonly disabled?: boolean } = {}
+  options: { readonly disabled?: boolean; readonly inspection?: string } = {}
 ): void {
+  el.classList.add('steps');
   const off = !!options.disabled;
   const kind = kindOf(p);
   let list = el.querySelector<HTMLOListElement>(':scope > ol');
@@ -130,8 +131,9 @@ export function drawSteps(
   caption.hidden = !p.label;
   if (p.label) steps.setAttribute('aria-label', p.label);
   else steps.removeAttribute('aria-label');
-  say(tally, p.done ? count(p) : '');
-  tally.hidden = !p.done;
+  const inspect = options.inspection !== undefined;
+  say(tally, options.inspection ?? (p.done ? count(p) : ''));
+  tally.hidden = !inspect && !p.done;
   steps.onkeydown = (e) => travel(steps, e);
   while (steps.children.length > p.items.length) steps.lastElementChild?.remove();
   p.items.forEach(([text, detail], i) => {
@@ -143,13 +145,14 @@ export function drawSteps(
     }
     const [mark, words] = Array.from(step.children) as HTMLElement[];
     const [line, more, said] = Array.from(words.children) as HTMLElement[];
-    const done = doneAt(p, i);
+    // An inspected call is selected independently of execution progress.
+    const done = !inspect && doneAt(p, i);
     const current = i === p.mark;
     li.toggleAttribute('data-done', done);
     li.toggleAttribute('data-current', current);
     // A button says it where the focus is. The others say it on the item.
     const [here, other] = kind === 'press' ? [step, li] : [li, step];
-    if (current) here.setAttribute('aria-current', 'step');
+    if (current) here.setAttribute('aria-current', inspect ? 'true' : 'step');
     else here.removeAttribute('aria-current');
     other.removeAttribute('aria-current');
     say(line, text);

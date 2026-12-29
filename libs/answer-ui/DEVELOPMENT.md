@@ -57,6 +57,21 @@ Threadplane JSX 1 targets a **subset of ECMAScript 2020 plus JSX**. The [policy]
 
 See the [package guide](README.md) and its [reference](REFERENCE.md) for the supported language, primitive props, lifecycle and renderer APIs. The [experiment archive](experiments.md) covers earlier controls, chat integrations, browser checks, benchmarks and [failure tests](e2e/pool.ts). The original [recording lab](http://127.0.0.1:4328/recordings.html) and [regression fixtures](http://127.0.0.1:4328/?fixtures) remain available separately.
 
+### Composing a linked answer
+
+Paste one of these hand-written files into the playground editor. Each uses a single block, so its controls can update several views together.
+
+| Example | Try this |
+| --- | --- |
+| [Sheared pyramid](demo/answer-solid.txt) | Move the apex sideways, then rotate the solid. At height 1 the cut stays square with area 9. At height 4 it shrinks to a point. |
+| [Damped spring](demo/answer-simulation.txt) | Set the decay rate to zero and scrub the displacement graph. The mass and curve use the same solution of the damped oscillator equation. |
+| [Call stack](demo/answer-frames.txt) | At the base case select a waiting caller. The highlighted source line and local variables change, while the player stays on the same step. |
+| [Growth rules](demo/answer-comparison.txt) | Move the shared mark between days 1 and 2 to find where the two rules diverge. Both meters use the same scale. |
+| [Publishing workflow](demo/answer-diagram.txt) | Select a state to see who can read the document. Each available action follows an outgoing edge. |
+| [Tide cycle](demo/answer-playback.txt) | Press Play or scrub the timeline. Each step is 15 simulated minutes. With reduced motion, Play moves one step per press. |
+
+Run `npx nx test answer-ui --testFile=src/view/compositions.spec.ts` to compile each file as a chat message and exercise its controls in the default renderer.
+
 ## Evaluate natural questions
 
 For visual review, run `ANSWER_UI_SCREENSHOTS="$PWD/output/playwright/answer-ui" npx nx run answer-ui:e2e-view`. The browser check saves the two inspectors at 320 and 720 pixels in each theme and framework. It also checks keyboard navigation, disabled controls, readout changes, contrast and overflow without requiring screenshots.

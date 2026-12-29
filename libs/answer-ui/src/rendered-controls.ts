@@ -29,6 +29,9 @@ export function renderedControls(frame: Frame): AnswerUiControlKind[] {
       if (item.tag === 'balance') {
         controls.add('number');
         if (item.solveFor === undefined) controls.add('choice');
+      } else if (item.tag === 'solid') {
+        controls.add('drag');
+        controls.add('action');
       } else if (item.tag === 'slice') {
         controls.add('number');
         controls.add('drag');

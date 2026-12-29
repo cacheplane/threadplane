@@ -40,6 +40,10 @@ describe('per-turn instruction selection', () => {
     expect(tools('Walk through my Python list comparison')).not.toContain('motion: {');
     expect(tools('CSS prefers-reduced-motion')).not.toContain('motion: {');
     expect(tools('Show a <motion> example')).toContain('motion: {');
+    expect(tools('Show the call stack as a recursive function returns.')).toContain(signatures.frames);
+    expect(tools('Rotate a pyramid and draw its cross section.')).toContain(signatures.solid);
+    expect(tools('Which frames would make a solid choice?')).not.toMatch(/(?:frames|solid): \{/);
+    expect(capabilityCatalog.core).not.toMatch(/(?:frames|solid): \{/);
     expect(tools('How does a list work? 🐶')).not.toContain('unicode: {');
   });
 

@@ -1,0 +1,15 @@
+function Answer() {
+  const [height, setHeight] = useState(1)
+  const [shift, setShift] = useState(1)
+  const corners = [[-2,-2,0],[2,-2,0],[2,2,0],[-2,2,0],[0,0,4]]
+  return (
+    <stack>
+      <solid label="Horizontal cut through a square pyramid" vertices={corners}
+        matrix={[[1,0,shift / 4,0],[0,1,0,0],[0,0,1,0]]}
+        plane={[0,0,1,height]} />
+      <input type="range" label="Cut height" min={0} max={4} step={0.25} value={height} onChange={setHeight} />
+      <input type="range" label="Apex shift along x" min={-2} max={2} step={0.25} value={shift} onChange={setShift} />
+      <text>{height === 4 ? "The plane touches just the apex." : "The square has side " + (4 - height) + ". Moving the apex sideways shifts the square without changing its area."}</text>
+    </stack>
+  )
+}

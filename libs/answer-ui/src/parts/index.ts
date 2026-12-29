@@ -6,6 +6,7 @@ import { acceptsCellsPress, cellsAttributes, cellsFields, cellsGuest, checkCells
 import { checkCode, codeAttributes, codeFields, codeGuest } from './code';
 import { acceptsCompassTurn, checkCompass, compassAttributes, compassFields, compassGuest } from './compass';
 import { checkFormula, formulaAttributes, formulaFields, formulaGuest } from './formula';
+import { checkFrames, framesAttributes, framesFields, framesGuest } from './frames';
 import { checkGraph, graphAttributes, graphFields, graphGuest } from './graph';
 import { acceptsMapMove, checkMap, mapAttributes, mapFields, mapGuest } from './map';
 import { checkMeter, meterAttributes, meterFields, meterGuest } from './meter';
@@ -29,6 +30,7 @@ import { acceptsVectorsMove, checkVectors, vectorsAttributes, vectorsFields, vec
 export const partAttributes: Record<string, readonly string[]> = {
   ...Object.fromEntries(Object.entries(localFields).map(([tag, fields]) => [tag, ['label', ...Object.keys(fields)]])),
   code: codeAttributes,
+  frames: framesAttributes,
   tokens: tokensAttributes,
   plot: plotAttributes,
   graph: graphAttributes,
@@ -51,6 +53,7 @@ export const partTags = Object.keys(partAttributes) as [PartTag, ...PartTag[]];
 export type PartTag =
   | LocalTag
   | 'code'
+  | 'frames'
   | 'tokens'
   | 'plot'
   | 'graph'
@@ -91,11 +94,13 @@ export const partItems = [
   one('edits', { label, ...localFields.edits }),
   one('regions', { label, ...localFields.regions }),
   one('slice', { label, ...localFields.slice }),
+  one('solid', { label, ...localFields.solid }),
   one('counterexample', { label, ...localFields.counterexample }),
   one('unicode', { label, ...localFields.unicode }),
   one('motion', { label, ...localFields.motion }),
   one('balance', { label, ...localFields.balance }),
   one('code', codeFields),
+  one('frames', { label, mark: place, scrub: on, ...framesFields }),
   one('tokens', tokensFields),
   one('plot', plotFields),
   one('graph', { label, press: on, ...graphFields }),
@@ -132,6 +137,7 @@ export const partChecks: Record<string, (p: any) => string | undefined> = {
   traces: ({ before, after }) =>
     typeof before !== typeof after ? 'traces: use two recordings or two samples' : undefined,
   code: checkCode,
+  frames: checkFrames,
   tokens: checkTokens,
   plot: checkPlot,
   graph: checkGraph,
@@ -172,6 +178,8 @@ export function acceptsPartInput(p: ViewItem, code: InputValue): boolean {
       return !!p.scrub && within(p.parts) && !!p.parts?.[value]?.[1];
     case 'sequence':
       return !!p.scrub && within(p.messages);
+    case 'frames':
+      return !!p.scrub && within(p.calls);
     case 'graph':
       return !!p.press && within(p.nodes);
     case 'steps':
@@ -227,11 +235,13 @@ export const partGuests: Readonly<Record<PartTag, string>> = {
   edits: editsGuest,
   regions: localGuest,
   slice: localGuest,
+  solid: localGuest,
   counterexample: localGuest,
   unicode: localGuest,
   motion: localGuest,
   balance: localGuest,
   code: codeGuest,
+  frames: framesGuest,
   tokens: tokensGuest,
   plot: plotGuest,
   graph: graphGuest,
