@@ -119,6 +119,8 @@ export type ViewItem = {
     | 'edits'
     | 'regions'
     | 'slice'
+    | 'solid'
+    | 'frames'
     | 'counterexample'
     | 'unicode'
     | 'motion'
@@ -184,6 +186,13 @@ export type ViewItem = {
   mode?: 'position' | 'velocity';
   attempt?: string;
   offset?: number;
+  /** Convex hull of these points. A row of the optional affine matrix acts on [x,y,z,1]. */
+  vertices?: [number, number, number][];
+  matrix?: [number, number, number, number][];
+  /** Intersect the transformed hull with ax + by + cz = d. */
+  plane?: [a: number, b: number, c: number, d: number];
+  /** Outermost caller first. Line numbers start at one, frame positions at zero. */
+  calls?: [name: string, line: number, locals: [string, string | number | boolean | null][]][];
   before?: string | TraceField[];
   after?: string | TraceField[];
   source?: string;

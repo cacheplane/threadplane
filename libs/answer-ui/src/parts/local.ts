@@ -30,6 +30,9 @@ const box = z
   .refine(([, x, y, w, h]) => w > 0 && h > 0 && x + w <= 100 && y + h <= 100);
 const from = z.string().min(1).max(2048);
 const to = z.string().max(2048);
+const coordinate = z.number().min(-10000).max(10000);
+const vector = z.tuple([coordinate, coordinate, coordinate]);
+const row = z.tuple([coordinate, coordinate, coordinate, coordinate]);
 
 export const localFields = {
   lineage: {
@@ -64,6 +67,12 @@ export const localFields = {
     boxes: z.array(box).min(1).max(24),
   },
   slice: { offset: z.number().min(0).max(3).optional() },
+  solid: {
+    vertices: z.array(vector).min(4).max(12),
+    matrix: z.array(row).length(3).optional(),
+    plane: row.refine(([a, b, c]) => Math.hypot(a, b, c) >= 1e-8,
+      'solid: give the cutting plane a nonzero normal').optional(),
+  },
   counterexample: {
     sample: z
       .string()

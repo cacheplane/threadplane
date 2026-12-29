@@ -1,0 +1,20 @@
+function Answer() {
+  const [day, setDay] = useState(6)
+  const days = Array.from({length:11}, (_, i) => i)
+  const daily = days.map(d => [d, 100 + 20 * d])
+  const compound = days.map(d => [d, 100 * 1.2 ** d])
+  const a = daily[day][1]
+  const b = compound[day][1]
+  return (
+    <stack>
+      <plot label="Two growth rules, starting at 100" x="Day" y="Amount"
+        lines={[["Add 20",daily,"info"],["Grow 20%",compound,"signal"]]}
+        gap={["Add 20","Grow 20%","Difference"]} mark={day} step={1} onMark={setDay} />
+      <grid columns={2}>
+        <meter label="Add 20" value={a} max={620} display={a.toFixed(2)} />
+        <meter label="Grow 20%" value={b} max={620} display={b.toFixed(2)} />
+      </grid>
+      <text>{day < 2 ? "The two rules agree on days 0 and 1." : "By day " + day + ", growth on the previous gains accounts for an extra " + (b - a).toFixed(2) + "."}</text>
+    </stack>
+  )
+}

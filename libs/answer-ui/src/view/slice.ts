@@ -72,7 +72,7 @@ function svg<K extends keyof SVGElementTagNameMap>(name: K, className: string) {
   return el;
 }
 const project = ([x, y]: Screen): Screen => [100 + 96 * x, 90 + 96 * y];
-function polygon(points: Screen[], name: string) {
+export function polygon(points: Screen[], name: string) {
   const shape = svg('polygon', name);
   shape.setAttribute('points', points.join(' '));
   return shape;
@@ -139,7 +139,7 @@ function cutaway(
   if (!behind) outline(cube, cut);
 }
 
-function outline(view: SVGSVGElement, points: Screen[]) {
+export function outline(view: SVGSVGElement, points: Screen[]) {
   if (points.length > 1) view.append(polygon(points, 'section'));
   for (const [x, y] of points) {
     const dot = svg('circle', 'vertex');
@@ -150,7 +150,7 @@ function outline(view: SVGSVGElement, points: Screen[]) {
   }
 }
 
-function mount(el: HTMLElement) {
+export function solidViews(el: HTMLElement) {
   el.className = 'slice';
   el.setAttribute('role', 'group');
   const title = document.createElement('b');
@@ -170,6 +170,11 @@ function mount(el: HTMLElement) {
   }
   const { graphic: cube, caption } = drawing('Cube cutaway');
   const { graphic: flat } = drawing('True shape');
+  return { title, pair, cube, caption, flat };
+}
+
+function mount(el: HTMLElement) {
+  const { title, pair, cube, caption, flat } = solidViews(el);
   let points: Point[];
   let offset: number;
   const camera = orbit(cube, (azimuth, elevation, disabled) => {

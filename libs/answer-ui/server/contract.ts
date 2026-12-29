@@ -20,6 +20,8 @@ export const signatures = {
   lineage: `lineage: {records?:[id:string,value:N][], matches?:[id:string,tag:string][]},`,
   equation: `equation: {original:string, attempt?:string},`,
   slice: `slice: {offset?:N},`,
+  solid: `solid: {label?:string, vertices:[N,N,N][], matrix?:[N,N,N,N][], plane?:[a:N,b:N,c:N,d:N]},`,
+  frames: `frames: {label?:string, calls:[name:string,line:N,locals:[string,string|N|boolean|null][]][], mark?:N, onMark?:(i:N)=>void},`,
   traces: `traces: {before:Run, after:Run},`,
   edits: `edits: {original?:string, source?:string, changes:[find:string,replacement:string,occurrence?:N][]},`,
   regions: `regions: {before:string, after?:string, boxes:[name:string,x:N,y:N,width:N,height:N][]},`,

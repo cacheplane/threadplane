@@ -23,6 +23,8 @@ ${cut} [role='status'] { text-wrap: pretty; }
 }
 @media (forced-colors: active) {
   ${cut}-view { forced-color-adjust: none; color: CanvasText; }
+  ${cut}-face { fill: Canvas; }
+  ${cut}-frame { stroke: GrayText; }
   ${cut}-section { fill: Highlight; }
 }
 `;

@@ -17,13 +17,14 @@ const directions = [
 
 export function orbit(
   cube: SVGSVGElement,
-  paint: (azimuth: number, elevation: number, disabled: boolean) => void
+  paint: (azimuth: number, elevation: number, disabled: boolean) => void,
+  object: 'cube' | 'solid' = 'cube'
 ) {
   const controls = document.createElement('div');
   controls.className = 'slice-orbit';
   controls.dir = 'ltr';
   controls.setAttribute('role', 'group');
-  controls.setAttribute('aria-label', 'Rotate cube');
+  controls.setAttribute('aria-label', 'Rotate ' + object);
   let { azimuth, elevation } = start;
   let off = false;
   let drag: { id: number; x: number; y: number; scale: number } | undefined;
@@ -43,7 +44,8 @@ export function orbit(
     if (reset) ({ azimuth, elevation } = start);
   }
 
-  const buttons = directions.map(([key, text, label, x, y]) => {
+  const buttons = directions.map(([key, text, action, x, y]) => {
+    const label = action.replace('cube', object);
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = text;

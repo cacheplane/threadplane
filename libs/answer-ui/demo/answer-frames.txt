@@ -1,0 +1,21 @@
+function Answer() {
+  const [step, setStep] = useState(2)
+  const [inspect, setInspect] = useState(-1)
+  const depth = [1,2,3,2,1,0][step]
+  const calls = Array.from({length:depth}, (_, i) => {
+    const n = 3 - i
+    const waiting = i < depth - 1
+    const line = waiting ? 3 : n === 1 ? 2 : step > 2 ? 4 : 3
+    return ["factorial(" + n + ")", line, line === 4 ? [["n",n],["rest",n === 3 ? 2 : 1]] : [["n",n]]]
+  })
+  const selected = inspect < 0 ? depth - 1 : inspect
+  const line = depth ? calls[selected][1] : 6
+  const captions = ["Start with n = 3.", "The outer call needs factorial(2).", "The base case returns 1. Select a caller to see where it paused.", "2 × 1 returns 2.", "3 × 2 returns 6.", "All calls returned. The result is 6."]
+  return (
+    <stack>
+      <player label="Step" step={step} captions={captions} play={1800} onChange={i => { setInspect(-1); setStep(i) }} />
+      <code language="js" mark={line} lines={["function factorial(n) {","  if (n === 1) return 1","  const rest = factorial(n - 1)","  return n * rest","}","const result = factorial(3)"]} />
+      <frames label="Call stack" calls={calls} mark={selected} onMark={setInspect} />
+    </stack>
+  )
+}

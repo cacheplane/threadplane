@@ -154,7 +154,7 @@ export function createFrameDelivery(
     // A row of a table that was pressed is among its marks.
     if (p.tag === 'table') return rowMarks(p).includes(chartValue(value)[1]);
     // The part, the message, the step or the place that the mark went to.
-    if (['tokens', 'sequence', 'steps'].includes(p.tag) && p.scrub)
+    if (['tokens', 'sequence', 'steps', 'frames'].includes(p.tag) && p.scrub)
       return p.mark === chartValue(value)[1];
     if (p.tag === 'numberline')
       return p.mark === numberlinePlace(p.min ?? 0, p.max ?? 0, p.step ?? 1, chartValue(value)[1]);

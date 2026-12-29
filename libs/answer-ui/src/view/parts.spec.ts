@@ -1139,13 +1139,15 @@ const [pos,setPos]=useState([90,8]); const [leg,setLeg]=useState(1); const [cour
 <edits original="Hello world" changes={[["Hello","Hi"]]} />
 <regions before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]} />
 <slice offset={1.5} />
+<solid vertices={[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]} />
+<frames calls={[["main",1,[]]]} />
 <unicode original="café" />
 <motion mode="velocity" points={[[0,6],[4,-2]]} />
 <counterexample limit={2} length={3} />
 <balance total={90} terms={[["Talks",6,12],["Breaks",5,3],["Questions",1,3]]} />
 `, '');
     expect(local.report()).toEqual({ controls: [], shows: [] });
-    expect(tags).toHaveLength(28);
+    expect(tags).toHaveLength(30);
     for (const tag of tags) {
       expect(isPart({ tag } as ViewItem)).toBe(true);
       const selector = `[data-primitive="${tag}"]`;

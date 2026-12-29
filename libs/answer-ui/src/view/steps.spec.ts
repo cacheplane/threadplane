@@ -322,7 +322,7 @@ test('the steps in plain words say all that is drawn', () => {
 test('the style sheet is scoped to the steps, and covers every reader', () => {
   const rules = stepsStyles.split('\n').filter((line) => /^[^\s@}/]/.test(line));
   expect(rules.length).toBeGreaterThan(20);
-  for (const rule of rules) expect(rule.startsWith(".tp-answer-ui-view [data-primitive='steps']"), rule).toBe(true);
+  for (const rule of rules) expect(rule.startsWith('.tp-answer-ui-view .steps'), rule).toBe(true);
   expect(stepsStyles).toContain('@media (forced-colors: active)');
   expect(stepsStyles).toContain('@media (prefers-reduced-motion: no-preference)');
   expect(stepsStyles).toContain('@media (hover: hover)');

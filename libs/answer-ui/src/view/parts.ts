@@ -5,6 +5,8 @@ import { counterexamplePart } from './counterexample.js';
 import { lineagePart } from './lineage.js';
 import { equationPart } from './equation.js';
 import { slicePart } from './slice.js';
+import { solidPart, describeSolid } from './solid.js';
+import { describeFrames, drawFrames } from './frames.js';
 import { tracesPart } from './traces.js';
 import { editsPart } from './edits.js';
 import { regionsPart } from './regions.js';
@@ -64,6 +66,13 @@ export const tagParts: Partial<Record<ViewItem['tag'], Part>> = {
   lineage: lineagePart,
   equation: equationPart,
   slice: slicePart,
+  solid: solidPart,
+  frames: {
+    make,
+    draw: (el, p, to) =>
+      drawFrames(el, p, i => tell(to, () => viewMark(to.i, i)), to.disabled),
+    focus,
+  },
   traces: tracesPart,
   edits: editsPart,
   regions: regionsPart,
@@ -240,6 +249,8 @@ const words: Partial<Record<ViewItem['tag'], (p: never) => string>> = {
   lineage: (p: ViewItem) => p.label ?? 'lineage',
   equation: (p: ViewItem) => p.label ?? 'equation',
   slice: (p: ViewItem) => p.label ?? 'slice',
+  solid: describeSolid,
+  frames: describeFrames,
   traces: (p: ViewItem) => p.label ?? 'traces',
   edits: (p: ViewItem) => p.label ?? 'edits',
   regions: (p: ViewItem) => p.label ?? 'regions',
@@ -320,6 +331,8 @@ export function partSettings(p: ViewItem): [name: string, value: string][] {
     return [[p.label ?? 'Parts', String(p.parts?.[mark]?.[0] ?? '')]];
   if (p.tag === 'sequence' && p.scrub)
     return [[p.label ?? 'Sequence', `Step ${mark + 1} of ${p.messages?.length ?? 0}`]];
+  if (p.tag === 'frames' && p.scrub)
+    return [[p.label ?? 'Call stack', `Frame ${mark + 1} of ${p.calls?.length ?? 0}`]];
   if (p.tag === 'steps' && p.change) {
     const done = (p.items ?? []).filter((_, i) => p.done?.[i]).map(([text]) => text);
     return [[p.label ?? 'Steps', done.join(', ') || 'none']];

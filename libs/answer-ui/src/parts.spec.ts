@@ -1581,6 +1581,8 @@ describe('all figures', () => {
       ['edits', 'original="Hello world" changes={[["Hello","Hi"]]}'],
       ['regions', 'before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]}'],
       ['slice', 'offset={1.5}'],
+      ['solid', 'vertices={[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]}'],
+      ['frames', 'calls={[["main",1,[]]]}'],
       ['unicode', 'original="hi"'],
       ['motion', 'mode="velocity" points={[[0,6],[4,-2]]}'],
       ['counterexample', 'limit={2} length={3}'],
@@ -1596,7 +1598,7 @@ describe('all figures', () => {
       if (tag !== 'code' && tag !== 'formula')
         expect(open(`<${tag} ${props}><text>inside</text></${tag}>`).first.map((p) => p.tag)).toEqual([tag]);
     }
-    expect(partTags).toHaveLength(28);
+    expect(partTags).toHaveLength(30);
   });
   test('a box that is one button holds none that a person uses, nor one that scrolls', () => {
     // The box is then a card around it, as with any control of its own.
@@ -1755,6 +1757,8 @@ describe('all figures', () => {
 <edits original="Hello world" changes={[["Hello","Hi"]]} />
 <regions before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]} />
 <slice offset={1.5} />
+<solid vertices={[[0,0,0],[1,0,0],[0,1,0],[0,0,1]]} />
+<frames calls={[["main",1,[]],["loop",2,[["part",part]]]]} mark={said} onMark={setSaid} />
 <unicode original="café" />
 <motion mode="velocity" points={[[0,6],[4,-2]]} />
 <counterexample limit={2} length={3} />
@@ -1776,7 +1780,7 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`
     const tags = first.map((p) => p.tag);
     for (const tag of partTags) expect(tags).toContain(tag);
     // Each of them is one item, whatever it holds, so a view of 128 has room for many.
-    expect(first).toHaveLength(45);
+    expect(first).toHaveLength(47);
     expect(view.safeParse({ type: 'view', items: first }).success).toBe(true);
     const at = (tag: string, nth = 0) => first.flatMap((p, i) => (p.tag === tag ? [i] : []))[nth];
     // Every one that takes input takes it at its own place among the others.
@@ -1785,6 +1789,7 @@ const [wind,setWind]=useState([240,18]); const [roll,setRoll]=useState(900)`
     expect(send(viewHandle(at('plot', 1), 0, 0))[at('plot', 1)].handle).toEqual(first[at('plot', 1)].grid?.filter((_, i) => i % 3 === 0));
     expect(send(viewMark(at('timeline'), 6))[at('timeline')].mark).toBe(750);
     expect(send(viewMark(at('sequence'), 1))[at('sequence')].mark).toBe(1);
+    expect(send(viewMark(at('frames'), 1))[at('frames')].mark).toBe(1);
     expect(send(viewMark(at('graph'), 2))[at('graph')].marked).toEqual([2]);
     const after = send(viewChart(at('steps'), 1, 1));
     expect(after[at('steps')].done).toEqual([false, true, false]);

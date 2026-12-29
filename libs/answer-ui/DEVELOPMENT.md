@@ -17,6 +17,21 @@ Run `npx nx serve answer-ui` from the workspace root and open [the playground](h
 3. Change the flour amount in the editor. Valid edits restart the preview. An incomplete edit keeps the previous working preview. **Copy** returns plain JSX. The [compiler API](REFERENCE.md#model-authored-jsx) expects a region surrounded by `:::jsx` and `:::` lines.
 4. Open **Runtime details** to see which components actually changed. Hide the preview for a second and show it again to test suspension and restoration. Use [dedicated mode](http://127.0.0.1:4328/?dedicated) to compare against the compact worker pool.
 
+### Composing a linked answer
+
+Paste one of these hand-written files into the playground editor. Each uses a single block, so its controls can update several views together.
+
+| Example | Try this |
+| --- | --- |
+| [Sheared pyramid](demo/answer-solid.txt) | Move the apex sideways, then rotate the solid. At height 1 the cut stays square with area 9. At height 4 it shrinks to a point. |
+| [Damped spring](demo/answer-simulation.txt) | Set the decay rate to zero and scrub the displacement graph. The mass and curve use the same solution of the damped oscillator equation. |
+| [Call stack](demo/answer-frames.txt) | At the base case select a waiting caller. The highlighted source line and local variables change, while the player stays on the same step. |
+| [Growth rules](demo/answer-comparison.txt) | Move the shared mark between days 1 and 2 to find where the two rules diverge. Both meters use the same scale. |
+| [Publishing workflow](demo/answer-diagram.txt) | Select a state to see who can read the document. Each available action follows an outgoing edge. |
+| [Tide cycle](demo/answer-playback.txt) | Press Play or scrub the timeline. Each step is 15 simulated minutes. With reduced motion, Play moves one step per press. |
+
+Run `npx nx test answer-ui --testFile=src/view/compositions.spec.ts` to compile each file as a chat message and exercise its controls in the default renderer.
+
 ## Generate and review
 
 The key stays on the server. Set `OPENAI_API_KEY` in the environment of the dev server process, or put it in the workspace `.env`. A worktree, which has no `.env` of its own, can point at one: `THREADPLANE_OPENAI_ENV_FILE=/absolute/path/to/.env npx nx serve answer-ui`. Never put the key in browser code, a URL or a committed file. Without a key the saved examples still work, and a paid button reports that the key is missing. Use the exact loopback address. The local endpoint checks the host, origin and remote address, admits one stream at a time and times out after 45 seconds. Keep it local.

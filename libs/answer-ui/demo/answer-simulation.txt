@@ -1,0 +1,28 @@
+function position(t, decay) {
+  const w = Math.sqrt(16 - decay * decay)
+  return 10 * Math.exp(-decay * t) * (Math.cos(w * t) + decay / w * Math.sin(w * t))
+}
+
+function Answer() {
+  const [decay, setDecay] = useState(0.5)
+  const [time, setTime] = useState(0.8)
+  const x = position(time, decay)
+  const center = 170 + 10 * x
+  const samples = Array.from({length:121}, (_, i) => [i / 20, position(i / 20, decay)])
+  const coils = Array.from({length:21}, (_, i) => [18 + (center - 36) * i / 20, i === 0 || i === 20 ? 32 : i % 2 ? 23 : 41])
+  return (
+    <stack>
+      <input type="range" label="Decay rate" min={0} max={2} step={0.1} value={decay} display={decay.toFixed(1) + " /s"} onChange={setDecay} />
+      <svg label={"Spring displacement " + x.toFixed(2) + " cm from rest"} width={340} height={64}>
+        <line x1={170} x2={170} y1={3} y2={61} dash={3} stroke="muted" />
+        <line x1={18} x2={18} y1={9} y2={55} stroke="ink" strokeWidth={4} />
+        <polyline points={coils} stroke="ink" strokeWidth={1.5} />
+        <rect x={center - 18} y={14} width={36} height={36} rx={5} fill="signal" stroke="ink" />
+      </svg>
+      <plot label="Spring released from rest" x="Time (s)" y="Displacement (cm)"
+        lines={[["Position",samples,"signal"]]} yMin={-10} yMax={10}
+        mark={time} step={0.05} onMark={setTime} />
+      <text>Scrub the plot to move the mass. The dashed line marks equilibrium. With zero damping each swing reaches 10 cm.</text>
+    </stack>
+  )
+}

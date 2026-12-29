@@ -93,6 +93,8 @@ type Elements = {
   lineage: {records?:[id:string,value:N][], matches?:[id:string,tag:string][]},
   equation: {original:string, attempt?:string},
   slice: {offset?:N},
+  solid: {label?:string, vertices:[N,N,N][], matrix?:[N,N,N,N][], plane?:[a:N,b:N,c:N,d:N]},
+  frames: {label?:string, calls:[name:string,line:N,locals:[string,string|N|boolean|null][]][], mark?:N, onMark?:(i:N)=>void},
   traces: {before:Run, after:Run},
   edits: {original?:string, source?:string, changes:[find:string,replacement:string,occurrence?:N][]},
   regions: {before:string, after?:string, boxes:[name:string,x:N,y:N,width:N,height:N][]},
