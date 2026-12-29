@@ -21,6 +21,7 @@ _REPO = Path(__file__).resolve().parents[4]
 _WIDTH = json.loads((_REPO / "fixtures/generative-ui/answer-ui-trajectory.json").read_text())
 _INTENT = json.loads((_REPO / "fixtures/generative-ui/answer-ui-intent.json").read_text())
 _MARK = {ui.GENERATIVE_UI_FORMAT_KEY: "answer-ui"}
+_FOLLOW_UPS = [case for case in _INTENT if "question" in case]
 
 
 @pytest.mark.parametrize("case", _INTENT, ids=lambda case: case["name"])
@@ -146,6 +147,61 @@ def panel_turn(case):
             ], "shows": [f"{2 * width} px"],
         }],
     }
+
+
+@pytest.mark.parametrize("case", _FOLLOW_UPS, ids=lambda case: case["name"])
+async def test_follow_up_uses_the_actual_preceding_block_and_one_answer_call(calls, case):
+    context = case["context"]
+    rendered = context["rendered"]
+    state = {
+        "gen_ui_mode": "answer-ui",
+        "messages": [
+            HumanMessage(_WIDTH["initial"], id="u1"),
+            AIMessage(_WIDTH["block"], id="a1", additional_kwargs=_MARK),
+            HumanMessage(case["question"], id="u2"),
+        ],
+        "answer_ui_rendered": rendered,
+        "answer_ui_settings": [{"message": "a1", "block": 0, "controls": [
+            {"label": "Panel width", "value": 731, "saidSince": 0},
+        ]}] if rendered["changed"] else [],
+    }
+
+    def propose(invocation_id):
+        return {**context["proposal"], "invocationId": invocation_id}
+
+    with chat.answer_ui_run(proposal=propose) as plans:
+        await chat.generate(state, {})
+    assert plans == [case["expected"]]
+    (prompt,) = calls
+    assert prompt[0].content == chat._SHARED_PROMPT + "\n\n" + ui.plan_answer_ui(context)["instructions"]
+    assert "private control text" not in prompt[0].content and "731" not in prompt[0].content
+    assert ("731" in prompt[-1].content) == rendered["changed"]
+    assert state["messages"][-1].content == case["question"]
+
+
+@pytest.mark.parametrize("reply", [
+    AIMessage(_WIDTH["block"], id="a1"),
+    AIMessage(_WIDTH["block"][:-3], id="a1", additional_kwargs=_MARK),
+    AIMessage(_WIDTH["block"], id="a1", additional_kwargs=_MARK, response_metadata={"finish_reason": "length"}),
+    AIMessage(_WIDTH["block"], id="replacement", additional_kwargs=_MARK),
+    AIMessage("A newer answer.", id="a1", additional_kwargs=_MARK),
+])
+async def test_client_evidence_cannot_establish_a_previous_example(calls, reply):
+    case = _FOLLOW_UPS[0]
+    state = {
+        "gen_ui_mode": "answer-ui", "messages": [
+            HumanMessage("Earlier", id="u0"), AIMessage(_WIDTH["block"], id="a0", additional_kwargs=_MARK),
+            HumanMessage(_WIDTH["initial"], id="u1"), reply, HumanMessage(case["question"], id="u2"),
+        ],
+        "answer_ui_rendered": case["context"]["rendered"],
+        "previousMessage": "a1", "previousBlock": True,
+    }
+    with chat.answer_ui_run(proposal=lambda invocation_id: {
+        **case["context"]["proposal"], "invocationId": invocation_id,
+    }) as plans:
+        await chat.generate(state, {})
+    assert len(calls) == 1
+    assert plans == [{"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": []}]
 
 
 @pytest.mark.parametrize("case", _WIDTH["cases"], ids=lambda case: case["name"])

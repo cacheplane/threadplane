@@ -1,8 +1,8 @@
 import { propTypes, signatures } from './contract';
-import { agentPlan } from './agent-intent';
-import { semanticPolicy } from './semantics';
+import { agentPlan, inventory } from './agent-intent';
+import { followUpIntent, semanticPolicy } from './semantics';
 import { followUp, noNewView, viewRequest, type FollowUpRule } from './conversation';
-import type { AnswerUiCapability, AnswerUiControlKind, AnswerUiSelection } from '../src/settings';
+import type { AnswerUiCapability, AnswerUiSelection } from '../src/settings';
 import { guestRules, localTools, messageProfile } from './profile';
 
 type Tag = keyof typeof signatures;
@@ -380,21 +380,8 @@ const agentIntent = {
 };
 
 export const capabilityCatalog = {
-  version: 1, start, core, groups, end, modes, followUp, modelIntent, agentIntent, semantic: semanticPolicy,
+  version: 1, start, core, groups, end, modes, followUp, modelIntent, agentIntent, semantic: semanticPolicy, followUpIntent,
 };
-
-const kinds = new Set<AnswerUiControlKind>(['number', 'toggle', 'choice', 'text', 'action', 'drag', 'scrub']);
-
-// Require a recognized inventory for the reply identified by the caller.
-function inventory({ previousBlock, previousMessage, rendered }: AnswerUiSelection) {
-  if (previousBlock !== true || typeof previousMessage !== 'string' || !previousMessage ||
-      !rendered || rendered.message !== previousMessage || typeof rendered.changed !== 'boolean') return;
-  const { controls } = rendered;
-  if (!Array.isArray(controls) || !controls.length || controls.length > kinds.size ||
-      new Set(controls).size !== controls.length) return;
-  for (const kind of controls) if (!kinds.has(kind)) return;
-  return rendered;
-}
 
 export function selectRule(
   questions: readonly string[],

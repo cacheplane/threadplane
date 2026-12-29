@@ -122,6 +122,31 @@ test('rejects forged semantic observations or a mismatch with host group selecti
   }
 });
 
+test('checks the prior reply before scoring a v3 observation and never infers client edits', async () => {
+  const inspect: Plan = { ...observation, semantic: { ...observation.semantic!, followUp: 'inspect' } };
+  for (const text of [prose, block.slice(0, -3), block]) {
+    const run = await sample([
+      { target: 'block', text, plans: [defer] },
+      { target: 'prose', text: prose, plans: [inspect] },
+    ]);
+    const score = () => scoreProposals(run.questions, [run]);
+    if (text !== block) expect(score).toThrow(/Observation/);
+    else expect(score().semantic.observed).toBe(1);
+    Object.assign(run.answers[0].replies[1].plans[0], { rendered: { controls: ['number'], changed: true } });
+    expect(score).toThrow(/rendered/);
+    Reflect.deleteProperty(inspect, 'rendered');
+  }
+});
+
+test('reports follow-up coverage and accepts independently labeled alternatives', () => {
+  const counts = semanticCounts();
+  for (const followUp of [undefined, 'modify', 'explain', 'replace'] as const) {
+    const plan = { ...observation, semantic: { ...observation.semantic!, followUp } };
+    scoreObservation(counts, 'grove-05.2', observation, plan, false);
+  }
+  expect(counts).toMatchObject({ followUpsLabeled: 4, followUpsObserved: 3, followUpsMatched: 2 });
+});
+
 test('only the last invocation proposes the reply, separating a selection miss from a generation failure', async () => {
   const run = await sample([
     { target: 'block', text: block, plans: [propose('prose', 'planner'), propose('block', 'tool')] },
