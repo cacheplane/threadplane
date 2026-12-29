@@ -10,7 +10,7 @@ using the locked `@cacheplane/partial-markdown` 0.6.2 parser. The root stays emp
 Install it yourself only when your own code imports from it, and keep it on the same version as `@threadplane/core`.
 
 ```bash
-npm install --save-exact @threadplane/content@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6
+npm install --save-exact @threadplane/content@0.5.0-rc.7 @threadplane/core@0.5.0-rc.7
 ```
 
 Both chats and `createMarkdown` pass a message through `createParserText()` before the parser. It is

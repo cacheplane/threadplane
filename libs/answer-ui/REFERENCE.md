@@ -21,7 +21,7 @@ Start with the [README](README.md). It installs the package and shows the three 
 
 ## Upgrading from 0.5.0-rc.6
 
-1. Keep the Threadplane packages on the same candidate. Deploy the new renderer, worker and Wasm files together before enabling the new compiler output. Keep old assets available to open tabs. For [rollback](#roll-back-an-integration), retain the original Markdown so an earlier client can show the source of an unsupported block.
+1. Keep the Threadplane packages on the same candidate. Deploy the new renderer, worker and Wasm files together before enabling the new compiler output. Keep old assets available to open tabs. For [rollback](#roll-back-an-integration), retain the original Markdown and disable Answer UI to show unsupported blocks as code.
 2. Update any exhaustive switches and `Record` maps. [WorkerPolicy](#choose-a-worker-policy) adds `'visible'`. [ViewItem](#view-items) adds `'solid'` and `'frames'` to `tag`. A custom renderer needs to handle both before the server offers them. The built-in Angular and React renderers already do.
 3. Existing format and semantic proposals continue to work. Use [version 3](#describe-a-follow-up-about-an-existing-example) for follow-ups only when the host can identify the preceding reply on the active branch. Keep the reply ID independent of the model proposal. A stale proposal falls back to the host's instructions.
 4. Opt in to [lifecycle events](#observe-a-binding) per binding. When choosing `'visible'` for a headless binding, give it a target with layout space before the first frame. Under every worker policy, automatic playback stops when the page hides or the browser observes the whole answer leaving view. Press Play to resume.
