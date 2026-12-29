@@ -659,11 +659,20 @@ test('a range shows and speaks its display text', () => {
     display: '6.4%',
     change: true,
   };
-  const { host } = mounted(p);
-  expect(host.querySelector('output')?.value).toBe('6.4%');
+  const { host, render } = mounted(p);
+  const output = must(host.querySelector('output'));
+  expect(output.value).toBe('6.4%');
   expect(host.querySelector('input')?.getAttribute('aria-valuetext')).toBe(
     '6.4%'
   );
+  expect(output.hasAttribute('data-compact')).toBe(false);
+  const plain = { ...p, display: undefined };
+  for (const value of [0, 6.4, 9]) {
+    render({ ...plain, value });
+    expect(output.hasAttribute('data-compact')).toBe(true);
+  }
+  render({ ...plain, max: 10000 });
+  expect(output.hasAttribute('data-compact')).toBe(false);
 });
 test('a select keeps its options and focus and sends a position', () => {
   const p = {
@@ -795,6 +804,8 @@ test('a table that is too wide for its box can be scrolled with keys, and only t
   box.focus();
   expect(size(300, 300).slice(0, 2)).toEqual(['0', 'group']);
   box.blur();
+  // No further resize is necessary to remove the redundant tab stop.
+  expect(box.hasAttribute('tabindex')).toBe(false);
   expect(size(300, 300)).toEqual(none);
 });
 

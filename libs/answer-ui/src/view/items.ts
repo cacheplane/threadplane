@@ -357,7 +357,15 @@ export function renderItems(
         const output = el.querySelector('output');
         // The input shows the nearest step. The formulas use the value itself.
         const exact = String(Number((p.value ?? 0).toFixed(3)));
-        if (output) showValue(output, p.display ?? exact);
+        if (output) {
+          // Size from the bounds, never from a value changing under the thumb.
+          output.toggleAttribute(
+            'data-compact',
+            p.display === undefined &&
+              Math.max(Math.abs(Number(p.min)), Math.abs(Number(p.max))) < 1000
+          );
+          showValue(output, p.display ?? exact);
+        }
         // Read out the same words the reader sees.
         attributeOf(
           input,

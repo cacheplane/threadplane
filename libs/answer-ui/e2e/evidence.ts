@@ -27,4 +27,15 @@ export async function leaveEvidence(page: Page, name: string) {
   } catch (error) {
     console.error('No picture of', name, String(error).split('\n')[0]);
   }
+  try {
+    const errors = (await page.pageErrors()).map(error => error.message);
+    const messages = (await page.consoleMessages())
+      .filter(message => message.type() === 'error')
+      .map(message => message.text());
+    for (const entry of [...new Set([...errors, ...messages])].slice(-10)) {
+      console.error(name, entry.slice(0, 500));
+    }
+  } catch {
+    // A crashed page may no longer have a console.
+  }
 }

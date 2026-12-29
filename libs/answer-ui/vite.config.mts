@@ -48,7 +48,7 @@ export default defineConfig({
     angular({
       tsconfig: resolve(import.meta.dirname, 'tsconfig.demo.json'),
       jit: false,
-      transformFilter: (_, id) => id.endsWith('/demo/answer-ui-view.ts'),
+      transformFilter: (_, id) => id.endsWith('/demo/answer-ui-view.ts') || id.endsWith('/src/view/angular.ts'),
     }),
     {
       name: 'answer-ui-local',
@@ -95,6 +95,7 @@ export default defineConfig({
         hooks: resolve(import.meta.dirname, 'hooks.html'),
         workers: resolve(import.meta.dirname, 'workers.html'),
         effects: resolve(import.meta.dirname, 'effects.html'),
+        gallery: resolve(import.meta.dirname, 'gallery.html'),
       },
     },
   },
