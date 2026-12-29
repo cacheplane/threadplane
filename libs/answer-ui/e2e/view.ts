@@ -687,7 +687,10 @@ async function values(page: Page, framework: 'react' | 'angular') {
   )) {
     const at = framework + ' ranges of ' + width + ' in ' + font.split(',')[0];
     await root.evaluate(
-      (node, [width, font]) => Object.assign(node.style, { width: width + 'px', fontFamily: font }),
+      (node, [width, font]) => {
+        node.style.width = width + 'px';
+        node.style.setProperty('--tp-answer-ui-font-family', font);
+      },
       [width, font] as const
     );
     let first: number[][] | undefined;
@@ -697,7 +700,7 @@ async function values(page: Page, framework: 'react' | 'angular') {
           (window as unknown as { say: Record<string, (value: string) => void> }).say[key](value),
         [framework, value] as const
       );
-      await root.locator('output', { hasText: value }).first().waitFor();
+      await root.locator('[data-primitive="input"] output').first().getByText(value, { exact: true }).waitFor();
       const seen = await root.evaluate((node) => {
         const all = [...node.querySelectorAll('label')].map((el) => ({
           // Words beside a range may grow and push down what comes after their row.

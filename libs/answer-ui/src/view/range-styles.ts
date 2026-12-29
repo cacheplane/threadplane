@@ -2,6 +2,8 @@
 export const rangeStyles = `.tp-answer-ui-view output { font-size: 1.35em; }
 /* Reserve room for the value to keep the thumb stationary as digits change. */
 .tp-answer-ui-view label.amount { display: flex; flex-wrap: wrap; align-content: space-between; gap: 4px 12px; padding-block: 12px 8px; }
+/* A box containing just a slider already supplies its frame and inset. */
+.tp-answer-ui-view [data-primitive='box'] > label.amount:only-child { padding: 0; box-shadow: none; background: none; }
 .tp-answer-ui-view label.amount > span { font-size: max(14px, 0.9375em); flex: 0 1 auto; min-width: 0; }
 .tp-answer-ui-view .amount output { font-size: 1em; container-type: inline-size; flex: 1 1 7em; min-height: max(29px, 2.1em); display: grid; align-items: center; text-align: end; }
 .tp-answer-ui-view .amount output span { font-size: clamp(max(12px, 0.857em), 100cqi / var(--length, 1) / 0.72, 1.2em); letter-spacing: -0.015em; line-height: 1.2; }
