@@ -1,11 +1,27 @@
 import type {
   AnswerUiAgentContext,
   AnswerUiCapability,
+  AnswerUiControlKind,
+  AnswerUiFollowUp,
+  AnswerUiFollowUpProposal,
   AnswerUiInstructionPlan,
   AnswerUiProposal,
   AnswerUiSemanticIntent,
   AnswerUiSemanticProposal,
 } from '../src/settings';
+
+const kinds = new Set<AnswerUiControlKind>(['number', 'toggle', 'choice', 'text', 'action', 'drag', 'scrub']);
+
+/** Require a recognized inventory for the reply identified by the caller. */
+export function inventory({ previousBlock, previousMessage, rendered }: AnswerUiAgentContext) {
+  if (previousBlock !== true || typeof previousMessage !== 'string' || !previousMessage ||
+      !rendered || rendered.message !== previousMessage || typeof rendered.changed !== 'boolean') return;
+  const { controls } = rendered;
+  if (!Array.isArray(controls) || !controls.length || controls.length > kinds.size ||
+      new Set(controls).size !== controls.length) return;
+  for (const kind of controls) if (!kinds.has(kind)) return;
+  return { controls: [...controls], changed: rendered.changed };
+}
 
 type SemanticPolicy = {
   prefix: string;
@@ -22,6 +38,7 @@ type AgentCatalog = {
   core: string;
   groups: { name: AnswerUiCapability; text: string; agentText?: string }[];
   semantic: SemanticPolicy;
+  followUpIntent?: Record<AnswerUiFollowUp | 'previous' | 'changed', string>;
   agentIntent: {
     end: string;
     guidance: Record<AnswerUiInstructionPlan['decision'], string>;
@@ -30,7 +47,10 @@ type AgentCatalog = {
 
 const filled = (value: unknown) => typeof value === 'string' && value.trim() !== '';
 
-function catalogGroups({ version, start, core, groups, agentIntent, semantic }: AgentCatalog) {
+const operations = ['explain', 'inspect', 'modify', 'replace'] as const;
+const phrases = [...operations, 'previous', 'changed'] as const;
+
+function catalogGroups({ version, start, core, groups, agentIntent, semantic, followUpIntent }: AgentCatalog) {
   const guidance = agentIntent?.guidance;
   const known = new Set<AnswerUiCapability>();
   const invalid = 'Missing or invalid agentIntent. Regenerate the Answer UI catalog.';
@@ -44,6 +64,8 @@ function catalogGroups({ version, start, core, groups, agentIntent, semantic }: 
     known.add(group.name);
   }
   if (semantic !== undefined) checkSemanticCatalog(semantic, known);
+  if (followUpIntent !== undefined && (!followUpIntent || Object.keys(followUpIntent).length !== phrases.length ||
+      !phrases.every(key => filled(followUpIntent[key])))) throw Error(invalid);
   return known;
 }
 
@@ -58,6 +80,7 @@ const validId = (id: unknown) => typeof id === 'string' && id.length <= 256 && f
 const identity = ['version', 'turnId', 'invocationId'];
 const formatKeys = [...identity, 'format'];
 const semanticKeys = [...identity, 'goals', 'subjects', 'interaction', 'constraints'];
+const followUpKeys = [...semanticKeys, 'previousMessage', 'followUp'];
 
 function checkSemanticCatalog(policy: SemanticPolicy, known: Set<AnswerUiCapability>) {
   const invalid = 'Missing or invalid semantic policy. Regenerate the Answer UI catalog.';
@@ -82,15 +105,20 @@ function validList(value: unknown, map: object, minimum = 0) {
   return true;
 }
 
+type Proposal = AnswerUiProposal | AnswerUiSemanticProposal | AnswerUiFollowUpProposal;
+
 function validProposal(
-  value: unknown, known: Set<AnswerUiCapability>, policy: SemanticPolicy
-): value is AnswerUiProposal | AnswerUiSemanticProposal {
+  value: unknown, known: Set<AnswerUiCapability>, { semantic: policy, followUpIntent }: AgentCatalog
+): value is Proposal {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const proposal = value as Partial<AnswerUiProposal | AnswerUiSemanticProposal>;
+  const proposal = value as Partial<Proposal>;
   if (!validId(proposal.turnId) || !validId(proposal.invocationId)) return false;
-  if (proposal.version === 2) {
-    return policy !== undefined && Object.keys(value).length === semanticKeys.length &&
-      semanticKeys.every(key => Object.hasOwn(value, key)) &&
+  if (proposal.version === 2 || proposal.version === 3) {
+    if (proposal.version === 3 && (!followUpIntent || !validId(proposal.previousMessage) ||
+        !proposal.followUp || !operations.includes(proposal.followUp))) return false;
+    const keys = proposal.version === 3 ? followUpKeys : semanticKeys;
+    return policy !== undefined && Object.keys(value).length === keys.length &&
+      keys.every(key => Object.hasOwn(value, key)) &&
       validList(proposal.goals, policy.goals, 1) && validList(proposal.subjects, policy.subjects) &&
       member(proposal.interaction, policy.interaction) && validList(proposal.constraints, policy.constraints);
   }
@@ -101,12 +129,18 @@ function validProposal(
     (capabilities === undefined || validGroups(capabilities, known));
 }
 
-function observation({ goals, interaction, constraints }: AnswerUiSemanticIntent, policy: SemanticPolicy) {
+function observation(
+  { goals, interaction, constraints, followUp }: NonNullable<AnswerUiInstructionPlan['semantic']>,
+  { semantic: policy, followUpIntent }: AgentCatalog, changed = false,
+) {
+  const prefix = followUp && followUpIntent
+    ? followUpIntent[followUp] + (changed ? followUpIntent.changed : followUpIntent.previous)
+    : policy.prefix;
   const phrases = [
     ...goals.map(goal => policy.goals[goal]), policy.interaction[interaction],
     ...constraints.map(constraint => policy.constraints[constraint]),
   ].filter(Boolean);
-  return phrases.length ? [policy.prefix + phrases.join(', ')] : [];
+  return phrases.length ? [prefix + phrases.join(', ')] : [];
 }
 
 /** Resolve a proposal against host-supplied identity and trusted catalog fragments. */
@@ -119,18 +153,24 @@ export function agentPlan(
   // A malformed host limit never opens access to additional groups.
   const host = validGroups(capabilities, known) ? capabilities : [];
   let selected = host;
-  let semantic: AnswerUiSemanticIntent | undefined;
+  let semantic: AnswerUiInstructionPlan['semantic'];
+  let rendered: AnswerUiInstructionPlan['rendered'];
   let decision: AnswerUiInstructionPlan['decision'] = 'defer';
   let reason: AnswerUiInstructionPlan['reason'] = 'no-proposal';
   if (proposal !== undefined) {
-    if (!validProposal(proposal, known, catalog.semantic)) {
+    if (!validProposal(proposal, known, catalog)) {
       reason = 'invalid-proposal';
-    } else if (proposal.turnId !== context.turnId || proposal.invocationId !== context.invocationId) {
+    } else if (proposal.turnId !== context.turnId || proposal.invocationId !== context.invocationId ||
+        (proposal.version === 3 && (context.previousBlock !== true || context.previousMessage !== proposal.previousMessage))) {
       reason = 'stale-proposal';
-    } else if (proposal.version === 2) {
+    } else if (proposal.version === 2 || proposal.version === 3) {
       reason = 'accepted';
       const { goals, subjects, interaction, constraints } = proposal;
       semantic = { goals: [...goals], subjects: [...subjects], interaction, constraints: [...constraints] };
+      if (proposal.version === 3) {
+        semantic = { ...semantic, followUp: proposal.followUp };
+        rendered = inventory(context);
+      }
       const relevant = semantic.subjects.flatMap(subject => catalog.semantic.subjects[subject]);
       selected = capabilities === undefined ? relevant : host.filter(name => relevant.includes(name));
     } else if (capabilities !== undefined && proposal.capabilities?.some(name => !host.includes(name))) {
@@ -144,13 +184,14 @@ export function agentPlan(
 
   const groups = decision === 'prose' ? [] : catalog.groups.filter(group => selected.includes(group.name));
   const contract = decision === 'prose' ? [] : [core, ...groups.map(group => group.agentText ?? group.text), policy.end];
-  if (semantic) contract.push(...observation(semantic, catalog.semantic));
+  if (semantic) contract.push(...observation(semantic, catalog, rendered?.changed));
   const guidance = decision === 'defer' ? presentation?.() ?? policy.guidance.defer : policy.guidance[decision];
   return {
     decision,
     source: decision === 'defer' ? 'model' : 'agent',
     reason,
     ...(semantic && { semantic }),
+    ...(rendered && { rendered }),
     capabilities: groups.map(group => group.name),
     instructions: [start, ...contract, guidance].join('\n\n'),
   };

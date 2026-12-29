@@ -88,6 +88,28 @@ The host can limit component instructions by passing `capabilities` alongside `p
 
 Obtain the active turn ID from the host. Allocate a fresh invocation ID before resolving intent, including on retries and after tool results. Keep earlier proposals bound to their original IDs. With a missing, stale or invalid proposal the model receives the core and any host-configured groups without inferred observations.
 
+### Describe a follow-up about an existing example
+
+An existing planner or tool can also identify what the reader wants to do with the immediately preceding example. A version 3 proposal carries all four semantic fields from version 2 and adds `previousMessage` and `followUp`. Use `explain` for how or why, `inspect` for a reading, `modify` to change the example and `replace` for a different deliverable. The separate `interaction` field describes what the reader wants to do in the **next** answer. Reading a result from a slider need not involve another slider.
+
+```ts
+import {
+  planMessageInstructions, type AnswerUiFollowUpProposal, type AnswerUiRendered,
+} from '@threadplane/answer-ui/compiler';
+
+function planFollowUp(
+  turnId: string, invocationId: string, previousMessage: string,
+  proposal: AnswerUiFollowUpProposal, rendered?: AnswerUiRendered,
+) {
+  // The host has verified a complete block in this branch's preceding reply.
+  return planMessageInstructions({
+    turnId, invocationId, previousBlock: true, previousMessage, proposal, rendered,
+  });
+}
+```
+
+Read the preceding ID from the active conversation, independently of the proposal and browser data. A missing block or mismatched ID makes the proposal stale. If the relationship is unclear, use version 2 or omit the proposal. A version 3 observation replaces the ordinary observation prefix and still defers presentation. The optional `plan.rendered` reports only enabled control kinds and whether a result or control changed. An absent or stale inventory gives no evidence of an edit. A change alone cannot establish who made it. Keep any submitted values in the user message.
+
 ### Guide the presentation of an agent answer
 
 When an existing step supplies intent, you can let the host guide presentation while the agent selects components. Use the result as the instructions for the existing answer call.

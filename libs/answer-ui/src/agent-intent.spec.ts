@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { capabilityCatalog, selectInstructions } from '../server/capabilities';
 import {
   messageInstructions, planMessageInstructions,
-  type AnswerUiAgentContext, type AnswerUiInstructionPlan, type AnswerUiProposal,
+  type AnswerUiAgentContext, type AnswerUiFollowUpProposal, type AnswerUiInstructionPlan, type AnswerUiProposal,
   type AnswerUiSemanticIntent, type AnswerUiSemanticProposal,
 } from './compiler-api';
 
@@ -15,6 +15,56 @@ const facts: AnswerUiSemanticIntent = {
   interaction: 'step', constraints: ['brief'],
 };
 const evidence: AnswerUiSemanticProposal = { version: 2, ...call, ...facts };
+
+const previous = { previousBlock: true, previousMessage: 'a1' } as const;
+const followUp: AnswerUiFollowUpProposal = {
+  ...call, ...facts, version: 3, previousMessage: 'a1', followUp: 'modify',
+};
+
+test('follow-ups require a current example and independent host and invocation IDs', () => {
+  const context = { ...call, ...previous, proposal: followUp, capabilities: ['execution'] } as const;
+  const base = planMessageInstructions({ capabilities: context.capabilities });
+  for (const stale of [
+    { previousBlock: false }, { previousMessage: undefined }, { previousMessage: 'a2' },
+    { turnId: 'retry' }, { invocationId: 'tool' },
+  ]) expect(planMessageInstructions({ ...context, ...stale })).toEqual({ ...base, reason: 'stale-proposal' });
+  for (const invalid of [
+    { previousMessage: '   ' }, { previousMessage: '📐'.repeat(129) }, { followUp: 'previous' },
+    { followUp: 'constructor' }, { followUp: null }, { format: 'block' }, { version: 2 },
+  ]) {
+    expect(planMessageInstructions({ ...context, proposal: { ...followUp, ...invalid } }))
+      .toEqual({ ...base, reason: 'invalid-proposal' });
+  }
+  const catalog = JSON.parse(JSON.stringify(capabilityCatalog));
+  delete catalog.followUpIntent;
+  const options = { ...context, ...agent };
+  expect(selectInstructions([], catalog, options)).toBe(base.instructions);
+  catalog.followUpIntent = { ...capabilityCatalog.followUpIntent, inspect: '' };
+  expect(() => selectInstructions([], catalog, options)).toThrow(/agentIntent/);
+});
+
+test('only valid current controls can describe an edit and snapshots never contain values', () => {
+  const context = { ...call, ...previous, capabilities: ['execution'], proposal: followUp } as const;
+  const missing = planMessageInstructions(context);
+  expect(missing).toMatchObject({ decision: 'defer', reason: 'accepted', capabilities: ['execution'] });
+  expect(missing.rendered).toBeUndefined();
+  const rendered = { message: 'a1', controls: ['number', 'choice'], changed: true, value: 'private' };
+  for (const patch of [
+    { message: 'a0' }, { controls: ['choice', 'choice'] }, { controls: [] }, { controls: ['unknown'] }, { changed: 1 },
+  ]) {
+    expect(planMessageInstructions({ ...context, rendered: { ...rendered, ...patch } } as AnswerUiAgentContext))
+      .toEqual(missing);
+  }
+  const accepted = planMessageInstructions({ ...context, rendered } as AnswerUiAgentContext);
+  rendered.controls.push('text');
+  expect(accepted.rendered).toEqual({ controls: ['number', 'choice'], changed: true });
+  expect(JSON.stringify(accepted)).not.toContain('private');
+  const v2 = planMessageInstructions({ ...context, proposal: evidence });
+  expect(accepted.instructions.length).toBeLessThanOrEqual(v2.instructions.length);
+  for (const intent of ['rules', 'model'] as const) {
+    expect(messageInstructions(['And now?'], { ...context, intent })).toBe(messageInstructions(['And now?'], { ...previous, intent }));
+  }
+});
 
 test('guided presentation replaces only the final directive and preserves host limits', () => {
   const context = { ...call, proposal: evidence, capabilities: ['execution'] } as const;

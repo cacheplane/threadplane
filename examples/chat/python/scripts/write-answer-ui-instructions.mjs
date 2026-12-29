@@ -129,7 +129,10 @@ function validSemantic(policy, groups) {
     });
   });
 }
+const followUpPhrases = ['explain', 'inspect', 'modify', 'replace', 'previous', 'changed'];
 if (catalog?.version !== 1 || !strings(catalog, ['start', 'core']) || !entries(catalog.groups) ||
+    (catalog.followUpIntent !== undefined && (!catalog.semantic || !strings(catalog.followUpIntent, followUpPhrases) ||
+      Object.keys(catalog.followUpIntent).length !== followUpPhrases.length)) ||
     (catalog.agentIntent !== undefined && !validAgentIntent(catalog.agentIntent, catalog.groups)) ||
     (catalog.semantic !== undefined && (!catalog.agentIntent || !validSemantic(catalog.semantic, catalog.groups))) ||
     !validPolicy(catalog) || (catalog.modelIntent !== undefined &&

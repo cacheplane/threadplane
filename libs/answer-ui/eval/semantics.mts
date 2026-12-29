@@ -1,16 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { planMessageInstructions } from '../src/compiler-api';
-import type { AnswerUiSemanticIntent } from '../src/settings';
+import type { AnswerUiFollowUp, AnswerUiSemanticIntent } from '../src/settings';
 import type { Plan } from './proposals.mts';
+import { isHeld } from './matrix.mts';
 
 type Label = Omit<AnswerUiSemanticIntent, 'constraints'> & {
   id: string; turn: number; constraints?: AnswerUiSemanticIntent['constraints'];
+  followUps?: AnswerUiFollowUp[];
 };
-const labels: Label[] = ['semantic-labels', 'interaction-labels', 'capability-labels'].flatMap(name =>
+const labels: Label[] = ['semantic-labels', 'interaction-labels', 'capability-labels', 'continuity-labels'].flatMap(name =>
   JSON.parse(readFileSync(new URL(`./${name}.json`, import.meta.url), 'utf8'))
 );
 const expected = new Map(labels.map(label => [label.id + '.' + label.turn, label]));
 if (expected.size !== labels.length) throw Error('Duplicate semantic label');
+if (labels.some(label => isHeld(label.id))) throw Error('Only open conversations can have independent labels');
 
 export function labeledSubjects(key: string) {
   const label = expected.get(key);
@@ -20,16 +23,21 @@ export function labeledSubjects(key: string) {
 
 // The collector uses no deployment limit. Replaying the facts through the
 // TypeScript host checks the Python group's membership and ordering.
-function replay(intent: AnswerUiSemanticIntent) {
+function replay(intent: NonNullable<Plan['semantic']>, previousBlock = false) {
   const ids = { turnId: 'turn', invocationId: 'call' };
+  if (Object.hasOwn(intent, 'followUp')) return planMessageInstructions({
+    ...ids, previousMessage: 'reply', previousBlock,
+    proposal: { version: 3, ...ids, previousMessage: 'reply', ...intent },
+  });
   return planMessageInstructions({ ...ids, proposal: { version: 2, ...ids, ...intent } });
 }
 
-export function checkObservation(plan: Plan) {
+export function checkObservation(plan: Plan, previousBlock: boolean) {
   const facts = plan.semantic;
   if (plan.decision !== 'defer' || plan.source !== 'model' || plan.reason !== 'accepted' ||
-      !facts || Object.keys(facts).length !== 4) throw Error('Invalid observation');
-  const result = replay(facts);
+      !facts || Object.keys(facts).length !== (Object.hasOwn(facts, 'followUp') ? 5 : 4))
+    throw Error('Invalid observation');
+  const result = replay(facts, previousBlock);
   if (!result.semantic || result.capabilities.length !== plan.capabilities.length ||
       result.capabilities.some((name, i) => name !== plan.capabilities[i]))
     throw Error('Observation or specialist groups disagree with the host');
@@ -40,6 +48,7 @@ export function semanticCounts() {
     observed: 0, withSpecialists: 0, passed: 0,
     labeled: 0, primaryGoal: 0, subjects: 0, interaction: 0, mappedGroups: 0,
     constraintsLabeled: 0, constraints: 0, inferredInteraction: {} as Record<string, Record<string, number>>,
+    followUpsLabeled: 0, followUpsObserved: 0, followUpsMatched: 0,
     allLabelsMatch: 0, passedWithAllLabelsMatching: 0,
     handoffs: 0, changedGroups: 0,
   };
@@ -76,6 +85,14 @@ export function scoreObservation(
   if (label.constraints) {
     counts.constraintsLabeled++;
     if (constraints) counts.constraints++;
+  }
+  // Keep coverage of the optional v3 field separate from the v2 comparison.
+  if (label.followUps) {
+    counts.followUpsLabeled++;
+    if (facts.followUp) {
+      counts.followUpsObserved++;
+      if (label.followUps.includes(facts.followUp)) counts.followUpsMatched++;
+    }
   }
   const goal = label.goals.includes(facts.goals[0]);
   const action = label.interaction === facts.interaction;

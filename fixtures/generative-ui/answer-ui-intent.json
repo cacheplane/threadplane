@@ -201,5 +201,104 @@
       }
     },
     "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "explain the preceding example without assuming an edit",
+    "question": "Why is that twice the slider value? Keep it short.",
+    "context": {
+      "turnId": "u2", "invocationId": "request-2", "previousBlock": true, "previousMessage": "a1",
+      "rendered": {"message": "a1", "controls": ["number"], "changed": false},
+      "proposal": {
+        "version": 3, "turnId": "u2", "invocationId": "request-2", "previousMessage": "a1",
+        "followUp": "explain", "goals": ["understand"], "subjects": ["quantities"],
+        "interaction": "unspecified", "constraints": ["brief"]
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": ["quantities"],
+      "rendered": {"controls": ["number"], "changed": false},
+      "semantic": {"followUp": "explain", "goals": ["understand"], "subjects": ["quantities"], "interaction": "unspecified", "constraints": ["brief"]}
+    },
+    "observation": "Inferred (verify) — explain the prior example, understand how or why, brief"
+  },
+  {
+    "name": "inspect the current result after an edit",
+    "question": "How wide are the two panels now? Just the number.",
+    "context": {
+      "turnId": "u2", "invocationId": "request-2", "previousBlock": true, "previousMessage": "a1",
+      "rendered": {"message": "a1", "controls": ["number"], "changed": true, "label": "private control text"},
+      "proposal": {
+        "version": 3, "turnId": "u2", "invocationId": "request-2", "previousMessage": "a1",
+        "followUp": "inspect", "goals": ["calculate"], "subjects": ["quantities"],
+        "interaction": "read", "constraints": ["exact", "no-commentary"]
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": ["quantities"],
+      "rendered": {"controls": ["number"], "changed": true},
+      "semantic": {"followUp": "inspect", "goals": ["calculate"], "subjects": ["quantities"], "interaction": "read", "constraints": ["exact", "no-commentary"]}
+    },
+    "observation": "Inferred (verify) — inspect the edited example, get a result, read without interacting, exact output, no surrounding commentary"
+  },
+  {
+    "name": "modify the example after the same edit",
+    "question": "Keep that width but add a slider for a gap between the panels.",
+    "context": {
+      "turnId": "u2", "invocationId": "request-2", "previousBlock": true, "previousMessage": "a1",
+      "rendered": {"message": "a1", "controls": ["number"], "changed": true},
+      "proposal": {
+        "version": 3, "turnId": "u2", "invocationId": "request-2", "previousMessage": "a1",
+        "followUp": "modify", "goals": ["revise"], "subjects": ["quantities", "space"],
+        "interaction": "adjust", "constraints": []
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": ["quantities", "geometry"],
+      "rendered": {"controls": ["number"], "changed": true},
+      "semantic": {"followUp": "modify", "goals": ["revise"], "subjects": ["quantities", "space"], "interaction": "adjust", "constraints": []}
+    },
+    "observation": "Inferred (verify) — modify the edited example, change existing material, change inputs and see the effect"
+  },
+  {
+    "name": "replace the example with copyable code",
+    "question": "Forget the slider. Give me a JavaScript function to calculate the total instead.",
+    "context": {
+      "turnId": "u2", "invocationId": "request-2", "previousBlock": true, "previousMessage": "a1",
+      "rendered": {"message": "a1", "controls": ["number"], "changed": false},
+      "proposal": {
+        "version": 3, "turnId": "u2", "invocationId": "request-2", "previousMessage": "a1",
+        "followUp": "replace", "goals": ["create"], "subjects": ["code"],
+        "interaction": "unspecified", "constraints": ["copyable"]
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": ["execution"],
+      "rendered": {"controls": ["number"], "changed": false},
+      "semantic": {"followUp": "replace", "goals": ["create"], "subjects": ["code"], "interaction": "unspecified", "constraints": ["copyable"]}
+    },
+    "observation": "Inferred (verify) — replace the prior example, get a new artifact, ready to copy"
+  },
+  {
+    "name": "the host has replaced the previous reply",
+    "context": {
+      "turnId": "u2", "invocationId": "i2", "previousBlock": true, "previousMessage": "new",
+      "rendered": {"message": "old", "controls": ["number"], "changed": true},
+      "proposal": {
+        "version": 3, "turnId": "u2", "invocationId": "i2", "previousMessage": "old",
+        "followUp": "inspect", "goals": ["lookup"], "subjects": ["quantities"], "interaction": "read", "constraints": []
+      }
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": []}
+  },
+  {
+    "name": "the proposal cannot report that a control was edited",
+    "context": {
+      "turnId": "u2", "invocationId": "i2", "previousBlock": true, "previousMessage": "a1",
+      "proposal": {
+        "version": 3, "turnId": "u2", "invocationId": "i2", "previousMessage": "a1", "changed": true,
+        "followUp": "inspect", "goals": ["lookup"], "subjects": ["quantities"], "interaction": "read", "constraints": []
+      }
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
   }
 ]

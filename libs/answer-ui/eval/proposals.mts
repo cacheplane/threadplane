@@ -24,7 +24,7 @@ type SavedReply = Turn & { plans: Plan[]; rounds: number; plannerError?: string 
 type Run = { answers: (Omit<Answer, 'replies'> & { replies: SavedReply[] })[]; reports: ReplyReport[] };
 type Source = NonNullable<Plan['origin']> | Plan['source'] | 'none' | 'unavailable';
 
-function finalPlan({ plans, rounds, error }: SavedReply): Plan | undefined {
+function finalPlan({ plans, rounds, error }: SavedReply, previousBlock: boolean): Plan | undefined {
   if (!Number.isInteger(rounds) || rounds < 1 || !Array.isArray(plans) ||
       plans.length > rounds || (!error && plans.length && plans.length !== rounds))
     throw Error('Expected one plan per invocation or an empty rules trace');
@@ -37,7 +37,9 @@ function finalPlan({ plans, rounds, error }: SavedReply): Plan | undefined {
           : plan.source !== 'agent' || plan.reason !== 'accepted' ||
             !['prose', 'block', 'prose+block'].includes(plan.decision)))
       throw Error('Invalid instruction plan');
-    if (plan.semantic !== undefined) checkObservation(plan);
+    // The collector has no browser. A saved trace cannot establish control edits.
+    if ('rendered' in plan) throw Error('Unexpected rendered controls in a model-only collection');
+    if (plan.semantic !== undefined) checkObservation(plan, previousBlock);
   }
   // If the final call failed before recording a plan, never credit the
   // preceding tool invocation with selecting the answer.
@@ -167,7 +169,7 @@ export function scoreProposals(questions: Question[], runs: Run[]) {
             throw Error('Expected a matching description for each saved turn');
           currentBlock = checkReply(raw, report);
         }
-        const plan = raw && finalPlan(raw);
+        const plan = raw && finalPlan(raw, previousBlock);
         if (routed && raw && thread) {
           const rule = presentationRule(thread.turns.slice(0, i + 1), capabilityCatalog, { previousBlock });
           if ((!raw.error && !plan) || raw.plans.some(p => p.ruleMode !== rule.name || p.decision !== 'defer'))

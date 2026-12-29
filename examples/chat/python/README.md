@@ -93,6 +93,14 @@ how to present the result. Inspect `plans` for the facts, the offered
 groups and the deferred format decision. See the [shared contract](../../../libs/answer-ui/REFERENCE.md#pass-intent-to-the-answering-model)
 for the supported keys and the older version 1 format preference.
 
+If that same step observed a [follow-up about a previous example](../../../libs/answer-ui/REFERENCE.md#describe-a-follow-up-about-an-existing-example),
+return version 3 with the same four semantic fields plus `"previousMessage": prior.reply_id`
+and `"followUp": "inspect"` for a reading. Use `explain`, `modify` or `replace` for
+other relationships. The graph checks the preceding marked, complete reply on
+the active branch. It accepts a matching browser inventory separately and
+records only the enabled control kinds and edit flag in `plans`. The graph
+does not call a planner to obtain these facts.
+
 Keep the scope open throughout
 `graph.astream(...)` when streaming. The callback runs at most once.
 Later tool rounds can still use groups configured with
