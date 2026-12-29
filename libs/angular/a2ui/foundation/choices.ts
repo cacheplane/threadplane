@@ -240,6 +240,9 @@ const pillStyles = `
       button {
         border-radius: var(--a2ui-shape-extra-small);
         min-height: var(--a2ui-control-height, 40px);
+        min-width: var(--a2ui-control-height, 40px);
+        padding-inline: clamp(var(--a2ui-spacing-1), 2%, var(--a2ui-spacing-4));
+        gap: var(--a2ui-spacing-1);
         color: var(--accent);
       }
       button:first-child {

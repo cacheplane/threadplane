@@ -520,7 +520,11 @@ async function looks(page: Page, framework: 'react' | 'angular') {
   assert.deepEqual(lines, [1, 1], framework + ' sentences');
   // Keys reach and scroll a table that is too wide, and stop at no other.
   const stops = root.locator('.sheet[tabindex]');
-  assert.equal(await stops.count(), 1, framework + ' stops');
+  assert.deepEqual(
+    await stops.evaluateAll((sheets) => sheets.map((sheet) => sheet.getAttribute('aria-label'))),
+    ['Everywhere'],
+    framework + ' scrollable tables'
+  );
   await stops.focus();
   await page.keyboard.press('ArrowRight');
   await page.waitForFunction(() => (document.activeElement?.scrollLeft ?? 0) > 0);

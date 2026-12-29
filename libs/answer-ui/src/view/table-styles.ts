@@ -23,6 +23,8 @@ export const tableStyles = `
 .tp-answer-ui-view [data-primitive='table'] table { border-collapse: separate; border-spacing: 0; font-size: max(13px, 0.875em); }
 .tp-answer-ui-view thead th { font-size: max(12px, 0.857em); color: var(--tp-answer-ui-muted-used); vertical-align: bottom; }
 .tp-answer-ui-view [data-primitive='table'] :is(th, td) { padding: 8px; }
+/* The card already provides a gutter around its table. */
+.tp-answer-ui-view [data-primitive='box'] [data-primitive='table'] :is(th, td) { padding-inline: var(--ds-space-1, 4px); }
 .tp-answer-ui-view [data-primitive='table'] :is(th, td):not([data-number]) { text-align: start; }
 .tp-answer-ui-view [data-primitive='table'] tbody :is(th, td):not([data-number]) { font-weight: 450; }
 .tp-answer-ui-view [data-primitive='table'] thead th {

@@ -8,6 +8,30 @@ function declare(tokens: string, prefix = 'tplane-chat'): string {
   return tokens.replace(/^ +(?=[a-z])/gm, `$&--${prefix}-`);
 }
 
+function citationColors(kind: string, text: string, fill: string, border: string) {
+  const prefix = `citation-type-${kind}`;
+  return `${prefix}-fg: ${text};
+  ${prefix}-bg: ${fill};
+  ${prefix}-border: ${border};`;
+}
+
+// Chat names each 4px step directly. A2UI numbers its selected steps in order.
+function spacing(name: 'space' | 'spacing', steps: number[]) {
+  return steps.map((step, index) => {
+    const key = name === 'space' ? step : index + 1;
+    return `${name}-${key}: var(--ds-space-${step}, ${4 * step}px);`;
+  }).join('\n  ');
+}
+
+function panelSpace(panel: 'sidebar' | 'debug', edge: 'bottom' | 'left' | 'right', size: string) {
+  const state = panel === 'sidebar' ? 'open' : edge;
+  const value = `var(--tplane-chat-${size})`;
+  return `:root[data-threadplane-chat-${panel}="${state}"] {
+    --tplane-chat-${panel}-claim-${edge}: ${value};
+    --tplane-chat-occupy-${edge}: ${value};
+  }`;
+}
+
 // Both schemes inherit their own accent colors.
 // Monogram backgrounds are derived from the source and stay dark in both themes.
 const WEB_CITATION_COLORS = `citation-monogram-fg: #ffffff;
@@ -103,18 +127,10 @@ const LIGHT_TOKENS = /* @__PURE__ */ declare(`
   citation-accent-soft: #eaf1fd;
   citation-accent-border: #c9def8;
   ${WEB_CITATION_COLORS}
-  citation-type-file-fg: #2f684c;
-  citation-type-file-bg: #edf7f1;
-  citation-type-file-border: #c8e4d2;
-  citation-type-app-fg: #7a4d12;
-  citation-type-app-bg: #fff5e3;
-  citation-type-app-border: #f0d69f;
-  citation-type-memory-fg: #67508f;
-  citation-type-memory-bg: #f3effb;
-  citation-type-memory-border: #ddd2f1;
-  citation-type-generic-fg: #526071;
-  citation-type-generic-bg: #f4f6f8;
-  citation-type-generic-border: #dfe5ec;
+  ${citationColors('file', '#2f684c', '#edf7f1', '#c8e4d2')}
+  ${citationColors('app', '#7a4d12', '#fff5e3', '#f0d69f')}
+  ${citationColors('memory', '#67508f', '#f3effb', '#ddd2f1')}
+  ${citationColors('generic', '#526071', '#f4f6f8', '#dfe5ec')}
   citation-marker-bg: #f1f2f4;
   citation-marker-border: var(--tplane-chat-separator);
   citation-marker-fg: #4b5563;
@@ -145,18 +161,10 @@ const DARK_TOKENS = /* @__PURE__ */ declare(`
   citation-accent-soft: rgba(79, 141, 245, 0.16);
   citation-accent-border: rgba(79, 141, 245, 0.38);
   ${WEB_CITATION_COLORS}
-  citation-type-file-fg: #8bd3a9;
-  citation-type-file-bg: rgba(47, 104, 76, 0.20);
-  citation-type-file-border: rgba(139, 211, 169, 0.32);
-  citation-type-app-fg: #f2c36f;
-  citation-type-app-bg: rgba(122, 77, 18, 0.22);
-  citation-type-app-border: rgba(242, 195, 111, 0.34);
-  citation-type-memory-fg: #c4b5fd;
-  citation-type-memory-bg: rgba(103, 80, 143, 0.26);
-  citation-type-memory-border: rgba(196, 181, 253, 0.32);
-  citation-type-generic-fg: #c9ccd1;
-  citation-type-generic-bg: rgba(255,255,255,0.08);
-  citation-type-generic-border: rgba(255,255,255,0.14);
+  ${citationColors('file', '#8bd3a9', 'rgba(47, 104, 76, 0.20)', 'rgba(139, 211, 169, 0.32)')}
+  ${citationColors('app', '#f2c36f', 'rgba(122, 77, 18, 0.22)', 'rgba(242, 195, 111, 0.34)')}
+  ${citationColors('memory', '#c4b5fd', 'rgba(103, 80, 143, 0.26)', 'rgba(196, 181, 253, 0.32)')}
+  ${citationColors('generic', '#c9ccd1', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.14)')}
   citation-marker-bg: rgba(255, 255, 255, 0.08);
   citation-marker-border: var(--tplane-chat-separator);
   citation-marker-fg: #c9ccd1;
@@ -198,13 +206,7 @@ const TYPOGRAPHY_TOKENS = /* @__PURE__ */ declare(`
 `);
 
 const SPACING_TOKENS = /* @__PURE__ */ declare(`
-  space-1: var(--ds-space-1, 4px);
-  space-2: var(--ds-space-2, 8px);
-  space-3: var(--ds-space-3, 12px);
-  space-4: var(--ds-space-4, 16px);
-  space-5: var(--ds-space-5, 20px);
-  space-6: var(--ds-space-6, 24px);
-  space-8: var(--ds-space-8, 32px);
+  ${spacing('space', [1, 2, 3, 4, 5, 6, 8])}
   edge-pad: var(--ds-space-4, 16px);
   input-gap: 0.75rem;
   sidenav-width-expanded: 280px;
@@ -376,13 +378,7 @@ function typography(name: string, size: number, weight: number, lineHeight: numb
 
 // Theme-independent spacing, type, shape, motion, focus and aliases.
 const A2UI_INVARIANT_TOKENS = /* @__PURE__ */ declare(`
-  spacing-1: var(--ds-space-1, 4px);
-  spacing-2: var(--ds-space-2, 8px);
-  spacing-3: var(--ds-space-3, 12px);
-  spacing-4: var(--ds-space-4, 16px);
-  spacing-5: var(--ds-space-6, 24px);
-  spacing-6: var(--ds-space-8, 32px);
-  spacing-7: var(--ds-space-10, 40px);
+  ${spacing('spacing', [1, 2, 3, 4, 6, 8, 10])}
   ${typography('h1', 32, 700, 1.2)}
   ${typography('h2', 24, 600, 1.3)}
   ${typography('h3', 20, 600, 1.3)}
@@ -444,22 +440,10 @@ export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
   [data-theme="dark"],
   :root[data-threadplane-chat-theme="dark"],
   [data-threadplane-chat-theme="dark"] { ${palette(true, true)} ${DARK_TOKENS} }
-  :root[data-threadplane-chat-sidebar="open"] {
-    --tplane-chat-sidebar-claim-right: var(--tplane-chat-sidebar-width-drawer, 28rem);
-    --tplane-chat-occupy-right: var(--tplane-chat-sidebar-width-drawer, 28rem);
-  }
-  :root[data-threadplane-chat-debug="bottom"] {
-    --tplane-chat-debug-claim-bottom: var(--tplane-chat-debug-panel-size-h, 40vh);
-    --tplane-chat-occupy-bottom: var(--tplane-chat-debug-panel-size-h, 40vh);
-  }
-  :root[data-threadplane-chat-debug="right"] {
-    --tplane-chat-debug-claim-right: var(--tplane-chat-debug-panel-size-w, 420px);
-    --tplane-chat-occupy-right: var(--tplane-chat-debug-panel-size-w, 420px);
-  }
-  :root[data-threadplane-chat-debug="left"] {
-    --tplane-chat-debug-claim-left: var(--tplane-chat-debug-panel-size-w, 420px);
-    --tplane-chat-occupy-left: var(--tplane-chat-debug-panel-size-w, 420px);
-  }
+  ${panelSpace('sidebar', 'right', 'sidebar-width-drawer, 28rem')}
+  ${panelSpace('debug', 'bottom', 'debug-panel-size-h, 40vh')}
+  ${panelSpace('debug', 'right', 'debug-panel-size-w, 420px')}
+  ${panelSpace('debug', 'left', 'debug-panel-size-w, 420px')}
 }
 ${KEYFRAMES}
 @layer tplane-chat {
