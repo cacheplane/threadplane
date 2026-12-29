@@ -141,10 +141,18 @@ section {
 }
 
 #inventory > .actions,
+#lifecycle,
 #changes {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+#lifecycle {
+  margin-top: 16px;
+  align-items: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }
 
 #countdown {

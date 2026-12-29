@@ -40,6 +40,10 @@ export function useAnswerUi(
       }),
     [source, workers, target, loadRuntime, pool, compact]
   );
+  // An observer belongs to this answer. Replacing it must not reopen the source.
+  useEffect(() => {
+    store.setOnEvent(options.onEvent);
+  }, [store, options.onEvent]);
   const snapshot = useSyncExternalStore(
     store.subscribe,
     store.getSnapshot,

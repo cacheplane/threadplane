@@ -22,6 +22,25 @@ header .wrap {
   min-height: 64px;
   padding-block: 8px;
 }
+.playground-header {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.playground-header .brand {
+  justify-self: start;
+}
+@media (max-width: 540px) {
+  .playground-header {
+    grid-template-columns: 1fr auto;
+    justify-items: end;
+  }
+  .playground-header nav {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+}
 .row,
 #programs {
   display: flex;

@@ -33,14 +33,15 @@ test('a dry run counts follow-ups without credentials or an output file', () => 
   const { status, stdout } = preflight('generate', '--dry-run');
   expect(status).toBe(0);
   expect(stdout).toContain('2 threads, 3 turns, at most 3 model calls');
-  expect(stdout).toContain('excluding SDK retries');
+  expect(stdout).toContain('SDK retries disabled');
 });
 
 test.each([
   [[], 'requires --max-calls'],
   [['--max-calls', '2'], 'exceed --max-calls 2'],
   [['--max-calls', '2.5'], 'positive integer'],
-  [['--max-calls', '3'], 'requires OPENAI_API_KEY'],
+  [['--max-calls', '3'], 'requires --live'],
+  [['--max-calls', '3', '--live'], 'requires --stage'],
 ] as const)('checks the entire run before collecting with %j', (flags, message) => {
   const { status, stderr } = preflight('generate', ...flags);
   expect(status).toBe(1);

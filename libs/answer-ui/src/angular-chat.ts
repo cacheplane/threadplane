@@ -27,7 +27,7 @@ import {
 import type { AnswerUiSettings } from './settings.js';
 
 export type { AnswerUiSources, TraceField } from './api.js';
-export type { AnswerUiBindingOptions, WorkerPolicy } from './binding.js';
+export type { AnswerUiBindingOptions, AnswerUiEvent, WorkerPolicy } from './binding.js';
 export type { AnswerUiPart } from './part-feed.js';
 export type { AnswerUiComponents, AnswerUiRange } from './view/angular.js';
 export type { RangeControl } from './view/range.js';
@@ -181,7 +181,8 @@ export interface AnswerUiOptions<M> {
    * Worker policy and runtime loader for every block. `workers` chooses how
    * blocks hold their workers. Left out, chat blocks are `'managed'`: a
    * block keeps a dedicated worker while it is on screen, and off screen its
-   * state is saved in memory and restored on return. `'always'` keeps every
+   * state is saved in memory and restored on return. `'visible'` waits to
+   * start each worker until the block enters view. `'always'` keeps every
    * worker for as long as its block is mounted, and `'pooled'` shares two
    * workers among all blocks. See `WorkerPolicy`.
    *

@@ -169,6 +169,34 @@ describe('Chat with no answerUi configuration', () => {
     expect(engine.props).toEqual([]);
   });
 
+  it('unmounts live and manually run history on rollback and leaves late chunks as code', async () => {
+    const history = [user('u1'), done('a1'), user('u2')];
+    const live = start(history, true);
+    const view = render(chat(live.session));
+    fireEvent.click(view.getByRole('button', { name: 'Run' }));
+    live.show([...history, writing('a2', BLOCK.slice(0, 40))], true);
+    expect(blocks(view.container)).toHaveLength(2);
+    view.rerender(<Chat session={live.session} generativeUi={{ answerUi: false }} />);
+    expect(blocks(view.container)).toEqual([]);
+    live.show([...history, done('a2')]);
+    await act(() => vi.dynamicImportSettled());
+    expect(view.container.querySelectorAll('pre')).toHaveLength(2);
+    expect(view.container.textContent).toContain('After.');
+    expect(view.queryByRole('button', { name: 'Run' })).toBeNull();
+    expect(engine.runs).toHaveLength(2);
+    view.rerender(chat(start([...history, done('a2')]).session));
+    expect(view.getAllByRole('button', { name: 'Run' })).toHaveLength(2);
+    expect(blocks(view.container)).toEqual([]);
+  });
+
+  it('leaves an unsupported fence inert beside a supported one', () => {
+    const message = BLOCK.replace('answer-ui-v1', 'answer-ui-v2') + '\n\n' + fence();
+    const live = start([user('u1'), writing('a1', message)], true);
+    const view = render(chat(live.session));
+    expect(blocks(view.container)).toHaveLength(1);
+    expect(view.container.querySelector('pre')?.textContent).toContain('function Answer');
+  });
+
   it('leaves blocks in the text of a custom renderMessage', () => {
     const live = start([user('u1'), writing('a1')], true);
     const seen: string[] = [];

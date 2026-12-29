@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest';
 import { createAnswerUiStore, watchOwn } from './binding';
-import { readAnswerUiStream, type AnswerUiHandleOptions, type Program } from './index';
+import { readAnswerUiStream, type AnswerUiEvent, type AnswerUiHandleOptions, type Program } from './index';
 
 const program: Program = {
   kind: 'init',
@@ -75,6 +75,43 @@ test('waits for the final frame, clears a rejection on edit, keeps a disabled sn
   expect(h.input).toHaveBeenCalledOnce();
   stop();
 });
+test('lifecycle events are bounded and failures in observers never affect disposal or retries', async () => {
+  const h = harness();
+  const events: AnswerUiEvent[] = [];
+  const store = createAnswerUiStore([program], {
+    loadRuntime: h.loadRuntime,
+    onEvent(event) {
+      events.push(event);
+      throw Error('observer unavailable');
+    },
+  });
+  const stop = store.start();
+  await vi.waitFor(() => expect(h.install).toHaveBeenCalledOnce());
+  h.deliver();
+  await vi.waitFor(() => expect(store.getSnapshot().status).toBe('ready'));
+  const worker = h.sessions[0];
+  worker.onFrame(frame);
+  worker.onPhase?.('suspended');
+  worker.onPhase?.('restoring');
+  worker.onError({ code: 'private contents' as 'worker-failed', revision: 731 });
+  store.retry();
+  worker.onPhase?.('restoring');
+  await vi.waitFor(() => expect(h.install).toHaveBeenCalledTimes(2));
+  h.sessions[1].onError({ code: 'worker-failed', revision: 731 });
+  stop();
+  await Promise.resolve();
+  expect(h.dispose).toHaveBeenCalledTimes(2);
+  expect(events.map(({ elapsedMs, ...event }) => {
+    expect(elapsedMs).toBeGreaterThanOrEqual(0);
+    return event;
+  })).toEqual([
+    { type: 'start' }, { type: 'first-frame' }, { type: 'ready' },
+    { type: 'suspended' }, { type: 'restoring' },
+    { type: 'error', code: 'host-failed' }, { type: 'disposed' },
+    { type: 'start' }, { type: 'error', code: 'worker-failed' }, { type: 'disposed' },
+  ]);
+});
+
 test('retry cancels a pending reader and ignores late events from its worker', async () => {
   const h = harness();
   const cancel = vi.fn();
@@ -278,10 +315,12 @@ test("'always' ignores a target, 'managed' reads it when the block starts", asyn
   const session = await managed.open();
   expect(session.target).toBe(target);
   expect(session.pool).toBeUndefined();
-  // A block is drawn where it mounts under either policy that follows the
-  // screen, and a bare target keeps the engine's own rule.
+  // Managed and pooled draw on mount. Visible and a bare target defer.
   expect(session.drawOffscreen).toBe(true);
   expect((await always.open()).drawOffscreen).toBe(false);
+  const visible = await (await started({ workers: 'visible', target })).open();
+  expect(visible.target).toBe(target);
+  expect(visible.drawOffscreen).toBe(false);
   expect((await (await started({ target })).open()).drawOffscreen).toBe(false);
   expect((await (await started({ workers: 'pooled' })).open()).drawOffscreen).toBe(true);
   expect(managed.createWorkerPool).not.toHaveBeenCalled();

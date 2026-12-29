@@ -69,6 +69,7 @@ interface State {
   off: boolean;
   /** The wait for the next step, while it plays. */
   timer?: ReturnType<typeof setTimeout>;
+  unwatch?: () => void;
   /** The step the clock asked for last and the step it asked from, until the answer shows that step. */
   asked?: readonly [to: number, from: number];
   /** How many beats it has waited for that. */
@@ -78,6 +79,46 @@ interface State {
 }
 const states = new WeakMap<HTMLElement, State>();
 
+// A host timer sends ordinary edits, which can restore even a suspended guest.
+// Stop the timer at its source. Watch the whole answer so the reader can still
+// follow a chart below the controls. Only playing answers share this observer.
+const watches = new WeakMap<Document, ReturnType<typeof watchPlayers>>();
+function watchPlayers(page: Document) {
+  const active = new Map<Element, Set<HTMLElement>>();
+  const observer = typeof IntersectionObserver === 'undefined' ? undefined :
+    new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries)
+        if (!isIntersecting) active.get(target)?.forEach(stopPlayer);
+    });
+  const hide = () => {
+    if (page.hidden) active.forEach((players) => players.forEach(stopPlayer));
+  };
+  page.addEventListener('visibilitychange', hide);
+  function watch(el: HTMLElement) {
+    const block = el.closest('.tp-answer-ui') ?? el.closest('.tp-answer-ui-view') ?? el;
+    const players = active.get(block) ?? new Set<HTMLElement>();
+    if (!players.size) {
+      active.set(block, players);
+      observer?.observe(block);
+    }
+    players.add(el);
+    return () => {
+      players.delete(el);
+      if (!players.size) {
+        active.delete(block);
+        observer?.unobserve(block);
+      }
+      if (!active.size) {
+        observer?.disconnect();
+        page.removeEventListener('visibilitychange', hide);
+        watches.delete(page);
+      }
+    };
+  }
+  watches.set(page, watch);
+  return watch;
+}
+
 /** Whether the player in this element is running. */
 export const playerPlaying = (el: HTMLElement) => states.get(el)?.timer !== undefined;
 /** Stop the player in this element. It also stops by itself once the element has left the page. */
@@ -86,6 +127,8 @@ export function stopPlayer(el: HTMLElement) {
   if (!state || state.timer === undefined) return;
   clearTimeout(state.timer);
   state.timer = undefined;
+  state.unwatch?.();
+  state.unwatch = undefined;
   state.asked = undefined;
   showPlay(el, false);
 }
@@ -128,6 +171,9 @@ function play(el: HTMLElement) {
   // At the end, Play starts over.
   const next = playerNext(state.p) ?? 0;
   if (still()) return next === state.p.step ? undefined : state.act.change(next);
+  const page = el.ownerDocument;
+  if (page.hidden) return;
+  state.unwatch = (watches.get(page) ?? watchPlayers(page))(el);
   state.timer = setTimeout(() => advance(el), state.p.play);
   state.asked = undefined;
   showPlay(el, true);
@@ -182,7 +228,7 @@ function showPlay(el: HTMLElement, playing: boolean) {
  * timer: it never starts by itself, and it stops at the last step, when the
  * reader does anything else with the player, when the view or the player is
  * switched off, when another player takes its element, when the answer does
- * not follow, and when the element has left the page.
+ * not follow, and when the answer goes off screen or the page is hidden.
  */
 export function drawPlayer(
   el: HTMLElement,
@@ -221,7 +267,7 @@ export function drawPlayer(
     el.replaceChildren(head, row, rail, words);
   }
   const was = states.get(el);
-  const state: State = { p, act, off, timer: was?.timer, asked: was?.asked, waited: was?.waited ?? 0, tall: was?.tall ?? 0 };
+  const state: State = { ...was, p, act, off, waited: was?.waited ?? 0, tall: was?.tall ?? 0 };
   states.set(el, state);
   // Another player in the same element starts with a caption of its own height, and at rest.
   const other = !!was && (was.p.count !== p.count || was.p.label !== p.label);

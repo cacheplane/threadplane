@@ -5,6 +5,7 @@
  *   npx tsx eval/golden.mts questions.json described-1.json described-2.json
  */
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import type { ReplyReport } from './describe.mts';
 import type { Question } from './generate.mts';
@@ -259,6 +260,8 @@ export function compareRuns(questions: Question[], runs: ReplyReport[][]) {
   }
   return {
     turns: expected.size,
+    // A dashboard must not compare unrelated panels with the same turn count.
+    panel: createHash('sha256').update(JSON.stringify([...expected].sort(([a], [b]) => a.localeCompare(b)))).digest('hex'),
     ...(instructionDigest && { instructionDigest }),
     ...(diagnostic && { diagnostic }),
     // Legacy copy actions can ask for a visible block change on a prose-only turn.

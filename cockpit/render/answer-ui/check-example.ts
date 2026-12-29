@@ -1,5 +1,28 @@
 import { test, expect } from '@playwright/test';
 export function checkExample(framework: string) {
+  test(framework + ' stops a streaming answer and restarts with defaults', async ({ page }) => {
+    await page.goto('/');
+    const restart = page.getByRole('button', { name: 'Restart' });
+    await restart.click();
+    const copies = page.getByRole('slider', { name: 'Copies' });
+    await expect(copies).toHaveValue('30');
+    await expect(page.locator('#timing')).toHaveText(/^First frame in \d+ ms$/);
+    await copies.press('ArrowRight');
+    await expect(copies).toHaveValue('31');
+    const source = await page.locator('#source').innerText();
+    expect(source).toContain('Copies');
+    await page.getByRole('button', { name: 'Stop answer' }).click();
+    await expect(restart).toBeFocused();
+    await expect(copies).toHaveCount(0);
+    await expect(page.locator('#timing')).toHaveText('Runtime released');
+    await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await expect(page.getByLabel('Example')).toBeDisabled();
+    await expect(page.locator('#source')).toHaveText(source);
+    await restart.click();
+    await expect(copies).toHaveValue('30');
+    await expect(page.locator('#status')).toHaveText('Revision 1 of 7');
+    await expect(page.getByLabel('Example')).toBeEnabled();
+  });
   test(
     framework +
       ' preserves the last values after worker loss and recovers on restart',

@@ -316,7 +316,7 @@ export class AnswerUiBlockComponent {
   @Input() notices?: boolean;
   /**
    * Worker policy, visibility target and runtime loader. Read when a block
-   * starts. Under `workers: 'managed'` or `'pooled'` the block watches its
+   * starts. Under `workers: 'managed'`, `'visible'` or `'pooled'` the block watches its
    * own element unless `target` names another.
    */
   @Input() options?: AnswerUiBindingOptions;

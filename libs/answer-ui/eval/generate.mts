@@ -3,7 +3,7 @@
  * request per turn. Scoring is separate, so saved answers can be scored again.
  *
  *   node --import tsx eval/generate.mts <questions.json> <system.txt> <out.json> --dry-run [--effort <level>] [--catalog]
- *   For paid collection, supply OPENAI_API_KEY and replace --dry-run with --max-calls N.
+ *   See DEVELOPMENT.md for the shared recording, stage and budget options.
  *   With --catalog pass the frozen output of instructions --catalog instead of system.txt.
  *   --model-intent selects the hybrid policy. --agent-intent skips language rules.
  *   Only for open diagnostics, pair --history <saved.json> with
@@ -13,10 +13,10 @@
  * Each reply records the effort the service says it used.
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import OpenAI from 'openai';
-import { budgetFlags, checkBudget } from './budget.mts';
+import { budgetFlags, checkBudget, publish, recorded, type Evidence } from './budget.mts';
 import type { Hint } from './diagnose';
 import { needsControls, replyInspector } from './rendered';
 import { capabilityCatalog, selectInstructions } from '../server/capabilities';
@@ -27,7 +27,7 @@ export interface Question {
   need: string;
   turns: string[];
 }
-export interface Turn {
+export interface Turn extends Evidence {
   question: string;
   text: string;
   /** Milliseconds since the request, and the text length by then. */
@@ -102,10 +102,13 @@ if (!Array.isArray(questions) || !questions.length || questions.some(q =>
   !Array.isArray(q?.turns) || !q.turns.length || !q.turns.every(t => typeof t === 'string' && t.trim())
 )) throw Error('Expected a nonempty question export with text turns.');
 const calls = questions.reduce((sum, q) => sum + q.turns.length, 0);
-if (!checkBudget(values, calls, `${policy}, ${model}, ${questions.length} threads, ${calls} turns`)) process.exit(0);
+const ledger = checkBudget(values, calls, `${policy}, ${model}, ${questions.length} threads, ${calls} turns`,
+  questions.map(q => q.id), out);
+if (!ledger) process.exit(0);
 
 const inspect = policy === 'agent' && diagnose !== 'routed' ? undefined : await replyInspector(needsControls(catalog));
-const client = new OpenAI({ maxRetries: 3, timeout: 120_000 });
+const client = values.live ? new OpenAI({ maxRetries: 0, timeout: 120_000 }) : undefined;
+const journal = ledger;
 
 async function ask(input: { role: 'user' | 'assistant'; content: string }[], hint?: Hint) {
   const last = input.at(-2);
@@ -118,17 +121,17 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
     return selectInstructions(recent, catalog, { ...context, intent: policy });
   }
   const instructions = systemInstructions();
-  const start = performance.now();
-  const turn: Turn = { question: input[input.length - 1].content, text: '', marks: [], ms: 0, instructionUnits: instructions.length };
-  try {
-    const stream = await client.responses.create({
-      model,
-      instructions,
-      input,
-      stream: true,
-      store: false,
-      ...(effort ? { reasoning: { effort } } : {}),
-    });
+  const turn: Omit<Turn, 'question'> = { text: '', marks: [], ms: 0, instructionUnits: instructions.length };
+  const params = {
+    model, instructions, input, stream: true as const, store: false, max_output_tokens: journal.limits.maxOutputTokens,
+    ...(effort ? { reasoning: { effort } } : {}),
+  };
+  const { value, ...evidence } = await recorded(journal, { kind: 'generate', params, diagnose }, async () => {
+    const start = performance.now();
+    if (!client) throw Error('Cannot collect during replay.');
+    const stream = await client.responses.create(params);
+    let inputTokens: number | undefined;
+    let totalTokens: number | undefined;
     let completed = false;
     for await (const event of stream) {
       if (event.type === 'response.output_text.delta') {
@@ -140,6 +143,8 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
         completed = true;
         const { usage, reasoning } = event.response;
         turn.model = event.response.model;
+        inputTokens = usage?.input_tokens;
+        totalTokens = usage?.total_tokens;
         turn.tokens = usage?.output_tokens;
         turn.reasoning = usage?.output_tokens_details?.reasoning_tokens;
         turn.cached = usage?.input_tokens_details?.cached_tokens;
@@ -148,11 +153,10 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
         turn.error = event.type;
     }
     if (!completed) turn.error ??= 'Stream ended before response.completed';
-  } catch (error) {
-    turn.error = error instanceof Error ? error.message.slice(0, 200) : 'failed';
-  }
-  turn.ms = Math.round(performance.now() - start);
-  return turn;
+    return { value: turn, error: turn.error, inputTokens, totalTokens, outputTokens: turn.tokens, ms: Math.round(performance.now() - start) };
+  });
+  return { question: input[input.length - 1].content, ...(value ?? { ...turn, text: '', marks: [] }), ...evidence,
+    instructions: values['capture-instructions'] ? instructions : undefined };
 }
 
 const answers: Answer[] = [];
@@ -175,6 +179,6 @@ await Promise.all(
   })
 );
 answers.sort((a, b) => a.id.localeCompare(b.id));
-writeFileSync(out, JSON.stringify(answers, null, 1));
+publish(journal, out, answers);
 const all = answers.flatMap((a) => a.replies);
 console.log(`${all.length} replies, ${all.filter((r) => r.error).length} errors, ${all.reduce((n, r) => n + (r.tokens ?? 0), 0)} output tokens`);

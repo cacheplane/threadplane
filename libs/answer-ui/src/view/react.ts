@@ -141,7 +141,7 @@ export type AnswerUiBlockProps = {
   readonly notices?: boolean;
   /**
    * Worker policy, visibility target and runtime loader. Keep it stable.
-   * Under `workers: 'managed'` or `'pooled'` the block watches its own
+   * Under `workers: 'managed'`, `'visible'` or `'pooled'` the block watches its own
    * element unless `target` names another.
    */
   readonly options?: AnswerUiBindingOptions;

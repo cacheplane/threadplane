@@ -79,6 +79,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       'quickjs-emscripten-core',
+      'effect/reactivity',
       '@jitl/quickjs-singlefile-browser-release-sync',
       '@jitl/quickjs-wasmfile-release-sync',
     ],
@@ -89,6 +90,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
+        devtools: resolve(import.meta.dirname, 'devtools.html'),
         recordings: resolve(import.meta.dirname, 'recordings.html'),
         hooks: resolve(import.meta.dirname, 'hooks.html'),
         workers: resolve(import.meta.dirname, 'workers.html'),

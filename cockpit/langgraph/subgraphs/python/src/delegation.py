@@ -30,9 +30,10 @@ class DelegationDecision(BaseModel):
     )
 
 
-def build_router(decision_type: type[DelegationDecision] = DelegationDecision, *, instructions: str = ""):
+def build_router(decision_type: type[DelegationDecision] = DelegationDecision, *, instructions: str = "",
+                 _model_factory=None):
     """Resolve the route and any additional decision fields in a single call."""
-    router = langchain_openai.ChatOpenAI(
+    router = (_model_factory or langchain_openai.ChatOpenAI)(
         model="gpt-6.1-terra", tags=["nostream"], reasoning_effort="none"
     ).with_structured_output(decision_type)
 
