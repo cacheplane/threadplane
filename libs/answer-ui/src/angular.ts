@@ -10,6 +10,7 @@ export type { InputRejection } from './api.js';
 export type { AnswerUiPart } from './part-feed.js';
 export type {
   AnswerUiBindingOptions,
+  AnswerUiEvent,
   AnswerUiSource,
   AnswerUiSnapshot,
   AnswerUiActions,

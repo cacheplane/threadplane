@@ -508,6 +508,7 @@ test('the first block of a registration starts the runtime and the engine as cha
 test.each([
   [undefined, true],
   ['managed', true],
+  ['visible', true],
   ['pooled', true],
   ['always', false],
 ] as const)(
@@ -533,6 +534,23 @@ test.each([
   },
   30000
 );
+
+test('changing an inline observer leaves the current guest running', async () => {
+  const h = runtime();
+  const events: string[] = [];
+  const element = () => createElement(AnswerUiBlock, {
+    source: programs,
+    options: { loadRuntime: h.loadRuntime, onEvent: event => { events.push(event.type); } },
+  });
+  const view = render(element());
+  await waitFor(() => expect(events).toContain('ready'));
+  view.rerender(element());
+  await act(() => Promise.resolve());
+  expect(h.answers).toHaveLength(1);
+  view.unmount();
+  await Promise.resolve();
+  expect(events).toEqual(['start', 'first-frame', 'ready', 'disposed']);
+});
 
 test('the recorded two-block turn mounts one independent block per part', async () => {
   const { turns } = JSON.parse(

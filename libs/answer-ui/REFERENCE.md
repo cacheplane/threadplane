@@ -9,6 +9,8 @@ Start with the [README](README.md). It installs the package and shows the three 
 - [Local tools and source references](#local-tools-and-source-references)
 - [When a change is undone](#when-a-change-is-undone)
 - [Choose a worker policy](#choose-a-worker-policy)
+- [Observe a binding](#observe-a-binding)
+- [Roll back an integration](#roll-back-an-integration)
 - [View items](#view-items)
 - [Source and lifecycle](#source-and-lifecycle)
 - [Model-authored JSX](#model-authored-jsx)
@@ -21,7 +23,7 @@ Start with the [README](README.md). It installs the package and shows the three 
 - **Where it goes.** Chat needs no registration. To change something, `answerUi({ accepts?, components?, labels?, notices?, options?, parts?, settings?, sources? })` from `/react/chat` is the value of `generativeUi.answerUi` on React's `<Chat>`, beside `registry` and `renderA2ui`. `answerUi()` from `/angular/chat` takes the same but `parts`, and is the value of `[answerUi]` on `<chat>`, `<chat-popup>` and `<chat-sidebar>`, beside `[views]` and `[a2ui]`. `false` in either place turns blocks off. A JSON Render spec or an A2UI stream is a whole message; these blocks stand between the prose of a Markdown message.
 - **Import the registration from `/react/chat` or `/angular/chat`.** Those entries hold only the registration. Bundlers that split by file can include the renderer in the initial download when an app imports from `/react` or `/angular`.
 - **Which blocks run.** Without `accepts`, a block of a [new reply](README.md#which-blocks-run-by-themselves) runs at once and any other waits for its Run button. The labels `waiting` and `run` replace the text and the button. When a message has several blocks, the name of each button ends in the number of its block. A renderer of your own waits in the same way. With `accepts` nothing waits: a block runs, or it is code.
-- **Loading.** The renderer, the compiler and the worker start together when the fence of the first block that runs opens. A block that waits loads none of them, and neither does a transcript of plain Markdown. Import `/compiler` on a server, not in the page: it also holds the instructions for a model, which the page does not need. [A build that is one script](README.md#turn-blocks-off) carries them all from the start.
+- **Loading.** By default the renderer, the compiler and the worker start together when the fence of the first block that runs opens. A block waiting for **Run** loads none of them, and neither does a transcript of plain Markdown. Import `/compiler` on a server, since it also holds the instructions for a model. [A build that is one script](README.md#turn-blocks-off) carries them all from the start.
 - **Limits.** `answerUiLimits()` in `@threadplane/content/messages` holds them: 4 blocks and 65,536 UTF-16 code units for a whole message. A block over a limit and a block without its closing fence show a labelled fallback. The prose and the other blocks stay usable. When a run is stopped, fails or loses its connection, only the block that was cut off is replaced: finished blocks stay, with the values the reader set. A block over a limit has no Retry. If the message becomes valid again, the block starts again from its authored defaults. Outside chat, a ready-made block that is over a limit continues where it was.
 - **Refused blocks.** A block that does not compile shows `unavailable`, and the console says why, once for each block. It has no Retry, because the compiler refuses the same source each time. A corrected version of the block replaces it.
 - **Failed blocks.** A block that compiles and fails, or loses its worker, shows `unavailable` and a Retry button. Retry runs the same source again in the browser.
@@ -296,6 +298,7 @@ An application that tells people itself passes `notices: false` to `answerUi()`,
 | `workers` | Workers | Behavior |
 | --- | --- | --- |
 | `'managed'` | One per block that is on screen or drawing | The default of the two chat registrations. A block draws wherever it mounts. About 400 ms after it left the screen, or drew off screen, its guest state is saved in memory and its worker is released. Scrolling back, an edit or more streamed source restores the same state in a new worker. |
+| `'visible'` | One per block in view, with a grace period | For long transcripts. A new block waits for its first intersection before starting a worker. After about 400 ms off screen it releases the worker and saves its state. A suspended block can receive revisions without waking up to draw them. |
 | `'always'` | One per block until it unmounts | The default of `<AnswerUiBlock>`, `<tp-answer-ui-block>` and the bindings. Scrolling never releases the worker, so the cost grows with every block in the transcript. A page in a background tab releases it after about 400 ms and restores the same state on return. |
 | `'pooled'` | Two shared by every block of the page | The least memory. Blocks on one worker share a failure boundary: a guest that stalls delays its neighbors, and a lost worker fails the block it was running. While blocks share a worker the page waits 1.5 seconds for a reply instead of 5, so a failed edit has less time to be undone and may end its block. Opt in. |
 
@@ -303,7 +306,9 @@ An application that tells people itself passes `notices: false` to `answerUi()`,
 const answers = answerUi({ options: { workers: 'always' } });
 ```
 
-Under `'managed'` and `'pooled'` each block watches its own element. Pass `target` (an element, or a function that returns one) only to watch something else, or `pool` to supply your own pool, which takes precedence over `workers`. Suspended state lives in memory for the mounted block. A reload, or a row that chat unmounts, starts the block again from its authored defaults under every policy.
+Under `'managed'`, `'visible'` and `'pooled'` each ready-made block watches its own element. Headless bindings need a `target` (an element, or a function that returns one). Give it space in the layout even while loading. Without a target or `IntersectionObserver` the runtime assumes the block is visible. An explicit `pool` supplies your own workers. Suspended state lives in memory for the mounted block. A reload, or a row that chat unmounts, starts the block again from its authored defaults under every policy.
+
+The stream, compiler, programs and last frame can still consume resources while a worker sleeps. For a long thread, page older messages and limit concurrent streams. Avoid waiting for every block to be ready before showing the transcript. Under `'visible'` a hidden block could wait indefinitely.
 
 Measured on the example chats in Chromium 145 on one machine, with 20 answers and 21 blocks on the page: `'always'` kept 21 workers and took about 150 MiB more than the same transcript in plain Markdown. `'managed'` kept 2 workers and took 13 to 40 MiB more. A reload draws every block again, so memory peaks for some seconds under `'managed'` too.
 
@@ -312,6 +317,36 @@ Measured on the example chats in Chromium 145 on one machine, with 20 answers an
 Start with dedicated workers. They share the compiled engine when supported and instantiate separate memory. Offscreen answers release their guest after a 400 ms grace period and replay from numeric state when visible. Keep the returned handle until the card is removed, then call `dispose()`. State stays in memory for that session.
 
 For answers that can share an event loop and Wasm memory, use `createWorkerPool({size: 2, idleMs: 10000})` and pass `pool` to each `createAnswerUi` call. Each answer still has its own QuickJS runtime, globals, state and limits. A stall delays neighbors on the same worker. On worker loss the in-flight answer fails. Healthy neighbors can replay once from validated state and queued edits. A failed replay terminates that session. Dispose all answers before disposing their pool. Set `compact: true` on a dedicated answer or on its pool to try the experimental 8 MiB variant. Where a browser cannot share a compiled module, each worker compiles its own.
+
+### Observe a binding
+
+In this checkout, `'visible'` and `onEvent` are additions since 0.5.0-rc.6. Check the installed declarations before opting in. Create the registration once. Import `answerUi` from the Angular or React chat entry point.
+
+```ts
+const counts = new Map<string, number>();
+const answers = answerUi({
+  options: {
+    workers: 'visible',
+    onEvent(event) {
+      const key = event.type === 'error' ? event.code : event.type;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    },
+  },
+});
+```
+
+Each attempt sends `start`, then reports `first-frame` when it receives its first frame and `ready` once it has drawn the final revision. A block can suspend and restore more than once (`suspended`, `restoring`). Failure sends `error` with a bounded `code`. Failure, retry and removal end the attempt with `disposed`. An interrupted attempt may never produce a frame. Events are delivered in microtasks and listener failures are ignored.
+
+`elapsedMs` counts from the start of this attempt, including any wait for visibility. Use it for a first-frame histogram. Measure browser paint and worker counts separately. The callback receives no content or identifiers. Aggregate by release and worker policy. Exclude message IDs, URLs, labels, values, raw errors and console output from telemetry.
+
+## Roll back an integration
+
+1. Disable execution in every mounted chat, including popups and sidebars. Set `generativeUi={{ answerUi: false }}` on React's `<Chat>` or `[answerUi]="false"` on Angular's `<chat>`. This removes active blocks, including those a reader ran from history. Late chunks and saved fences remain readable as code. Already downloaded scripts stay in the browser.
+2. Stop including Answer UI instructions on the server. Cancel pending runs, tool work and timers separately. Pass `null` as the source to a headless binding or call `dispose()` on a low-level handle. Dispose a host-owned pool after its last consumer. Confirm active controls disappear, late chunks stay inert and plain Markdown still streams.
+3. Restore the last tested application build and lockfile together. Keep versioned assets for open tabs. Match the generated instructions, compiler, runtime, worker and Wasm files from one release. Smoke-test Markdown and any A2UI or JSON Render integrations with Answer UI disabled. Check the network panel in a fresh session for unexpected engine downloads.
+4. Re-enable for a small group in fresh chat sessions. By default previously saved assistant blocks wait for **Run**. A session can remember replies it saw arrive or ran earlier. A custom `accepts` replaces that rule, so authorize by trusted provenance. Check one new streamed block and reopen its thread before expanding access.
+
+Keep Markdown as the durable record. Current chat accepts up to four blocks in an assistant message of at most 65,536 UTF-16 code units. Both `answer-ui-v1` and its old name `threadplane-ui-v1` follow the same policy. Unknown versions such as `answer-ui-v2` stay code. Recompile trusted saved source with the matching compiler. Avoid carrying bytecode, in-memory snapshots or edited values across releases. Only install programs from your own compiler over an authenticated channel.
 
 ## View items
 

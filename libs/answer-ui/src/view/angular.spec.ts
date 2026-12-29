@@ -550,6 +550,7 @@ test('the first block of a registration starts the runtime and the engine as cha
 test.each([
   [undefined, true],
   ['managed', true],
+  ['visible', true],
   ['pooled', true],
   ['always', false],
 ] as const)(

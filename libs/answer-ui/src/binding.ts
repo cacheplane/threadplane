@@ -46,16 +46,53 @@ export type AnswerUiSource =
  *   or drew off screen, its guest state is saved in memory and the worker
  *   is released. Returning, an edit, or more of a streaming block restores
  *   the same state in a new worker, which takes a few tens of milliseconds.
+ * - `'visible'`: like `'managed'`, but defer the first worker and offscreen
+ *   revisions until the block comes into view. Use for long transcripts
+ *   when a placeholder is acceptable while scrolling.
  * - `'pooled'`: blocks share a small pool of workers (two) and give their
  *   place up while off screen, as `'managed'` does. Restoring is the
  *   fastest and memory the lowest, but blocks in a pool share a failure
  *   boundary: when a worker is lost, the block that was running fails and
  *   its neighbors are restored once from their last saved state.
  *
- * `'managed'` and `'pooled'` need to know what is on screen. The ready-made
+ * `'visible'`, `'managed'` and `'pooled'` need a visibility target. The ready-made
  * components watch their own element. A headless binding passes `target`.
  */
-export type WorkerPolicy = 'always' | 'managed' | 'pooled';
+export type WorkerPolicy = 'always' | 'managed' | 'visible' | 'pooled';
+
+type Failure = NonNullable<AnswerUiSnapshot['error']>['code'];
+
+/** One binding attempt. Elapsed milliseconds start again on retry. */
+export type AnswerUiEvent = { readonly elapsedMs: number } & (
+  | { readonly type: 'start' | 'first-frame' | 'ready' | 'suspended' | 'restoring' | 'disposed' }
+  | { readonly type: 'error'; readonly code: Failure }
+);
+
+// Custom runtime loaders can cross a version boundary. Never forward their
+// error objects, messages, or strings outside the public failure vocabulary.
+const failures = new Set<Failure>([
+  'runtime-unavailable', 'invalid-program', 'worker-failed', 'timeout',
+  'invalid-reply', 'restore-failed', 'guest-failed', 'host-failed',
+  'source-refused', 'source-failed',
+]);
+
+function observe(listener: NonNullable<AnswerUiBindingOptions['onEvent']>) {
+  const began = performance.now();
+  return (type: AnswerUiEvent['type'], failure?: Failure) => {
+    const elapsedMs = Math.max(0, Math.round(performance.now() - began));
+    const event: AnswerUiEvent = type === 'error'
+      ? { type, elapsedMs, code: failure && failures.has(failure) ? failure : 'host-failed' }
+      : { type, elapsedMs };
+    // A listener cannot interrupt a frame, rollback or worker cleanup.
+    queueMicrotask(async () => {
+      try {
+        await listener(event);
+      } catch {
+        // Observations are optional.
+      }
+    });
+  };
+}
 
 /** Controls how a block loads its runtime, manages workers and recovers from a failed load. */
 export type AnswerUiBindingOptions = {
@@ -64,6 +101,12 @@ export type AnswerUiBindingOptions = {
    * `target` and `'always'` when it has none.
    */
   workers?: WorkerPolicy;
+  /**
+   * Optional local lifecycle events with elapsed time and bounded failure
+   * codes. No IDs, URLs, program text, frames or control values. Events
+   * arrive in microtasks, including a final disposed event on teardown.
+   */
+  onEvent?: (event: AnswerUiEvent) => void;
   /**
    * The element whose visibility suspends and restores the guest, or a
    * function that returns it when the block starts. Ignored by `'always'`.
@@ -126,7 +169,7 @@ export function watchOwn(
   options: AnswerUiBindingOptions | undefined,
   own: () => Element | null | undefined
 ): AnswerUiBindingOptions | undefined {
-  return (options?.workers === 'managed' || options?.workers === 'pooled') &&
+  return (options?.workers === 'managed' || options?.workers === 'visible' || options?.workers === 'pooled') &&
     !options.target
     ? { ...options, target: own }
     : options;
@@ -153,7 +196,7 @@ export function createAnswerUiStore(
 ) {
   let state = idle;
   let mounted = false;
-  let current: { controller: AbortController; answer?: AnswerUiHandle } | undefined;
+  let current: { controller: AbortController; answer?: AnswerUiHandle; emit?: ReturnType<typeof observe> } | undefined;
   // A rejection lasts until the frame that answers the next edit. The ticks
   // of a clock and more of the answer do not take it away.
   let edited = false;
@@ -162,21 +205,24 @@ export function createAnswerUiStore(
     state = { ...state, ...patch };
     for (const listener of listeners) listener();
   }
-  function close() {
+  function close(failure?: Failure) {
     const old = current;
     current = undefined;
     edited = false;
     old?.controller.abort();
     old?.answer?.dispose();
+    if (failure !== undefined) old?.emit?.('error', failure);
+    old?.emit?.('disposed');
   }
   async function run(source: AnswerUiSource, controller: AbortController) {
     const { signal } = controller;
+    const emit = current?.emit;
     let stage: 'worker-failed' | 'source-failed' = 'worker-failed';
     // What the answer was given, by which a failure is told once.
     const given: Program[] = [];
     function fail(error: NonNullable<AnswerUiSnapshot['error']>) {
       if (signal.aborted) return;
-      close();
+      close(error.code);
       // Force uncontrolled drafts back to their last acknowledged values.
       const frame = state.frame;
       update({
@@ -226,6 +272,7 @@ export function createAnswerUiStore(
           options.workers === 'managed' || options.workers === 'pooled',
         onFrame(frame) {
           if (signal.aborted) return;
+          if (!state.frame) emit?.('first-frame');
           const answersEdit = edited;
           edited = false;
           update({
@@ -237,7 +284,9 @@ export function createAnswerUiStore(
           });
         },
         onPhase(phase) {
-          if (!signal.aborted) update({ phase });
+          if (signal.aborted) return;
+          if (phase === 'suspended' || phase === 'restoring') emit?.(phase);
+          update({ phase });
         },
         onInputRejected(rejection) {
           if (signal.aborted) return;
@@ -295,7 +344,10 @@ export function createAnswerUiStore(
       if (signal.aborted) return;
       if (!revision) throw Error('Empty answer');
       await answer.whenFrame(revision);
-      if (!signal.aborted) update({ status: 'ready' });
+      if (!signal.aborted) {
+        emit?.('ready');
+        update({ status: 'ready' });
+      }
     } catch (error) {
       if (signal.aborted) return;
       const loading = error instanceof LoadError;
@@ -315,7 +367,8 @@ export function createAnswerUiStore(
     if (!mounted || source === null) return;
     close();
     const controller = new AbortController();
-    current = { controller };
+    current = { controller, emit: options.onEvent && observe(options.onEvent) };
+    current.emit?.('start');
     update({ ...idle, status: 'loading' });
     void run(source, controller);
   }
