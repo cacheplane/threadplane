@@ -1,3 +1,31 @@
+## 0.5.0-rc.7 (2026-12-29)
+
+Pin the Threadplane packages you use together at `0.5.0-rc.7`. Answer UI remains experimental.
+
+### Interactive answers in Angular and React
+
+- **Try a recorded reply.** The [package walkthrough](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/README.md#one-message-with-a-block) streams a local Markdown file into either chat. Change a price, inspect lifecycle events, then disable and restore interactive answers without an API key.
+- **Follow up on the previous example.** An existing planner or tool can use a [version 3 proposal](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/REFERENCE.md#describe-a-follow-up-about-an-existing-example) to explain, inspect, modify or replace the preceding example. Once your host verifies a complete block in the preceding reply, set `previousBlock: true` and pass its ID as `previousMessage` independently of the proposal. Earlier proposal versions still work.
+- **Explore a solid or a call stack.** Rotate a convex polyhedron and move a plane through it with `solid`. Use `frames` to inspect the line and local values of each call in a recorded stack.
+- **Control worker lifetime.** Chat still uses `managed`. Choose `visible` to start a worker when the answer comes into view and release it after about 400 ms off screen. The optional `onEvent` callback reports timing and lifecycle events without message content.
+- **Use the same controls in both chats.** Angular and React share control spacing, table alignment and keyboard focus styles.
+
+### Streaming long conversations
+
+LangGraph reuses unchanged history while a reply streams. Angular chat with measured history enabled can read the rows it displays without rebuilding the full transcript for every update. Public message snapshots still expose arrays.
+
+### Upgrade notes
+
+- [Review exhaustive switches and maps](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/REFERENCE.md#upgrading-from-050-rc6) over `WorkerPolicy` and `ViewItem['tag']` for the new cases. Update custom renderers and their worker assets before enabling the new components on the server. Regenerate saved instructions with the matching compiler. A headless binding using `visible` needs a target with layout space.
+- Playback stops when the tab hides or the whole answer leaves view under any worker policy. Press Play to resume.
+- If you subclass Angular’s `ChatComponent`, check three protected overrides. `reconcileOwnedMarkdownBodies(agent)` now takes one argument and returns a reader with `length` and `at()`. Use those members in `previousRole` and `editDropsLaterTurns` as well.
+- Both chats use `WeakRef` and `Array.prototype.at` to track new replies. Check support in older embedded browsers and include ES2022 array types if you customize TypeScript’s `lib` setting.
+
+### Development and testing
+
+- Compare Angular and React side by side in the [gallery snapshots](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/e2e/gallery/README.md). Check [touch interactions](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/PHONE.md), inspect recorded replies and scores offline, and [measure worker use](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/BENCHMARK.md) over a long conversation.
+- Collectors now require an [explicit stage, journal and spending limits](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/DEVELOPMENT.md#control-evaluation-costs) for live runs. Use the same journal to resume a run and share its budget across collectors.
+
 ## 0.5.0-rc.6 (2026-12-28)
 
 Pin the Threadplane packages you use together at `0.5.0-rc.6` on npm’s `next` channel. Stable remains `0.4.0`.

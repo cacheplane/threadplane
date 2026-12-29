@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/answer-ui",
-  "version": "0.5.0-rc.6",
+  "version": "0.5.0-rc.7",
   "description": "Interactive answers for React and Angular chat. Experimental: the language and the API can change in any release.",
   "keywords": [
     "generative-ui",
@@ -38,7 +38,7 @@
     "@pretable/core": "0.30.0"
   },
   "peerDependencies": {
-    "@threadplane/core": "0.5.0-rc.6",
+    "@threadplane/core": "0.5.0-rc.7",
     "effect": "^4.2.1",
     "@angular/core": "^20.0.0 || ^21.0.0 || ^22.0.0",
     "react": "^19.2.4",
@@ -66,7 +66,7 @@
     "@babel/types": "7.29.20",
     "@jitl/quickjs-singlefile-browser-release-sync": "0.32.0",
     "@jitl/quickjs-wasmfile-release-sync": "0.32.0",
-    "@threadplane/content": "0.5.0-rc.6",
+    "@threadplane/content": "0.5.0-rc.7",
     "effect": "4.2.1",
     "openai": "7.10.0",
     "quickjs-emscripten-core": "0.32.0",
