@@ -1,11 +1,12 @@
 // Angular's emulated encapsulation copies a style block into each component.
-// Install the shared rules once in the chat layer, scoped to our host elements.
+// Install the shared rules once, scoped to our host elements.
 const HOST = ':where(chat-reasoning, chat-trace, chat-tool-activity, chat-tool-activity-group, chat-tool-calls)';
 const TOOL = ':where(chat-tool-activity, chat-tool-call-card)';
 
 const RETRY = ':where(chat-tool-activity, chat-tool-activity-group, chat-tool-calls) button.tp-tool-activity__retry';
 
-export const CHAT_DISCLOSURE_STYLES = `
+// Preserve the cascade of the original unlayered component styles.
+export const CHAT_RETRY_STYLES = `
   ${RETRY} {
     min-height:32px; padding:4px 12px; border:1px solid var(--tplane-chat-separator);
     border-radius:var(--tplane-chat-radius-sm); background:var(--tplane-chat-surface);
@@ -13,6 +14,9 @@ export const CHAT_DISCLOSURE_STYLES = `
   }
   ${RETRY}:focus-visible { outline:2px solid var(--tplane-chat-focus-ring); outline-offset:2px; }
   @media (pointer:coarse) { ${RETRY} { min-height:44px; } }
+`;
+
+export const CHAT_DISCLOSURE_STYLES = `
   ${HOST} .tp-fold {
     display: flex;
     align-items: center;
