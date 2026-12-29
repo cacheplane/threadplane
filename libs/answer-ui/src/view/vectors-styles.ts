@@ -67,8 +67,6 @@ ${v}-foot:not([data-scale]) :is(.vectors-rule, .vectors-scale), ${v}-foot:not([d
 ${v}-north { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: auto; font-weight: 600; }
 ${v}-north svg { width: 10px; height: 16px; }
 ${v}-north path { fill: ${muted}; stroke: ${muted}; stroke-width: 1.5; stroke-linejoin: round; }
-/* The same in words, for a reader who does not see the picture. */
-${v}-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
   ${v} [data-paint] { --paint: CanvasText; }
   ${v}-axis, ${v}-corner, ${v}-angle, ${v}-leaders path { stroke: CanvasText; }

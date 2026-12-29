@@ -135,7 +135,6 @@ ${r}-here {
 }
 ${r}-here b { flex: none; font-weight: 650; }
 ${r}-here span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-${r}-said { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
   ${r} {
     --runway-good: var(--tp-answer-ui-good-used, Highlight); --runway-warn: var(--tp-answer-ui-warn-used, GrayText); --runway-bad: var(--tp-answer-ui-bad-used, CanvasText); --runway-info: var(--tp-answer-ui-info-used, LinkText);

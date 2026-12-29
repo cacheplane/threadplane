@@ -66,7 +66,6 @@ ${steps} .step-mark {
 ${steps} .step-words { min-width: 0; }
 ${steps} .step-text, ${steps} .step-detail { display: block; overflow-wrap: break-word; }
 ${steps} .step-detail { margin-top: 4px; font-size: max(12px, 0.8125em); font-weight: 400; color: ${quiet}; }
-${steps} .step-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ${steps} [hidden] { display: none; }
 ${steps} [data-done] .step-mark { font-size: max(13px, 0.875em); font-weight: 700; color: ${good}; border-color: ${good}; }
 ${steps} [data-current] > .step { background: var(--tp-answer-ui-paper-used); box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used); }

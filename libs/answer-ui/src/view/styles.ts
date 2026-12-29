@@ -88,7 +88,6 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
   opacity: 0;
 }
 .tp-answer-ui-view .tp-answer-ui__notice[data-shown] { opacity: 1; }
-.tp-answer-ui-view .tp-answer-ui__said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* A condition that draws nothing leaves no gap. */
 .tp-answer-ui-view [data-primitive='stack']:empty,
 .tp-answer-ui-view .primitive-view:has(> [data-primitive='stack']:only-child:empty) { display: none; }
@@ -126,7 +125,6 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
 .tp-answer-ui-view figcaption span, .tp-answer-ui-view .axis, .tp-answer-ui-view .ticks { font-size: max(12px, 0.75em); font-weight: 400; color: var(--tp-answer-ui-muted-used); }
 .tp-answer-ui-view figcaption span { flex: none; max-width: 50%; }
 .tp-answer-ui-view .axis { position: relative; }
-.tp-answer-ui-view .series-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tp-answer-ui-view .axis:has(.here) { padding-bottom: 1.5em; }
 .tp-answer-ui-view .axis .between { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .tp-answer-ui-view .axis .here { position: absolute; bottom: 0; white-space: nowrap; color: var(--tp-answer-ui-ink-used); }
@@ -196,7 +194,17 @@ ${['ink', 'paper', 'signal', 'muted', 'tint', ...toneNames]
 ${toneNames
   .map((name) => `.tp-answer-ui-view [data-paint='${name}'] { --paint: var(--tp-answer-ui-${name}-used); --on-paint: var(--tp-answer-ui-on-${name}-used); }`)
   .join('\n')}
-${cardWordStyles}${partStyles}.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
+${cardWordStyles}${partStyles}
+/* Keep renderer descriptions and announcements in the accessibility tree. */
+.tp-answer-ui-view :is(
+  .tp-answer-ui__said, .series-name, .listing-said, .xy-said, .graph-words,
+  .sequence-said, .timeline-said, .step-said, .map-said, .cell-said,
+  .compass-words, .vectors-words, .runway-said, .player-said
+), .tp-answer-ui-view .timeline-unit[data-off] {
+  position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
 .tp-answer-ui__skeleton {
   position: relative; z-index: 0; display: grid; place-content: center; min-height: 96px; font-size: max(13px, 0.8125em); text-align: center;
   border-radius: var(--tp-answer-ui-radius-used); outline: 1px solid var(--tp-answer-ui-line-used);

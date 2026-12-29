@@ -104,7 +104,6 @@ ${Object.entries(paints)
 .tp-answer-ui-view .xy-read > span:is([data-dash='3'], [data-dash='4'], [data-dash='5']) { --dash: 24px; }
 .tp-answer-ui-view .xy-read b { display: inline-block; max-width: 100%; font-weight: 650; }
 .tp-answer-ui-view .xy-read > span > span:not(:empty) { margin-right: 6px; color: ${muted}; }
-.tp-answer-ui-view .xy-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tp-answer-ui-view .xy { position: relative; }
 /* The colors a person picked for all pages. A drawing keeps the ones it is given, so each is named here. */
 @media (forced-colors: active) {

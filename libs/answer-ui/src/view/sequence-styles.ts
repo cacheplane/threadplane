@@ -97,7 +97,6 @@ ${view} .sequence-steps { display: grid; grid-template-columns: auto minmax(0, 1
 ${view} .sequence-steps button { padding: 8px 12px; font-size: max(13px, 0.875em); color: ${ink}; background: var(--tp-answer-ui-tint-used); box-shadow: inset 0 0 0 1px ${line}; }
 ${view} .sequence-step { min-width: 0; font-size: max(13px, 0.8125em); text-align: center; }
 ${view} .sequence-step b { font-weight: 600; font-variant-numeric: tabular-nums; }
-${view} .sequence-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
   ${view} .sequence-actors li, ${rows} [data-kind='note'] .words { outline: 1px solid CanvasText; outline-offset: -1px; }
   ${rows} .arrow { color: CanvasText; }

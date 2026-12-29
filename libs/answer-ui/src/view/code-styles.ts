@@ -48,7 +48,6 @@ export const codeStyles = `
 .tp-answer-ui-view .listing-head button:hover { background: color-mix(in srgb, var(--listing-ink) 9%, transparent); }
 .tp-answer-ui-view .listing-head button:focus-visible { outline-color: var(--listing-ink); }
 @media (pointer: coarse) { .tp-answer-ui-view .listing-head button { min-height: 44px; } }
-.tp-answer-ui-view .listing-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; user-select: none; }
 .tp-answer-ui-view .listing pre {
   width: 100%; min-width: 0; min-height: 1.55em; margin: 0; padding: 12px 0; box-sizing: border-box; overflow: visible; border: 0; border-radius: 0;
   font: inherit; font-family: ${mono}; font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; color: inherit; background: none;

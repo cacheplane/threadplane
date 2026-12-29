@@ -520,6 +520,8 @@ async function looks(page: Page, framework: 'react' | 'angular') {
   assert.deepEqual(lines, [1, 1], framework + ' sentences');
   // Keys reach and scroll a table that is too wide, and stop at no other.
   const stops = root.locator('.sheet[tabindex]');
+  // The sheet's ResizeObserver updates keyboard access after the width changes.
+  await root.locator('.sheet[aria-label="Everywhere"][tabindex]').waitFor({ state: 'attached' });
   assert.deepEqual(
     await stops.evaluateAll((sheets) => sheets.map((sheet) => sheet.getAttribute('aria-label'))),
     ['Everywhere'],

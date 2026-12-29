@@ -55,7 +55,6 @@ ${pl}-words { display: grid; min-width: 0; line-height: 1.4; }
 ${pl}-words[data-empty] { margin-top: -8px; }
 ${pl}-words > * { grid-area: 1 / 1; min-width: 0; margin: 0; overflow-wrap: break-word; }
 ${pl}-room { visibility: hidden; }
-${pl}-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (hover: hover) {
   ${pl} .player-button:not(${off}, [data-do='play']):hover { background: color-mix(in srgb, ${used('paper')} 60%, ${used('tint')}); }
 }

@@ -57,7 +57,6 @@ ${c} :is(.cell-value, .cell-caption) { display: block; min-width: 0; max-width: 
 ${c} .cell-value { font: 500 calc(max(14px, 0.9375em) * var(--shrink, 1))/1.25 ${used('mono')}; font-variant-ligatures: none; }
 ${c} .cell-value:empty::before { content: '\\00a0'; }
 ${c} .cell-caption { ${small}; color: ${quiet}; }
-${c} .cell-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 ${cell}[data-dim] { --fill: ${used('tint')}; color: ${used('muted')}; }
 ${cell}[data-hatch] { background-image: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, ${used('muted')} 42%, transparent) 4px 5.5px); }
 ${Object.entries(paints)

@@ -80,7 +80,6 @@ ${m}-key b:empty { flex: none; align-self: center; width: 16px; height: 0; borde
 ${m}-key [data-look='dash'] b:empty, ${m}-key [data-look='ring'] b:empty { border-top-style: dashed; }
 ${m}-key [data-look='ghost'] b:empty { border-top-style: dotted; opacity: 0.6; }
 ${m}-key [data-look='sector'] b:empty { width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--paint, ${muted}); border-radius: 3px; background: color-mix(in srgb, var(--paint, ${ink}) 16%, transparent); }
-${m}-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The colors a person picked for all pages. A drawing keeps the ones it is given, so each is named here. */
 @media (forced-colors: active) {
   ${m} { --map-ground: Canvas; }

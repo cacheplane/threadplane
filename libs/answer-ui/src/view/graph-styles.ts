@@ -44,8 +44,7 @@ ${paints.map(([name, color]) => `.tp-answer-ui-view .graph [data-paint='${name}'
 @media (hover: hover) {
   .tp-answer-ui-view .graph .node[role='button']:not([aria-disabled]):hover rect { stroke: var(--tp-answer-ui-ink-used); }
 }
-/* The same in words, for a reader who does not see the picture. */
-.tp-answer-ui-view .graph-words { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; list-style: none; }
+.tp-answer-ui-view .graph-words { list-style: none; }
 @media (forced-colors: active) {
   .tp-answer-ui-view .graph [data-paint] { --paint: CanvasText; }
   .tp-answer-ui-view .graph .node rect, .tp-answer-ui-view .graph .node[data-paint] rect { fill: Canvas; stroke: CanvasText; }
