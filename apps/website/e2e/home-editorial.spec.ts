@@ -54,20 +54,20 @@ test('field report validates and handles a successful signup without leaving hom
   });
   await page.goto('/');
   const section = page.locator('#teams');
-  await section.getByRole('button', { name: 'Get the field report' }).click();
-  await expect(section.getByLabel('Work email')).toHaveAttribute(
-    'aria-invalid',
-    'true'
-  );
+  const email = section.getByLabel('Work email');
+  const submit = section.getByRole('button', { name: 'Get the field report' });
+  await submit.click();
+  await expect(email).toHaveAttribute('aria-invalid', 'true');
   expect(payload).toBeUndefined();
-  await section.getByLabel('Work email').fill('reader@example.com');
-  await section.getByRole('button', { name: 'Get the field report' }).click();
-  await expect(section.getByText('Check your inbox.')).toBeVisible();
-  expect(payload).toMatchObject({
+  await email.fill('reader@example.com');
+  await expect(email).not.toHaveAttribute('aria-invalid', 'true');
+  await submit.click();
+  await expect.poll(() => payload).toMatchObject({
     email: 'reader@example.com',
     paper: 'overview',
     policy_version: 'growth_v1.2026-09-09',
   });
+  await expect(section.getByText('Check your inbox.')).toBeVisible();
   const link = section.getByRole('link', { name: 'Download the PDF directly' });
   await expect(link).toHaveAttribute('href', '/whitepaper.pdf');
   await expectDownload(page, link, 'threadplane-prototype-to-production.pdf');
