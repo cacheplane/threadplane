@@ -9,7 +9,7 @@ description: Move a React app that imports Threadplane from a checkout to matchi
 
 Use `0.5.0-rc.6` for this test. Stable installs still use `0.4.0`.
 
-`Chat` now runs [Answer UI](/docs/react/render/guides/answer-ui#install-the-release-candidate) blocks in new assistant replies by default. To keep those fences as code, pass `generativeUi={{ answerUi: false }}`. An omitted or `undefined` setting enables the default renderer.
+`Chat` now runs [Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) blocks in new assistant replies by default. To keep those fences as code, pass `generativeUi={{ answerUi: false }}`. An omitted or `undefined` setting enables the default renderer.
 
 If you tried an earlier candidate, rename `generativeUi.intelligentUi` to `generativeUi.answerUi`. Update your server to emit `answer-ui-v1` fences. Saved replies using `threadplane-ui-v1` still work and show a **Run** button. If your page sends a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
 
