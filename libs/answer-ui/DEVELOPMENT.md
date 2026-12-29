@@ -19,6 +19,10 @@ Run `npx nx serve answer-ui` from the workspace root and open [the playground](h
 
 ### Composing a linked answer
 
+Open the [reference gallery](http://127.0.0.1:4328/gallery.html) to compare the same source in Angular and React. Each pane runs independently. Filter by element or example name and share the selected example using its URL. Choose light or dark mode and use **Playback** to inspect a complete answer, a stream, loading, or a failed delivery. Retry the failed delivery to recover. **Reset** starts both panes over. All examples run locally.
+
+When adding a tag, include a working example in [the gallery catalog](demo/gallery-data.ts). The [gallery tests](src/gallery.spec.ts) check coverage and compile all examples in the restricted runtime. The browser check exercises controls and recovery in both frameworks.
+
 Paste one of these hand-written files into the playground editor. Each uses a single block, so its controls can update several views together.
 
 | Example | Try this |

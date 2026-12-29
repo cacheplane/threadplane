@@ -6,6 +6,7 @@ export const rangeStyles = `.tp-answer-ui-view output { font-size: 1.35em; }
 .tp-answer-ui-view [data-primitive='box'] > label.amount:only-child { padding: 0; box-shadow: none; background: none; }
 .tp-answer-ui-view label.amount > span { font-size: max(14px, 0.9375em); flex: 0 1 auto; min-width: 0; }
 .tp-answer-ui-view .amount output { font-size: 1em; container-type: inline-size; flex: 1 1 7em; min-height: max(29px, 2.1em); display: grid; align-items: center; text-align: end; }
+.tp-answer-ui-view .amount output[data-compact] { flex-basis: 5em; }
 .tp-answer-ui-view .amount output span { font-size: clamp(max(12px, 0.857em), 100cqi / var(--length, 1) / 0.72, 1.2em); letter-spacing: -0.015em; line-height: 1.2; }
 .tp-answer-ui-view .amount > input[type='range'] { flex: none; }
 /* Match the label inset for a bare host range so dragging past either end stays on the page. */
@@ -19,19 +20,19 @@ export const rangeStyles = `.tp-answer-ui-view output { font-size: 1.35em; }
 }
 /* Keep the native range in forced-colors mode. */
 @media (forced-colors: none) {
-  .tp-answer-ui-view :is(label, [data-node]) > input[type='range'] {
+  .tp-answer-ui-view :is(label, [data-node], .player-rail) > input[type='range'] {
     appearance: none; background: none; --thumb: 20px; --to: right;
     --done: calc(var(--thumb) / 2 + var(--filled, 0) * (100% - var(--thumb)));
     --bar: linear-gradient(to var(--to), var(--tp-answer-ui-mark-used) var(--done), color-mix(in srgb, var(--tp-answer-ui-ink-used) 22%, var(--tp-answer-ui-tint-used)) 0);
   }
   .tp-answer-ui-view input[type='range']:dir(rtl) { --to: left; }
-  .tp-answer-ui-view label > input[type='range']::-webkit-slider-runnable-track { height: 5px; border-radius: 6px; background: var(--bar); }
-  .tp-answer-ui-view label > input[type='range']::-moz-range-track { height: 5px; border-radius: 6px; background: var(--bar); }
-  .tp-answer-ui-view label > input[type='range']::-webkit-slider-thumb {
+  .tp-answer-ui-view :is(label, .player-rail) > input[type='range']::-webkit-slider-runnable-track { height: 5px; border-radius: 6px; background: var(--bar); }
+  .tp-answer-ui-view :is(label, .player-rail) > input[type='range']::-moz-range-track { height: 5px; border-radius: 6px; background: var(--bar); }
+  .tp-answer-ui-view :is(label, .player-rail) > input[type='range']::-webkit-slider-thumb {
     appearance: none; width: var(--thumb); height: var(--thumb); margin-top: calc(2.5px - var(--thumb) / 2); box-sizing: border-box; border-radius: 50%;
     background: var(--tp-answer-ui-paper-used); border: 2px solid var(--tp-answer-ui-ink-used);
   }
-  .tp-answer-ui-view label > input[type='range']::-moz-range-thumb {
+  .tp-answer-ui-view :is(label, .player-rail) > input[type='range']::-moz-range-thumb {
     width: var(--thumb); height: var(--thumb); box-sizing: border-box; border-radius: 50%;
     background: var(--tp-answer-ui-paper-used); border: 2px solid var(--tp-answer-ui-ink-used);
   }

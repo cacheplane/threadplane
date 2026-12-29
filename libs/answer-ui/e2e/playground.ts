@@ -54,6 +54,45 @@ export async function checkPlayground(
   }
   await page.click('#growth');
   await view.getByText(/dollars after compounding/).waitFor();
+  if (renderer === 'angular') {
+    await page.goto(new URL('gallery.html', base).href);
+    await page.getByRole('button', { name: 'Recipe scaling' }).click();
+    for (const id of ['#angular', '#react']) {
+      const panel = page.locator(id);
+      await panel.getByRole('slider', { name: 'People' }).press('ArrowRight');
+      await panel.getByText('300 g flour', { exact: true }).waitFor();
+    }
+    await page.locator('#phase').selectOption('error');
+    for (const id of ['#angular', '#react']) {
+      const panel = page.locator(id);
+      await panel.getByRole('button', { name: 'Retry' }).click();
+      await panel.getByText('240 g flour', { exact: true }).waitFor();
+    }
+    await page.locator('#phase').selectOption('ready');
+    await page.getByRole('button', { name: 'Weekly totals' }).click();
+    for (const id of ['#angular', '#react']) {
+      const panel = page.locator(id);
+      const rows = panel.getByRole('table').getByRole('button');
+      await rows.first().press('ArrowDown');
+      assert.ok(await rows.nth(1).evaluate(el => el === document.activeElement));
+      await page.keyboard.press('Enter');
+      await panel.getByText('Tuesday · 5 km', { exact: true }).waitFor();
+    }
+    await page.getByRole('button', { name: 'Tide cycle' }).click();
+    for (const id of ['#angular', '#react']) {
+      const player = page.locator(id + ' .player');
+      await player.locator('.player-at').waitFor();
+      assert.ok(await player.evaluate(el => {
+        const count = el.querySelector('.player-at')?.getBoundingClientRect();
+        if (!count?.width) return false;
+        return Array.from(el.querySelectorAll('.player-button')).every(button => {
+          const r = button.getBoundingClientRect();
+          return !r.width || r.left >= count.right || r.right <= count.left ||
+            r.bottom <= count.top || r.top >= count.bottom;
+        });
+      }), 'Player buttons leave the step number visible');
+    }
+  }
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth

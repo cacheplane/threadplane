@@ -38,6 +38,26 @@ test('a vertically scrollable sheet can be reached with the keyboard', () => {
   expect(box.tabIndex).toBe(0);
   expect(box.getAttribute('aria-label')).toBe('Rows');
   expect(box.hasAttribute('data-more')).toBe(false);
+  // The width and height stay the same across both label changes.
+  draw({ label: 'Plans', rows: [['One', '10']] });
+  expect(box.getAttribute('aria-label')).toBe('Plans');
+  draw({ rows: [['One', '10']] });
+  expect(box.getAttribute('aria-label')).toBe('Scrollable table');
+});
+
+test('align quantities across missing values without treating identifiers as amounts', () => {
+  const { table, draw } = plans();
+  draw({
+    head: ['No.', 'Ref', 'Area', 'Cost', 'Shift', 'Pending'],
+    rows: [
+      ['1', 'Q1', '12 cm²', '$4,250', '−1.2e-5', '—'],
+      ['2', 'v2', '—', '', '+0.5%', ''],
+    ],
+  });
+  for (const row of table.rows)
+    expect(Array.from(row.cells, (c) => c.hasAttribute('data-number'))).toEqual([
+      false, false, true, true, true, false,
+    ]);
 });
 
 function plans() {

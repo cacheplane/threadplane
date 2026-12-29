@@ -4,7 +4,19 @@ import { disable, rowMarks, rowsOf, type Drawing } from './part.js';
 import { fillSheet, sheet } from './sheet.js';
 import { sayToned } from './sign.js';
 
-const numeric = /^[-+]?\D{0,3}\d[\d,.\s]*\D{0,3}$/;
+// Align amounts and measurements, including signed values and scientific
+// notation. Labels with digits such as "Q1" and "v2" stay with the text.
+const numeric = /^[-+−]?(?:\p{Sc}\s?|[A-Z]{3}\s)?\d[\d,.\s]*(?:[Ee][-+−]?\d+)?(?:[%‰\p{Sc}]|[°\p{L}]{1,3}[²³]?)?$/u;
+function numberColumn(rows: readonly (readonly string[])[], c: number) {
+  let found = false;
+  for (const row of rows) {
+    const text = row[c]?.trim() ?? '';
+    if (/^[-–—]?$/.test(text)) continue;
+    if (!numeric.test(text)) return false;
+    found = true;
+  }
+  return found;
+}
 function attributeOf(el: Element, key: string, value?: string) {
   if (value === undefined) el.removeAttribute(key);
   else if (el.getAttribute(key) !== value) el.setAttribute(key, value);
@@ -67,11 +79,7 @@ export function fillTable(
   attributeOf(table, 'aria-label', p.label);
   const title = el.firstElementChild as HTMLElement;
   if (title.textContent !== (p.label ?? '')) title.textContent = p.label ?? '';
-  // A column reads as numbers when every cell in it does.
-  const right = head.map(
-    (_, c) =>
-      c > 0 && rows.length > 0 && rows.every((row) => numeric.test(row[c]))
-  );
+  const right = head.map((_, c) => c > 0 && numberColumn(rows, c));
   const toned = new Map(tones.map(([r, c, tone]) => [r + ',' + c, tone]));
   const body = fillSheet(table, head, rows, {
     rowKeys: p.rowKeys,

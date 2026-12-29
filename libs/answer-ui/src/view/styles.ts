@@ -54,21 +54,28 @@ ${tokenStyles}.tp-answer-ui { display: block; position: relative; margin-block: 
 .tp-answer-ui-view > [data-node] > * { width: 100%; min-width: 0; margin: 0; box-sizing: border-box; }
 /* Allow intrinsic content to shrink in a host grid. */
 .tp-answer-ui-view :is([data-node], .primitive-view) > :is(.sheet, [data-primitive='table']), .tp-answer-ui-view > [data-node] > .primitive-view:has(> div:only-child) { display: grid; grid-template-columns: minmax(0, 1fr); }
-.tp-answer-ui-view label, .tp-answer-ui-view [data-range] {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-2, 8px);
-  padding: var(--ds-space-3, 12px) var(--ds-space-4, 16px); border-radius: var(--tp-answer-ui-radius-used); font-weight: 600;
+.tp-answer-ui-view :is(label, [data-range], [data-primitive='choice'], .steps, .player), .tp-answer-ui:has(> .tp-answer-ui__status) {
+  gap: var(--ds-space-2, 8px); padding: var(--ds-space-3, 12px) var(--ds-space-4, 16px); border-radius: var(--tp-answer-ui-radius-used);
   box-sizing: border-box; box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used);
   background: var(--tp-answer-ui-tint-used); color: var(--tp-answer-ui-ink-used);
 }
-.tp-answer-ui-view label.choice { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.tp-answer-ui-view label, .tp-answer-ui-view [data-range] {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; font-weight: 600;
+}
+.tp-answer-ui-view .choice, .tp-answer-ui:has(> .tp-answer-ui__status) {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+}
 /* Wrap the field before breaking the label. */
-.tp-answer-ui-view label.choice:not(.words) > span { flex: 1 1 7em; min-width: 0; overflow-wrap: break-word; }
+.tp-answer-ui-view .choice:not(.words) > span { flex: 1 1 5em; min-width: 0; overflow-wrap: break-word; }
 ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice input { justify-self: end; min-width: 0; }
 .tp-answer-ui-view .choice input { width: 20px; height: 20px; cursor: pointer; accent-color: var(--tp-answer-ui-signal-used); }
-.tp-answer-ui-view .choice input:where([type='number'], [type='text']) {
-  width: 100%; max-width: max(9em, var(--long, 0) * 1ch + 3.5em); height: auto; min-height: 36px; padding: 6px 8px; box-sizing: border-box;
-  font: inherit; font-weight: 500; text-align: end; border-radius: var(--ds-radius-sm, 6px); cursor: text;
+.tp-answer-ui-view .choice input:where([type='number'], [type='text'], [type='time']), .tp-answer-ui-view select {
+  height: auto; min-height: 36px; padding: 6px 8px; box-sizing: border-box;
+  font: inherit; font-weight: 500; border-radius: var(--ds-radius-sm, 6px);
   color: inherit; background: var(--tp-answer-ui-paper-used); border: 1px solid var(--tp-answer-ui-field-edge);
+}
+.tp-answer-ui-view .choice input:where([type='number'], [type='text']) {
+  width: 100%; max-width: max(9em, var(--long, 0) * 1ch + 3.5em); text-align: end; cursor: text;
 }
 .tp-answer-ui-view label.words { display: grid; grid-template-columns: minmax(0, 1fr); }
 .tp-answer-ui-view [data-primitive='row'] > .words { flex: 1 1 12em; }
@@ -91,14 +98,11 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
 /* A condition that draws nothing leaves no gap. */
 .tp-answer-ui-view [data-primitive='stack']:empty,
 .tp-answer-ui-view .primitive-view:has(> [data-primitive='stack']:only-child:empty) { display: none; }
-.tp-answer-ui-view select {
-  font: inherit; font-weight: 500; max-width: 100%; min-height: 36px; padding: 6px 8px; border-radius: var(--ds-radius-sm, 6px); cursor: pointer;
-  color: inherit; background: var(--tp-answer-ui-paper-used); border: 1px solid var(--tp-answer-ui-field-edge);
-}
+.tp-answer-ui-view select { max-width: 100%; cursor: pointer; }
 /* A 16px minimum prevents zoom on focus in mobile browsers. */
 @media (pointer: coarse) {
   .tp-answer-ui-view .choice :is(input, select) { font-size: max(16px, 1em); }
-  .tp-answer-ui-view :is(select, input[type='number'], label > input[type='range']) { min-height: max(44px, var(--ds-control-lg, 44px)); }
+  .tp-answer-ui-view :is(select, input[type='number'], input[type='time'], label > input[type='range']) { min-height: max(44px, var(--ds-control-lg, 44px)); }
   .tp-answer-ui-view summary { padding-block: 12px; }
 }
 .tp-answer-ui-view button, .tp-answer-ui__retry {
@@ -204,7 +208,8 @@ ${cardWordStyles}${partStyles}
   position: absolute; width: 1px; height: 1px; margin: 0; padding: 0;
   overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }
-.tp-answer-ui__status { margin: 0 0 8px; color: var(--tp-answer-ui-muted-used); }
+.tp-answer-ui__status { flex: 1 1 16em; margin: 0; overflow-wrap: anywhere; }
+.tp-answer-ui__retry { overflow-wrap: anywhere; }
 .tp-answer-ui__skeleton {
   position: relative; z-index: 0; display: grid; place-content: center; min-height: 96px; font-size: max(13px, 0.8125em); text-align: center;
   border-radius: var(--tp-answer-ui-radius-used); outline: 1px solid var(--tp-answer-ui-line-used);
@@ -235,7 +240,7 @@ ${cardWordStyles}${partStyles}
 @media (prefers-reduced-motion: no-preference) {
   .tp-answer-ui__skeleton::before, .tp-answer-ui::after { animation: tp-answer-ui-pulse 1.4s ease-in-out infinite; }
   .tp-answer-ui-view button { transition: background-color 0.16s ease-out, box-shadow 0.16s ease-out, transform 0.12s ease-out; }
-  .tp-answer-ui-view button:active:not(:disabled) { transform: scale(0.97); }
+  .tp-answer-ui-view button:active:not(:disabled, [aria-disabled='true']) { transform: scale(0.97); }
   .tp-answer-ui-view svg [data-fill] { transition: fill 0.2s ease-out; }
   .tp-answer-ui-view .track span { transition: left 0.18s ease-out, width 0.18s ease-out; }
   .tp-answer-ui-view .tp-answer-ui__notice { transition: opacity 0.15s ease-out; }

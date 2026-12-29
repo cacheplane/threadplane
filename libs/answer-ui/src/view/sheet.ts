@@ -3,6 +3,11 @@ import { drawRows } from './grid-rows.js';
 /** A run of letters that would push the other columns of a table away. */
 export const isLong = (text: string) => /\S{25}/.test(text);
 
+function nameScroller(box: HTMLElement, table: HTMLTableElement) {
+  const name = table.getAttribute('aria-label')?.trim() || 'Scrollable table';
+  if (box.getAttribute('aria-label') !== name) box.setAttribute('aria-label', name);
+}
+
 /** Native headings and cells kept across updates, including changes in width. */
 export function fillSheet(
   table: HTMLTableElement,
@@ -36,6 +41,9 @@ export function fillSheet(
   } else table.deleteTHead();
   const body = table.tBodies[0] ?? table.createTBody();
   drawRows(body, rows, options.rowKeys, () => document.createElement('tr'), line);
+  // A new title alone does not trigger ResizeObserver while streaming.
+  const box = table.parentElement;
+  if (box?.matches('.sheet[role="group"]')) nameScroller(box, table);
   return body;
 }
 
@@ -56,12 +64,13 @@ export function sheet(table: HTMLTableElement): HTMLDivElement {
     if (over > 1 || box.scrollHeight - box.clientHeight > 1) {
       box.tabIndex = 0;
       box.setAttribute('role', 'group');
-      box.setAttribute('aria-label', table.getAttribute('aria-label') ?? '');
-    } else if (document.activeElement !== box)
+      nameScroller(box, table);
+    } else if ((box.getRootNode() as Document | ShadowRoot).activeElement !== box)
       for (const name of ['tabindex', 'role', 'aria-label'])
         box.removeAttribute(name);
   };
   box.onscroll = look;
+  box.onblur = look;
   const watch = new ResizeObserver(look);
   watch.observe(box);
   watch.observe(table);

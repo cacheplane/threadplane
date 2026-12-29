@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Answer UI gallery · Threadplane</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./demo/gallery.css" />
+  </head>
+  <body>
+    <header class="bar">
+      <a href="/">Threadplane</a>
+      <h1>Answer UI gallery</h1>
+      <label
+        >Theme
+        <select id="theme">
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select></label
+      >
+    </header>
+    <main>
+      <aside>
+        <input
+          type="search"
+          id="search"
+          aria-label="Filter examples by name or element"
+          placeholder="Find an example or element"
+        />
+        <nav aria-label="Examples"></nav>
+      </aside>
+      <section class="workbench">
+        <div class="bar">
+          <h2 id="name"></h2>
+          <label
+            >Playback
+            <select id="phase">
+              <option value="ready">Complete</option>
+              <option value="stream">Streaming</option>
+              <option value="waiting">Loading</option>
+              <option value="error">Failed</option>
+            </select>
+          </label>
+          <button type="button" id="reset">Reset</button>
+        </div>
+        <div class="panels">
+          <section>
+            <h3>Angular</h3>
+            <div id="angular"></div>
+          </section>
+          <section>
+            <h3>React</h3>
+            <div id="react"></div>
+          </section>
+        </div>
+        <p role="alert" hidden></p>
+        <details>
+          <summary>Source</summary>
+          <pre></pre>
+        </details>
+      </section>
+    </main>
+    <script type="module" src="./demo/gallery.ts"></script>
+  </body>
+</html>

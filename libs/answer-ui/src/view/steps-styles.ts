@@ -9,14 +9,7 @@ const off = `:is(:disabled, [aria-disabled='true'])`;
 export const stepsStyles = `${steps} {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
   min-width: 0;
-  padding: 12px 16px;
-  box-sizing: border-box;
-  border-radius: var(--tp-answer-ui-radius-used);
-  box-shadow: inset 0 0 0 1px var(--tp-answer-ui-line-used);
-  color: var(--tp-answer-ui-ink-used);
-  background: var(--tp-answer-ui-tint-used);
 }
 ${steps} .steps-label { font-weight: 600; }
 /* Align the markers with the title while keeping the entire row clickable. */
@@ -63,7 +56,7 @@ ${steps} .step-mark {
   color: ${quiet};
   border: 1px solid color-mix(in srgb, var(--tp-answer-ui-muted-used) 60%, var(--tp-answer-ui-tint-used));
 }
-${steps} .step-words { min-width: 0; }
+${steps} .step-words { min-width: 0; text-wrap: pretty; }
 ${steps} .step-text, ${steps} .step-detail { display: block; overflow-wrap: break-word; }
 ${steps} .step-detail { margin-top: 4px; font-size: max(12px, 0.8125em); font-weight: 400; color: ${quiet}; }
 ${steps} [hidden] { display: none; }

@@ -7,5 +7,5 @@
   "angularCompilerOptions": {
     "strictTemplates": true
   },
-  "include": ["demo/angular.ts"]
+  "include": ["demo/angular.ts", "src/view/angular.ts"]
 }
