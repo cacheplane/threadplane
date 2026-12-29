@@ -1,0 +1,29 @@
+[
+  {
+    "id": "01a2c36d-d0b3-7041-8221-9dc0fa95821a",
+    "name": "Threadplane · No filtered production pageviews",
+    "insight": "website-audience",
+    "series": "Pageviews",
+    "lower": 1,
+    "upper": null,
+    "series_index": 0
+  },
+  {
+    "id": "01a2c36d-d462-721a-b1dc-30106d050b39",
+    "name": "Threadplane · Incorrect production pageview context",
+    "insight": "health-issues",
+    "series": "Invalid context",
+    "lower": null,
+    "upper": 0,
+    "series_index": 0
+  },
+  {
+    "id": "01a2c36d-d87a-7011-9057-625bd67aea54",
+    "name": "Threadplane · Five or more pageviews missing a session",
+    "insight": "health-issues",
+    "series": "Missing session",
+    "lower": null,
+    "upper": 4,
+    "series_index": 1
+  }
+]

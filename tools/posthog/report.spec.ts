@@ -17,6 +17,17 @@ test('weekly snapshots never sum daily automation percentages', () => {
   assert.equal(row.thisWeek, null);
 });
 
+test('weekly snapshots never sum daily Web Vitals percentiles', () => {
+  const series = [{ event: '$web_vitals', math: 'p75', math_property: '$web_vitals_LCP_value' }];
+  const [row] = insightReportRows({
+    id: 1, name: 'LCP', query: { source: { ...dailySource, series } },
+    result: [{ days, data: days.map(() => 600) }],
+  }, asOf);
+  assert.match(row.unavailable ?? '', /non-additive/);
+  assert.equal(row.thisWeek, null);
+  assert.deepEqual(row.weeks, []);
+});
+
 test('report fetches dashboard details when paginated list summaries omit tiles and excludes untracked dashboards', async () => {
   const details: number[] = [];
   const offsets: number[] = [];

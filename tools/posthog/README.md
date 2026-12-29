@@ -10,6 +10,8 @@ PostHog is configured via a Public-API-driven sync script — not through the Po
 
 | Dashboard | Answers |
 | --- | --- |
+| [Growth · Website overview](https://us.posthog.com/project/406826/dashboard/2577157) | Which production paths and sources lead to engagement? |
+| [Growth · Website health](https://us.posthog.com/project/406826/dashboard/2577161) | Is browser collection healthy and how do the Web Vitals compare week to week? |
 | [Growth · Quick overview](https://us.posthog.com/project/406826/dashboard/2073577) | Which acquisition, docs, demo and public runtime signals are present? Are runtime events missing transport? |
 | [Growth · Acquisition and demo engagement](https://us.posthog.com/project/406826/dashboard/1582272) | Which paths, install-dialog actions, forms, docs capabilities and independent demo milestones receive activity? |
 | [Growth · Runtime diagnostics](https://us.posthog.com/project/406826/dashboard/1592941) | Which transports produce runtime instances, requests, stream starts, ends and errors? |
@@ -29,6 +31,50 @@ eligibility and delivery outcomes remain authoritative in Neon. Use
 [Growth operations guide](../../docs/growth/README.md). No Neon export is added
 by these dashboards. The untracked legacy package dashboard uses the retired
 `tplane:postinstall` event and does not measure the current install flow.
+
+## Website dashboards and monitoring
+
+[Website overview](https://us.posthog.com/project/406826/dashboard/2577157) shows production pageviews,
+daily sessions, referrers, paths, visible time, CTA clicks and successful clipboard
+writes. Audience series use the same automation rules as
+[Traffic quality](https://us.posthog.com/project/406826/dashboard/2576147) and require a production host.
+Copy successes require production schema v2 labels. A copy is an intent signal.
+A page may reach both visible-time milestones. Compare each series separately.
+
+[Website health](https://us.posthog.com/project/406826/dashboard/2577161) shows unfiltered production volume,
+valid v2 coverage, metadata issues, page leaves and weekly p75 LCP, INP and CLS.
+Check sample sizes first. An empty week gives no evidence about performance.
+Unlabeled history stays outside the invalid-context count. If v2 volume drops
+while production views continue, check deployment and browser configuration.
+
+Use [Runtime diagnostics](https://us.posthog.com/project/406826/dashboard/1592941) for per-transport failures and [Acquisition and demo engagement](https://us.posthog.com/project/406826/dashboard/1582272) for install attempts and demo milestones. Keep the legacy package dashboard available for historical analysis.
+
+PostHog evaluates [three alerts](alerts.json) after each complete UTC day.
+Check these alongside the scheduled seven-day event contract sample.
+
+| Trigger | Investigation |
+| --- | --- |
+| Zero filtered production views | Compare production volume with raw and excluded counts. Check the SDK, consent behavior and ingestion if volume also fell. |
+| Any partially or incorrectly labeled production pageview | Check project, environment and schema version together against the deployed build. |
+| Five or more pageviews missing a session | Check browser persistence and the capture path. Keep raw events available for diagnosis. |
+
+Run the read-only check from the repo root with `POSTHOG_PROJECT_ID` and
+`POSTHOG_PERSONAL_API_KEY_READONLY` in the local environment file. Use a key with
+dashboard, insight and alert read access to this US project.
+
+```sh
+node --env-file=.env --import tsx tools/posthog/verify-monitoring.ts
+```
+
+The check verifies managed tile membership and queries, alert bindings, thresholds,
+subscribers and a healthy evaluation within 48 hours. A firing alert fails the
+check. Investigate the signal before changing a threshold. Native alerts run
+independently of dashboard sync. If a rule changes, update the saved PostHog
+alert and its local record together. Subscriber identities stay in PostHog.
+
+Normal sync reconciles memberships only when both the dashboard and the insight
+are managed here. Manual insights can coexist with managed ones. Avoid orphan
+deletion during routine sync because it can remove independent dashboards.
 
 ## Reading filtered traffic
 
@@ -162,7 +208,7 @@ Event names must match [`docs/gtm/taxonomy.md`](../../docs/gtm/taxonomy.md). The
 ## Sync semantics
 
 - **`--plan`** — diff against PostHog, no writes. Outputs `[create] [update] [orphan]` per artifact. CI runs this on every PR that affects `posthog-tools`.
-- **`--apply`** — upsert via PATCH. Re-running preserves object IDs but still writes managed metadata. Membership reconciliation detaches stale tiles from managed dashboards and preserves memberships in unrelated dashboards. Wiring failures make the command fail.
+- **`--apply`** — upsert via PATCH. Re-running preserves object IDs but still writes managed metadata. Membership reconciliation only detaches stale associations between managed insights and managed dashboards. Wiring failures make the command fail.
 - **`--apply --delete-orphans`** — explicit deletion of remote artifacts that have no local JSON. Never automatic.
 - **`posthog_id` writeback** — first successful create writes the assigned PostHog id back into the JSON. Include these IDs with the finished dashboard change.
 

@@ -215,7 +215,8 @@ export function toPostHogInsight(local: any): any {
         event: e.event,
         name: e.name ?? e.event,
         ...(e.name ? { custom_name: e.name } : {}),
-        math: e.math === 'dau' ? 'dau' : e.math === 'unique_session' ? 'unique_session' : 'total',
+        math: e.math ?? 'total',
+        ...(e.math === 'p75' ? { math_property: e.math_property } : {}),
         properties: [
           ...(e.properties ?? []).map((p: any) => ({
             key: p.key,
@@ -343,12 +344,13 @@ export async function applyPlan(options: ApplyOptions): Promise<ApplyResult> {
     }
   }
 
-  // Reconcile only memberships in repository-managed dashboards. Preserve every
-  // other membership, including on insights no longer tracked by the repository.
+  // Both the dashboard and the insight must belong to this sync. Operators can
+  // attach their own tiles even to dashboards managed in the repository.
   if (!dryRun && dashboardSlugToId.size > 0) {
     try {
       const localDashboards = await loadLocalDir(root, 'dashboards', DashboardLocal);
       const managed = new Set(dashboardSlugToId.values());
+      const managedInsights = new Set(insightSlugToId.values());
       const desired = new Map<number, number[]>();
       for (const { data: dashboard } of localDashboards) {
         const dashboardId = dashboardSlugToId.get(dashboard.slug);
@@ -371,6 +373,7 @@ export async function applyPlan(options: ApplyOptions): Promise<ApplyResult> {
         }
       }
       for (const insight of current.values()) {
+        if (!managedInsights.has(insight.id)) continue;
         if (!Array.isArray(insight.dashboards)) throw new Error(`Cannot read memberships for insight ${insight.id}`);
         const before = insight.dashboards;
         const after = [...new Set([...before.filter(id => !managed.has(id)), ...(desired.get(insight.id) ?? [])])];

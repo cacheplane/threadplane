@@ -21,6 +21,20 @@ test('accept website attribution metadata while retaining the runtime property a
   assert.deepEqual(findings.map(f => [f.event, f.property]), [['tplane:runtime_request_created', 'project']]);
 });
 
+test('website quality contracts allow individual Web Vitals and require engagement seconds', () => {
+  const timestamp = '2026-12-29T00:00:00Z';
+  const properties = { project: 'threadplane', environment: 'production', schema_version: 2 };
+  const findings = analyzeTelemetryEvents([
+    { event: '$web_vitals', timestamp, properties: { ...properties, $web_vitals_CLS_value: 0 } },
+    { event: '$pageleave', timestamp, properties },
+    { event: 'marketing:lead_form_success', timestamp, properties: { ...properties, entry_point: 'pricing_tier_enterprise' } },
+    { event: 'marketing:engaged_time', timestamp, properties: { ...properties, engaged_seconds: 10, source_page: '/' } },
+    { event: 'marketing:engaged_time', timestamp, properties },
+  ]);
+  assert.deepEqual(findings.map(f => [f.kind, f.property]), [['missing_required_property', 'engaged_seconds']]);
+  assert.ok(TELEMETRY_EVENT_CONTRACT.$pageview.allowedBreakdowns.includes('$referring_domain'));
+});
+
 test('analyzeTelemetryEvents flags missing required and forbidden properties', () => {
   const findings = analyzeTelemetryEvents([
     {

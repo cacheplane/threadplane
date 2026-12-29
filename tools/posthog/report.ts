@@ -201,7 +201,7 @@ async function managedDashboardIds(): Promise<number[]> {
 
 export async function generateReport(options: { client?: ReportClient; asOf?: Date; dashboardIds?: readonly number[]; sleep?: (ms: number) => Promise<void> } = {}): Promise<{ markdown: string; date: string }> {
   const asOf = options.asOf ?? new Date();
-  const c = options.client ?? ph();
+  const c = options.client ?? (ph() as ReportClient);
   const ids = options.dashboardIds ?? await managedDashboardIds();
   const sleep = options.sleep ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
   const dashboards = await fetchAllPages<FetchedDashboard>(async (offset, limit) => {

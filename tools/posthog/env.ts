@@ -9,7 +9,7 @@ const envSchema = z.object({
     .url()
     .default('https://us.i.posthog.com'),
   POSTHOG_PROJECT_ID: z.coerce
-    .number({ invalid_type_error: 'POSTHOG_PROJECT_ID must be numeric' })
+    .number({ error: 'POSTHOG_PROJECT_ID must be numeric' })
     .int('POSTHOG_PROJECT_ID must be an integer')
     .positive('POSTHOG_PROJECT_ID must be positive'),
 });

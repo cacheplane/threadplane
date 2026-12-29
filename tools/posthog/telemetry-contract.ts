@@ -17,6 +17,12 @@ export const THREADPLANE_RUNTIME_EVENTS = [
   'tplane:stream_errored',
 ] as const;
 
+export const WEB_VITAL_PROPERTIES = [
+  '$web_vitals_LCP_value',
+  '$web_vitals_INP_value',
+  '$web_vitals_CLS_value',
+] as const;
+
 type TelemetryEventContract = {
   requiredProperties: readonly string[];
   allowedProperties: readonly string[];
@@ -68,8 +74,24 @@ const contracts: Record<string, TelemetryEventContract> =
   {
     $pageview: {
       requiredProperties: [],
+      allowedProperties: ['$pathname', '$referring_domain', 'title'],
+      allowedBreakdowns: ['$pathname', '$referring_domain'],
+    },
+    $pageleave: {
+      requiredProperties: [],
       allowedProperties: ['$pathname', 'title'],
       allowedBreakdowns: ['$pathname'],
+    },
+    $web_vitals: {
+      // A single event can carry any subset of the browser's measurements.
+      requiredProperties: [],
+      allowedProperties: WEB_VITAL_PROPERTIES,
+      allowedBreakdowns: [],
+    },
+    'marketing:engaged_time': {
+      requiredProperties: ['engaged_seconds'],
+      allowedProperties: ['engaged_seconds', 'source_page'],
+      allowedBreakdowns: ['engaged_seconds', 'source_page'],
     },
     'cockpit:activation_complete': {
       requiredProperties: ['capability'],
@@ -137,7 +159,7 @@ const contracts: Record<string, TelemetryEventContract> =
     'blog:code_copied': copySuccess,
     'marketing:lead_form_success': {
       requiredProperties: [],
-      allowedProperties: ctaProperties,
+      allowedProperties: [...ctaProperties, 'entry_point'],
       allowedBreakdowns: ['surface', 'source_page'],
     },
     'marketing:whitepaper_signup_success': {
@@ -233,7 +255,7 @@ const websiteContext = ['project', 'environment', 'schema_version'];
 export const TELEMETRY_EVENT_CONTRACT: Record<string, TelemetryEventContract> = Object.fromEntries(
   Object.entries(contracts).map(([name, contract]) => [
     name,
-    /^(\$pageview$|marketing:|docs:|blog:)/.test(name)
+    /^(\$(pageview|pageleave|web_vitals)$|marketing:|docs:|blog:)/.test(name)
       ? {
           ...contract,
           allowedProperties: [...contract.allowedProperties, ...websiteContext],

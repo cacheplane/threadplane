@@ -32,7 +32,9 @@ click event, so adding the two series together overcounts copies.
 
 | Event                                 | When                                                                                          |
 | ------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `$pageview`                           | Automatic, every route                                                                        |
+| `$pageview`                           | Automatic on each route. Use `$pathname` for paths and `$referring_domain` for referring domains. |
+| `$pageleave`                          | Browser page departure when available. The browser may omit this event. |
+| `$web_vitals`                         | Browser performance measurements. An event can carry several metrics or omit a metric. |
 | `marketing:cta_click`                 | Any tracked CTA                                                                               |
 | `marketing:install_command_copied`    | The clipboard accepted an install command from the home dialog, docs install button or library landing page. |
 | `marketing:external_link_click`       | External outbound (github, npm, cockpit)                                                      |
@@ -41,7 +43,7 @@ click event, so adding the two series together overcounts copies.
 | `marketing:whitepaper_signup_success` | Server 2xx                                                                                    |
 | `marketing:whitepaper_signup_fail`    | Server non-2xx or validation error                                                            |
 | `marketing:lead_form_submit`          | Submit attempt (any surface)                                                                  |
-| `marketing:lead_form_success`         | Server 2xx                                                                                    |
+| `marketing:lead_form_success`         | Server 2xx. Optional `entry_point` records the contact page's validated CTA key (1–64 lowercase letters, digits or underscores). |
 | `marketing:lead_form_fail`            | Server non-2xx                                                                                |
 | `marketing:lead_qualified`            | Historical only: retired qualification emitter. Current evidence and authorization live in Growth. |
 | `marketing:newsletter_signup_submit`  | Submit attempt                                                                                |
@@ -77,6 +79,12 @@ Actual npm installs require separate evidence. The former six-signal activation 
 does not represent Growth's install/runtime activation and is no longer managed.
 Actual install/runtime activation, enrichment, authorization and email outcomes
 remain authoritative in Neon; see [Growth operations](../growth/README.md).
+
+Website health reports weekly 75th percentiles for `$web_vitals_LCP_value`
+and `$web_vitals_INP_value` in milliseconds and `$web_vitals_CLS_value` as a
+unitless score. The sample count and percentile both require the corresponding
+value to be present. A zero score is a measurement. A week with no samples
+has no measured percentile.
 
 ## Cockpit (activation surface)
 
