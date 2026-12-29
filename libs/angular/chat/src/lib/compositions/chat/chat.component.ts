@@ -3,7 +3,9 @@ import {
   Component, ChangeDetectionStrategy, input, model, output, computed, contentChild, contentChildren, effect, signal, linkedSignal, untracked, viewChild,
   ElementRef, DestroyRef, inject, Injector, runInInjectionContext, DOCUMENT, ChangeDetectorRef, afterNextRender, type EffectRef, type Signal,
 } from '@angular/core';
-import { onAgentStateUpdate, ɵsameMessageHistory } from '@threadplane/core';
+import { ɵagentMessageRows } from '@threadplane/angular';
+import { findRow, requireRow, rowAt } from '../../agent/rows';
+import { onAgentStateUpdate, ɵonlyTailChanged, type ɵMessageReader } from '@threadplane/core';
 import { DEVELOPMENT_COLLECTION_POLICY, isDevelopmentRuntimeEnabled } from '@threadplane/telemetry/browser/development';
 import { NgTemplateOutlet } from '@angular/common';
 import { createNewReplies, renderableSpec, type NewReplies } from '@threadplane/content/messages';
@@ -169,8 +171,13 @@ function nextFrame(work: () => void): void {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(work);
 }
 
-function userMessages(messages: readonly Message[]): Message[] {
-  return messages.filter(message => message.role === 'user');
+function userMessages(messages: ɵMessageReader): Message[] {
+  const users: Message[] = [];
+  for (let i = 0; i < messages.length; i++) {
+    const message = messages.at(i);
+    if (message?.role === 'user') users.push(message);
+  }
+  return users;
 }
 
 function matchesFocusVisible(target: EventTarget | null): boolean {
@@ -285,7 +292,7 @@ export function isPinned(
   `],
   template: `
     @let currentAgent = agent();
-    @let currentMessages = reconcileOwnedMarkdownBodies(currentAgent, currentAgent.messages());
+    @let currentMessages = reconcileOwnedMarkdownBodies(currentAgent);
     <ng-template #welcomeSuggestions>
       <ng-content select="[chatWelcomeSuggestions]" />
     </ng-template>
@@ -439,6 +446,10 @@ export function isPinned(
   `,
 })
 export class ChatComponent {
+  #readRows(agent = this.agent()): ɵMessageReader {
+    return ɵagentMessageRows(agent);
+  }
+
   protected readonly chatRuntime = injectChatRuntime();
   readonly agent = input.required<Agent>();
   readonly views = input<ViewRegistry | undefined>(undefined);
@@ -531,7 +542,7 @@ export class ChatComponent {
   readonly showWelcome = computed(() => {
     if (this.welcomeDisabled()) return false;
     if (this.agent().isThreadLoading()) return false;
-    return this.agent().messages().length === 0;
+    return this.#readRows().length === 0;
   });
   /** True while the agent is running a request. */
   protected readonly running = computed(() => isAgentRunning(this.agent()));
@@ -694,10 +705,11 @@ export class ChatComponent {
     if (waitingViews.size === 0) return undefined;
     const steps = agent.plan()?.filter((step) => step.status === 'pending') ?? [];
     if (steps.length === 0) return undefined;
-    const messages = agent.messages();
+    const messages = this.#readRows(agent);
     let latest: Message | undefined;
     for (let i = messages.length - 1; i >= 0 && !latest; i--) {
-      if (messages[i].role === 'assistant') latest = messages[i];
+      const message = messages.at(i);
+      if (message?.role === 'assistant') latest = message;
     }
     if (!latest) return undefined;
     return resolveMessageToolCalls(agent, latest).some((call) => waitingViews.has(call.id))
@@ -776,20 +788,6 @@ export class ChatComponent {
   readonly interruptTemplate = contentChild(ChatInterruptTemplateDirective);
 
   /**
-   * The current run's messages: every message after the last user message,
-   * or every message when there is none.
-   */
-  readonly #currentRunMessages = computed<readonly Message[]>(
-    () => {
-      const msgs = this.agent().messages();
-      let start = msgs.length;
-      while (start > 0 && msgs[start - 1].role !== 'user') start--;
-      return msgs.slice(start);
-    },
-    { equal: sameItems },
-  );
-
-  /**
    * Context for the run-activity template, or undefined when it should not
    * render: no template, no active run, or the current run already has an
    * assistant message. Reused while the agent and run messages are unchanged.
@@ -799,8 +797,17 @@ export class ChatComponent {
       if (!this.runActivityTemplate()) return undefined;
       const agent = this.agent();
       if (!isAgentRunning(agent)) return undefined;
-      const messages = this.#currentRunMessages();
-      if (messages.some((m) => m.role === 'assistant')) return undefined;
+      // Only allocate the template's public array while it is visible.
+      const rows = this.#readRows(agent);
+      let start = rows.length;
+      while (start > 0) {
+        const role = rows.at(start - 1)?.role;
+        if (role === 'assistant') return undefined;
+        if (role === 'user') break;
+        start--;
+      }
+      const messages: Message[] = [];
+      for (let i = start; i < rows.length; i++) messages.push(requireRow(rows, i));
       return { $implicit: agent, running: true, hasAssistantMessage: false, messages };
     },
     {
@@ -829,14 +836,16 @@ export class ChatComponent {
     },
   );
 
-  private readonly approvalRecords = inject(CHAT_APPROVAL_RECORDS, { optional: true });
+  readonly #approvalRecords = inject(CHAT_APPROVAL_RECORDS, { optional: true });
   /** Answered inline approvals, keyed by the assistant message they followed. */
   readonly #approvalRecordsByMessage = computed(() => {
     const byMessage = new Map<string | undefined, ChatApprovalRecord[]>();
-    const records = this.approvalRecords?.records() ?? [];
+    const records = this.#approvalRecords?.records() ?? [];
     // Most chats never answer an inline approval: skip the message read entirely.
     if (records.length === 0) return byMessage;
-    const ids = new Set(this.agent().messages().map((m) => m.id));
+    const messages = this.#readRows();
+    const ids = new Set<string>();
+    for (let i = 0; i < messages.length; i++) ids.add(requireRow(messages, i).id);
     for (const record of records) {
       // A record whose message is gone (another thread) is not shown.
       if (record.afterMessageId !== undefined && !ids.has(record.afterMessageId)) continue;
@@ -846,7 +855,7 @@ export class ChatComponent {
     }
     return byMessage;
   });
-  protected readonly hasApprovalRecords = computed(() => (this.approvalRecords?.records().length ?? 0) > 0);
+  protected readonly hasApprovalRecords = computed(() => (this.#approvalRecords?.records().length ?? 0) > 0);
   private static readonly NO_RECORDS: readonly ChatApprovalRecord[] = [];
   protected approvalRecordsAfter(messageId: string | undefined): readonly ChatApprovalRecord[] {
     return this.#approvalRecordsByMessage().get(messageId) ?? ChatComponent.NO_RECORDS;
@@ -856,7 +865,7 @@ export class ChatComponent {
   private readonly interruptRegion = viewChild<ElementRef<HTMLElement>>('interruptRegion');
   /** A pending interrupt, or an inline approval card that waits on an app-supplied request. */
   readonly #awaitingApproval = computed(
-    () => !!this.interruptContext() || !!this.approvalRecords?.waiting()
+    () => !!this.interruptContext() || !!this.#approvalRecords?.waiting()
   );
   /** While an approval waits in the transcript, the composer says what unblocks the run. */
   protected readonly composerPlaceholder = computed(() =>
@@ -920,10 +929,11 @@ export class ChatComponent {
   }
 
   /** The nearest preceding assistant message (skipping hidden tool messages), or undefined. */
-  #prevAssistant(msgs: readonly Message[], index: number): Message | undefined {
+  #prevAssistant(msgs: ɵMessageReader, index: number): Message | undefined {
     for (let j = index - 1; j >= 0; j--) {
-      if (msgs[j].role === 'tool') continue;
-      return msgs[j].role === 'assistant' ? msgs[j] : undefined;
+      const message = msgs.at(j);
+      if (message?.role === 'tool') continue;
+      return message?.role === 'assistant' ? message : undefined;
     }
     return undefined;
   }
@@ -935,8 +945,8 @@ export class ChatComponent {
    * there. The merged reasoning pill renders once, here.
    */
   protected reasoningRunStart(index: number): boolean {
-    const msgs = this.agent().messages();
-    if (!msgs[index]?.reasoning) return false;
+    const msgs = this.#readRows();
+    if (!rowAt(msgs, index)?.reasoning) return false;
     const before = this.#prevAssistant(msgs, index);
     return !before?.reasoning || !!messageContent(before).trim();
   }
@@ -954,11 +964,11 @@ export class ChatComponent {
     answered: boolean;
     steps: number;
   } {
-    const msgs = this.agent().messages();
+    const msgs = this.#readRows();
     const steps: Message[] = [];
     let text = '';
     for (let j = index; j < msgs.length; j++) {
-      const m = msgs[j];
+      const m = requireRow(msgs, j);
       if (m.role === 'tool') continue;            // skip hidden tool messages
       if (text || m.role !== 'assistant' || !m.reasoning) break; // text or any other message ends the run
       steps.push(m);
@@ -970,7 +980,7 @@ export class ChatComponent {
       .filter((d): d is number => typeof d === 'number');
     const durationMs = durations.length ? durations.reduce((a, b) => a + b, 0) : undefined;
     const last = steps[steps.length - 1];
-    const delivery = last?.delivery ?? msgs[index].delivery;
+    const delivery = last?.delivery ?? requireRow(msgs, index).delivery;
     const answered = !!(text || last?.toolCallIds?.length);
     return { content, durationMs, delivery, answered, steps: steps.length };
   }
@@ -994,13 +1004,15 @@ export class ChatComponent {
   }>();
   #ownedMarkdownAgent?: Agent;
   readonly #destroyRef = inject(DestroyRef);
-  private readonly injector = inject(Injector);
+  readonly #injector = inject(Injector);
   readonly #changeDetector = inject(ChangeDetectorRef, { optional: true });
   readonly #composerDocument = inject(DOCUMENT);
   // Resolved against the component's own `providers` in normal use. The fallback
   // is for tests that construct ChatComponent via `new` inside a bare injection
   // context (no element injector, so component-level providers are skipped).
-  private readonly lifecycle = (inject(CHAT_LIFECYCLE, { optional: true }) ?? createChatLifecycle()) as ChatLifecycleInternal;
+  readonly #lifecycle = (
+    (inject(CHAT_LIFECYCLE, { optional: true }) ?? createChatLifecycle()) as ChatLifecycleInternal
+  )._internal;
 
   private readonly scrollContainer = viewChild<ElementRef<HTMLElement>>('scrollContainer');
   private readonly composer = viewChild<ChatInputComponent>('composer');
@@ -1029,8 +1041,8 @@ export class ChatComponent {
   protected readonly showStoppedNotice = computed(() => {
     const agent = this.agent();
     if (isAgentRunning(agent)) return false;
-    const msgs = agent.messages();
-    const last = msgs[msgs.length - 1];
+    const msgs = this.#readRows(agent);
+    const last = msgs.at(-1);
     const delivery = last?.role === 'assistant' ? last.delivery : undefined;
     if (delivery?.phase === 'complete' && delivery.outcome === 'aborted') return true;
     const stopped = this.#stoppedTurn();
@@ -1068,9 +1080,9 @@ export class ChatComponent {
    * ```
    */
   protected readonly currentAssistantStreaming = computed(() => {
-    const msgs = this.agent().messages();
+    const msgs = this.#readRows();
     if (msgs.length === 0) return false;
-    const last = msgs[msgs.length - 1];
+    const last = msgs.at(-1);
     return last?.role === 'assistant' && last.delivery.phase === 'streaming';
   });
 
@@ -1108,7 +1120,7 @@ export class ChatComponent {
     effect(() => {
       const editing = this.editingMessageId();
       if (editing === null) return;
-      if (!this.agent().messages().some((message) => message.id === editing)) {
+      if (findRow(this.#readRows(), message => message.id === editing) < 0) {
         untracked(() => {
           this.editingMessageId.set(null);
           // Focus inside the removed editor fell to <body>; continue in the composer.
@@ -1122,7 +1134,7 @@ export class ChatComponent {
     effect(() => {
       const pending = this.pendingEdit();
       if (!pending) return;
-      this.agent().messages();
+      this.#readRows();
       untracked(() => this.#followEditedRow(pending.position));
     });
     // Each change of the selected branch after the first read, per agent.
@@ -1141,13 +1153,13 @@ export class ChatComponent {
     let previousConversation: number | undefined;
     effect(() => {
       const current = this.#conversation();
-      if (previousConversation !== undefined && previousConversation !== current) this.approvalRecords?.clear();
+      if (previousConversation !== undefined && previousConversation !== current) this.#approvalRecords?.clear();
       previousConversation = current;
     });
     effect((onCleanup) => {
       let agent: ReturnType<typeof this.agent>;
       try { agent = this.agent(); } catch { return; }
-      this.lifecycle._internal.componentReady.set(true);
+      this.#lifecycle.componentReady.set(true);
       // Render-store updates arrive as `state_update` custom events. The
       // agent's listener outlives a thread switch.
       const release = onAgentStateUpdate(agent, (update) => {
@@ -1187,8 +1199,8 @@ export class ChatComponent {
       let agentRef: ReturnType<typeof this.agent>;
       try { agentRef = this.agent(); } catch { return; }
       const streamStartedAt = agentRef.lifecycle.streamStartedAt();
-      if (streamStartedAt != null && !this.lifecycle._internal.firstMessageSent()) {
-        this.lifecycle._internal.firstMessageSent.set(true);
+      if (streamStartedAt != null && !this.#lifecycle.firstMessageSent()) {
+        this.#lifecycle.firstMessageSent.set(true);
       }
     });
 
@@ -1221,8 +1233,8 @@ export class ChatComponent {
           this.runAnnouncement.set('');
           // A run on the person's own prompt (a send, or Retry re-sending it)
           // follows the reply, as a submit does.
-          const msgs = this.agent().messages();
-          if (startsRun && msgs[msgs.length - 1]?.role === 'user') {
+          const msgs = this.#readRows();
+          if (startsRun && msgs.at(-1)?.role === 'user') {
             this.#repin();
             this.#followIfPinned();
           }
@@ -1309,13 +1321,15 @@ export class ChatComponent {
     // is instant, free, and only repaints when the value actually changes.
     let previousCount = 0;
     let prompts: Message[] = [];
+    let previousRows: ɵMessageReader | undefined;
     effect(() => {
-      let msgs: ReturnType<ReturnType<typeof this.agent>['messages']>;
-      try { msgs = this.agent().messages(); } catch { return; }
+      let msgs: ɵMessageReader;
+      try { msgs = this.#readRows(); } catch { return; }
       if (!this.scrollContainer()) return;
       const count = msgs.length;
       const isNewMessage = count !== previousCount;
-      const users = userMessages(msgs);
+      const users = ɵonlyTailChanged(previousRows, msgs) ? prompts : userMessages(msgs);
+      previousRows = msgs;
       const sent = users.length > prompts.length && users.at(-1)?.id !== prompts.at(-1)?.id;
       prompts = users;
       // Re-pin for the person's own turn or a replaced transcript: a thread
@@ -1326,7 +1340,7 @@ export class ChatComponent {
       // while leaving the latest turn in place.
       const replaced = previousCount === 0 || count < previousCount;
       previousCount = count;
-      if (isNewMessage && (replaced || msgs[count - 1]?.role === 'user' || (sent && untracked(this.running))) &&
+      if (isNewMessage && (replaced || msgs.at(-1)?.role === 'user' || (sent && untracked(this.running))) &&
           !this.transcript()?.history?.keepsTail(msgs)) {
         untracked(() => this.#repin());
       }
@@ -1374,7 +1388,7 @@ export class ChatComponent {
       const coord = this.#coordinator();
       if (!coord) return;
       const agent = this.agent();
-      const scope = Injector.create({ providers: [], parent: this.injector });
+      const scope = Injector.create({ providers: [], parent: this.#injector });
       let active = true;
       onCleanup(() => {
         active = false;
@@ -1386,18 +1400,19 @@ export class ChatComponent {
       });
     });
 
-    let lastCleaned: readonly Message[] | undefined;
+    let lastCleaned: ɵMessageReader | undefined;
     effect(() => {
       // An update to the same response cannot orphan a classifier.
       let liveIds: Set<string>;
       try {
-        const messages = this.agent().messages();
-        if (ɵsameMessageHistory(lastCleaned, messages)) {
+        const messages = this.#readRows();
+        if (ɵonlyTailChanged(lastCleaned, messages)) {
           lastCleaned = messages;
           return;
         }
         liveIds = new Set<string>();
-        for (const m of messages) {
+        for (let i = 0; i < messages.length; i++) {
+          const m = messages.at(i);
           const id = (m as unknown as { id?: string }).id;
           if (id) liveIds.add(id);
         }
@@ -1415,11 +1430,11 @@ export class ChatComponent {
 
   prevRole(index: number): ChatMessageRole | undefined {
     if (index === 0) return undefined;
-    return this.previousRole(this.agent().messages(), index);
+    return this.previousRole(this.#readRows(), index);
   }
 
-  protected previousRole(messages: readonly Message[], index: number): ChatMessageRole | undefined {
-    const role = messages[index - 1]?.role;
+  protected previousRole(messages: ɵMessageReader, index: number): ChatMessageRole | undefined {
+    const role = rowAt(messages, index - 1)?.role;
     return role === 'user' || role === 'assistant' || role === 'system' || role === 'tool' ? role : undefined;
   }
 
@@ -1524,7 +1539,7 @@ export class ChatComponent {
   }
 
   protected onUserStopped(): void {
-    const users = userMessages(this.agent().messages());
+    const users = userMessages(this.#readRows());
     const prompt = users[users.length - 1];
     this.#stoppedTurn.set(prompt ? { userCount: users.length, prompt: messageContent(prompt) } : null);
   }
@@ -1586,19 +1601,20 @@ export class ChatComponent {
   clearThread(): void {
     this.clearClassifiers();
     this.#conversation.update(value => value + 1);
-    this.lifecycle._internal.messageCount.set(0);
-    this.lifecycle._internal.inputSubmittedAt.set(null);
+    this.#lifecycle.messageCount.set(0);
+    this.#lifecycle.inputSubmittedAt.set(null);
   }
 
   #recordSubmit(): void {
-    if (!this.lifecycle._internal.firstMessageSent()) {
-      this.lifecycle._internal.firstMessageSent.set(true);
+    if (!this.#lifecycle.firstMessageSent()) {
+      this.#lifecycle.firstMessageSent.set(true);
     }
-    this.lifecycle._internal.messageCount.update((c) => c + 1);
-    this.lifecycle._internal.inputSubmittedAt.set(Date.now());
+    this.#lifecycle.messageCount.update((c) => c + 1);
+    this.#lifecycle.inputSubmittedAt.set(Date.now());
   }
 
-  protected reconcileOwnedMarkdownBodies(agent: Agent, messages: ReturnType<Agent['messages']>): ReturnType<Agent['messages']> {
+  protected reconcileOwnedMarkdownBodies(agent: Agent): ɵMessageReader {
+    const messages = this.#readRows(agent);
     // The root template invokes this before any row consumes its context.
     // Unlike ngDoCheck, this also runs when this view refreshes independently
     // of its parent's pre-order hooks. Do not subscribe that root template to
@@ -1610,24 +1626,21 @@ export class ChatComponent {
   }
 
   private readonly transcript = viewChild(ChatTranscriptComponent);
-  #markdownMessages?: readonly Message[];
-  #wasRunning = false;
+  #markdownMessages?: ɵMessageReader;
 
-  #reconcileOwnedMarkdownRows(agent: Agent, messages: readonly Message[], running: boolean): void {
+  #reconcileOwnedMarkdownRows(agent: Agent, messages: ɵMessageReader, running: boolean): void {
     if (this.#ownedMarkdownAgent !== agent) {
       this.clearClassifiers();
       this.#ownedMarkdownAgent = agent;
     }
     // Mutable adapters can re-notify same-object edits anywhere. Only an
     // owned, unchanged prefix lets us skip those reads and the removal pass.
-    const tailOnly = ɵsameMessageHistory(this.#markdownMessages, messages);
-    // Before any row asks whether its message is a new reply. More of the
-    // last message changes no answer.
-    if (!tailOnly || running !== this.#wasRunning) answerUiMemory(agent).replies.see(messages, running);
-    this.#wasRunning = running;
+    const tailOnly = ɵonlyTailChanged(this.#markdownMessages, messages);
+    // Keep the tracker on the latest version even for a tail-only update.
+    answerUiMemory(agent).replies.see(messages, running);
     const liveIds = tailOnly ? undefined : new Set<string>();
     for (let i = tailOnly ? messages.length - 1 : 0; i < messages.length; i++) {
-      const message = messages[i];
+      const message = requireRow(messages, i);
       if (getMessageType(message) !== 'ai') continue;
       // The bridge can outlive a snapshot, especially when a session reuses
       // IDs. Capture just the ID so old messages and blocks can be collected.
@@ -1667,7 +1680,7 @@ export class ChatComponent {
             this.transcript()?.invalidate(id);
             this.#changeDetector?.markForCheck();
           }
-        }, { injector: this.injector, manualCleanup: true });
+        }, { injector: this.#injector, manualCleanup: true });
       } else {
         // The last streaming update and the completion usually carry the same
         // content, so the phase is part of the witness.
@@ -1908,7 +1921,7 @@ export class ChatComponent {
    */
   onRegenerate(messageIndex: number): void {
     const agent = this.agent();
-    const message = agent.messages()[messageIndex];
+    const message = rowAt(this.#readRows(agent), messageIndex);
     if (!message || !agent.regenerate) return;
     this.#repin();
     // The button goes away with the answer. A pointer press leaves focus alone.
@@ -1935,7 +1948,7 @@ export class ChatComponent {
    * True when sending an edit of this message drops later turns for good: the
    * session can edit but keeps no versions, and a later user message exists.
    */
-  protected editDropsLaterTurns(agent: Agent, messages: readonly Message[], messageId: string): boolean {
+  protected editDropsLaterTurns(agent: Agent, messages: ɵMessageReader, messageId: string): boolean {
     if (!agent.edit || agent.selectVersion) return false;
     const users = userMessages(messages);
     const index = users.findIndex((message) => message.id === messageId);
@@ -1972,7 +1985,7 @@ export class ChatComponent {
   onEditSend(messageId: string, content: string): void {
     const agent = this.agent();
     if (!agent.edit || isAgentRunning(agent) || isAgentInputBlocked(agent)) return;
-    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
+    const position = userMessages(this.#readRows(agent)).findIndex(message => message.id === messageId);
     this.editingMessageId.set(null);
     this.editDraft.set(null);
     const wasPinned = this.pinned();
@@ -1999,7 +2012,7 @@ export class ChatComponent {
       // A refused edit is not an unhandled failure: the editor opens again
       // on the message, holding the text, so nothing typed is lost.
       if (this.editingMessageId() !== null) return;
-      if (!this.agent().messages().some((message) => message.id === messageId)) return;
+      if (findRow(this.#readRows(), message => message.id === messageId) < 0) return;
       this.pinned.set(wasPinned);
       this.editDraft.set(content);
       this.editingMessageId.set(messageId);
@@ -2026,7 +2039,7 @@ export class ChatComponent {
     const count = agent.versions()?.[messageId]?.count;
     const current = agent.versions()?.[messageId]?.index ?? index;
     const direction = index < current ? 'previous' : 'next';
-    const position = userMessages(agent.messages()).findIndex(message => message.id === messageId);
+    const position = userMessages(this.#readRows(agent)).findIndex(message => message.id === messageId);
     agent.selectVersion(messageId, index).then(() => {
       this.#followVersionSwitch(position, direction);
       // The switcher announces a change of version it sees itself. When the
@@ -2073,7 +2086,7 @@ export class ChatComponent {
   }
 
   #userId(position: number): string | undefined {
-    return userMessages(this.agent().messages())[position]?.id;
+    return userMessages(this.#readRows())[position]?.id;
   }
 
   /** Only a subset of the transcript may be mounted, and editors replace rows. */
@@ -2083,20 +2096,20 @@ export class ChatComponent {
   }
 
   #focusAfterRender(target: () => HTMLElement | null | undefined): void {
-    afterNextRender(() => target()?.focus(), { injector: this.injector });
+    afterNextRender(() => target()?.focus(), { injector: this.#injector });
   }
 
   onRate(message: unknown, value: 'up' | 'down'): void {
-    const idx = this.agent().messages().indexOf(message as never);
+    const idx = findRow(this.#readRows(), row => row === message);
     this.rate.emit({ messageIndex: idx, rating: value });
   }
 
   onRatingChange(message: Message, rating: 'up' | 'down' | null): void {
-    this.ratingChange.emit({ messageIndex: this.agent().messages().indexOf(message), rating });
+    this.ratingChange.emit({ messageIndex: findRow(this.#readRows(), row => row === message), rating });
   }
 
   onCopy(message: unknown, content: string): void {
-    const idx = this.agent().messages().indexOf(message as never);
+    const idx = findRow(this.#readRows(), row => row === message);
     this.messageCopy.emit({ messageIndex: idx, content });
   }
 
@@ -2118,7 +2131,7 @@ export class ChatComponent {
     editDraft: this.editDraft,
     pendingEdit: this.pendingEdit,
     humanContent: this.humanContent.bind(this),
-    previousRole: (messages: readonly Message[], index: number) => this.previousRole(messages, index),
+    previousRole: (messages: ɵMessageReader, index: number) => this.previousRole(messages, index),
     ownedMarkdownBodyFor: (id: string) => this.ownedMarkdownBodyFor(id),
     ownedMarkdownPresentationFor: this.ownedMarkdownPresentationFor.bind(this),
     activityContextFor: this.activityContextFor.bind(this),

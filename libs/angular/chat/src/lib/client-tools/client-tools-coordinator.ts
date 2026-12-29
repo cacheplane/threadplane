@@ -1,4 +1,5 @@
 import { DestroyRef, effect, inject, untracked } from '@angular/core';
+import { ɵagentMessageRows } from '@threadplane/angular';
 import { views, type ViewRegistry } from '@threadplane/angular/render/registry';
 import type { RenderEvent, RenderViewEntry } from '@threadplane/angular/render';
 import type { Agent, ToolCall } from '../agent';
@@ -85,9 +86,9 @@ export function createClientToolsCoordinator(
   }
 
   function latestUserTurnKey(agent: Agent): string {
-    const messages = agent.messages();
+    const messages = ɵagentMessageRows(agent);
     for (let i = messages.length - 1; i >= 0; i--) {
-      const msg = messages[i] as { id?: string; role?: string };
+      const msg = messages.at(i) as { id?: string; role?: string };
       if (msg.role === 'user' || msg.role === 'human') return msg.id ?? `index:${i}`;
     }
     return 'no-user-turn';
@@ -271,7 +272,7 @@ export function createClientToolsCoordinator(
       inject(DestroyRef).onDestroy(withdraw);
       effect(() => {
         agent.threadId();
-        agent.messages();
+        ɵagentMessageRows(agent);
         agent.status();
         const cap = agent.clientTools;
         if (!cap || cap === cataloged) return;

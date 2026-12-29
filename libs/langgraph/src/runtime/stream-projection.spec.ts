@@ -33,6 +33,42 @@ function start(messages: unknown[] = [assistant('step', ['c1'])]) {
 }
 
 describe('terminal message batches', () => {
+  it('keeps the aligned prefix optimization and completes uncovered rows', () => {
+    let state = initialMessageState();
+    for (const id of ['row-1', 'row-2', 'row-3']) {
+      state = reduceMessages(state, {
+        type: 'message',
+        mode: 'delta',
+        message: {
+          id,
+          role: 'assistant',
+          content: 'saved',
+          delivery: { phase: 'streaming', generation: 'run' },
+        },
+      });
+    }
+    const prefix = state.messages.slice(0, 2);
+    const writes = vi.spyOn(Map.prototype, 'set');
+    try {
+      const final = finalizeProjection(
+        state,
+        { ...projection(), canonical: prefix },
+        'run'
+      );
+      expect(final.canonical).toHaveLength(2);
+      expect(final.messages.every((m) => m.delivery.phase === 'complete')).toBe(
+        true
+      );
+      expect(
+        writes.mock.calls.filter(
+          ([key]) => typeof key === 'string' && key.startsWith('row-')
+        )
+      ).toHaveLength(0);
+    } finally {
+      writes.mockRestore();
+    }
+  });
+
   const baseline = (id: string) =>
     ownMessage({
       id,

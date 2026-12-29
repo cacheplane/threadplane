@@ -56,8 +56,14 @@ export { agentDecisionsFromState } from './contracts/decision.js';
 export type { Message, Role } from './contracts/message.js';
 export {
   ɵcontinuesReasoning,
+  ɵmessageReader,
+  ɵonlyTailChanged,
   ɵrecordMessageHistory,
+  ɵregisterMessageReader,
+  ɵrenderSnapshot,
+  ɵsnapshotGetter,
   ɵsameMessageHistory,
+  type ɵMessageReader,
 } from './contracts/message-history.js';
 export type { Citation } from './contracts/citation.js';
 export {

@@ -1,6 +1,10 @@
 import { streamingDelivery } from '@threadplane/core';
 import { ownMessage } from './ownership.js';
-import type { MessageState } from './message-reducer.js';
+import {
+  expandCanonical,
+  expandedLocks,
+  type MessageState,
+} from './message-reducer.js';
 import type { StreamProjection } from './stream-projection.js';
 import type { StreamEvent } from './transport.types.js';
 
@@ -84,8 +88,9 @@ export function rebaseRun(
     state: Object.freeze({
       ...state,
       messages: Object.freeze(state.messages.map(rebase)),
+      canonicalHistory: undefined,
       canonical: Object.freeze(
-        state.canonical.filter(
+        expandedLocks(state).filter(
           (entry) =>
             !(
               affected.has(entry.id) &&
@@ -107,7 +112,11 @@ export function rebaseRun(
       ...projection,
       messageIdPrefix: projection.messageIdPrefix ?? projection.generation,
       generation,
-      canonical: projection.canonical.map(rebase),
+      canonicalPrefix: undefined,
+      canonical: expandCanonical(
+        projection.canonical,
+        projection.canonicalPrefix
+      ).map(rebase),
     },
   };
 }

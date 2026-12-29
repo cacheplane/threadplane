@@ -1,9 +1,19 @@
 import {
+  appendedTo,
+  isShared,
+  asArray,
+  replaceAssistant,
+  rowAt,
+  rowsOf,
+  samePrefix,
+  withRows,
+  type Transcript,
+} from './shared-transcript.js';
+import {
   completeDelivery,
   projectAgentError,
   streamingDelivery,
   ɵrecordMessageHistory,
-  ɵsameMessageHistory,
   type AgentError,
   type AgentSnapshot,
   type Message,
@@ -382,25 +392,28 @@ export function freezeOwnedMessages(
   return result;
 }
 
-function ownMessages(values: readonly Message[], previous?: readonly Message[]) {
+function ownMessages(values: Transcript, previous?: Transcript): Transcript {
   if (values === previous) return values;
+  // Shared versions are produced only from owned rows. Reuse proven prefixes
+  // across skipped publications, without opening public snapshot getters.
+  if (previous && appendedTo(values, previous)) return values;
   if (
     previous &&
-    owned.has(previous) &&
-    owned.has(values) &&
-    ɵsameMessageHistory(previous, values)
+    (owned.has(values) || isShared(values)) &&
+    (owned.has(previous) || isShared(previous)) &&
+    samePrefix(previous, values)
   ) {
     const index = values.length - 1;
-    const last = ownMessage(values[index], previous[index]);
-    if (sameMessage(last, previous[index])) return previous;
-    if (last === values[index]) return values;
-    const next = [...values];
-    next[index] = last;
-    return freezeOwnedMessages(next, previous);
+    const incoming = rowAt(values, index),
+      prior = rowAt(previous, index);
+    const last = ownMessage(incoming, prior);
+    if (sameMessage(last, prior)) return previous;
+    if (last === incoming) return values;
+    return replaceAssistant(values, last);
   }
   return ownArray(
-    values,
-    previous,
+    asArray(values),
+    previous && asArray(previous),
     ownMessage,
     sameMessage,
     ɵrecordMessageHistory
@@ -448,7 +461,7 @@ export function ownSnapshot(
   previous?: AgentSnapshot
 ): AgentSnapshot {
   if (input === previous) return input;
-  const messages = ownMessages(input.messages, previous?.messages);
+  const messages = ownMessages(rowsOf(input), previous && rowsOf(previous));
   const toolCalls = ownArray(
     input.toolCalls,
     previous?.toolCalls,
@@ -469,21 +482,21 @@ export function ownSnapshot(
   if (
     previous &&
     input.status === previous.status &&
-    messages === previous.messages &&
+    messages === rowsOf(previous) &&
     toolCalls === previous.toolCalls &&
     error === previous.error &&
     plan === previous.plan &&
     decisions === previous.decisions
   )
     return previous;
-  return freeze({
-    status: input.status,
-    messages,
-    toolCalls,
-    error,
-    ...(plan ? { plan } : {}),
-    ...(decisions ? { decisions } : {}),
-  });
+  return freeze(
+    Object.assign(withRows({ status: input.status }, messages), {
+      toolCalls,
+      error,
+      ...(plan ? { plan } : {}),
+      ...(decisions ? { decisions } : {}),
+    })
+  );
 }
 
 /** Optional backend fields that are plain data and present only when set. */
@@ -561,22 +574,22 @@ export function ownLangGraphSnapshot(
     return previous;
   // core may be the previous backend aggregate when its core fields are equal.
   // Copy only core fields so removal cannot carry an old optional capability.
-  return freeze({
-    status: core.status,
-    messages: core.messages,
-    toolCalls: core.toolCalls,
-    error: core.error,
-    ...(core.plan ? { plan: core.plan } : {}),
-    ...(core.decisions ? { decisions: core.decisions } : {}),
-    history,
-    state,
-    ...(stateIssues ? { stateIssues } : {}),
-    interrupts,
-    subgraphs,
-    subagents,
-    ...(retainedRun ? { retainedRun } : {}),
-    ...extras,
-  });
+  return freeze(
+    Object.assign(withRows({ status: core.status }, rowsOf(core)), {
+      toolCalls: core.toolCalls,
+      error: core.error,
+      ...(core.plan ? { plan: core.plan } : {}),
+      ...(core.decisions ? { decisions: core.decisions } : {}),
+      history,
+      state,
+      ...(stateIssues ? { stateIssues } : {}),
+      interrupts,
+      subgraphs,
+      subagents,
+      ...(retainedRun ? { retainedRun } : {}),
+      ...extras,
+    })
+  );
 }
 
 export function ownSubgraph(

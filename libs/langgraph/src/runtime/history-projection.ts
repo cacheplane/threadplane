@@ -6,7 +6,10 @@ import {
   type PlainValue,
   type ToolCall,
 } from '@threadplane/core';
-import { freezeUniqueMessages, type MessageState } from './message-reducer.js';
+import {
+  freezeHydratedMessages,
+  type MessageState,
+} from './message-reducer.js';
 import {
   freezeToolCalls,
   ownMessage,
@@ -253,7 +256,7 @@ export function projectHistory(
   });
   const messages = sameEntries(ownedMessages, previous.messages)
     ? previous.messages
-    : freezeUniqueMessages(ownedMessages);
+    : freezeHydratedMessages(ownedMessages);
   const toolCalls = sameEntries(projectedTools, previous.toolCalls)
     ? previous.toolCalls
     : freezeToolCalls(projectedTools);
@@ -261,6 +264,7 @@ export function projectHistory(
     messages === previous.messages &&
     invocations === previous.invocations &&
     toolCalls === previous.toolCalls &&
+    !previous.canonicalHistory &&
     previous.canonical.length === 0 &&
     previous.aliases.length === 0
   )

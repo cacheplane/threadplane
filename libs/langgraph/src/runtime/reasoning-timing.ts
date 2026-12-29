@@ -1,4 +1,13 @@
-import { ɵsameMessageHistory, type Message } from '@threadplane/core';
+import {
+  appendedTo,
+  appendAssistant,
+  replaceAssistant,
+  asArray,
+  rowAt,
+  samePrefix,
+  type Transcript,
+} from './shared-transcript.js';
+import { type Message } from '@threadplane/core';
 import { isUniqueTranscript } from './message-reducer.js';
 import { freezeOwnedMessages, ownMessage } from './ownership.js';
 
@@ -31,100 +40,104 @@ export function createReasoningTimer(now: () => number = () => Date.now()) {
   const timings = new Map<string, Timing>();
   let previous:
     | {
-        source: readonly Message[];
-        result: readonly Message[];
+        source: Transcript;
+        result: Transcript;
         stampedPrefix: boolean;
       }
     | undefined;
 
-  return {
-    /** Returns the messages, stamping `reasoningDurationMs` where measured. */
-    observe(messages: readonly Message[]): readonly Message[] {
-      const trusted = isUniqueTranscript(messages);
-      const prior = previous;
-      if (prior?.source === messages) return prior.result;
-      previous = undefined;
-      let at: number | undefined;
-      const clock = () => (at ??= now());
-      const replaced = new Map<number, Timing>();
-      function stamp(message: Message, index: number): Message {
-        if (message.role !== 'assistant') return message;
-        let timing = timings.get(message.id);
-        if (!timing) {
-          const moved = replaced.get(index);
-          if (moved) timings.set(message.id, (timing = moved));
-        }
-        if (!timing) {
-          if (!message.reasoning) return message;
-          timing = settled(message) ? { index } : { index, startedAt: clock() };
-          timings.set(message.id, timing);
-        }
-        timing.index = index;
-        if (
-          timing.startedAt !== undefined &&
-          timing.durationMs === undefined &&
-          settled(message)
-        )
-          timing.durationMs = Math.max(0, clock() - timing.startedAt);
-        // A correction that removes the reasoning removes its time with it.
-        if (!message.reasoning || timing.durationMs === undefined)
-          return message;
-        const held = prior?.result[index];
-        if (
-          held &&
-          prior?.source[index] === message &&
-          held.reasoningDurationMs === timing.durationMs
-        )
-          return held;
-        const stamped = { ...message, reasoningDurationMs: timing.durationMs };
-        return trusted ? ownMessage(stamped) : stamped;
+  function observeRows(source: Transcript): Transcript {
+    const trusted = isUniqueTranscript(source);
+    const prior = previous;
+    if (prior?.source === source) return prior.result;
+    previous = undefined;
+    let at: number | undefined;
+    const clock = () => (at ??= now());
+    const replaced = new Map<number, Timing>();
+    function stamp(message: Message, index: number): Message {
+      if (message.role !== 'assistant') return message;
+      let timing = timings.get(message.id);
+      if (!timing) {
+        const moved = replaced.get(index);
+        if (moved) timings.set(message.id, (timing = moved));
       }
-
-      // Only reducer-proven unique transcripts can skip ID reconciliation.
-      // The stable prefix also preserves timings stamped on earlier steps.
-      if (trusted && prior && ɵsameMessageHistory(prior.source, messages)) {
-        const index = messages.length - 1;
-        const last = stamp(messages[index], index);
-        let result = messages;
-        if (prior.stampedPrefix || last !== messages[index]) {
-          const draft = [...prior.result];
-          draft[index] = last;
-          result = freezeOwnedMessages(draft, prior.result);
-        }
-        previous = {
-          source: messages,
-          result,
-          stampedPrefix: prior.stampedPrefix,
-        };
-        return result;
+      if (!timing) {
+        if (!message.reasoning) return message;
+        timing = settled(message) ? { index } : { index, startedAt: clock() };
+        timings.set(message.id, timing);
       }
-
-      let result = messages;
-      let stampedPrefix = false;
+      timing.index = index;
       if (
-        timings.size ||
-        messages.some((m) => m.role === 'assistant' && m.reasoning)
-      ) {
-        const present = new Set(messages.map((message) => message.id));
-        // A replacement ID can inherit a provisional step's timing by position.
-        for (const [id, timing] of timings) {
-          if (present.has(id)) continue;
-          timings.delete(id);
-          replaced.set(timing.index, timing);
-        }
-        let changed = false;
-        const stamped = messages.map((message, index) => {
-          const next = stamp(message, index);
-          if (next !== message) {
-            changed = true;
-            if (index !== messages.length - 1) stampedPrefix = true;
-          }
-          return next;
-        });
-        if (changed) result = trusted ? freezeOwnedMessages(stamped) : stamped;
+        timing.startedAt !== undefined &&
+        timing.durationMs === undefined &&
+        settled(message)
+      )
+        timing.durationMs = Math.max(0, clock() - timing.startedAt);
+      // A correction that removes the reasoning removes its time with it.
+      if (!message.reasoning || timing.durationMs === undefined) return message;
+      const held = prior && rowAt(prior.result, index);
+      if (
+        held &&
+        prior &&
+        rowAt(prior.source, index) === message &&
+        held.reasoningDurationMs === timing.durationMs
+      )
+        return held;
+      const stamped = { ...message, reasoningDurationMs: timing.durationMs };
+      return trusted ? ownMessage(stamped) : stamped;
+    }
+
+    // Only reducer-proven unique transcripts can skip ID reconciliation.
+    // The stable prefix also preserves timings stamped on earlier steps.
+    const appended = prior && appendedTo(source, prior.source);
+    if (trusted && prior && (appended || samePrefix(prior.source, source))) {
+      const index = source.length - 1;
+      const message = rowAt(source, index);
+      const last = stamp(message, index);
+      const stampedPrefix = appended
+        ? prior.result !== prior.source
+        : prior.stampedPrefix;
+      let result = source;
+      if (stampedPrefix || last !== message) {
+        result = appended
+          ? appendAssistant(prior.result, last)
+          : replaceAssistant(prior.result, last);
       }
-      if (trusted) previous = { source: messages, result, stampedPrefix };
+      previous = { source, result, stampedPrefix };
       return result;
+    }
+    const messages = asArray(source);
+    let result = messages;
+    let stampedPrefix = false;
+    if (
+      timings.size ||
+      messages.some((m) => m.role === 'assistant' && m.reasoning)
+    ) {
+      const present = new Set(messages.map((message) => message.id));
+      // A replacement ID can inherit a provisional step's timing by position.
+      for (const [id, timing] of timings) {
+        if (present.has(id)) continue;
+        timings.delete(id);
+        replaced.set(timing.index, timing);
+      }
+      let changed = false;
+      const stamped = messages.map((message, index) => {
+        const next = stamp(message, index);
+        if (next !== message) {
+          changed = true;
+          if (index !== messages.length - 1) stampedPrefix = true;
+        }
+        return next;
+      });
+      if (changed) result = trusted ? freezeOwnedMessages(stamped) : stamped;
+    }
+    if (trusted) previous = { source, result, stampedPrefix };
+    return result;
+  }
+  return {
+    observeRows,
+    observe(messages: readonly Message[]): readonly Message[] {
+      return asArray(observeRows(messages));
     },
   };
 }

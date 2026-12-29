@@ -1,3 +1,4 @@
+import { ɵagentMessageRows } from '@threadplane/angular';
 import {
   Component,
   ChangeDetectionStrategy,
@@ -309,11 +310,12 @@ export class ChatApprovalCardComponent {
     if (!this.records || this.presentation() !== 'inline' || !this.hasRequest()) return;
     const approve = this.approveLabel();
     const label = this.recordLabel() ?? (approve === 'Approve' ? '' : approve);
-    const messages = this.agent().messages();
+    const messages = ɵagentMessageRows(this.agent());
     let afterMessageId: string | undefined;
     for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i].role === 'assistant') {
-        afterMessageId = messages[i].id;
+      const message = messages.at(i);
+      if (message?.role === 'assistant') {
+        afterMessageId = message.id;
         break;
       }
     }

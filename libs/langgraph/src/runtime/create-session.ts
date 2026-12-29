@@ -1,5 +1,6 @@
 import {
   agentDecisionsFromState,
+  ɵsnapshotGetter,
   agentPlanFromState,
   completeDelivery,
   projectErrorDiagnostic,
@@ -71,9 +72,11 @@ export type {
 } from './session-hooks.js';
 import {
   initialMessageState,
+  messageBaseline,
   reduceMessages,
   type MessageState,
 } from './message-reducer.js';
+import { rowsOf, withRows } from './shared-transcript.js';
 import { createReasoningTimer } from './reasoning-timing.js';
 import {
   observeHistoryWireMessages,
@@ -125,9 +128,9 @@ export {
 } from './checkpoint-tree.js';
 import type {
   LangGraphMessageMetadata,
+  LangGraphPublication,
   LangGraphToolProgress,
   LangGraphWireInterrupt,
-  LangGraphPublication,
   LangGraphSnapshot,
   LangGraphState,
   LangGraphSubgraph,
@@ -1628,7 +1631,8 @@ export function createSession(
       [],
       streamingCalls.size ? state.toolCalls.map((call) => call.id) : []
     );
-    const next: LangGraphPublication = {
+    const transcript = reasoningTimer.observeRows(rowsOf(state));
+    const fields: Omit<LangGraphPublication, 'messages'> = {
       status,
       history: historyPage,
       ...(checkpointPage
@@ -1684,7 +1688,6 @@ export function createSession(
       ...(retained?.run.evidence.runId
         ? { retainedRun: { runId: retained.run.evidence.runId } }
         : {}),
-      messages: reasoningTimer.observe(state.messages),
       toolCalls: typedTools
         ? state.toolCalls.filter(
             (call) =>
@@ -1698,7 +1701,7 @@ export function createSession(
         : state.toolCalls,
       ...(error ? { error } : {}),
     };
-    publication.publish(next, reportWrites);
+    publication.publish(withRows(fields, transcript), reportWrites);
     // Last, so a lifecycle listener runs where a snapshot listener would.
     lifecycle.flush();
   }
@@ -2832,7 +2835,9 @@ export function createSession(
           usageObserved = observeUsage(
             usageObserved,
             event,
-            attempt.projection.baselineIds
+            attempt.projection.baselineIds,
+            attempt.projection.baselineOrder,
+            'usagePrefix' in projected ? projected.usagePrefix : undefined
           );
           streamingCalls = observeStreamingToolCalls(streamingCalls, event);
           if (rawMessages) {
@@ -3009,7 +3014,11 @@ export function createSession(
           return;
         }
         if (outcome === 'success' || outcome === 'paused') {
-          state = finalizeProjection(state, attempt.projection);
+          state = finalizeProjection(
+            state,
+            attempt.projection,
+            outcome === 'success' ? attempt.generation : undefined
+          );
           subgraphs = settleSubgraphs(subgraphs, outcome, true);
           attempt.subgraphs = subgraphs;
           // The exact saved pause confirms the submitted handoff just as a
@@ -3018,11 +3027,6 @@ export function createSession(
             persistence.acknowledge(batch);
         }
         if (outcome === 'success') {
-          state = reduceMessages(state, {
-            type: 'complete',
-            generation: attempt.generation,
-            outcome: 'success',
-          });
           persistence.acknowledge(batch);
           const followUp = await executeTools(attempt, groups);
           if (!owns(attempt)) return;
@@ -3058,7 +3062,7 @@ export function createSession(
               generation: attempt.generation,
               messageIdPrefix: `${attempt.generation}-step-${groups}`,
               userId: attempt.projection.userId,
-              baselineIds: new Set(state.messages.map((m) => m.id)),
+              ...messageBaseline(state, attempt.generation),
               sawAssistant: false,
               terminal: false,
               paused: false,
@@ -3246,7 +3250,7 @@ export function createSession(
       projection: {
         generation,
         userId,
-        baselineIds: new Set(state.messages.map((m) => m.id)),
+        ...messageBaseline(state, generation),
         sawAssistant: false,
         terminal: false,
         paused: false,
@@ -4845,7 +4849,7 @@ export function createSession(
     });
 
   return {
-    getSnapshot: publication.getSnapshot,
+    getSnapshot: ɵsnapshotGetter(publication.getSnapshot),
     get threadId() {
       return threadId;
     },

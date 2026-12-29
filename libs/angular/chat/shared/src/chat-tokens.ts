@@ -1,5 +1,5 @@
 // libs/angular/chat/shared/src/chat-tokens.ts
-import { CHAT_DISCLOSURE_STYLES, CHAT_TOOL_DATA_STYLES } from './chat-disclosure.styles';
+import { CHAT_DISCLOSURE_STYLES, CHAT_RETRY_STYLES, CHAT_TOOL_DATA_STYLES } from './chat-disclosure.styles';
 
 // Every chat app loads this stylesheet up front, so a block writes its tokens
 // without the prefix they share: `bg:` declares `--tplane-chat-bg:`. A name
@@ -446,6 +446,7 @@ export const ROOT_TOKEN_STYLES = /* @__PURE__ */ (() =>
   ${panelSpace('debug', 'left', 'debug-panel-size-w, 420px')}
 }
 ${KEYFRAMES}
+${CHAT_RETRY_STYLES}
 @layer tplane-chat {
   ${CHAT_DISCLOSURE_STYLES}
   ${CHAT_TOOL_DATA_STYLES}

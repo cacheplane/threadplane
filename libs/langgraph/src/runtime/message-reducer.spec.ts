@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import {
   createMessageBatch,
   initialMessageState,
+  replayCanonical,
   reduceMessages,
   type MessageEvent,
 } from './message-reducer';
@@ -21,6 +22,54 @@ function message(
 }
 
 describe('pure text and tool transitions', () => {
+  it('discards a speculative prefix on a late duplicate and settles only the requested generation', () => {
+    const rows = [
+      message('a', 'A'),
+      message('b', 'B'),
+      {
+        ...message('c', 'C'),
+        delivery: streamingDelivery('other'),
+      },
+    ];
+    let state = initialMessageState();
+    for (const row of rows)
+      state = reduceMessages(state, {
+        type: 'message',
+        mode: 'snapshot',
+        message: row,
+      });
+    const replay = replayCanonical(
+      state,
+      [message('a', 'short'), rows[1], message('a', 'corrected')],
+      'run-1'
+    );
+    expect(replay.messages.map((m) => m.content)).toEqual([
+      'corrected',
+      'B',
+      'C',
+    ]);
+    expect(replay.canonical.map((lock) => lock.id)).toEqual(['a', 'b']);
+    expect(replay.messages[2]).toBe(state.messages[2]);
+    expect(replay.messages[2].delivery.phase).toBe('streaming');
+    expect(replay.messages[0].delivery).toEqual(
+      completeDelivery('run-1', 'success')
+    );
+    const finish = {
+      type: 'complete',
+      generation: 'run-1',
+      outcome: 'success',
+    } as const;
+    expect(reduceMessages(replay, finish)).toBe(replay);
+    const followUp = reduceMessages(replay, {
+      type: 'message',
+      mode: 'delta',
+      message: message('d', 'D'),
+    });
+    expect(reduceMessages(followUp, finish).messages[3].delivery.phase).toBe(
+      'complete'
+    );
+  });
+
   it('does not route a delta to a duplicate tail on an unverified transcript', () => {
     const last = message('a', 'duplicate');
     const result = reduceMessages(

@@ -2,12 +2,20 @@ import {
   DestroyRef, ElementRef, inject, InjectionToken, Injector, signal,
   type EmbeddedViewRef, type Provider, type TemplateRef, type ViewContainerRef,
 } from '@angular/core';
-import { ɵcontinuesReasoning, ɵsameMessageHistory } from '@threadplane/core';
+import { findRow, requireRow, rowAt } from '../../agent/rows';
+import { ɵcontinuesReasoning, ɵonlyTailChanged, type ɵMessageReader } from '@threadplane/core';
 import type { Agent, Message } from '../../agent';
 import type { ChatTranscriptComponent } from './chat-transcript.component';
 
 type ChatContext = ChatTranscriptComponent['chat'];
 import { ROW_DISCLOSURES, type Disclosure } from '../../primitives/disclosure-state';
+
+function sameRows(previous: ɵMessageReader, next: ɵMessageReader, count: number): boolean {
+  for (let i = 0; i < count; i++) {
+    if (previous.at(i) !== next.at(i)) return false;
+  }
+  return true;
+}
 
 interface Context {
   $implicit: Message;
@@ -80,21 +88,21 @@ class WidthCache {
   readonly rows = new Map<string, CachedRow>();
   readonly estimates = new Map<Message['role'], Sample>();
 
-  lookup(messages: readonly Message[], index: number): CachedRow | undefined {
-    const message = messages[index];
+  lookup(messages: ɵMessageReader, index: number): CachedRow | undefined {
+    const message = requireRow(messages, index);
     const row = this.rows.get(message.id);
     return row?.message === message &&
-      row.previous === messages[index - 1]?.role ? row : undefined;
+      row.previous === rowAt(messages, index - 1)?.role ? row : undefined;
   }
 
-  remember(messages: readonly Message[], index: number, size: RowSize): void {
-    const message = messages[index];
-    this.rows.set(message.id, { ...size, message, previous: messages[index - 1]?.role });
+  remember(messages: ɵMessageReader, index: number, size: RowSize): void {
+    const message = requireRow(messages, index);
+    this.rows.set(message.id, { ...size, message, previous: rowAt(messages, index - 1)?.role });
   }
 }
 
 export class HistoryWindow {
-  private messages: readonly Message[] = [];
+  private messages: ɵMessageReader = [];
   private count = 0;
   private start = 0;
   private end = 0;
@@ -150,7 +158,7 @@ export class HistoryWindow {
       const row = entry.target as HTMLElement;
       const index = this.observed.get(row);
       if (index === undefined) continue;
-      const id = this.messages[index].id;
+      const id = requireRow(this.messages, index).id;
       const height = entry.borderBoxSize?.[0]?.blockSize ?? row.getBoundingClientRect().height;
       if (!height || this.cache.rows.get(id)?.height === height) continue;
       // Disclosure state and late layout can invalidate other widths too.
@@ -223,30 +231,32 @@ export class HistoryWindow {
     if (!old || this.reset || old.thread !== thread) this.session = { agent, thread, epoch };
   }
 
-  keepsTail(messages: readonly Message[]): boolean {
+  keepsTail(messages: ɵMessageReader): boolean {
     return !!messages.length && this.messages.at(-1)?.id === messages.at(-1)?.id;
   }
 
   // Keep the reader's offset into a surviving row. If it was removed,
   // continue at the first surviving successor, then the nearest predecessor.
-  private remap(messages: readonly Message[], count: number): void {
+  private remap(messages: ɵMessageReader, count: number): void {
     const positions = new Map<string, number>();
     this.ordinals = [];
     this.visibleHistory = 0;
-    messages.forEach((m, i) => {
-      if (m.role === 'tool') return;
+    for (let i = 0; i < messages.length; i++) {
+      const m = requireRow(messages, i);
+      if (m.role === 'tool') continue;
       positions.set(m.id, i);
       if (i < count) this.ordinals[i] = ++this.visibleHistory;
-    });
+    }
     const old = this.messages;
     const anchor = this.anchor;
     this.restore = undefined;
     if (!this.reset && anchor && !this.chat().pinned()) {
       const from = this.observed.get(anchor.row) ?? this.count;
-      let index = positions.get(old[from]?.id);
+      const prior = old.at(from);
+      let index = prior && positions.get(prior.id);
       const y = index === undefined ? 0 : anchor.y;
-      for (let i = from + 1; index === undefined && i < old.length; i++) index = positions.get(old[i].id);
-      for (let i = from - 1; index === undefined && i >= 0; i--) index = positions.get(old[i].id);
+      for (let i = from + 1; index === undefined && i < old.length; i++) index = positions.get(requireRow(old, i).id);
+      for (let i = from - 1; index === undefined && i >= 0; i--) index = positions.get(requireRow(old, i).id);
       if (index !== undefined) {
         this.restore = { index, y, focus: anchor.row.contains(this.list.ownerDocument.activeElement) };
       }
@@ -256,9 +266,9 @@ export class HistoryWindow {
     // Never reuse a row's disclosure injector for a different message.
     let boundary = count;
     for (let slot = this.indices.length - 1; slot >= 0; slot--) {
-      const message = old[this.indices[slot]];
+      const message = requireRow(old, this.indices[slot]);
       const index = positions.get(message.id);
-      if (this.reset || index === undefined || index >= boundary || messages[index] !== message) {
+      if (this.reset || index === undefined || index >= boundary || messages.at(index) !== message) {
         this.container.remove(slot);
         this.indices.splice(slot, 1);
         continue;
@@ -272,17 +282,17 @@ export class HistoryWindow {
   }
 
   render(
-    messages: readonly Message[], container: ViewContainerRef, response: ViewContainerRef,
+    messages: ɵMessageReader, container: ViewContainerRef, response: ViewContainerRef,
     template: TemplateRef<Context>, invalid: Set<string>
   ): void {
     this.container = container;
     this.template = template;
-    const last = messages[messages.length - 1];
+    const last = messages.at(-1);
     const answer = last?.role === 'assistant' ? last : undefined;
     const count = messages.length - Number(!!answer);
     // A first answer can be appended without changing a single history row.
-    const same = !this.reset && count === this.count && (ɵsameMessageHistory(this.messages, messages) ||
-      messages.every((m, i) => i === count || m === this.messages[i]));
+    const same = !this.reset && count === this.count && (ɵonlyTailChanged(this.messages, messages) ||
+      sameRows(this.messages, messages, count));
     const shown = this.answer?.context.$implicit;
     const answerChanged = shown?.id !== answer?.id && !(count === this.count && ɵcontinuesReasoning(shown, answer));
     if (this.reset) {
@@ -310,7 +320,7 @@ export class HistoryWindow {
       for (const cache of this.widths.values()) {
         const live = new Set<string>();
         for (let i = 0; i < count; i++) {
-          if (cache.lookup(messages, i)) live.add(messages[i].id);
+          if (cache.lookup(messages, i)) live.add(requireRow(messages, i).id);
         }
         for (const id of cache.rows.keys()) if (!live.has(id)) cache.rows.delete(id);
         cache.estimates.clear();
@@ -326,7 +336,7 @@ export class HistoryWindow {
         for (const cache of this.widths.values()) cache.rows.delete(id);
       }
       for (let i = 0; i < container.length; i++) {
-        if (invalid.has(messages[this.indices[i]].id)) container.get(i)?.detectChanges();
+        if (invalid.has(requireRow(messages, this.indices[i]).id)) container.get(i)?.detectChanges();
       }
     }
     if (this.answer && (this.reset || answerChanged)) {
@@ -384,12 +394,13 @@ export class HistoryWindow {
   }
 
   rowFor(id: string): HTMLElement | undefined {
-    return this.ensureRow(this.messages.findIndex(message => message.id === id));
+    return this.ensureRow(findRow(this.messages, message => message.id === id));
   }
 
   private ensureRow(index: number): HTMLElement | undefined {
     const scroll = this.scroller;
-    if (!scroll || !this.messages[index] || this.messages[index].role === 'tool') return undefined;
+    const message = rowAt(this.messages, index);
+    if (!scroll || !message || message.role === 'tool') return undefined;
     if (this.count && (!this.edges.length || this.width !== this.list.clientWidth)) this.reflow();
     if (!this.nodeAt(index)) {
       if (!this.edges.length) return undefined;
@@ -425,7 +436,7 @@ export class HistoryWindow {
       else if (slot >= 0 && event.key === 'ArrowDown') next = index + 1;
       else return;
       const step = event.key === 'End' || event.key === 'ArrowUp' ? -1 : 1;
-      while (this.messages[next]?.role === 'tool') next += step;
+      while (rowAt(this.messages, next)?.role === 'tool') next += step;
       event.preventDefault();
       this.focusRow(next);
       return;
@@ -472,9 +483,10 @@ export class HistoryWindow {
     let slot = 0;
     while (this.indices[slot] < start) slot++;
     for (let index = start; index < end; index++) {
-      if (this.messages[index].role === 'tool') continue;
+      const message = requireRow(this.messages, index);
+      if (message.role === 'tool') continue;
       if (this.indices[slot] !== index) {
-        const context = { $implicit: this.messages[index], index };
+        const context = { $implicit: message, index };
         this.container.createEmbeddedView(this.template, context, {
           index: slot, injector: this.rowInjector(context.$implicit),
         }).detectChanges();
@@ -545,14 +557,14 @@ export class HistoryWindow {
     for (let i = this.container.length - 1; i >= 0; --i) {
       const index = this.indices[i];
       const size = this.measure(rows[i], index);
-      const role = this.messages[index].role;
+      const { role, content } = requireRow(this.messages, index);
       if (!size || rows[i].localName === 'chat-message-editor' || estimates.has(role)) continue;
       const body = rows[i].querySelector('.chat-message__bubble, .chat-message__assistant-body');
       const style = body && getComputedStyle(body);
       const textHeight = body && style ? body.getBoundingClientRect().height -
         (parseFloat(style.paddingTop) || 0) - (parseFloat(style.paddingBottom) || 0) : 0;
       estimates.set(role, {
-        ...size, characters: this.messages[index].content.length, textHeight,
+        ...size, characters: content.length, textHeight,
         lineHeight: style ? parseFloat(style.lineHeight) : 0,
       });
     }
@@ -560,7 +572,7 @@ export class HistoryWindow {
     this.edges = new Array(this.count + 1);
     this.edges[0] = 0;
     for (let i = 0; i < this.count; i++) {
-      const { role, content } = this.messages[i];
+      const { role, content } = requireRow(this.messages, i);
       if (role === 'tool') continue;
       const measured = this.cache.lookup(this.messages, i);
       const sample = estimates.get(role);
@@ -613,7 +625,7 @@ export class HistoryWindow {
     for (let i = 0; i < this.container.length; i++) {
       const position = this.indices[i];
       const row = rows[i];
-      if (row?.localName !== 'chat-message-editor' && row?.dataset['messageId'] !== this.messages[position].id) continue;
+      if (row?.localName !== 'chat-message-editor' && row?.dataset['messageId'] !== requireRow(this.messages, position).id) continue;
       const size = this.measure(row, position);
       if (!size || size.height + size.margin === this.sizes[position]) continue;
       this.sizes[position] = size.height + size.margin;

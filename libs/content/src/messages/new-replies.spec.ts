@@ -1,6 +1,7 @@
 import {
   completeDelivery,
   streamingDelivery,
+  ɵregisterMessageReader,
   type Message,
 } from '@threadplane/core';
 import { describe, expect, test } from 'vitest';
@@ -38,6 +39,26 @@ const newOnes = (
 ) => messages.map(({ id }) => id).filter((id) => replies.has(id));
 
 describe('a message this page saw arrive', () => {
+  test('tracks a certified append without reclassifying stored history', () => {
+    const replies = createNewReplies();
+    const base = [user('old'), done('stored'), user('question')];
+    replies.see(base, RUNNING);
+    const key = { base };
+    for (const tail of [writing('reply'), done('reply')]) {
+      const rows = {
+        length: 4,
+        at(index: number) {
+          if (index === -1 || index === 3) return tail;
+          throw new Error('Unexpected history read');
+        },
+      };
+      ɵregisterMessageReader({}, rows, key);
+      replies.see(rows, tail.delivery.phase === 'streaming');
+      expect(replies.has('reply')).toBe(true);
+      expect(replies.has('stored')).toBe(false);
+    }
+  });
+
   test('is new when it streams in, and stays new once it is finished', () => {
     const replies = createNewReplies();
     replies.see([user('u1')], RUNNING);

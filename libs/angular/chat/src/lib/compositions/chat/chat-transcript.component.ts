@@ -16,7 +16,8 @@ import {
 } from '@angular/core';
 import { NgComponentOutlet, NgTemplateOutlet } from '@angular/common';
 import { MEASURED_HISTORY } from './measured-history';
-import { ɵcontinuesReasoning, ɵsameMessageHistory } from '@threadplane/core';
+import { ɵagentMessageRows } from '@threadplane/angular';
+import { ɵcontinuesReasoning, ɵsameMessageHistory, type ɵMessageReader } from '@threadplane/core';
 import type { ChatComponent } from './chat.component';
 import type { Message } from '../../agent';
 import { ɵCHAT_HOST_TOKENS as CHAT_HOST_TOKENS } from '@threadplane/angular/chat/shared';
@@ -293,53 +294,62 @@ export class ChatTranscriptComponent {
   private readonly responseContainer = contentChild.required('responseRow', {
     read: ViewContainerRef,
   });
-  private readonly rows = new Map<string, Row>();
+  readonly #rows = new Map<string, Row>();
 
   // A plain field lets targeted row checks see the latest neighbors without
   // subscribing the whole transcript template to the messages signal.
-  protected currentMessages: readonly Message[] = [];
-  private initialized = false;
-  private readonly invalid = new Set<string>();
-  private readonly revision = signal(0);
+  protected currentMessages: ɵMessageReader = [];
+  #initialized = false;
+  readonly #invalid = new Set<string>();
+  readonly #revision = signal(0);
   readonly history = inject(MEASURED_HISTORY, { optional: true })?.(this.chat);
   // A windowed transcript already watches the list through its history observer.
-  private readonly list = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-  readonly resizeTarget = this.history ? undefined : this.list;
+  readonly #list = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  readonly resizeTarget = this.history ? undefined : this.#list;
 
   rowFor(id: string): HTMLElement | undefined {
     if (this.history) return this.history.rowFor(id);
     // Angular's switch also contributes comment anchors. An inline editor
     // replaces its message, and a grouped tool result has no element.
-    return this.rows.get(id)?.view.rootNodes.find(node => node.nodeType === 1);
+    return this.#rows.get(id)?.view.rootNodes.find(node => node.nodeType === 1);
   }
 
   invalidate(id: string): void {
-    if ((!this.history && !this.rows.has(id)) || this.invalid.has(id)) return;
-    this.invalid.add(id);
-    this.revision.update((value) => value + 1);
+    if ((!this.history && !this.#rows.has(id)) || this.#invalid.has(id)) return;
+    this.#invalid.add(id);
+    this.#revision.update((value) => value + 1);
   }
 
   constructor() {
     effect(() => {
-      this.revision();
-      const messages = this.chat().host.agent().messages();
-      this.history?.trackSession();
+      this.#revision();
+      const agent = this.chat().host.agent();
       const container = this.container();
       const template = this.template();
       const response = this.responseContainer();
-      untracked(() => this.reconcile(messages, container, response, template));
+      const history = this.history;
+      if (history) {
+        history.trackSession();
+        const messages = ɵagentMessageRows(agent);
+        this.currentMessages = messages;
+        untracked(() => history.render(messages, container, response, template, this.#invalid));
+      } else {
+        const messages = agent.messages();
+        untracked(() => this.#reconcile(messages, container, response, template));
+      }
     });
   }
 
-  private reconcile(
+  #reconcile(
     messages: readonly Message[],
     container: ViewContainerRef,
     response: ViewContainerRef,
     template: TemplateRef<RowContext>
   ): void {
-    const { rows, invalid, history, currentMessages } = this;
+    const rows = this.#rows;
+    const invalid = this.#invalid;
+    const currentMessages = this.currentMessages;
     this.currentMessages = messages;
-    if (history) return history.render(messages, container, response, template, invalid);
     // A classifier may invalidate an older view independently of the stream.
     const tailOnly = ɵsameMessageHistory(currentMessages, messages) &&
       (!invalid.size || (invalid.size === 1 && invalid.has(messages[messages.length - 1].id)));
@@ -368,7 +378,7 @@ export class ChatTranscriptComponent {
     // So while the transcript is in use, the rows there stay, and later ones
     // join them.
     let split = messages.length - Number(messages.at(-1)?.role === 'assistant');
-    if (this.chat().inUse(this.list)) {
+    if (this.chat().inUse(this.#list)) {
       const held = messages.findIndex((message) => rows.get(message.id)?.container === response);
       if (held >= 0) split = held;
     }
@@ -387,7 +397,7 @@ export class ChatTranscriptComponent {
         );
         rows.set(id, { view, container: target, previousRole, role, content });
         // Angular checks newly inserted views during the initial component render.
-        if (this.initialized) view.detectChanges();
+        if (this.#initialized) view.detectChanges();
         continue;
       }
       const { view, container: owner } = row;
@@ -413,6 +423,6 @@ export class ChatTranscriptComponent {
       Object.assign(row, { previousRole, role, content });
       view.detectChanges();
     }
-    this.initialized = true;
+    this.#initialized = true;
   }
 }

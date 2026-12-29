@@ -1,3 +1,4 @@
+import { ɵagentMessageRows } from '@threadplane/angular';
 // libs/angular/chat/src/lib/primitives/chat-tool-calls/chat-tool-calls.component.ts
 import {
   Component,
@@ -46,7 +47,6 @@ import { activitySummary, formatElapsed, workingLabel } from '../chat-tool-activ
 import {
   ChatStatusPanelComponent,
   STATUS_PANEL_ERROR_STYLES,
-  STATUS_PANEL_RETRY_STYLES,
   STATUS_PANEL_TEXT_STYLES,
 } from '../chat-status-panel/chat-status-panel.component';
 import { ACTIVITY_SUMMARY_STYLES } from '../chat-tool-activity/activity-summary-styles';
@@ -88,11 +88,12 @@ function loosePlacement(agent: Agent): Signal<LoosePlacement> {
           (child) => child.toolCallId === undefined && child.parentId === undefined,
         );
         if (loose.length === 0) return NO_PLACEMENT;
-        const messages = agent.messages();
+        const messages = ɵagentMessageRows(agent);
         let homeId: string | undefined;
         for (let i = messages.length - 1; i >= 0; i--) {
-          if (messages[i].role === 'user') break;
-          if (messages[i].role === 'assistant') homeId = messages[i].id;
+          const message = messages.at(i);
+          if (message?.role === 'user') break;
+          if (message?.role === 'assistant') homeId = message.id;
         }
         return { homeId, loose };
       },
@@ -132,7 +133,6 @@ let nextChatToolCallsId = 0;
     ACTIVITY_SUMMARY_STYLES,
     STATUS_PANEL_TEXT_STYLES,
     STATUS_PANEL_ERROR_STYLES,
-    STATUS_PANEL_RETRY_STYLES,
     `
       :host {
         display: block;
