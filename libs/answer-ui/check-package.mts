@@ -282,7 +282,19 @@ try {
   }
   await writeFile(
     resolve(cwd, 'consumer.mts'),
-    `import {createAnswerUi,createWorkerPool,readAnswerUiStream,validateFrame,type Frame,type Program} from '@threadplane/answer-ui';
+    `import {createAnswerUi,createWorkerPool,readAnswerUiStream,validateFrame,type Frame,type Program,type ViewItem,type AnswerUiBindingOptions,type AnswerUiEvent} from '@threadplane/answer-ui';
+const options: AnswerUiBindingOptions = {
+  workers: 'visible',
+  onEvent(event: AnswerUiEvent) {
+    if (event.type === 'error') event.code.toUpperCase();
+    // @ts-expect-error Lifecycle events do not expose answer content.
+    void event.frame;
+  }
+};
+const section: Pick<ViewItem,'tag'|'plane'|'vertices'> = {
+  tag:'solid', vertices:[[0,0,0],[1,0,0],[0,1,0],[0,0,1]], plane:[0,0,1,0.5]
+};
+const stack: Pick<ViewItem,'tag'|'calls'> = {tag:'frames', calls:[['visit',1,[['index',0]]]]};
 import {compileAnswerUi,createCompiler} from '@threadplane/answer-ui/compiler';
 import {createMarkdownTable} from '@threadplane/answer-ui/tables';
 const table=createMarkdownTable();
@@ -313,10 +325,20 @@ void readAnswerUiStream;void validateFrame;`
   await writeFile(
     resolve(cwd, 'server.mts'),
     `import {applyCorrection, checkMessage, compileAnswerUi, correctionRequest, instructions, messageInstructions, planMessageInstructions, type AnswerUiProposal, type AnswerUiSemanticIntent, type AnswerUiSemanticProposal, type BlockDiagnostic, type Program} from '@threadplane/answer-ui/compiler';
+     import type {AnswerUiFollowUp, AnswerUiFollowUpProposal} from '@threadplane/answer-ui/compiler';
      const proposal: AnswerUiProposal = {version: 1, turnId: 'u', invocationId: 'i', format: 'block'};
      const planned: string = planMessageInstructions({turnId: 'u', invocationId: 'i', proposal}).instructions; void planned;
      const facts: AnswerUiSemanticProposal = {version: 2, turnId: 'u', invocationId: 'i', goals: ['debug'], subjects: ['code'], interaction: 'step', constraints: []};
      const accepted: AnswerUiSemanticIntent | undefined = planMessageInstructions({turnId: 'u', invocationId: 'i', proposal: facts}).semantic; void accepted;
+     const follow: AnswerUiFollowUpProposal = {...facts, version: 3, previousMessage: 'a1', followUp: 'modify'};
+     const next = planMessageInstructions({
+       turnId: 'u', invocationId: 'i', proposal: follow, previousBlock: true, previousMessage: 'a1',
+       rendered: { message: 'a1', controls: ['scrub'], changed: true }
+     });
+     const operation: AnswerUiFollowUp | undefined = next.semantic?.followUp;
+     const changed: boolean | undefined = next.rendered?.changed;
+     // @ts-expect-error A follow-up needs a preceding message identity.
+     const unbound: AnswerUiFollowUpProposal = {...facts, version: 3, followUp: 'inspect'};
      const guided: string = messageInstructions(['Why?'], {intent: 'agent', presentation: 'rules', turnId: 'u', invocationId: 'i', proposal: facts}); void guided;
      // @ts-expect-error An observation cannot prescribe a presentation.
      const invalid: AnswerUiSemanticProposal = {...facts, format: 'block'};
@@ -384,6 +406,10 @@ void readAnswerUiStream;void validateFrame;`
   const catalog = JSON.parse(run(bin, ['instructions', '--catalog']));
   assert.equal(catalog.version, 1);
   assert.deepEqual(catalog.semantic.subjects.code, ['execution']);
+  assert.deepEqual(Object.keys(catalog.followUpIntent).sort(),
+    ['changed', 'explain', 'inspect', 'modify', 'previous', 'replace']);
+  assert.match(selected, /solid: \{/);
+  assert.match(run(bin, ['instructions', '--turns', '-'], JSON.stringify(['Show a recursive call stack.'])), /frames: \{/);
   // One block compiled from the part a row holds, with no request and no
   // serialized round trip, matches server validation of the same message.
   assert.equal(
@@ -517,12 +543,19 @@ void readAnswerUiStream;void validateFrame;`
   }
   await writeFile(
     resolve(cwd, 'parts.mts'),
-    `import {answerUi, useAnswerUiPart, type AnswerUiPart} from '@threadplane/answer-ui/react';
-import {injectAnswerUiPart, type AnswerUiSignals} from '@threadplane/answer-ui/angular';
+    `import {answerUi, useAnswerUiPart, type AnswerUiPart, type AnswerUiEvent as ReactEvent} from '@threadplane/answer-ui/react';
+import {injectAnswerUiPart, type AnswerUiSignals, type AnswerUiEvent as AngularEvent} from '@threadplane/answer-ui/angular';
+import {answerUi as angularChat, type AnswerUiEvent as AngularChatEvent} from '@threadplane/answer-ui/angular/chat';
+import {answerUi as reactChat, type AnswerUiEvent as ReactChatEvent} from '@threadplane/answer-ui/react/chat';
+import type {AnswerUiEvent, WorkerPolicy} from '@threadplane/answer-ui';
+const observe = (event: AnswerUiEvent) => { event.elapsedMs.toFixed(); };
+const workers: WorkerPolicy = 'visible';
+angularChat({options: {workers, onEvent: (e: AngularChatEvent) => observe(e)}});
+reactChat({options: {workers, onEvent: (e: ReactChatEvent) => observe(e)}});
 import {signal} from '@angular/core';
 const part: AnswerUiPart = {type:'answer-ui',key:'0:0',index:0,position:1,epoch:0,source:'',phase:'streaming'};
-export function Block() { const answer = useAnswerUiPart(part); answer.retry(); return answer.status === 'ready' ? answer.frame?.revision : null; }
-export function inject(): AnswerUiSignals { return Math.random() ? injectAnswerUiPart(signal(part)) : injectAnswerUiPart(part, {compact: true}); }
+export function Block() { const answer = useAnswerUiPart(part, {workers, onEvent: (e: ReactEvent) => observe(e)}); answer.retry(); return answer.status === 'ready' ? answer.frame?.revision : null; }
+export function inject(): AnswerUiSignals { return Math.random() ? injectAnswerUiPart(signal(part)) : injectAnswerUiPart(part, {compact: true, workers, onEvent: (e: AngularEvent) => observe(e)}); }
 // The tracker factory passes through with its own type, and this package
 // needs no content package installed to say so.
 const tracker = () => ({update: (text: string) => [text]});
