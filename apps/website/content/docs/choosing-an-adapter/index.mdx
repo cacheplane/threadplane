@@ -152,7 +152,7 @@ export class App {
 
 ## Connect a React app
 
-If you built the [React quickstart](/docs/react/getting-started/quickstart), you’re done. You replaced `src/session.ts`. `AgentProvider` already calls that factory.
+If you built the [React quickstart](/docs/react/getting-started/quickstart), `AgentProvider` already calls the factory in `src/session.ts`.
 
 <div className="qs-example ad-binding">
 
@@ -187,7 +187,7 @@ The two chats can share components. They have separate conversations, tools and 
 
 ## Will my conversation survive a reload?
 
-Send **Where should I start a day in Portland?** Save the thread ID, reload the app and ask **What’s within walking distance of there?** Check that the first message comes back before you send the follow-up.
+Send **Where should I start a day in Portland?** Save the thread ID, reload the app and ask **What can I see within walking distance of there?** Check that the first message comes back before you send the follow-up.
 
 <div className="ad-pair">
 <div>
@@ -203,14 +203,14 @@ Reopen the thread on the same deployment. LangGraph uses checkpoints to restore 
 
 <AdapterName adapter="ag-ui" />
 
-Check what your endpoint retains. The session can replay saved events or load a `persistence` record from your app’s store. A stored thread ID alone can’t recreate the conversation.
+Check what your endpoint retains. The session can replay saved events or load a `persistence` record from your app’s store. A thread ID alone cannot restore the conversation.
 
 [Angular recovery](/docs/angular/ag-ui/guides/interrupts#failures-retry-and-restoration) · [React recovery](/docs/react/ag-ui/guides/deployment#how-can-a-traveler-reopen-a-trip)
 
 </div>
 </div>
 
-Switching adapters doesn’t move checkpoints. If you have a pending approval, test a reload **before** you approve it. If you lose the connection **after** sending a decision, check the server’s state before you retry.
+Checkpoints stay with the original backend. If you have a pending approval, test a reload **before** you approve it. If you lose the connection **after** sending a decision, check the server’s state before you retry.
 
 ## How do I resume an approval?
 

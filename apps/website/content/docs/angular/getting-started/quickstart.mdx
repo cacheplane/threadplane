@@ -5,7 +5,7 @@ description: Build a streaming Angular chat, connect a model, run a client tool 
 
 # Build your first Angular conversation
 
-Let’s plan a day in Portland. We’ll stream a reply, [connect a model](#send-your-first-message-to-a-model) and show a café from your itinerary right in the chat.
+Build a chat that plans a day in Portland. Stream a reply, [connect a model](#send-your-first-message-to-a-model) and show a café from your itinerary right in the chat.
 
 [Install Threadplane](/docs/angular/chat/getting-started/installation) in a standalone Angular 20–22 app. The first reply runs in your browser without an API key.
 
@@ -66,13 +66,13 @@ This replay starts with an empty conversation. Step through **Send**, **Stream**
 
 <TurnReplay framework="angular" />
 
-[Open the Workbench](/docs/angular/getting-started/workbench) to inspect a turn, or [try a hosted agent in Run](/docs/angular/getting-started/quickstart?mode=run). We’ll use your local app for the next steps.
+[Open the Workbench](/docs/angular/getting-started/workbench) to inspect a turn, or [try a hosted agent in Run](/docs/angular/getting-started/quickstart?mode=run). Continue in your local app.
 
 ## Send your first message to a model
 
 Replace the script with a Python agent. It calls OpenAI and streams the reply back to the same chat over AG-UI. Already have a server? [Connect LangGraph](/docs/angular/langgraph/getting-started/quickstart) or [connect AG-UI](/docs/angular/ag-ui/getting-started/quickstart).
 
-For the café walkthrough, you’ll need [uv](https://docs.astral.sh/uv/getting-started/installation/), an OpenAI API key and the ID of a model that supports tool calling. Requests use your OpenAI account.
+To try the café example, you need [uv](https://docs.astral.sh/uv/getting-started/installation/), an OpenAI API key and the ID of a model that supports tool calling. Requests use your OpenAI account.
 
 <a className="qs-download" href="/quickstart/agent.py" download="agent.py">Download agent.py</a>
 
@@ -167,7 +167,7 @@ export const appConfig: ApplicationConfig = {
 
 Run `npx ng serve` again. Open the app and ask **Where should I start a day in Portland?**
 
-Follow up with **What’s within a ten-minute walk of there?** The adapter uses `context` to keep both questions on the same thread, so the model knows what “there” means.
+Follow up with **What can I see within a ten-minute walk of there?** The adapter uses `context` to keep both questions on the same thread, so the model knows what “there” means.
 
 </div>
 <QuickstartRecording framework="angular" />
@@ -181,7 +181,7 @@ If the browser blocks the request, check the URL the Angular CLI printed. The ag
 
 The model can suggest a café. How does it know which one you saved?
 
-Create `src/app/cafe.ts`. Give the model a tool called `getCafe`. The handler runs in the browser. Here it returns one saved stop. In your app, you’d read it from state.
+Create `src/app/cafe.ts`. Give the model a tool called `getCafe`. The handler runs in the browser. This example returns one saved stop. In your app, read it from state.
 
 ```ts {5-9} title="src/app/cafe.ts"
 export const tools = {
@@ -221,7 +221,7 @@ export const appConfig: ApplicationConfig = {
 
 Reload the app so the session picks up the tool. Ask **Where can I get coffee nearby? Use getCafe.**
 
-When the model calls `getCafe` once, you’ll see two `POST` requests to `/agent`. The first sends the tool description and input schema. Chat runs the handler and sends the result in the second request. Look for **Case Study Coffee** in its payload.
+Look for two `POST` requests to `/agent` when the model calls `getCafe`. The first sends the tool description and input schema. Chat runs the handler and sends the result in the second request. Look for **Case Study Coffee** in its payload.
 
 In `agent.py`, `bind_client_tools` gives the model the tool definitions. The handler stays in the browser.
 
@@ -233,11 +233,11 @@ async def reply(state: State):
     return {"messages": [answer]}
 ```
 
-Only return fields you’re willing to send to the model. Keep credentials and permission checks on the server.
+Return only the fields the model needs. Keep credentials and permission checks on the server.
 
 ## Render the tool result
 
-Let’s show the address and price as soon as `getCafe` finishes. Create `src/app/cafe-card.ts`.
+Show the address and price as soon as `getCafe` finishes. Create `src/app/cafe-card.ts`.
 
 <div className="qs-example qs-tool">
 
@@ -299,12 +299,12 @@ Change `price` to `5` in `cafe.ts`. Reload and ask **Where can I get coffee near
 
 What if five of us want coffee? Move **Coffees** from **2** to **5**. The total goes from **$8** to **$20** without another model call.
 
-Here’s the Markdown for that reply. Your `0.4.0` app displays the block as code until you enable Answer UI with the experimental packages below.
+The reply combines Markdown with an Answer UI block. Your `0.4.0` app displays the block as code until you enable Answer UI with the experimental packages below.
 
 <div className="qs-example">
 
 ~~~md title="Assistant reply"
-Let’s budget **$4 per cup**.
+Plan on **$4 per cup**.
 
 ```answer-ui-v1
 function Answer() {
@@ -415,7 +415,7 @@ export class App {
 <img src="/screenshots/quickstart/angular-json-render.webp" width="800" height="236" alt="An itinerary with coffee on Burnside at 9 AM and Powell’s Books at 10 AM." />
 </div>
 
-Change **Coffee on Burnside** to **Case Study Coffee** in `morning.elements.morning.props.stops`. Save the file and check the first stop. Restore `src/app/app.ts` when you’re ready to go back to chat.
+Change **Coffee on Burnside** to **Case Study Coffee** in `morning.elements.morning.props.stops`. Save the file and check the first stop. Restore `src/app/app.ts` to return to chat.
 
 [Render your own components from JSON](/docs/angular/render/getting-started/quickstart).
 

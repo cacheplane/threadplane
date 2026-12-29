@@ -1,6 +1,6 @@
 export const COFFEE_QUESTION = 'What will coffee cost our group?';
 
-export const COFFEE_REPLY = `Let’s budget **$4 per cup**.
+export const COFFEE_REPLY = `Plan on **$4 per cup**.
 
 \`\`\`answer-ui-v1
 function Answer() {
