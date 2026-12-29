@@ -118,6 +118,26 @@ aside input:focus-visible {
   overflow: auto;
   font: 13px/1.65 var(--font-mono);
 }
+@media (pointer: coarse) {
+  .bar :is(select, button),
+  aside :is(input, button) {
+    min-height: 44px;
+  }
+  .bar select,
+  aside input {
+    font-size: 16px;
+  }
+  /* The native WebKit menu can shrink below min-height on a touch screen. */
+  .bar select {
+    appearance: none;
+    padding-inline-end: 36px;
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-size: 5px 5px;
+    background-position: right 18px center, right 13px center;
+    background-repeat: no-repeat;
+  }
+}
 @media (max-width: 760px) {
   body {
     width: calc(100% - 24px);
