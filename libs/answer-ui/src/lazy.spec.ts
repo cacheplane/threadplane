@@ -152,6 +152,14 @@ test('the chat entries are the registration modules, and the framework entries r
   expect(staticGraph('preload.ts').files).toEqual(['preload.ts']);
 });
 
+test('ordinary Markdown loads neither Pretable nor an interactive renderer before its first table', () => {
+  const graph = staticGraph('tables.ts');
+  expect(graph.files).toEqual(['tables.ts']);
+  expect(graph.bare).toEqual([]);
+  expect(readFileSync(resolve(import.meta.dirname, 'tables.ts'), 'utf8'))
+    .toContain("import('./view/grid-rows.js')");
+});
+
 test('what the registrations say without the renderer are the default strings', async () => {
   const { defaultLabels } = await import('./view/labels');
   const { RELOAD, UNLOADED } = await import('./preload');

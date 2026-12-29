@@ -21,6 +21,7 @@ import {
 } from './preload.js';
 import type { AnswerUiSettings } from './settings.js';
 
+export type { AnswerUiSources, TraceField } from './api.js';
 export type { AnswerUiBindingOptions, WorkerPolicy } from './binding.js';
 export type { AnswerUiPart } from './part-feed.js';
 export type { AnswerUiComponents } from './view/react.js';
@@ -30,6 +31,8 @@ export {
   createAnswerUiSettings,
   type AnswerUiBlockSettings,
   type AnswerUiControl,
+  type AnswerUiControlKind,
+  type AnswerUiRendered,
   type AnswerUiSettings,
   type AnswerUiTurn,
 } from './settings.js';
@@ -97,7 +100,9 @@ export interface AnswerUiOptions<M, P = never> {
    */
   readonly accepts?: (message: M) => boolean;
   /** Replace selected controls of the default renderer. */
-  readonly components?: AnswerUiComponents;
+  readonly components?: Omit<AnswerUiComponents, 'sources'>;
+  /** Return only evidence this particular message and block may show. */
+  readonly sources?: (messageId: string, block: number) => import('./api.js').AnswerUiSources | undefined;
   /** Replaces the chat's strings for these blocks. */
   readonly labels?: Partial<AnswerUiLabels>;
   /**
@@ -204,7 +209,9 @@ export function answerUi<M extends { readonly id: string }, P = never>(
         part: props.part,
         // A block key is unique only within its message.
         rowId: props.message.id,
-        components,
+        components: options.sources || (components && 'sources' in components)
+          ? { ...components, sources: options.sources?.(props.message.id, props.part.index) }
+          : components,
         labels: merged,
         notices,
         options: binding,

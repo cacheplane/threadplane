@@ -1,0 +1,200 @@
+{
+  "domain": "science",
+  "area": "intent-continuity",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "motion-distance",
+      "persona": "A student reading a motion graph",
+      "register": "class exercise",
+      "need": "Relate signed velocity to displacement and distance.",
+      "turns": [
+        {
+          "say": "A cart travels at 3 m/s for 4 s, then at −2 m/s for 3 s. Why are distance and displacement different? Let me vary the return time.",
+          "intent": "vary-return",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the return leg separates distance from position.",
+            "layout": "A short explanation and adjustable return leg.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the duration of the return leg."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compare distance and displacement."
+              }
+            ],
+            "interactions": [
+              "Change the duration of the return leg."
+            ],
+            "defaults": "Keep the outward leg at 12 m.",
+            "mustBeTrue": [
+              "The trip covers 18 m with a net displacement of 6 m."
+            ]
+          }
+        },
+        {
+          "say": "Make the second leg 6 seconds. Net displacement in metres, just the number?",
+          "intent": "read-return",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The displacement is now one fixed value.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The cart travels back for six seconds.",
+            "mustBeTrue": [
+              "The return leg cancels the outward displacement."
+            ],
+            "exactText": "0"
+          }
+        },
+        {
+          "say": "Give me one sentence I can write beside that zero so it’s clear the cart did move.",
+          "intent": "explain-return",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The sentence is a caption beside the answer.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the requested wording."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the six-second return.",
+            "mustBeTrue": [
+              "The cart returned to its starting position."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ]
+    },
+    {
+      "id": "chat-sound-echo",
+      "persona": "A student timing an echo",
+      "register": "class exercise",
+      "need": "Connect a round-trip time to the one-way distance.",
+      "turns": [
+        {
+          "say": "My echo came back after 0.6 seconds. Use 340 m/s. Explain the factor of two and let me try other delays.",
+          "intent": "work-backwards",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Varying the delay tests the round-trip explanation.",
+            "layout": "A brief explanation and an adjustable delay.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Try a different round-trip delay."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the one-way distance."
+              }
+            ],
+            "interactions": [
+              "Try a different round-trip delay."
+            ],
+            "defaults": "Use 340 m/s and 0.6 s.",
+            "mustBeTrue": [
+              "A delay of 0.6 s gives a distance of 102 m."
+            ]
+          }
+        },
+        {
+          "say": "Can I get that as a standalone calculator only, with an editable sound speed too?",
+          "intent": "standalone-tool",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The reader wants to reuse the calculation.",
+            "layout": "One standalone interactive block.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Change speed and delay independently."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the new distance."
+              }
+            ],
+            "interactions": [
+              "Change speed and delay independently."
+            ],
+            "defaults": "Retain the previous delay and speed.",
+            "mustBeTrue": [
+              "Use half the product of speed and delay."
+            ]
+          }
+        },
+        {
+          "say": "For 0.4 seconds and 330 m/s, how many metres away is the wall? Just the number.",
+          "intent": "read-echo",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "The user has supplied both inputs.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the new speed and delay.",
+            "mustBeTrue": [
+              "The round trip is 132 metres."
+            ],
+            "exactText": "66"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "metric",
+        "input"
+      ]
+    }
+  ]
+}

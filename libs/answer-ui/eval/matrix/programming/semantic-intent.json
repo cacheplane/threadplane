@@ -1,0 +1,319 @@
+{
+  "domain": "programming",
+  "area": "semantic-intent",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "switch-board",
+      "persona": "A junior developer building a station display",
+      "register": "pair programming",
+      "need": "Check how a departures board chooses a message for each train status.",
+      "turns": [
+        {
+          "say": "The station app has a few different messages for the same spot on screen. Can you search the demo docs for Angular control flow and tell me in one sentence which built-in keyword handles several cases?",
+          "intent": "find-branch",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer needs the name of a feature before trying it.",
+            "layout": "One sentence with a link to the control flow guide.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the multiway branch."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the demo guide to built-in template control flow.",
+            "mustBeTrue": [
+              "The guide lists @switch alongside @if and @for."
+            ]
+          }
+        },
+        {
+          "say": "The API sends on_time or late. Those should read “On time” and “Delayed”. Why do we need a fallback? I keep getting odd values from staging and I'd like to see what a passenger would see for whatever I type in.",
+          "intent": "probe-fallback",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Unexpected values make the fallback easier to understand in context.",
+            "layout": "A short reason and a departure message driven by a free text status.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what happens if no case matches."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Accept a raw status from the API."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Show the corresponding passenger message."
+              }
+            ],
+            "interactions": [
+              "Try both known values and an unfamiliar status."
+            ],
+            "defaults": "Use the two supplied status strings and a distinct fallback.",
+            "mustBeTrue": [
+              "The two defined cases display their supplied messages.",
+              "An unexpected value produces a fallback instead of either known status."
+            ]
+          }
+        },
+        {
+          "say": "For the design review I only want the working sign. Give cancelled its own “Cancelled” message, use “Ask staff” for everything else we don't recognise and open on a mystery value called held.",
+          "intent": "revise-fallback",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The designer needs to test the revised mapping on the sign itself.",
+            "layout": "One sign with a status field and the current message.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "Enter any status, including one outside the list."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Render the updated message."
+              }
+            ],
+            "interactions": [
+              "Replace held with cancelled and then late."
+            ],
+            "defaults": "Open with held in the status field.",
+            "mustBeTrue": [
+              "The first message reads “Ask staff”.",
+              "The new cancelled case reads “Cancelled” and the other two known cases keep their messages."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "text-field",
+        "badge"
+      ]
+    },
+    {
+      "id": "style-preview",
+      "persona": "A developer wiring a theme editor to a signal",
+      "register": "design handoff",
+      "need": "Check that a sample color and its CSS value stay in sync as channels change.",
+      "turns": [
+        {
+          "say": "Search the demo docs for Angular signals. How would one keep a color chip and its CSS hex code in sync? I'm tuning the blue channel by eye from 0 to 255 with red at 34 and green at 68. Blue is 102 right now.",
+          "intent": "explain-color-state",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A sourced explanation and a working sample connect one changing value to both outputs.",
+            "layout": "A sentence about reactive state above a chip and matching hex value.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how both displays use the same changing value."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary blue across all byte values."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Show the resulting color."
+              },
+              {
+                "kind": "code",
+                "purpose": "Display the CSS hex value."
+              }
+            ],
+            "interactions": [
+              "Move blue from 102 to zero and compare the chip and code."
+            ],
+            "defaults": "Use RGB values 34, 68 and 102.",
+            "mustBeTrue": [
+              "The demo describes changing values without manual subscriptions.",
+              "The chip starts at #224466 and reaches #224400 at zero blue."
+            ]
+          }
+        },
+        {
+          "say": "Can the designer get the swatches on their own? Keep the original beside the new one for reference. This time red and blue are both up for grabs, with both hex codes underneath.",
+          "intent": "compare-swatches",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The designer needs a stable visual reference alongside the adjustable sample.",
+            "layout": "Two chips with matching codes and controls for the new color.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Compare original and candidate colors."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show both hex values."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Adjust red and blue independently."
+              }
+            ],
+            "interactions": [
+              "Change red, then blue, and check that the original remains fixed."
+            ],
+            "defaults": "Start both swatches at the original RGB values with green fixed at 68.",
+            "mustBeTrue": [
+              "The reference stays #224466.",
+              "Only the first and last byte pairs can vary in the candidate."
+            ]
+          }
+        },
+        {
+          "say": "I settled on red 0 and blue 255. What's the new swatch in lowercase six-digit hex? Include the # and nothing else.",
+          "intent": "copy-color",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 7,
+            "exactText": "#0044ff",
+            "why": "The value goes directly into a stylesheet.",
+            "layout": "One lowercase hex literal.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write the selected color."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep green at 68.",
+            "mustBeTrue": [
+              "Zero red is 00, green is 44 and blue is ff."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "svg",
+        "code"
+      ]
+    },
+    {
+      "id": "sort-stability",
+      "persona": "A developer reproducing an ordering bug",
+      "register": "test case",
+      "need": "Track the order of tied results when a scoreboard changes sort direction.",
+      "turns": [
+        {
+          "say": "I'm testing a JS scoreboard. The incoming rows in order are Jo 7, Bo 9, Ali 7, Dee 9. I only need a working table that goes from low scores first to high scores first and back. Start low and keep ties in arrival order.",
+          "intent": "order-scores",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Switching direction exposes implementations that reverse tied rows.",
+            "layout": "A score table with a direction choice.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Show each name with its score."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch the primary sort direction."
+              }
+            ],
+            "interactions": [
+              "Switch to descending scores and return to ascending scores."
+            ],
+            "defaults": "Start with the original four rows sorted low to high.",
+            "mustBeTrue": [
+              "The first order is Jo, Ali, Bo, Dee.",
+              "Bo precedes Dee and Jo precedes Ali in both directions."
+            ]
+          }
+        },
+        {
+          "say": "What goes in my high-first test fixture? Names only in order, joined with commas and no spaces or quotes.",
+          "intent": "copy-fixture",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 13,
+            "exactText": "Bo,Dee,Jo,Ali",
+            "why": "The test needs one literal expected value.",
+            "layout": "A comma-delimited string.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the stable descending order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Sort by score descending with arrival order for ties.",
+            "mustBeTrue": [
+              "Rows with nine points come first and ties keep their arrival order."
+            ]
+          }
+        },
+        {
+          "say": "A teammate just reversed the low-first array. Why would that fail this test? I'd like to put the two high-first results side by side and see when they disagree as I change Jo's score.",
+          "intent": "compare-reversal",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reordering tied rows explains the test failure, and a changing score reveals which tie remains.",
+            "layout": "An explanation and two labeled orderings with a shared score input.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what reversing does to tied rows."
+              },
+              {
+                "kind": "input",
+                "purpose": "Edit only Jo's score."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Compare the two descending results."
+              }
+            ],
+            "interactions": [
+              "Raise Jo from seven to eight to separate Jo from Ali."
+            ],
+            "defaults": "Use the original arrival order and scores.",
+            "mustBeTrue": [
+              "Reversing the initial ascending result gives Dee, Bo, Ali, Jo.",
+              "At eight points Jo is ahead of Ali in both results, but Bo and Dee still switch places."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "choice",
+        "text",
+        "input",
+        "comparison-table"
+      ]
+    }
+  ]
+}

@@ -1,38 +1,29 @@
 /*
  * @threadplane/design-tokens/tokens.css
- *
  * GENERATED FILE — DO NOT EDIT BY HAND.
- *
- * Plain `:root { --ds-* }` custom properties for consumers that do not run
- * Tailwind (the Angular cockpit and example apps). Same values as theme.css,
- * different naming convention and no `@theme` wrapper.
- *
- * Regenerate with:
- *   npx nx run design-tokens:generate-theme-css
- *
- * Source of truth:
- *   - libs/design-tokens/src/lib/light.ts
- *   - libs/design-tokens/src/lib/base.ts
- *
- * The names here are a consumer contract — cockpit and example apps reference
- * them. ds-var-contract.spec.ts fails if one disappears.
+ * Regenerate from cssVars('light') with npx nx run design-tokens:generate-theme-css
  */
 :root {
-  /* Colors */
-  --ds-bg: rgb(255, 255, 255);
-  --ds-accent: #15253E;
-  --ds-accent-hover: #0E1B2E;
-  --ds-accent-light: #FFAF00;
-  --ds-accent-glow: rgba(255, 175, 0, 0.28);
-  --ds-accent-border: rgba(255, 175, 0, 0.35);
-  --ds-accent-border-hover: rgba(255, 175, 0, 0.55);
-  --ds-accent-surface: rgba(255, 175, 0, 0.10);
+  --ds-canvas: #fff;
+  --ds-surface: #fff;
+  --ds-surface-tinted: #f6f7f9;
+  --ds-surface-dim: #f1f3f6;
+  --ds-border: #e7e9ed;
+  --ds-border-strong: #c8ced8;
   --ds-text-primary: #0A0A0A;
-  --ds-text-secondary: rgb(70, 70, 70);
-  --ds-text-muted: rgb(115, 115, 115);
-  --ds-text-inverted: rgb(255, 255, 255);
+  --ds-text-secondary: #464646;
+  --ds-text-muted: #5b626d;
+  --ds-text-inverted: #fff;
+  --ds-bg: #fff;
   --ds-sidebar-bg: rgba(255, 255, 255, 0.45);
-  /* Brand (invariant — identical in tokens.css and tokens-dark.css) */
+  --ds-accent: #15253E;
+  --ds-accent-contrast: #fff;
+  --ds-accent-hover: #0E1B2E;
+  --ds-accent-glow: rgba(255, 175, 0, 0.28);
+  --ds-accent-border: #e7e9ed;
+  --ds-accent-border-hover: #c8ced8;
+  --ds-accent-surface: #fff1d2;
+  --ds-accent-light: #FFAF00;
   --ds-signal: #FFAF00;
   --ds-signal-strong: #FFB700;
   --ds-scope: #15253E;
@@ -41,26 +32,16 @@
   --ds-angular-red: #DD0031;
   --ds-render-green: #1a7a40;
   --ds-chat-purple: #5a00c8;
-
-  /* Surfaces */
-  --ds-canvas: rgb(255, 255, 255);
-  --ds-surface: rgb(255, 255, 255);
-  --ds-surface-tinted: rgb(251, 251, 251);
-  --ds-surface-dim: rgb(245, 245, 245);
-  --ds-border: rgb(229, 229, 229);
-  --ds-border-strong: rgb(200, 200, 200);
-
-  /* Typography */
-  --ds-font-display: "Archivo Black", system-ui, sans-serif;
-  --ds-font-sans: Archivo, system-ui, sans-serif;
+  --ds-font-display: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --ds-font-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --ds-font-diagram: Inter, system-ui, sans-serif;
   --ds-font-mono: "JetBrains Mono", ui-monospace, monospace;
-
-  /* Typography — type scale */
-  --ds-h1-size: clamp(48px, 6vw, 72px);
-  --ds-h1-line: 1.08;
-  --ds-h2-size: clamp(36px, 4.5vw, 56px);
-  --ds-h2-line: 1.12;
+  --ds-h1-size: clamp(42px, 5vw, 64px);
+  --ds-h1-line: 1.04;
+  --ds-h1-weight: 600;
+  --ds-h2-size: clamp(30px, 3vw, 40px);
+  --ds-h2-line: 1.15;
+  --ds-h2-weight: 600;
   --ds-h3-size: 28px;
   --ds-h3-line: 1.25;
   --ds-h3-weight: 600;
@@ -68,29 +49,45 @@
   --ds-eyebrow-line: 1.4;
   --ds-eyebrow-weight: 700;
   --ds-eyebrow-spacing: 0.12em;
-  --ds-body-lg-size: 20px;
-  --ds-body-lg-line: 1.6;
+  --ds-body-lg-size: 19px;
+  --ds-body-lg-line: 1.55;
   --ds-body-size: 16px;
   --ds-body-line: 1.6;
   --ds-caption-size: 14px;
   --ds-caption-line: 1.5;
-
-  /* Shadows */
-  --ds-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --ds-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.10), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-  --ds-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.10), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  --ds-shadow-sm: none;
+  --ds-shadow-md: none;
+  --ds-shadow-lg: none;
   --ds-shadow-focus: 0 0 0 3px rgba(21, 37, 62, 0.30);
-
-  /* Radius */
   --ds-radius-sm: 6px;
-  --ds-radius-md: 10px;
-  --ds-radius-lg: 14px;
-  --ds-radius-xl: 20px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 12px;
+  --ds-radius-xl: 16px;
   --ds-radius-full: 999px;
-
-  /* Space */
-  --ds-section-y: clamp(64px, 8vw, 120px);
-  --ds-section-y-tight: clamp(48px, 6vw, 80px);
-  --ds-container-x: clamp(20px, 4vw, 40px);
-  --ds-container-max: 1200px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-7: 28px;
+  --ds-space-8: 32px;
+  --ds-space-9: 36px;
+  --ds-space-10: 40px;
+  --ds-space-11: 44px;
+  --ds-space-12: 48px;
+  --ds-space-14: 56px;
+  --ds-space-16: 64px;
+  --ds-space-18: 72px;
+  --ds-space-20: 80px;
+  --ds-space-24: 96px;
+  --ds-page-top: 32px;
+  --ds-card-padding: 24px;
+  --ds-control-sm: 32px;
+  --ds-control-md: 36px;
+  --ds-control-lg: 44px;
+  --ds-section-y: 64px;
+  --ds-section-y-tight: 48px;
+  --ds-container-x: 16px;
+  --ds-container-max: 1180px;
 }

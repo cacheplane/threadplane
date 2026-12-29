@@ -1,0 +1,318 @@
+{
+  "domain": "programming",
+  "area": "interaction-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "print-queue",
+      "persona": "A new developer learning JavaScript array methods",
+      "register": "pairing session",
+      "need": "Track the first pending job as a small print queue changes.",
+      "turns": [
+        {
+          "say": "Here's my JavaScript print queue. `const q = ['map', 'card']; q.push('flyer'); q.shift(); q.push('sign');` Can I have just a replay where I advance one statement at a time and go back? I'd like to see the queue with the front marked after each one.",
+          "intent": "trace-queue",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The learner needs to follow the same array as each statement runs.",
+            "layout": "A step control, highlighted source and a row of jobs with the first marked.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Move forward and backward through statements."
+              },
+              {
+                "kind": "code",
+                "purpose": "Indicate the current statement."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the jobs in order with the front marked."
+              }
+            ],
+            "interactions": [
+              "Step past shift, advance to the end and then go back two statements."
+            ],
+            "defaults": "Begin at the declaration with map ahead of card.",
+            "mustBeTrue": [
+              "The first push appends flyer and shift removes map.",
+              "The final queue holds card, flyer and sign in that order."
+            ]
+          }
+        },
+        {
+          "say": "For a comment in the source, give me one line of plain text I can paste above `q.shift()` explaining which job leaves and why. Start it with //. No extra notes.",
+          "intent": "comment-dequeue",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer needs an inline comment for a particular operation.",
+            "layout": "A single JavaScript comment beginning with two slashes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the job removed from the front."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Place the comment after flyer has been added.",
+            "mustBeTrue": [
+              "Map is still at the front when shift removes the first job."
+            ]
+          }
+        },
+        {
+          "say": "If I put `q.unshift('poster')` right after that shift, which job ends up second when the whole snippet finishes?",
+          "intent": "locate-job",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The modified snippet has one job in the requested position.",
+            "layout": "The job name with optional context.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the second job in the final queue."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Insert poster at the front before pushing sign.",
+            "mustBeTrue": [
+              "The final order is poster, card, flyer and sign, so card comes second."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "code",
+        "cells",
+        "text"
+      ]
+    },
+    {
+      "id": "file-labels",
+      "persona": "A developer checking a label formatter for a photo album",
+      "register": "code review",
+      "need": "Work out how JavaScript string operations handle filenames with several dots.",
+      "turns": [
+        {
+          "say": "My album script uses `name.split('.')[0]` in JavaScript for the label under each picture. What label does `blue.boat.png` get? Plain text, just the label exactly as it appears.",
+          "intent": "read-label",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 4,
+            "exactText": "blue",
+            "why": "The developer wants the current label verbatim.",
+            "layout": "One literal label.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the first segment of the name."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Split at every period and read element zero.",
+            "mustBeTrue": [
+              "The first period follows blue."
+            ]
+          }
+        },
+        {
+          "say": "I only meant to drop the file extension. Why does that work for `lake.png` but lose part of the name on the boat picture? What would happen with `red.kite.large.jpg`?",
+          "intent": "compare-labels",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The contrast between taking the first segment and keeping everything before the last dot becomes clearer across several examples.",
+            "layout": "A short diagnosis and an example comparing both rules for a given name.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which dot determines each label."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Try the three filenames."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the original expression and a rule that removes the final extension."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare their outputs."
+              }
+            ],
+            "interactions": [
+              "Compare the lake, boat and kite names in turn."
+            ],
+            "defaults": "Use the supplied filenames with ordinary nonempty extensions.",
+            "mustBeTrue": [
+              "Both rules yield lake for lake.png.",
+              "The original gives blue and red where the intended labels are blue.boat and red.kite.large."
+            ]
+          }
+        },
+        {
+          "say": "I also found a file called `cover` with no extension. How do I keep its name intact? Let me click any of the four filenames to see the last dot's index and the corrected label for that file.",
+          "intent": "inspect-extension",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The missing-dot case needs a guard and the developer wants to inspect each filename separately.",
+            "layout": "A brief explanation with selectable filenames and a per-file result.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the result of searching for a missing dot."
+              },
+              {
+                "kind": "table",
+                "purpose": "Inspect one filename at a time."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the zero-based last dot index and corrected label."
+              }
+            ],
+            "interactions": [
+              "Inspect cover, the kite picture and the boat picture."
+            ],
+            "defaults": "Retain all three pictures and add the extensionless name.",
+            "mustBeTrue": [
+              "The last dot index is −1 for cover and its label stays cover.",
+              "The indices are 4 for lake.png, 9 for blue.boat.png and 14 for red.kite.large.jpg.",
+              "Only the final extension is removed from the three picture names."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "text-field",
+        "code",
+        "table"
+      ]
+    },
+    {
+      "id": "letter-slice",
+      "persona": "A Python learner preparing name badges for a workshop",
+      "register": "practice exercise",
+      "need": "Compare the leading and trailing letters taken from a badge name.",
+      "turns": [
+        {
+          "say": "In Python I'm shortening the badge name `ORCHARD` to three letters. Why do `name[:3]` and `name[-3:]` give different answers if they both use a three? Are there lengths where the two pieces overlap?",
+          "intent": "compare-slices",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving two slice boundaries over the same word shows when positions belong to both slices.",
+            "layout": "A short explanation and aligned letters with both slices marked for a common length.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the excluded stop and the start measured from the end."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Try positive lengths up to seven."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show original positions covered by each slice."
+              },
+              {
+                "kind": "code",
+                "purpose": "Display both results for the current length."
+              }
+            ],
+            "interactions": [
+              "Compare lengths three and four."
+            ],
+            "defaults": "Start from ORCHARD with three letters in each slice.",
+            "mustBeTrue": [
+              "The first three letters are ORC and the last three are ARD.",
+              "At length four both slices include the central H."
+            ]
+          }
+        },
+        {
+          "say": "For the workshop, could I get just the badge preview? Let me flip between the first four and the last four letters of that same name. Start with the ending.",
+          "intent": "choose-badge",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The learner needs a badge that switches between the two slice results.",
+            "layout": "A choice of ends with one large badge.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select the leading or trailing four letters."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Display the active four-letter slice."
+              }
+            ],
+            "interactions": [
+              "Switch to the beginning and then back to the ending."
+            ],
+            "defaults": "Start on the last four letters of ORCHARD.",
+            "mustBeTrue": [
+              "The first four letters are ORCH and the last four are HARD."
+            ]
+          }
+        },
+        {
+          "say": "We're using the ending. Send the Python slice expression alone as plain text for my worksheet, using the variable `name` and the same negative index style. No spaces or backticks.",
+          "intent": "copy-expression",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 9,
+            "exactText": "name[-4:]",
+            "why": "The worksheet needs a particular slice expression.",
+            "layout": "One unquoted expression.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write the selected slice with a negative start."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the last four characters and omit the stop.",
+            "mustBeTrue": [
+              "The start is minus four and the slice runs through the end."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "cells",
+        "code",
+        "choice",
+        "badge"
+      ]
+    }
+  ]
+}

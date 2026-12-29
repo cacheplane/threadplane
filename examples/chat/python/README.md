@@ -48,19 +48,155 @@ saves the text it showed, without a mark. For that case a step of its own,
 `mark_question`, puts the same mark on the question before `generate` starts.
 An answer counts as marked when it is, or when its question is.
 
-The instructions are a committed text file,
-`src/prompts/answer_ui_message_instructions.txt`, because the engine is a
-TypeScript package. Regenerate it after the engine's language changes:
+By default, Answer UI uses rules to choose instructions for the latest question.
+Up to three recent user messages supply the topic, with at most the last
+8,192 characters of each used for matching. Selection happens before the
+app adds control settings. For follow-ups, the graph checks for a complete
+block in the preceding assistant reply. When the client reports enabled
+controls for that same Answer UI message, their kinds and a recent change
+can distinguish a question about a displayed value from a request to
+extend the example. The system instructions contain no control values,
+labels or text from the reply. The graph appends only fixed text from
+`src/prompts/answer_ui_message_instructions.json`. It reads the catalog
+once per process and needs no Node process for selection. If the catalog
+is missing or invalid, or the retained part of the latest question is
+blank, the graph uses the full `answer_ui_message_instructions.txt` file.
+
+Set `ANSWER_UI_INTENT=agent` on the server to skip phrase matching and let
+the existing chat model choose the format while answering. This needs the
+current catalog. It uses the same tool bindings and stream and adds no
+classifier request. The older `model` setting retains some language rules.
+Unset the variable to return to the rules benchmark.
+
+If a trusted step already identifies what the user needs, pass a
+version 2 proposal for one answer invocation. For example, a planner
+can describe a request to debug two loops by comparing their iterations.
+
+```python
+from src.graph import answer_ui_run, graph
+
+def propose(invocation_id):
+    return {
+        "version": 2, "turnId": prior.turn_id, "invocationId": invocation_id,
+        "goals": ["debug", "compare"], "subjects": ["code"],
+        "interaction": "step", "constraints": ["brief"],
+    }
+
+with answer_ui_run(proposal=propose) as plans:
+    result = await graph.ainvoke(state)
+```
+
+Here `prior` belongs to this request. The server maps `code` to
+`execution`, intersects the result with any host limits and adds a
+short description of the user's needs. The answering model chooses
+how to present the result. Inspect `plans` for the facts, the offered
+groups and the deferred format decision. See the [shared contract](../../../libs/answer-ui/REFERENCE.md#pass-intent-to-the-answering-model)
+for the supported keys and the older version 1 format preference.
+
+Keep the scope open throughout
+`graph.astream(...)` when streaming. The callback runs at most once.
+Later tool rounds can still use groups configured with
+`answer_ui_run(capabilities=[...])`. Inspect `plans` for decisions and
+fallback reasons. No proposal fields are taken from the client or saved
+to the conversation.
+
+For optional local presentation guidance, set `ANSWER_UI_INTENT=agent`
+and use `answer_ui_run(proposal=propose, rule_presentation=True)`.
+The server replaces the deferred format instruction with a conversation
+rule and keeps the selected component groups. An explicit version 1
+format still wins. This option runs no classifier or planner. The example
+graph can still call tools, generate a thread title or correct a failed block.
+
+The [trajectory tests](tests/test_answer_ui_agent.py) use the same
+control edits as Angular and React. Normal tests use a fake model.
+For eight paid requests using the configured OpenAI key, run
+`ANSWER_UI_LIVE_TRAJECTORIES=1 uv run pytest -q tests/test_answer_ui_agent.py -k live_panel_followup`
+from this directory. Each policy gets identical synthetic histories.
+The last question asks for a calculation absent from the display.
+
+To compare policies on whole conversations, use the [question export](../../../libs/answer-ui/DEVELOPMENT.md#run-the-everyday-conversations).
+From this directory, validate a file first. Use absolute paths for the
+export and a new output file.
+
+```sh
+uv run python -m scripts.answer_ui_eval "$OUT/questions.json" "$OUT/agent-1.json" --policy agent
+```
+
+The preview shows the maximum calls for that file. To collect a paid run,
+add both `--live` and `--max-calls N`. Use an explicit number you are willing
+to spend on that run. The collector reserves up to five answer calls per
+turn for tool rounds, plus a planner call for each planned turn. If the
+maximum exceeds the limit, it stops before sending a request. Reduce the
+export to a few complete conversations to fit a smaller budget. Each run
+has its own limit. SDK retries, token counts and dollar costs are separate.
+For repeated comparisons, keep one file per run.
+
+| `--policy` | How the agent answers |
+| --- | --- |
+| `rules` | The default question and conversation rules. |
+| `agent` | The answering model chooses as it writes. |
+| `tool` | An existing document search call can propose the next answer format. Otherwise the model chooses. |
+| `planned` | The cockpit delegation router proposes the initial format. Subsequent searches use the same path as `tool`. |
+| `semantic-tool` | Search can supply purpose, subjects, interaction and constraints. The model chooses presentation. |
+| `semantic` | The router supplies those facts on the first call. Later calls can use fresh facts from search. |
+| `semantic-routed` | The same planner and search steps supply facts. At each answer call the host uses the conversation rules for the presentation instruction and keeps the semantic component selection. |
+| `semantic-explicit` | The same router and search steps report a nullable action. They use `static_only` for an explicit restriction on the output and `null` when the user leaves the action open. |
+
+The [planner experiment](scripts/answer_ui_plans.py) extends the
+[cockpit router](../../../cockpit/langgraph/subgraphs/python/src/delegation.py)
+with a presentation field for `planned` or an intent field for `semantic`,
+`semantic-routed` and `semantic-explicit`. The explicit variant maps `static_only` to
+`read` and `null` to `unspecified` before submitting the same version 2
+proposal to the host.
+Its normal delegation decision and this field share one call. Ordinary
+chat has no router, so these four experiments **add one paid request per
+started turn** there. The benchmark uses only the extra field and skips
+the research subgraph. Neither `tool` nor `semantic-tool` adds a planning
+request or forces a search.
+
+The collector runs the existing `generate` node with its own conversation
+history. It executes only local document search. It strips intent and
+presentation arguments before running search and retaining the message. Parallel
+proposals must agree. Each proposal expires after one invocation.
+An unsupported tool, five answer calls without a final answer, or a
+reported cutoff stops that thread. Answers are recorded before correction,
+citations or title generation. The [offline scoring guide](../../../libs/answer-ui/DEVELOPMENT.md#score-agent-proposals)
+explains how to distinguish wrong choices from generation failures.
+
+If an answer request failed at the API, first resolve the cause. Validate
+the original export, policy, model settings and instruction snapshot
+against the saved run. The dry run reports how many conversations would
+be collected again.
+
+```sh
+uv run python -m scripts.answer_ui_eval "$OUT/questions.json" "$OUT/agent-1-retry.json" \
+  --policy agent --retry-api-errors-from "$OUT/agent-1.json"
+```
+
+With `--live --max-calls N`, each eligible conversation starts again from its first
+question so the agent can rebuild its own search and message history.
+The collector copies the other conversations into the new file unchanged,
+including tool stops and incomplete answers. It never sends saved replies
+to the model. Keep the original scores and report any recovery separately.
+
+To isolate one change in the final call, compare the
+[interaction phrase](../../../libs/answer-ui/DEVELOPMENT.md#measure-the-interaction-phrase),
+[offered specialist groups](../../../libs/answer-ui/DEVELOPMENT.md#compare-specialist-groups)
+or [presentation guidance](../../../libs/answer-ui/DEVELOPMENT.md#compare-presentation-guidance).
+Each requires Node 24 to validate the open question export. The replay
+collector uses a separate output directory and never advances the
+conversation with an experimental answer.
+
+Regenerate both committed files after the engine's language changes.
 
 ```bash
 npx nx run examples-chat-python:answer-ui-instructions
 ```
 
-The target replaces the file only after the engine has printed the
-instructions, so a failed run leaves it as it was.
-`tests/test_generative_ui_routing.py` fails when the file and the engine's
-`instructions --message` output differ. That test and the helper's shared
-case table are smoke tests, so CI runs them.
+The target checks the output of `instructions --message` and
+`instructions --catalog` before replacing either file. The smoke tests in
+`tests/test_generative_ui_routing.py` check both files against the engine
+and compare Python selection with `instructions --turns -`.
 
 ### Correcting a block
 

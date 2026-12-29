@@ -203,6 +203,15 @@ test('columns and group are counts, within their limits', () => {
   for (const none of [0, 1, 65, 'x', null]) expect(made({ items: three, group: none })).toEqual({ rows });
 });
 
+test('an indexed row that grows past 16 columns wraps with every cell still in order', () => {
+  const items = [...'ab→·····c→······Z'];
+  expect(sound({ items, index: true, columns: items.length })).toEqual({ rows: one(...items), index: 0 });
+  expect(refused({ rows: one(...items), columns: items.length })).toBe('shape');
+  expect(() => made({ items, columns: 17.2 })).toThrow('columns is at most 16');
+  expect(() => made({ items: [...items, 'x'], columns: items.length })).toThrow('columns is at most 16');
+  expect(() => made({ rows: [['A', items], ['B', items]], columns: items.length })).toThrow('columns is at most 16');
+});
+
 test('pointers are [position, name, paint, row], with the habits of writing them', () => {
   const pointers = (value: unknown, more: Props = {}) => sound({ items: three, pointers: value, ...more }).pointers;
   expect(pointers([[0, 'lo'], [1, 'mid', 'signal'], [2, 'hi', 'Red']])).toEqual([[0, 0, 'lo'], [0, 1, 'mid', 'signal'], [0, 2, 'hi', 'bad']]);

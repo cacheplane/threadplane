@@ -1,0 +1,716 @@
+{
+  "domain": "science",
+  "area": "measurements",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "science-repeatability",
+      "persona": "student comparing instrument readings",
+      "register": "pasted-data",
+      "need": "Separate scatter from bias in repeated measurements of a reference object.",
+      "turns": [
+        {
+          "say": "Known mass 50.0 g\nscale A 51.0 51.1 50.9\nscale B 49.5 50.0 50.5\nWhich is more accurate? They want precision too and I always mix them up.",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Distance to the reference and spread are two different features of the same observations.",
+            "layout": "Say A is more repeatable here and B’s mean is closer to the reference. Plot both groups on identical scales with the reference marked.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Use separate rows on a common gram scale. Mark each reading and distinguish the 50.0 g reference."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Show mean, signed mean error and observed range for each group."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Three readings per scale, 50.0 g reference.",
+            "mustBeTrue": [
+              "A’s mean is 51.0 g, signed error +1.0 g and range 0.2 g.",
+              "B’s mean is 50.0 g and range 1.0 g.",
+              "Limit claims to these samples. Three readings cannot establish overall instrument performance."
+            ]
+          }
+        },
+        {
+          "say": "Suppose I know A always reads exactly 1.0 g high. Show what subtracting it does to the dots.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A uniform translation corrects the mean without tightening the group.",
+            "layout": "Keep the original dots on one row and shift a second row left by the applied correction.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Align original and adjusted observations with the same reference."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Amount subtracted from each A observation, 0–1.5 g in tenths."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the adjusted mean and unchanged range."
+              }
+            ],
+            "interactions": [
+              "Use zero to recover A. Subtract 1.5 g to get mean 49.5 g, with range still 0.2 g."
+            ],
+            "defaults": "Subtract 1.0 g, adjusted readings 50.0, 50.1 and 49.9 g.",
+            "mustBeTrue": [
+              "Subtracting a constant shifts the mean by that constant.",
+              "The spread is unchanged. The known bias is an assumption."
+            ]
+          }
+        },
+        {
+          "say": "one sentence to remember which is which?",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A mnemonic should fit on a single line.",
+            "layout": "Contrast closeness to a reference with closeness among repetitions.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use both words explicitly."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Precision concerns repeatability under the same conditions. Accuracy concerns agreement with the reference."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "comparison-table",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-offset-ruler",
+      "persona": "classroom assistant illustrating a measurement",
+      "register": "conversational",
+      "need": "Read a length when an object starts away from zero on a ruler.",
+      "turns": [
+        {
+          "say": "My student's pencil starts at the 2.3 cm mark and ends at 9.1. Can you draw that on a ruler so I can explain why it isn't 9.1 cm long?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The length is an interval distinct from either endpoint.",
+            "layout": "Give 6.8 cm and draw a ruler starting at zero, highlighting the span between the two actual marks.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Label 2.3 and 9.1 cm explicitly on a 0–12 cm axis."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show the difference of readings with the unit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Pencil from 2.3 to 9.1 cm.",
+            "mustBeTrue": [
+              "Measured length is 9.1 − 2.3 = 6.8 cm.",
+              "The unused initial 2.3 cm does not count toward the length."
+            ]
+          }
+        },
+        {
+          "say": "Can I slide the whole pencil without stretching it? Start it at zero this time.",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving both endpoints together makes their invariant difference testable.",
+            "layout": "Keep the ruler fixed and allow only the starting coordinate to change. Display both endpoint readings and the difference.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Move the 6.8 cm segment on the same 12 cm ruler."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Position of left end, 0 to 5.2 cm in tenths."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report current endpoint difference."
+              }
+            ],
+            "interactions": [
+              "At 2.3 cm recover the original drawing. At 5.2 cm the tip meets 12 cm and movement stops."
+            ],
+            "defaults": "Left end 0 cm, right end 6.8 cm.",
+            "mustBeTrue": [
+              "Right end always equals left end plus 6.8 cm.",
+              "The displayed length must stay 6.8 cm despite floating point noise."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-significant-zeros",
+      "persona": "student formatting a physics worksheet",
+      "register": "messy",
+      "need": "Recognize significant trailing zeros and distinguish a reporting rule from a unit conversion.",
+      "turns": [
+        {
+          "say": "how many sig figs in 0.00450 m? pls tell me which zero counts",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The distinction can be marked directly in text.",
+            "layout": "Give three, and identify 4, 5 and the final 0.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why leading zeros serve as placeholders."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "0.00450 m has three significant figures under the usual convention."
+            ]
+          }
+        },
+        {
+          "say": "i have to put that in mm, do i write 4.5 or 4.50",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested notation fits one line.",
+            "layout": "Return 4.50 mm and say the exact conversion preserves the stated precision.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Retain the final zero."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One metre is exactly 1,000 mm.",
+              "Writing 4.50 mm communicates three significant figures."
+            ]
+          }
+        },
+        {
+          "say": "Can you show how to read it on a ruler marked every tenth of a mm vs one marked every hundredth? Zoom in between 4.4 and 4.6.",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same position is being compared on two scales with different graduations.",
+            "layout": "Mark 4.50 mm at the same location in both rows. Show major and minor marks with readable labels.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Use equal widths for 4.40–4.60 mm. Divide one into two intervals and the other into twenty."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Distinguish spacing between marks from the uncertainty of an actual reading."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Fixed target 4.50 mm and identical scale endpoints.",
+            "mustBeTrue": [
+              "4.50 mm lands on a mark of both rulers.",
+              "The finer scale has ten subdivisions per tenth. Exact instrument uncertainty is unspecified."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "diagram",
+        "callout"
+      ]
+    },
+    {
+      "id": "science-balance-tare",
+      "persona": "student reading a virtual balance",
+      "register": "pasted-data",
+      "need": "Separate container mass from sample mass and interpret a negative display.",
+      "turns": [
+        {
+          "say": "empty cup 41 g, cup + beads 73 g, reading after pressing tare with the full cup still there 0 g. Where did the mass go?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Physical mass and the displayed relative amount should change independently.",
+            "layout": "Give bead mass 32 g and explain the stored zero. Align the load, tare offset and displayed value for each event.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Step through empty cup, filled cup, then tare without changing the load."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Represent cup and beads as parts of the actual load."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display load minus stored offset in grams."
+              }
+            ],
+            "interactions": [
+              "Step back to see the same 73 g load before taring. Advance to see just the displayed value change."
+            ],
+            "defaults": "Full cup on the balance after setting tare, physical load 73 g and display 0 g.",
+            "mustBeTrue": [
+              "The beads weigh 32 g in the worksheet’s mass units.",
+              "Taring changes the reference and leaves the physical load unchanged."
+            ]
+          }
+        },
+        {
+          "say": "if i take off the whole thing while it’s still tared what should it read",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The signed difference follows directly.",
+            "layout": "Give −73 g for a simple balance that retains the tare.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the minus sign and qualify the assumed behavior."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The empty platform has zero load relative to a stored 73 g offset."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "step-through",
+        "meter",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-density-line",
+      "persona": "student making a graph from measurements",
+      "register": "pasted-data",
+      "need": "Interpret the slope and intercept of mass against volume.",
+      "turns": [
+        {
+          "say": "volume cm³   5  10  15  20\nmass g       17 27  37  47\nWhy does mass divided by volume keep changing if these are all the same material?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The nonzero intercept is much easier to see when the axes include the origin.",
+            "layout": "Explain the constant offset in these data. Plot mass against volume and extend the fitted line back to zero volume with a labelled intercept.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Show all four points, the line m = 2V + 7 and an intercept distinct from measured data."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Use two observed points to show slope in g/cm³."
+              },
+              {
+                "kind": "callout",
+                "purpose": "A container or instrument offset is a hypothesis. The numbers cannot identify its cause."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Volume on the horizontal axis, mass vertical. Show zero on both.",
+            "mustBeTrue": [
+              "Every 5 cm³ increase corresponds to 10 g.",
+              "The implied slope is 2 g/cm³ and the extrapolated intercept is 7 g."
+            ]
+          }
+        },
+        {
+          "say": "Found the missing row. The empty holder is 7 g. Could we toggle it out?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An offset correction changes the ratio and intercept without changing the slope.",
+            "layout": "Keep both axes fixed. Toggle between raw and holder-corrected masses and update the table of ratios.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Include or subtract the holder."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Show the zero-volume holder measurement and four samples in each mode."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show mass per volume at the four nonzero volumes only."
+              }
+            ],
+            "interactions": [
+              "Restore the holder for a 7 g intercept and varying ratios. Subtract again for a line through zero."
+            ],
+            "defaults": "Holder subtracted, corrected masses 10, 20, 30, 40 g.",
+            "mustBeTrue": [
+              "All corrected sample ratios equal 2 g/cm³.",
+              "The ratio at zero volume is undefined. The fitted slope is unchanged."
+            ]
+          }
+        },
+        {
+          "say": "Would the slope still be 2 if I flip which thing is on the x axis?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the reciprocal slope and units are needed.",
+            "layout": "Say no, give the reciprocal with its new units for this exact straight line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State which variable is now horizontal."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "With mass on x and volume on y the slope is 0.5 cm³/g."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "formula",
+        "callout",
+        "segmented-control",
+        "table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-slow-frame",
+      "persona": "student examining a time-lapse clip",
+      "register": "conversational",
+      "need": "Count intervals between video frames correctly.",
+      "turns": [
+        {
+          "say": "I tracked a toy from frame 12 to frame 18 on a 30 frames per second clip. I count seven pictures. Is that 7/30 of a second?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Distinct dots and gaps make the endpoint convention explicit.",
+            "layout": "Answer 0.20 s. Mark seven frames and label the six intervening periods.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Show frames 12 through 18 at equal spacing with the span from first to last."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Calculate (18 − 12) / 30 seconds."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Constant capture rate 30 fps, measure from the start of frame 12 to the start of 18.",
+            "mustBeTrue": [
+              "Seven numbered frames include six elapsed intervals.",
+              "At constant 30 fps the elapsed time is 6/30 s."
+            ]
+          }
+        },
+        {
+          "say": "It traveled 24 cm in that time. Could I change the frame rate to see how that affects the speed estimate?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Holding displacement and frame count fixed isolates the capture-rate assumption.",
+            "layout": "Give 1.2 m/s for the original clip and update elapsed time and average speed together.",
+            "elements": [
+              {
+                "kind": "select",
+                "purpose": "Choose capture rate 24, 30, 60 or 120 fps."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display elapsed seconds and average speed in m/s."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Changing playback speed alone would not change the underlying motion."
+              }
+            ],
+            "interactions": [
+              "At 24 fps show 0.25 s and 0.96 m/s. At 60 fps show 0.1 s and 2.4 m/s."
+            ],
+            "defaults": "Six frame intervals at 30 fps over a measured path of 0.24 m.",
+            "mustBeTrue": [
+              "For fixed frame indices, time equals six divided by capture rate.",
+              "The speeds compare hypothetical capture rates for the same measured path."
+            ]
+          }
+        },
+        {
+          "say": "I just checked and 60 was the playback setting. It was recorded at 30 like I said originally. Which result belongs in my notes?",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Capture and playback rates are both present but only one determines the actual motion.",
+            "layout": "Select the 30 fps calculation and name the time and speed to record.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give one brief justification."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The original 0.20 s and 1.2 m/s apply to the recorded motion."
+            ]
+          }
+        },
+        {
+          "say": "Could you mark a second stretch on that same clip, frame 18 to frame 27, another 24 cm? How do the two average speeds stack up?",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Equal distances in different numbers of frames call for an aligned interval comparison.",
+            "layout": "Answer that the first interval is 1.5 times as fast. Show the shared endpoint once on a frame timeline and two rows of values.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Mark 12–18 and 18–27 frames without adding time for the common boundary."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Show intervals, elapsed seconds, distance and mean speed for both stretches."
+              }
+            ],
+            "interactions": [],
+            "defaults": "30 captured frames per second, 0.24 m in each stretch.",
+            "mustBeTrue": [
+              "The second interval takes 9/30 s = 0.30 s and averages 0.80 m/s.",
+              "The first took 0.20 s at 1.20 m/s. Combined distance is 0.48 m over 0.50 s."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "select",
+        "metric",
+        "callout",
+        "text",
+        "timeline",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "science-millilitre-cube",
+      "persona": "learner decoding a museum label",
+      "register": "terse",
+      "need": "Recognize equivalent volume units.",
+      "turns": [
+        {
+          "say": "is a cubic centimetre exactly the same volume as a millilitre or only approximately",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The exact unit identity answers the question.",
+            "layout": "Say exactly and write the equality.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use cm³ and mL."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "1 cm³ equals 1 mL exactly."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "classroom-density",
+      "persona": "Student comparing floating objects",
+      "register": "classroom investigation",
+      "need": "Distinguish the density of a block from its size and compare its behaviour in two liquids.",
+      "turns": [
+        {
+          "say": "How can a big block float when a smaller one sinks? I want to change a block's mass in grams and volume in cubic centimetres and see what happens in water. Start at 60 g and 100 cm³. Take water as 1 g/cm³.",
+          "intent": "vary-density",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing mass and volume independently reveals why size alone cannot predict flotation.",
+            "layout": "Explain how to compare densities, then show the mass, volume and density together with the outcome in water.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the mass per unit volume to floating and sinking."
+              },
+              {
+                "kind": "input",
+                "purpose": "Adjust mass in grams and volume in cubic centimetres."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the block density in g/cm³."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show the block in water as its density changes."
+              }
+            ],
+            "interactions": [
+              "Raise the mass to 110 g at the original volume, then increase the volume to 200 cm³."
+            ],
+            "defaults": "Start at 60 g and 100 cm³ in water of density 1 g/cm³.",
+            "mustBeTrue": [
+              "The block starts at 0.6 g/cm³ and floats.",
+              "At 110 g and 100 cm³ the block sinks.",
+              "At 110 g and 200 cm³ it floats again."
+            ]
+          }
+        },
+        {
+          "say": "I bumped the mass to 110 g and left the volume at 100. Why would the same block behave differently in another liquid? Keep the water result alongside it and give me a way to vary the other liquid's density.",
+          "intent": "compare-liquids",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader wants to keep the block fixed and compare two liquids.",
+            "layout": "Explain the density comparison, then show the same block in water and in a second liquid with an adjustable density.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why changing the liquid can reverse the outcome."
+              },
+              {
+                "kind": "input",
+                "purpose": "Vary the density of the second liquid on both sides of 1.1 g/cm³."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Keep the block density and liquid densities identifiable."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show the two outcomes together."
+              }
+            ],
+            "interactions": [
+              "Move the second liquid from 1 to 1.25 g/cm³ and back. Check that the water result stays fixed."
+            ],
+            "defaults": "Retain 110 g and 100 cm³. Keep water at 1 g/cm³.",
+            "mustBeTrue": [
+              "The block density is 1.1 g/cm³ in both comparisons.",
+              "The block sinks in water and floats in the second liquid at 1.25 g/cm³."
+            ]
+          }
+        },
+        {
+          "say": "I set that second liquid to 1.25 g/cm³. Does my 110 g block float there?",
+          "intent": "read-flotation",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the outcome for the selected liquid remains to be checked.",
+            "layout": "Answer directly and compare the two densities.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the flotation result using the current settings."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use 110 g, 100 cm³ and a liquid density of 1.25 g/cm³.",
+            "mustBeTrue": [
+              "The block floats because 1.1 g/cm³ is less than 1.25 g/cm³."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric",
+        "diagram"
+      ]
+    }
+  ]
+}

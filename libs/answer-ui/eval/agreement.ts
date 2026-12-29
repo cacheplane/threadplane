@@ -5,6 +5,7 @@
  */
 import { describePart, partLines } from '../src/view/parts';
 import { timeText } from '../src/view/text';
+import { readReply } from './reply';
 
 /** The part of a frame this reads: view items, or one early control. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- frames of either engine */
@@ -327,7 +328,7 @@ export function shownFigures(frame: {
           say(line, whole ? p.label : '', !!(p.scrub || p.drag));
         continue;
       }
-      if (['map', 'compass', 'vectors', 'runway', 'cells', 'player'].includes(p.tag)) {
+      if (['map', 'compass', 'vectors', 'runway', 'cells', 'player', 'numberline', 'strip', 'distribution'].includes(p.tag)) {
         // All it shows, as it says so itself: the bearings and ranges of a map
         // and a compass, the amounts that arrows come to, the distances of a
         // runway, what cells hold, and the step of a player. Where the reader
@@ -340,6 +341,7 @@ export function shownFigures(frame: {
           if (!at && ['map', 'compass', 'vectors'].includes(p.tag)) return;
           const setting =
             p.tag === 'player' ||
+            (p.tag === 'numberline' && !!p.scrub && line.startsWith('Marked at ')) ||
             (moved !== undefined && line.startsWith(moved)) ||
             (at === 1 && !!(p.tag === 'compass' ? p.change : p.tag === 'vectors' && p.drag)) ||
             (p.tag === 'runway' && !!p.scrub && line.startsWith('Aircraft at '));
@@ -569,10 +571,7 @@ export function repetition(earlier: string, later: string) {
 
 /** An answer without its programs. */
 export function withoutPrograms(text: string) {
-  return text.replace(
-    /^```(?:answer|threadplane)-ui-v1\n[\s\S]*?(?:^```$|(?![\s\S]))/gm,
-    '\n'
-  );
+  return readReply(text).copyText;
 }
 
 /** The share of a program's lines that an earlier one already had. */

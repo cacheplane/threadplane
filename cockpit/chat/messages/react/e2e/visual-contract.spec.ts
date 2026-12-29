@@ -30,10 +30,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await draft.click();
       await page.keyboard.type('Visual `contract`');
       await expect(pill).toHaveCSS('box-shadow', 'none');
-      const composerText = await draft.evaluate((element) => getComputedStyle(element).color);
-      await expect(page.getByRole('button', { name: 'Send', exact: true }))
-        .toHaveCSS('background-color', composerText);
-      await page.getByRole('button', { name: 'Send', exact: true }).click();
+      const send = page.getByRole('button', { name: 'Send', exact: true });
+      const light = colorScheme === 'light';
+      await expect(send).toHaveCSS('background-color', light ? 'rgb(21, 37, 62)' : 'rgb(255, 175, 0)');
+      await expect(send).toHaveCSS('color', light ? 'rgb(255, 255, 255)' : 'rgb(10, 10, 10)');
+      await send.click();
       await expect(page.getByRole('status')).toHaveText('Response complete.');
       const user = page.locator('.tp-chat-message--user').last();
       await expect(user).toHaveCSS('font-size', '16px');
@@ -61,7 +62,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       const code = page.locator('.tp-chat-message--assistant pre');
       await expect(code).toHaveCSS('white-space', 'pre');
       await expect(code).toHaveCSS('padding', '12px 16px');
-      await expect(code).toHaveCSS('border-radius', '8px');
+      await expect(code).toHaveCSS('border-radius', '12px');
       await expect(code.locator('code')).toHaveCSS('font-size', '14px');
       if (width === 1280) {
         expect((await paragraph.boundingBox())?.width).toBe(704);

@@ -14,6 +14,7 @@
 export const CHAT_MARKDOWN_STYLES = `
   chat-streaming-md {
     display: block;
+    color-scheme: var(--tplane-chat-internal-scheme);
     min-width: 0;
     overflow-wrap: anywhere;
     color: var(--tplane-chat-text);

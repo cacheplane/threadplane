@@ -7,7 +7,7 @@ State the client may send via the LangGraph ``submit``'s ``state`` field:
                            Default: unset, so the model's own default
                            effort applies. Demos surface this as a palette
                            dropdown so users can dial in visible reasoning.
-  - ``gen_ui_mode`` — 'a2ui' | 'json-render' | 'answer-ui'. The format
+  - ``gen_ui_mode`` — 'a2ui' | 'json-render' | 'answer-ui' | 'markdown'. The format
                       the next answer uses when the user asks for UI.
                       Default, and any unknown value: 'a2ui'. See
                       ``src/generative_ui.py``.
@@ -37,8 +37,13 @@ an answer stopped before ``generate`` returns can still be told from other text.
 """
 import json
 import os
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass
 from typing import Annotated, Literal, Optional
 from typing_extensions import TypedDict, NotRequired
+from uuid import uuid4
 
 from langgraph.graph import StateGraph, END
 from langgraph.channels import UntrackedValue
@@ -67,7 +72,8 @@ from src.generative_ui import (
     GENERATIVE_UI_FORMAT_KEY,
     GENERATIVE_UI_FORMATS,
     GenerativeUiFormat,
-    answer_ui_instructions,
+    answer_ui_for_messages,
+    plan_answer_ui,
     select_generative_ui_format,
     with_control_settings,
 )
@@ -163,7 +169,7 @@ async def generate_title(state: "State", config: RunnableConfig) -> dict:
         }
 
 
-SYSTEM_PROMPT = (
+_SHARED_PROMPT = (
     "You are a helpful, concise assistant. "
     "Format responses with markdown when useful (headings, lists, code blocks, tables). "
     "When the user asks about specific Angular topics or technical questions, "
@@ -202,9 +208,11 @@ SYSTEM_PROMPT = (
     "`subagent_type=\"research\"` so the UI surfaces a subagent card while "
     "the child runs. Use the subagent's returned summary to compose your "
     "final answer. Do not call `research` for trivial chit-chat or simple "
-    "lookups — those are handled by `search_documents`. "
-    " "
-    "If the user asks to see / build / render / show / display a UI, "
+    "lookups — those are handled by `search_documents`."
+)
+
+SYSTEM_PROMPT = _SHARED_PROMPT + (
+    "  If the user asks to see / build / render / show / display a UI, "
     "form, card, panel, button, picker, slider, table, list, or any "
     "other interactive surface — INCLUDING phrases like 'build me X', "
     "'render Y', 'show a Z', 'create a form for', 'make a card with' — "
@@ -245,18 +253,6 @@ _PLANNER_FRAMING = (
     "When the user asks for a recap/summary of the whole trip, finish by calling "
     "`show_trip_summary` with every day — it is terminal, so make it the LAST tool "
     "call of the turn and add no prose after it."
-)
-
-# Answer UI mode binds no schema-generation tool, so the base prompt's
-# rule about dispatching one has to be withdrawn before the engine's own
-# instructions (src/generative_ui.py) are appended.
-_ANSWER_UI_FRAMING = (
-    "\n\n--- ANSWER UI ---\n"
-    "No schema-generation tool is bound for this request, so the rule above "
-    "about dispatching one does not apply. Answer directly in one Markdown "
-    "message that follows the instructions below, which also say when an "
-    "interactive example belongs in it. Keep using the other tools as "
-    "described above.\n\n"
 )
 
 # Reasoning-capable model prefixes. We only attach the ``reasoning``
@@ -524,6 +520,8 @@ class State(TypedDict):
     # Where the person left the controls of earlier interactive blocks when
     # they sent this message. True only for this run, so it is never saved.
     answer_ui_settings: Annotated[list, UntrackedValue(list)]
+    # Per-request control kinds and activity for selection only.
+    answer_ui_rendered: Annotated[dict, UntrackedValue(dict)]
     # Frontend client-tool catalog. The @threadplane/langgraph SDK path
     # (mergeClientTools) sends the browser-declared tool stubs under
     # ``client_tools`` in the run payload; the threadplane-middleware
@@ -542,10 +540,77 @@ class State(TypedDict):
     backups: Optional[list[Backup]]
 
 
+@dataclass
+class _AnswerUiRun:
+    proposal: Callable[[str], dict | None] | None
+    capabilities: list[str] | None
+    plans: list[dict]
+    rule_presentation: bool = False
+    active: bool = True
+
+
+_answer_ui_run: ContextVar[_AnswerUiRun | None] = ContextVar("answer_ui_run", default=None)
+
+
+@contextmanager
+def answer_ui_run(
+    *, proposal: Callable[[str], dict | None] | None = None, capabilities: list[str] | None = None,
+    rule_presentation: bool = False,
+) -> Iterator[list[dict]]:
+    """Bind a server decision around one graph.ainvoke or the full graph.astream.
+
+    Close over the current run's existing decision. The callback receives a
+    fresh invocation ID and returns a presentation preference (v1) or semantic
+    facts (v2) with that ID and the original turn ID. Never look up a decision
+    by client message ID alone.
+    Set rule_presentation to guide deferred agent decisions using the
+    conversation. An explicit format preference still takes priority.
+    The yielded list records the plan for each answer call without its prompt.
+    """
+    if capabilities is not None:
+        # Snapshot the host list. Only the agent planner needs its catalog
+        # to validate the group names and count.
+        capabilities = capabilities.copy() if isinstance(capabilities, list) else []
+    run = _AnswerUiRun(proposal, capabilities, [], rule_presentation=rule_presentation)
+    token = _answer_ui_run.set(run)
+    try:
+        yield run.plans
+    finally:
+        # Tasks created in this scope can retain a copy of its context.
+        run.active = False
+        run.proposal = None
+        _answer_ui_run.reset(token)
+
+
+def _agent_instructions(messages: list, run: _AnswerUiRun | None, rendered: object = None) -> str:
+    if not run or not run.active:
+        return plan_answer_ui({})["instructions"]
+    context: dict = {} if run.capabilities is None else {"capabilities": run.capabilities}
+    # Consume before lookup. Later tool rounds and retries use only host limits.
+    propose, run.proposal = run.proposal, None
+    if propose is not None:
+        turn_id = next((m.id for m in reversed(messages) if isinstance(m, HumanMessage)), None)
+        if turn_id:
+            invocation_id = str(uuid4())
+            try:
+                proposal = propose(invocation_id)
+            except Exception:
+                # The lookup is optional. asyncio cancellation still propagates.
+                proposal = None
+            if proposal is not None:
+                context.update(turnId=turn_id, invocationId=invocation_id, proposal=proposal)
+    plan = plan_answer_ui(context, rule_messages=messages if run.rule_presentation else None, rendered=rendered)
+    fields = ("decision", "source", "reason", "capabilities", "semantic", "ruleMode")
+    run.plans.append({key: plan[key] for key in fields if key in plan})
+    return plan["instructions"]
+
+
 def build_system_prompt(
     gen_ui_mode: str, client_tools: list, itinerary: list, a2ui_renderer_capabilities: Optional[dict] = None,
+    *, messages: Optional[list] = None, answer_ui_rendered: object = None,
+    _run: _AnswerUiRun | None = None,
 ) -> str:
-    system = SYSTEM_PROMPT
+    system = SYSTEM_PROMPT if gen_ui_mode in ("a2ui", "json-render") else _SHARED_PROMPT
     if gen_ui_mode == "a2ui":
         catalog = renderer_catalog(a2ui_renderer_capabilities)
         schema = FOUNDATION_SCHEMA_PROMPT if catalog == FOUNDATION_CATALOG_ID else A2UI_V1_SCHEMA_PROMPT
@@ -564,8 +629,15 @@ def build_system_prompt(
                 + _json.dumps(itinerary, ensure_ascii=False)
             )
     if gen_ui_mode == "answer-ui":
-        # Last, so the programming rules are the final thing the model reads.
-        system = system + _ANSWER_UI_FRAMING + answer_ui_instructions()
+        intent = os.environ.get("ANSWER_UI_INTENT")
+        if intent == "agent":
+            system += "\n\n" + _agent_instructions(messages or [], _run, answer_ui_rendered)
+        else:
+            system += "\n\n" + answer_ui_for_messages(
+                messages or [], rendered=answer_ui_rendered, model_intent=intent == "model",
+            )
+    elif gen_ui_mode == "markdown":
+        system += "\n\nRespond in Markdown only. Omit interactive blocks."
     return system
 
 
@@ -661,15 +733,14 @@ async def mark_question(state: State) -> dict:
     return {"messages": [question.model_copy(update={"additional_kwargs": kwargs})]}
 
 
-def _control_settings(state: State, config: RunnableConfig) -> object:
-    """Where the person left the controls. It travels as ``gen_ui_mode`` does:
-    in the input state of a submitted turn, and in the run metadata of a
-    regenerated or edited one. Untrusted; ``with_control_settings`` decides."""
-    sent = ((config or {}).get("metadata") or {}).get("answer_ui_settings")
-    return sent if sent is not None else state.get("answer_ui_settings")
+def _control_inputs(state: State, config: RunnableConfig) -> tuple[object, object]:
+    """Take one snapshot. A rerun with no controls must not inherit an older hint."""
+    metadata = (config or {}).get("metadata") or {}
+    source = metadata if "answer_ui_settings" in metadata or "answer_ui_rendered" in metadata else state
+    return source.get("answer_ui_settings"), source.get("answer_ui_rendered")
 
 
-async def generate(state: State, config: RunnableConfig) -> dict:
+async def generate(state: State, config: RunnableConfig, *, _search=None) -> dict:
     model_name = state.get("model") or "gpt-6.2-sol"
     kwargs = {"model": model_name, "streaming": True}
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
@@ -707,9 +778,14 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     # from state["client_tools"], sent by the @threadplane/langgraph SDK
     # mergeClientTools path) to the server tool list so the model can call any
     # browser-declared tool by name (add_stop/move_stop/clear_day/day_card).
+    # A server-side experiment can extend the search arguments for this call.
+    # Never accept a schema from state or change the graph's tool registry.
+    tools = SERVER_TOOLS if _search is None else [
+        _search if tool is search_documents else tool for tool in SERVER_TOOLS
+    ]
     llm = bind_client_tools(
         ChatOpenAI(**kwargs),
-        [*SERVER_TOOLS, *gen_ui_tools],
+        [*tools, *gen_ui_tools],
         state,
     )
     # Append A2UI 1.0 schema to system prompt when in a2ui mode, so the parent
@@ -717,14 +793,18 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     # client-tool catalog is present (App mode), also inject the trip-planner
     # framing + the current itinerary so the model populates state via the tools.
     # In answer-ui mode the engine's message instructions come last.
+    settings, rendered = _control_inputs(state, config)
     system = build_system_prompt(
         gen_ui_mode=gen_ui_format,
         client_tools=state.get("client_tools") or [],
         itinerary=state.get("itinerary") or [],
         a2ui_renderer_capabilities=state.get("a2ui_renderer_capabilities"),
+        messages=state["messages"],
+        answer_ui_rendered=rendered,
+        _run=_answer_ui_run.get(),
     )
     messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(
-        with_control_settings(state["messages"], _control_settings(state, config))
+        with_control_settings(state["messages"], settings)
     )
     response = await llm.ainvoke(messages, config={"callbacks": callbacks})
     if gen_ui_format == "answer-ui":
@@ -1016,7 +1096,7 @@ def _compile_graph(*, checkpointer=None):
     # per-request renderer capabilities and settings out of the stream as well.
     compiled.stream_channels = [
         key for key in compiled.stream_channels_list
-        if key not in ("a2ui_renderer_capabilities", "answer_ui_settings")
+        if key not in ("a2ui_renderer_capabilities", "answer_ui_settings", "answer_ui_rendered")
     ]
     return compiled
 

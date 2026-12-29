@@ -1,0 +1,427 @@
+{
+  "domain": "math",
+  "area": "math-acceptance",
+  "suite": "acceptance",
+  "threads": [
+    {
+      "id": "math-next-mat-window-7",
+      "persona": "Art student cutting a mat for a drawing",
+      "register": "conversational",
+      "need": "Check the window dimensions and see what changes when the border widens.",
+      "turns": [
+        {
+          "say": "My mat is 24 cm wide and 18 cm tall. If there's a 2 cm border on every side, how big is the opening? Just the dimensions, please.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The student needs a measurement to write down.",
+            "layout": "Give width by height with the unit once.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give width by height with the unit once."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The opening measures 20 cm by 14 cm.",
+              "The border takes 4 cm off each dimension."
+            ]
+          }
+        },
+        {
+          "say": "I thought it'd be 22 by 16. Can you explain where I went wrong, then let me adjust the border and see the opening change?",
+          "intent": "explain-and-explore",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The misconception needs a correction alongside a working preview.",
+            "layout": "Explain the two edges in one line above an adjustable mat.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which two edges reduce each dimension."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the common border width."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Draw the outer mat and centered opening to scale."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the opening width and height."
+              }
+            ],
+            "interactions": [
+              "Adjust the border and verify that the picture and both measurements update together."
+            ],
+            "defaults": "Start at 2 cm, with the outer rectangle fixed at 24 by 18 cm.",
+            "mustBeTrue": [
+              "Each opening dimension is the corresponding outer dimension minus twice the border width.",
+              "A 3 cm border produces an 18 by 12 cm opening.",
+              "The preview must never draw a negative width or height."
+            ]
+          }
+        },
+        {
+          "say": "I'll keep the preview on my desk. Give me just that, with half-centimetre stops from 0 to 8 and the opening size on it.",
+          "intent": "refine-control",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The preview is the complete deliverable.",
+            "layout": "Place the adjustable border and measured window in one compact preview.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Retain the outer dimensions and center the opening."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Support every half-centimetre position."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read both inside dimensions."
+              }
+            ],
+            "interactions": [
+              "Move between half-centimetre stops, including both endpoints."
+            ],
+            "defaults": "Keep the 2 cm starting border and cm units.",
+            "mustBeTrue": [
+              "At 0 the window fills the 24 by 18 cm mat.",
+              "At 2.5 cm the window is 19 by 13 cm.",
+              "At 8 cm it measures 8 by 2 cm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "diagram",
+        "metric"
+      ]
+    },
+    {
+      "id": "math-next-club-scores-3",
+      "persona": "After-school club tutor",
+      "register": "informal",
+      "need": "Explore how one high value affects the mean and median.",
+      "turns": [
+        {
+          "say": "Our round scores were 3, 5, 6, 8 and 13. Make me a little score panel where I can change the last one from 9 to 20 and watch the mean and median.",
+          "intent": "explore-spread",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A working score panel supplies everything requested.",
+            "layout": "Show the five scores and a control for the last, followed by paired summary values.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose an integer from 9 to 20."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display the new mean and median side by side."
+              }
+            ],
+            "interactions": [
+              "Change the last score without changing any of the first four."
+            ],
+            "defaults": "Use 13 as the fifth score, giving a mean of 7 and median of 6.",
+            "mustBeTrue": [
+              "The sum of the fixed four is 22.",
+              "At 9 the mean is 6.2 and at 20 it is 8.4.",
+              "The median is 6 throughout the allowed range."
+            ]
+          }
+        },
+        {
+          "say": "How come the median never budges here? I need one sentence for the club notes.",
+          "intent": "explain-invariance",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested sentence will be pasted into notes.",
+            "layout": "Explain the position of the middle score in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the position of the middle score in one sentence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "All allowed fifth scores are above 8.",
+              "When the scores are ordered, the third one remains 6."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "math-next-patchwork-5",
+      "persona": "Quilter planning a strip of fabric",
+      "register": "casual",
+      "need": "See how fractional lengths add up and find the offcut.",
+      "turns": [
+        {
+          "say": "I'm joining 5/8 of a metre of blue fabric to 1/4 of a metre of green. Ignoring seams, how much of a metre is left to fill? I'd love a strip picture to go with the answer.",
+          "intent": "model-a-sum",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A direct answer and a proportional diagram serve complementary purposes.",
+            "layout": "Give the missing length first, then show one metre partitioned into equal units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the remaining fraction of a metre."
+              },
+              {
+                "kind": "fraction-strip",
+                "purpose": "Show five eighths for blue, two for green and one unfilled."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use one whole metre and eighths of that same whole.",
+            "mustBeTrue": [
+              "A quarter is two eighths.",
+              "The joined length is 7/8 m.",
+              "The unfilled length is 1/8 m."
+            ]
+          }
+        },
+        {
+          "say": "Could I have the strip on its own this time? Let me try one, two or three eighths of green, and label the gap.",
+          "intent": "adjust-a-part",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The updated strip itself should carry the readout.",
+            "layout": "Keep the blue length fixed and place the green choices next to the strip.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose 1, 2 or 3 eighths of green."
+              },
+              {
+                "kind": "fraction-strip",
+                "purpose": "Show the joined pieces against one fixed whole."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the gap in metres."
+              }
+            ],
+            "interactions": [
+              "Try each length and return to the original gap."
+            ],
+            "defaults": "Begin at 2/8 m green with 5/8 m blue.",
+            "mustBeTrue": [
+              "The three gaps in order are 2/8, 1/8 and 0 m.",
+              "Every choice uses the same one-metre scale."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "fraction-strip",
+        "segmented-control",
+        "metric"
+      ]
+    },
+    {
+      "id": "math-next-locker-pins-3",
+      "persona": "Student making a probability poster",
+      "register": "plainspoken",
+      "need": "Distinguish drawing a second item with and without replacement.",
+      "turns": [
+        {
+          "say": "There are 4 star pins and 2 moon pins in a bag. I pull out two at random without putting the first back. What's the chance they're both moons? Can you show the arithmetic in a line?",
+          "intent": "calculate-probability",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single arithmetic line answers the question.",
+            "layout": "Multiply the two conditional chances and simplify.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Multiply the two conditional chances and simplify."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The first moon has probability 2/6.",
+              "After a moon only one moon is left among five pins.",
+              "The product is 1/15."
+            ]
+          }
+        },
+        {
+          "say": "Why is that different if I put the first pin back? Give me a quick explanation and a switch so I can compare both ways.",
+          "intent": "compare-models",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The student asks for a reason and an interactive comparison.",
+            "layout": "Explain the changed second draw above the switch and its calculation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how returning a moon restores the original bag."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between replacement rules."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show both factors for the selected rule."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the simplified probability."
+              }
+            ],
+            "interactions": [
+              "Switch the first pin between returned and kept out."
+            ],
+            "defaults": "Begin without replacement and keep the original bag composition fixed.",
+            "mustBeTrue": [
+              "The first draw stays 2/6 in both cases.",
+              "With replacement the product is 2/6 times 2/6, or 1/9.",
+              "Without replacement the result remains 1/15."
+            ]
+          }
+        },
+        {
+          "say": "Which of those two fractions is bigger? Reply with just the fraction.",
+          "intent": "compare-values",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 3,
+            "why": "A fraction is the whole reply.",
+            "layout": "Write the larger fraction alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write the larger fraction alone."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The larger probability is 1/9."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "segmented-control",
+        "formula",
+        "metric"
+      ]
+    },
+    {
+      "id": "math-next-robot-track-3",
+      "persona": "Parent helping with a school puzzle",
+      "register": "direct",
+      "need": "Connect signed displacement to the endpoints on a track.",
+      "turns": [
+        {
+          "say": "Can you make a number line from −6 to 6 with the start pinned at −3? I want to drag a finish flag from +4 and have it tell me the signed change.",
+          "intent": "move-endpoint",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The draggable number line is the requested object.",
+            "layout": "Place a fixed start and movable finish above a signed displacement readout.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Mark −3 and drag the finish across the full integer range."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show finish minus start, including negative and zero values."
+              }
+            ],
+            "interactions": [
+              "Drag the finish to both sides of the start without moving the start."
+            ],
+            "defaults": "Start at −3 and finish at +4, displaying +7.",
+            "mustBeTrue": [
+              "A finish at −6 gives −3.",
+              "A finish at −3 gives zero.",
+              "At +6 the signed change is +9."
+            ]
+          }
+        },
+        {
+          "say": "So if the robot ends at −5, did it travel negative two spaces? Explain the minus sign in plain words.",
+          "intent": "clarify-sign",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The question asks for the meaning of a sign in the preceding display.",
+            "layout": "Explain direction and distinguish displacement from distance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain direction and distinguish displacement from distance."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The change from −3 to −5 is −2.",
+              "A direct trip is two spaces to the left.",
+              "Total distance cannot be negative."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "metric",
+        "text"
+      ]
+    }
+  ]
+}

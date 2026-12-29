@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import angular from '@analogjs/vite-plugin-angular';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createCompiler } from './src/compiler';
@@ -31,6 +32,8 @@ function record(name: 'recipe' | 'retreat' | 'studio') {
 
 export default defineConfig({
   root: import.meta.dirname,
+  // Keep Vite's TypeScript and JSX pass active for the other demo entries.
+  esbuild: { jsx: 'automatic' },
   define: {
     __RECORDINGS__: JSON.stringify({
       recipe: record('recipe'),
@@ -40,6 +43,13 @@ export default defineConfig({
     __MODEL__: JSON.stringify(model),
   },
   plugins: [
+    // Compile the demo template ahead of time so the static preview works
+    // under the same script policy as a consumer application.
+    angular({
+      tsconfig: resolve(import.meta.dirname, 'tsconfig.demo.json'),
+      jit: false,
+      transformFilter: (_, id) => id.endsWith('/demo/answer-ui-view.ts'),
+    }),
     {
       name: 'answer-ui-local',
       configureServer(server) {

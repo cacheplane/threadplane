@@ -1,5 +1,5 @@
-import type { Frame, ViewItem } from '../api.js';
-import { rowsOf } from './part.js';
+import type { Frame } from '../api.js';
+import { emptyBoxLabel, rowsOf } from './part.js';
 import { describePart, partResults } from './parts.js';
 import { toneName } from './sign.js';
 
@@ -20,10 +20,11 @@ function lines({ nodes }: Frame): string[] {
       // The words on a card one can press are its name, and those in a drawing
       // go with a shape that has one.
       let inside = Infinity;
-      for (const p of node.items as ViewItem[]) {
+      for (const [i, p] of node.items.entries()) {
         if (p.depth <= inside) inside = Infinity;
         if (inside < Infinity) continue;
         if (p.tag === 'svg' || (p.tag === 'box' && p.press)) inside = p.depth;
+        else if (p.tag === 'box') say(emptyBoxLabel(node.items, i));
         else if (p.tag === 'metric')
           // What the color of its value says, in a word, and the line under it.
           say(p.label, p.tone ? `${p.text} (${toneName(p.tone)})` : p.text, p.detail);

@@ -1,0 +1,308 @@
+{
+  "domain": "writing",
+  "area": "revision-review",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "release-edits",
+      "persona": "newsletter editor coordinating review and publication",
+      "register": "pasted-data",
+      "need": "Accept individual changes and copy the chosen revision without altering other whitespace.",
+      "turns": [
+        {
+          "say": "Here’s the exact note, including a tab after Owner and the final line break.\n```\nDraft ready.\n\nPreview Friday. Publish Friday.\nOwner\tLee\n```\nCan I accept these edits separately and copy what I keep? Change “Draft ready.” to “Draft ready for review.” and move only the publication from Friday to Monday.",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two identical weekday names and significant whitespace require source-bound replacements.",
+            "layout": "Offer two independent choices, a live preview and a way to copy the result.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Change only the second Friday and preserve the tab, blank line and final newline."
+              }
+            ],
+            "interactions": [
+              "Turn off the opening edit and verify Monday remains.",
+              "Clear both and compare with the original including whitespace."
+            ],
+            "defaults": "Start with both changes selected against the supplied original.",
+            "mustBeTrue": [
+              "Preview stays Friday while publication can move to Monday.",
+              "Copy preserves the tab after Owner and the final line break.",
+              "One toggle changes only one source span."
+            ]
+          }
+        },
+        {
+          "say": "Actually keep the original opener. Keep the Monday option and add a separate switch to change Lee to Jo. Same spacing.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The requested set of optional edits has changed.",
+            "layout": "Keep only the publication and owner choices above the exact revision.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Anchor both suggestions to the original note."
+              }
+            ],
+            "interactions": [
+              "Revert the owner and check the publication day.",
+              "Revert both changes."
+            ],
+            "defaults": "Use the original opening and offer Monday and Jo.",
+            "mustBeTrue": [
+              "The opening is exactly Draft ready.",
+              "Preview stays Friday.",
+              "The tab and trailing newline survive the owner edit."
+            ]
+          }
+        },
+        {
+          "say": "New source below. Drop the old suggestions. Let me choose just the two owner changes, first Lee to Jo and second Lee to Sam. Nothing outside the editor.\n```\nReview\tLee\nPublish\tLee\n```",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The same old name occurs twice in a new revision.",
+            "layout": "Give the two toggles and resulting source alone.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Resolve both occurrences independently against the new two-line original."
+              }
+            ],
+            "interactions": [
+              "Turn off the first change and verify the second still reads Sam.",
+              "Copy with only the review change selected."
+            ],
+            "defaults": "Both owner changes are selected.",
+            "mustBeTrue": [
+              "The first and second Lee are separate targets.",
+              "Both tabs and the closing newline remain.",
+              "Earlier date suggestions are absent."
+            ]
+          }
+        },
+        {
+          "say": "One last thing. Give me a short subject line naming Jo for review and Sam for publication. No choices this time.",
+          "intent": "reformat",
+          "dependsOn": [
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested deliverable is a single subject line.",
+            "layout": "Write one ready-to-use line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep each name attached to the right role."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Jo reviews and Sam publishes.",
+              "Give a single subject line."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "edits",
+        "text"
+      ]
+    },
+    {
+      "id": "copy-fix",
+      "persona": "editor polishing an announcement",
+      "register": "terse",
+      "need": "Receive one corrected sentence ready to paste.",
+      "turns": [
+        {
+          "say": "Fix “The proofs is ready for Friday.” Return only the corrected sentence.",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One grammar correction needs no review workflow.",
+            "layout": "Return the edited sentence alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Make the verb agree with the plural subject."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The corrected sentence is “The proofs are ready for Friday.”"
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "capture-review",
+      "persona": "copywriter checking a newsletter proof at phone width",
+      "register": "expert",
+      "need": "Review supplied regions on versioned screenshots without guessing what caused a change.",
+      "turns": [
+        {
+          "say": "The app attached newsletter@1 and newsletter@2, both 400 × 500 at the same scale, crop and scroll. I revised “Studio hours” to “Open studio hours”. Let me wipe between the proofs and step from the headline to Read more. Boxes are left, top, width, height in percent. Headline [8,8,84,20], Read more [50,72,40,12].",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Alignment and navigation require the actual versioned captures.",
+            "layout": "Name the supplied revision and put the headline first in the interactive comparison.",
+            "elements": [
+              {
+                "kind": "regions",
+                "purpose": "Resolve both host references and highlight the two supplied areas."
+              }
+            ],
+            "interactions": [
+              "Reveal each proof fully.",
+              "Select the second region to inspect Read more."
+            ],
+            "defaults": "Use newsletter@1 before newsletter@2 with the headline selected.",
+            "mustBeTrue": [
+              "The two boxes are percentages of the supplied captures.",
+              "The labels point to the headline and Read more in that order.",
+              "An unavailable capture must not be replaced by invented content."
+            ]
+          }
+        },
+        {
+          "say": "Could you put Read more first? Same two attachments, same boxes. Just the comparison, please.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Review order changes while the capture revisions and coordinates remain fixed.",
+            "layout": "Show just the comparison with the link first.",
+            "elements": [
+              {
+                "kind": "regions",
+                "purpose": "Reorder the two named boxes without exchanging their coordinates."
+              }
+            ],
+            "interactions": [
+              "Advance to Headline and back to Read more."
+            ],
+            "defaults": "Start with newsletter@1 and newsletter@2 at Read more.",
+            "mustBeTrue": [
+              "The link starts at 50% left and 72% top with width 40% and height 12%.",
+              "The headline still starts at 8% left and 8% top."
+            ]
+          }
+        },
+        {
+          "say": "Replace only the second attachment with newsletter@3. It’s 320 × 500. The boxes still describe the 400 × 500 original. Can I step through the same areas while viewing both proofs separately?",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Different viewport widths prevent direct overlay under the stated geometry.",
+            "layout": "Keep labeled views separate and scope the boxes to the first proof.",
+            "elements": [
+              {
+                "kind": "regions",
+                "purpose": "Use newsletter@1 and newsletter@3 in their supplied order."
+              }
+            ],
+            "interactions": [
+              "Step to Headline while viewing the two widths separately."
+            ],
+            "defaults": "Keep Read more first and preserve both original coordinates.",
+            "mustBeTrue": [
+              "The smaller proof must not inherit a claimed pixel match.",
+              "The first proof is the only source for the supplied boxes.",
+              "The earlier newsletter@2 is no longer shown."
+            ]
+          }
+        },
+        {
+          "say": "I lost both attachments. Can you tell from the title text alone exactly which CSS rule moved the button?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "No screenshot or style information is available for diagnosis.",
+            "layout": "State the evidence gap and what would resolve it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Avoid attributing the move to an unobserved CSS rule."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The title alone cannot identify the rule.",
+              "Do not present an invented overlay."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "regions",
+        "text"
+      ]
+    },
+    {
+      "id": "button-name",
+      "persona": "newsletter writer looking for a short label",
+      "register": "conversational",
+      "need": "Get a descriptive alternative for one link.",
+      "turns": [
+        {
+          "say": "Our newsletter links to a page of studio hours. What could replace “Read more”? Give me one link label only.",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a request for wording alone.",
+            "layout": "Give a single concise label.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the destination clearly."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The label identifies studio hours.",
+              "No screen capture is required."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

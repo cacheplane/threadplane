@@ -1,0 +1,670 @@
+{
+  "domain": "writing",
+  "area": "editing-clarity",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "editing-clarity-01",
+      "persona": "project coordinator drafting a team reminder",
+      "register": "conversational",
+      "need": "Turn a wordy reminder into a short request, then change the date without changing the action.",
+      "turns": [
+        {
+          "say": "Can you tighten this up? “I just wanted to take a moment to remind everyone that it would be great if you could send me your slide titles by Thursday at noon.”",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader needs a line they can paste directly.",
+            "layout": "Return a single polite sentence with the request first.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask everyone to send their slide titles to the writer by noon on Thursday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The requested item is slide titles.",
+              "The deadline remains Thursday at noon."
+            ]
+          }
+        },
+        {
+          "say": "a bit warmer. and move it to Friday, same time",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A small tone and date revision should produce only the updated copy.",
+            "layout": "Give one warm reminder, with a short thank-you if appropriate.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the slide title request and update the deadline to noon Friday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Friday replaces Thursday.",
+              "Noon and the original recipient stay unchanged.",
+              "There is no invented reason for the change."
+            ]
+          }
+        },
+        {
+          "say": "now the subject line only, six words max",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 6,
+            "why": "The subject is the full deliverable.",
+            "layout": "Return a single line with no subject prefix or quotation marks.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use an action or deadline, such as Slide titles due Friday at noon."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Six words or fewer.",
+              "It names slide titles and the latest deadline."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "editing-clarity-02",
+      "persona": "first-time documentation contributor",
+      "register": "novice",
+      "need": "Learn how to remove awkward passive constructions without changing a technical instruction.",
+      "turns": [
+        {
+          "say": "Here's my help text. “A name should be entered by the user before the Save button is clicked.” Could you rewrite it and let me click the clunky bits to see why?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Selectable phrases can connect each edit with the reason for it.",
+            "layout": "Lead with the finished instruction. Show the original sentence with independently selectable phrases below it.",
+            "elements": [
+              {
+                "kind": "tokens",
+                "purpose": "Keep the full sentence intact and mark the phrases about entering a name and clicking Save."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain the selected edit in terms of a direct instruction or the order of actions."
+              }
+            ],
+            "interactions": [
+              "Select the final clause to see how to replace it with a direct instruction to click Save.",
+              "Select the first clause to explain who enters the name."
+            ],
+            "defaults": "The phrase about entering a name is selected.",
+            "mustBeTrue": [
+              "The revised instruction puts entering a name before clicking Save.",
+              "The button label stays Save.",
+              "The original wording remains available for comparison."
+            ]
+          }
+        },
+        {
+          "say": "Actually the button says Create project. Can I just get the final version, no notes?",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The contributor has finished reviewing and needs the exact instruction.",
+            "layout": "Return only the edited instruction.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Tell the user to enter a name and select Create project."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The label is exactly Create project.",
+              "The answer contains no edit commentary, annotations or obsolete label."
+            ]
+          }
+        },
+        {
+          "say": "turn it into two numbered steps for mobile",
+          "intent": "reformat",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short numbered list is already usable documentation.",
+            "layout": "Give two numbered lines, one action each.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Enter a name in step one and tap Create project in step two."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The latest label is preserved.",
+              "There are exactly two ordered steps."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tokens",
+        "text"
+      ]
+    },
+    {
+      "id": "editing-clarity-03",
+      "persona": "designer testing a small empty state",
+      "register": "terse",
+      "need": "Find concise interface text and check a strict character budget while editing.",
+      "turns": [
+        {
+          "say": "Empty state says 'There are currently no bookmarks available for viewing.' Make it human. Heading under 24 characters.",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 23,
+            "why": "A short heading is the only requested output.",
+            "layout": "Offer one plain heading.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use wording such as No bookmarks yet."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The heading is shorter than 24 characters including spaces.",
+              "It describes an empty bookmark list without suggesting a failure."
+            ]
+          }
+        },
+        {
+          "say": "Can you make me a little character counter with your version already in it? Count spaces. I want to try my own.",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user explicitly wants an editable tool that tracks a length constraint.",
+            "layout": "Use one editable field and a visible character count with an over-limit message.",
+            "elements": [
+              {
+                "kind": "text-field",
+                "purpose": "Prefill the exact previous heading and accept edits including spaces."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the number of characters and remaining space against a maximum of 23."
+              },
+              {
+                "kind": "text",
+                "purpose": "State whether the heading fits, including the boundary case."
+              }
+            ],
+            "interactions": [
+              "Enter 12345678901234567890123 to leave zero characters available.",
+              "Append a space to show 24 characters and an overrun of one.",
+              "Clear the field to show zero used."
+            ],
+            "defaults": "The prior heading appears unchanged. The maximum is 23 characters.",
+            "mustBeTrue": [
+              "Under 24 means that 23 fits and 24 exceeds the limit.",
+              "Spaces count, including a trailing space.",
+              "The field must allow testing text beyond the limit."
+            ]
+          }
+        },
+        {
+          "say": "How about 'Your bookmarks go here' — does it fit? yes or no and a count",
+          "intent": "calculate",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the result of one count is requested now.",
+            "layout": "Return a yes and the count without another tool.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count the phrase between the quotation marks with three internal spaces."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The phrase contains 22 characters including spaces.",
+              "It fits the 23-character maximum."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "text-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "editing-clarity-04",
+      "persona": "newsletter editor reviewing a short introduction",
+      "register": "pasted-data",
+      "need": "Diagnose ambiguity and preserve the writer's intended subject.",
+      "turns": [
+        {
+          "say": "“Avery emailed Casey after they finished editing the newsletter.” Is it clear who did the editing?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The sentence supplies two plausible referents for one pronoun.",
+            "layout": "Explain the ambiguity in a sentence and ask which person did the work.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify Avery and Casey as possible editors without choosing one."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The pronoun alone does not determine who edited.",
+              "The sentence establishes that Avery sent the email."
+            ]
+          }
+        },
+        {
+          "say": "It was Casey. Could you show the original and two ways of fixing it side by side, with what each version emphasizes?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A side-by-side comparison lets the writer choose between emphasis on timing and on the sender.",
+            "layout": "Retain the source beside alternatives with short notes on the emphasis of each.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Compare the original with versions beginning After Casey finished editing and Avery emailed Casey once Casey finished editing, or equivalent clear phrasings. Include emphasis for each."
+              }
+            ],
+            "interactions": [],
+            "defaults": "One original and two alternatives visible together.",
+            "mustBeTrue": [
+              "Both revisions state that Casey edited the newsletter.",
+              "Avery still sends the email after the editing is complete.",
+              "The notes identify what changes in emphasis."
+            ]
+          }
+        },
+        {
+          "say": "I'll use the one that starts with After. just give me that line",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The selected wording is ready for use, so a second comparison would get in the way.",
+            "layout": "Return the chosen sentence alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Start with After and keep the earlier sequence of events."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Casey edited the newsletter before Avery emailed Casey.",
+              "The line begins with After."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "editing-clarity-05",
+      "persona": "technical writer polishing short release notes",
+      "register": "pasted-data",
+      "need": "Preserve the precise scope of an improvement and a known limitation.",
+      "turns": [
+        {
+          "say": "Turn these into two release notes for users:\n- search now matches mixed case in folder names\n- export keeps column order in CSV only, PDF unchanged\nNo hype please.",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The writer wants two ready-to-use notes tied to the source facts.",
+            "layout": "Give two concise bullets, one per change.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe case-insensitive folder-name search and preserved column order for CSV exports only."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Search is specifically about folder names.",
+              "The column-order improvement applies to CSV exports only.",
+              "There are exactly two bullets."
+            ]
+          }
+        },
+        {
+          "say": "can the second one start with 'CSV exports' and mention that PDF is unchanged? Don't rewrite the first one.",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The update is scoped to one bullet.",
+            "layout": "Return the revised second bullet on its own.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Begin CSV exports, state the column order behavior and explicitly say PDF exports are unchanged."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The first words are CSV exports.",
+              "The search note is omitted.",
+              "No new PDF behavior is claimed."
+            ]
+          }
+        },
+        {
+          "say": "I want reviewers to be able to tick off each claim against my original notes. Can you set that up?",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The team needs an editable review state for each source claim.",
+            "layout": "Make one checklist item per checkable fact with the source meaning beside it. Show progress separately.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Track folder-name case matching, CSV order and the unchanged PDF behavior independently."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count reviewed claims out of three."
+              }
+            ],
+            "interactions": [
+              "Check the CSV item. The count becomes one and the other claims remain unchecked.",
+              "Check the other two for three of three. Uncheck PDF to return to two."
+            ],
+            "defaults": "All three checks initially empty.",
+            "mustBeTrue": [
+              "The checklist covers all three claims from the notes and clarification.",
+              "Checking an item records local review only.",
+              "No claim starts marked as independently verified."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checklist",
+        "metric"
+      ]
+    },
+    {
+      "id": "editing-clarity-06",
+      "persona": "teacher revising a sentence with a class",
+      "register": "conversational",
+      "need": "Recognize a misplaced modifier and practice choosing a repair.",
+      "turns": [
+        {
+          "say": "“Walking into the library, the shelves looked enormous.” Can you point out exactly what's funny about that sentence? I'd like the class to tap each part for an explanation.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The joke depends on which noun the opening phrase appears to describe.",
+            "layout": "Explain the accidental image, then make the opening phrase and subject separately selectable.",
+            "elements": [
+              {
+                "kind": "tokens",
+                "purpose": "Split the original into the walking phrase, the subject the shelves, and the rest of the sentence."
+              },
+              {
+                "kind": "text",
+                "purpose": "Connect the selected words to the missing walker or the apparent walking shelves."
+              }
+            ],
+            "interactions": [
+              "Pick the shelves to see why they appear to be walking.",
+              "Select the opening words to see that the walker should be named."
+            ],
+            "defaults": "The full original appears with the opening phrase active.",
+            "mustBeTrue": [
+              "The writer likely intends a person to be walking.",
+              "A repair supplies a human subject while preserving the description of the shelves."
+            ]
+          }
+        },
+        {
+          "say": "fix it from a first-person point of view, one sentence",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The final rewrite should stand on its own.",
+            "layout": "Write one sentence with an explicit first-person walker.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use wording such as When I walked into the library, the shelves looked enormous."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The narrator walks into the library.",
+              "The shelves still appear enormous."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tokens",
+        "text"
+      ]
+    },
+    {
+      "id": "editing-clarity-07",
+      "persona": "event organizer editing an invitation",
+      "register": "voice",
+      "need": "Preserve a room change and a corrected start time across formats.",
+      "turns": [
+        {
+          "say": "can you write a quick note saying the poetry group is in the garden room this week instead of the studio and it's still at six in the evening",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The person is dictating facts for a short announcement.",
+            "layout": "Return a short announcement in one or two sentences.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the poetry group, temporary room change and unchanged 6 pm start."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The meeting moves from the Studio to the Garden Room this week.",
+              "The announced time is 6 pm."
+            ]
+          }
+        },
+        {
+          "say": "hang on I checked again and we start at six thirty. make it a sign for the old door",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A door sign needs the destination and updated time at a glance.",
+            "layout": "Write a short heading followed by the new room and start time on separate lines.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Tell poetry group attendees to go to the Garden Room at 6:30 pm this week."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The new start is 6:30 pm.",
+              "The destination is the Garden Room.",
+              "Leave out any superseded time or invented directions."
+            ]
+          }
+        },
+        {
+          "say": "one line for the calendar too, with the room first",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A calendar entry can be pasted from one line.",
+            "layout": "Start with the location and include the event and corrected time.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Put Garden Room first, followed by poetry group and 6:30 pm."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "One line begins with Garden Room.",
+              "The meeting time is 6:30 pm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "editing-clarity-08",
+      "persona": "writer checking a subject and verb",
+      "register": "terse",
+      "need": "Correct a single grammar error without a lesson.",
+      "turns": [
+        {
+          "say": "Just fix the grammar: Each of the folders have a label.",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single corrected sentence is the requested result.",
+            "layout": "Return the corrected sentence verbatim.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write Each of the folders has a label."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The verb agrees with singular Each.",
+              "Other wording stays intact."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "editing-clarity-09",
+      "persona": "editor setting a house style",
+      "register": "expert",
+      "need": "Apply a specific spelling convention only outside quoted text.",
+      "turns": [
+        {
+          "say": "Change to UK spelling but keep the direct quote exactly as is. The center will organize a colorful display. Jo said, “I love the color choices.”",
+          "intent": "reformat",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The editor supplied the only exception to the spelling changes.",
+            "layout": "Return the edited passage alone, preserving the quoted sentence exactly.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use centre and colourful, with organise as a standard British form, and retain color inside the quotation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The first sentence uses UK spelling.",
+              "The quotation remains “I love the color choices.”",
+              "The attribution remains Jo said."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

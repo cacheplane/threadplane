@@ -1,42 +1,42 @@
-/* Optional Chat preset shared by Angular and React. App rules outside a
-   layer win regardless of import order. No fonts or other assets are fetched. */
+/* Optional compact Chat preset shared by Angular and React. App rules outside
+   a layer win regardless of import order. No fonts or other assets are fetched. */
 @layer tplane-chat, threadplane-brand;
 @layer threadplane-brand {
   :where(:root, [data-theme], [data-threadplane-chat-theme]) {
     --tplane-chat-activity-signal: var(--ds-signal, #ffaf00);
-  }
-
-  :where(:root, [data-theme='light'], [data-threadplane-chat-theme='light']) {
-    --tplane-chat-primary: var(--ds-accent, #15253e);
-    --tplane-chat-on-primary: var(--ds-text-inverted, #fff);
-    --tplane-chat-text-muted: #63656a;
-    --tplane-chat-separator: #e2e3e5;
-    --tplane-chat-font-family: var(
-      --ds-font-sans,
-      Archivo,
-      system-ui,
-      sans-serif
-    );
+    --tplane-chat-font-family: var(--ds-font-sans, "Hanken Grotesk", system-ui, -apple-system, sans-serif);
+    --tplane-chat-font-mono: var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace);
     --tplane-chat-font-size: 0.9375rem;
     --tplane-chat-focus-ring: var(--tplane-chat-primary);
   }
 
+  :where(:root) {
+    --tplane-chat-primary: var(--ds-accent, #15253e);
+    --tplane-chat-on-primary: var(--ds-accent-contrast, var(--ds-text-inverted, #ffffff));
+    --tplane-chat-text-muted: var(--ds-text-muted, #5b626d);
+    --tplane-chat-separator: var(--ds-border, #e7e9ed);
+  }
+
   @media (prefers-color-scheme: dark) {
-    :where(
-        :root:not([data-theme='light'], [data-threadplane-chat-theme='light'])
-      ) {
+    :where(:root) {
       --tplane-chat-primary: var(--ds-accent, #ffaf00);
-      --tplane-chat-on-primary: var(--ds-text-inverted, #111);
-      --tplane-chat-text-muted: #b4b4b8;
-      --tplane-chat-separator: #3c3c3c;
+      --tplane-chat-on-primary: var(--ds-accent-contrast, var(--ds-text-inverted, #0a0a0a));
+      --tplane-chat-text-muted: var(--ds-text-muted, #a0a0a0);
+      --tplane-chat-separator: var(--ds-border, #ffffff1f);
     }
   }
 
+  :where([data-theme='light'], [data-threadplane-chat-theme='light']) {
+    --tplane-chat-primary: #15253e;
+    --tplane-chat-on-primary: #ffffff;
+    --tplane-chat-text-muted: #5b626d;
+    --tplane-chat-separator: #e7e9ed;
+  }
+
   :where([data-theme='dark'], [data-threadplane-chat-theme='dark']) {
-    --tplane-chat-focus-ring: var(--tplane-chat-primary);
-    --tplane-chat-primary: var(--ds-accent, #ffaf00);
-    --tplane-chat-on-primary: var(--ds-text-inverted, #111);
-    --tplane-chat-text-muted: #b4b4b8;
-    --tplane-chat-separator: #3c3c3c;
+    --tplane-chat-primary: #ffaf00;
+    --tplane-chat-on-primary: #0a0a0a;
+    --tplane-chat-text-muted: #a0a0a0;
+    --tplane-chat-separator: #ffffff1f;
   }
 }

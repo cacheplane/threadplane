@@ -1,0 +1,411 @@
+{
+  "domain": "math",
+  "area": "agent-proposals",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "gallery-grid",
+      "persona": "A volunteer arranging a photo exhibition",
+      "register": "gallery layout",
+      "need": "Explore how many rows and empty spaces different photo layouts need.",
+      "turns": [
+        {
+          "say": "I have 26 photos and room for 3 to 8 across. Give me just a layout tool where I can slide the number across and see how many rows I need and how many spots stay empty. Start at four across.",
+          "intent": "plan-rows",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A single control can compare all six possible row widths.",
+            "layout": "One slider next to row and empty spot counts.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Adjust the number of photos across."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report full layout height and unused spots."
+              }
+            ],
+            "interactions": [
+              "Move between three and eight photos per row."
+            ],
+            "defaults": "Use 26 photos and four across.",
+            "mustBeTrue": [
+              "Four across needs seven rows with two empty spots.",
+              "A partially filled row counts toward the height."
+            ]
+          }
+        },
+        {
+          "say": "Could I get rid of the gaps by adding a few photos? Tell me how many more I need at four across, then let me try totals from 26 to 32 in that layout.",
+          "intent": "fill-rows",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The smallest increase and the next complete row are both visible as the total changes.",
+            "layout": "A short answer followed by an adjustable photo count and live results.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the smallest increase that fills the grid."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary the total number of photos."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show rows and unused spots."
+              }
+            ],
+            "interactions": [
+              "Adjust the photo count through 28 and 32."
+            ],
+            "defaults": "Start at 26 photos with four per row.",
+            "mustBeTrue": [
+              "Two more photos fill the seventh row.",
+              "Totals of 28 and 32 both leave zero empty spots."
+            ]
+          }
+        },
+        {
+          "say": "We found five more photos to add to the original set. At four across, how many spots will be empty? Just the number.",
+          "intent": "read-gaps",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "Only the final gap count goes on the layout sheet.",
+            "layout": "One whole number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the unused spot count."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Add five to the original 26.",
+            "mustBeTrue": [
+              "Thirty-one photos occupy eight rows with one spot left."
+            ],
+            "exactText": "1"
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "workshop-rotation",
+      "persona": "A club organizer planning a craft session",
+      "register": "session planning",
+      "need": "Fit equal activity rounds and changeovers into a fixed session.",
+      "turns": [
+        {
+          "say": "We have 50 minutes for four craft rounds with a two-minute changeover between rounds. Can we spend 11 minutes on each activity? Walk me through it and let me try different round lengths to see how much time is left.",
+          "intent": "budget-time",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number of breaks matters when deciding whether a plan fits.",
+            "layout": "A time breakdown followed by a round length control and remaining minutes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how the changeovers affect the available time."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the minutes per round."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show remaining time or overrun."
+              }
+            ],
+            "interactions": [
+              "Try round lengths of 10, 11 and 12 minutes."
+            ],
+            "defaults": "Use four rounds of 11 minutes with three two-minute changeovers.",
+            "mustBeTrue": [
+              "The four rounds take 44 minutes and the changeovers take six.",
+              "Eleven minutes per round fits exactly."
+            ]
+          }
+        },
+        {
+          "say": "Just the planner now. Make the number of rounds adjustable too, from three to six. Start with five rounds of eight minutes and keep the same changeovers.",
+          "intent": "adjust-rounds",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The organizer needs both controls to explore a revised session.",
+            "layout": "A standalone planner with two inputs and a time balance.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Vary the number and duration of rounds."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show spare minutes or the overrun."
+              }
+            ],
+            "interactions": [
+              "Change the round count while holding duration at eight minutes."
+            ],
+            "defaults": "Start with five eight-minute rounds in the 50-minute session.",
+            "mustBeTrue": [
+              "Five rounds use four changeovers and leave two minutes.",
+              "Six rounds of eight minutes overrun by eight minutes."
+            ]
+          }
+        },
+        {
+          "say": "For six rounds, what's the longest each one can be in whole minutes without going over? Reply with the number only.",
+          "intent": "read-duration",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The schedule needs one whole-minute duration.",
+            "layout": "A single number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the largest duration that fits."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Allow five two-minute changeovers in 50 minutes.",
+            "mustBeTrue": [
+              "Forty minutes remain for six equal rounds, so each can take six whole minutes."
+            ],
+            "exactText": "6"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ]
+    },
+    {
+      "id": "ribbon-kits",
+      "persona": "A teacher preparing craft kits",
+      "register": "supply planning",
+      "need": "Find the number of complete kits that can be cut from one ribbon.",
+      "turns": [
+        {
+          "say": "Each craft kit takes three identical pieces of ribbon. I have one 240 cm roll. All I need is a calculator where I can vary the length of a piece from 5 to 25 cm and see how many complete kits I can make. Start at 12 cm.",
+          "intent": "size-kits",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The teacher wants to explore how the cut length affects the kit count.",
+            "layout": "One adjustable length and the complete kit count.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the length of each piece."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the number of complete kits."
+              }
+            ],
+            "interactions": [
+              "Increase the piece length from 12 to 15 cm."
+            ],
+            "defaults": "Start at 12 cm per piece with three pieces per kit.",
+            "mustBeTrue": [
+              "A 12 cm piece length yields six complete kits.",
+              "Only complete sets of three count."
+            ]
+          }
+        },
+        {
+          "say": "If I choose 15 cm pieces, how many centimeters are left on the roll after making as many full kits as possible? Only cut what goes into kits. Number only.",
+          "intent": "read-remainder",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "The teacher needs a single leftover measurement.",
+            "layout": "A number in centimeters without units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the remaining ribbon length."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Cut three 15 cm pieces for each complete kit.",
+            "mustBeTrue": [
+              "Five complete kits consume 225 cm of ribbon."
+            ],
+            "exactText": "15"
+          }
+        },
+        {
+          "say": "Would 16 cm pieces use up the roll without costing me a kit? Explain why, then let me explore nearby lengths with both the kit count and leftover ribbon visible.",
+          "intent": "compare-waste",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The teacher wants to retain the kit count while reducing the leftover length.",
+            "layout": "A comparison with the previous cut followed by a control and two linked results.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Compare the current and proposed piece lengths."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Explore nearby lengths."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show complete kits and uncut ribbon."
+              }
+            ],
+            "interactions": [
+              "Try 15, 16 and 17 cm pieces."
+            ],
+            "defaults": "Use one 240 cm roll and start at 16 cm per piece.",
+            "mustBeTrue": [
+              "Five kits of three 16 cm pieces use the full roll.",
+              "At 17 cm per piece only four complete kits fit."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "spinner-chances",
+      "persona": "A student designing a classroom game",
+      "register": "probability question",
+      "need": "Explore how repainting equal spinner sections changes the chance of winning.",
+      "turns": [
+        {
+          "say": "My spinner has 12 equal sections, three gold and the rest blue. On one fair spin, what's my chance of landing on gold? Just the percentage, including the percent sign.",
+          "intent": "read-chance",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 3,
+            "why": "The student needs a single value for a score sheet.",
+            "layout": "One percentage.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Express the gold probability as a percentage."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use three favorable sections out of twelve.",
+            "mustBeTrue": [
+              "Three twelfths is one quarter."
+            ],
+            "exactText": "25%"
+          }
+        },
+        {
+          "say": "I'd like gold to win more often than blue. How many blue sections would I have to repaint at minimum? Explain your answer and let me try repainting different numbers to see both chances.",
+          "intent": "find-majority",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The student needs to distinguish an even split from a strict majority.",
+            "layout": "A threshold explanation followed by a repaint control and both probabilities.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why a tie is insufficient."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Choose how many blue sections to turn gold."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the two winning chances."
+              }
+            ],
+            "interactions": [
+              "Compare repainting three sections with repainting four."
+            ],
+            "defaults": "Begin with the original three gold sections and allow zero through nine repaints.",
+            "mustBeTrue": [
+              "Repainting three produces a tie.",
+              "Repainting four gives gold seven of the twelve sections."
+            ]
+          }
+        },
+        {
+          "say": "For the game table, give me only the odds calculator. Start with four sections repainted and let players change that number, keeping the same twelve sections.",
+          "intent": "set-repaints",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Players only need to change a value and compare the resulting chances.",
+            "layout": "One standalone repaint control with both probabilities.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Change how many original blue sections are repainted."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the resulting chances for gold and blue."
+              }
+            ],
+            "interactions": [
+              "Decrease the repaint count from four to three."
+            ],
+            "defaults": "Preselect four repaints on the original spinner.",
+            "mustBeTrue": [
+              "The initial split is seven gold and five blue.",
+              "Three repaints make both chances 50%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "metric"
+      ]
+    }
+  ]
+}

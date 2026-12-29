@@ -14,11 +14,11 @@ export const tones = {
 
 // Threadplane's colors, as plain attributes. The package style sheet
 // repaints `data-fill`, `data-stroke` and `data-tone` from the theme tokens.
-const palette = {
-  ink: '#15253e',
-  signal: '#d47f00',
-  muted: '#606e82',
-  tint: '#e6ebf2',
+export const palette = {
+  ink: '#0a0a0a',
+  signal: '#cb7800',
+  muted: '#5b626d',
+  tint: '#f6f7f9',
   paper: '#fff',
   good: tones.good[0],
   warn: tones.warn[0],

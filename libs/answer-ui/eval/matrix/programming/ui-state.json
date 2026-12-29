@@ -1,0 +1,1188 @@
+{
+  "domain": "programming",
+  "area": "ui-state",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "ui-state-01",
+      "persona": "React beginner debugging a click handler",
+      "register": "pasted-data",
+      "need": "Follow a batch of replacement updates and contrast it with queued updater functions.",
+      "turns": [
+        {
+          "say": "React counter starts at 0. I thought this would add 3 but I only get 1. Can I step through what React sees?\nfunction more() {\n  setCount(count + 1)\n  setCount(count + 1)\n  setCount(count + 1)\n}",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The value captured in the handler and the pending state have different roles.",
+            "layout": "Start with the final count, then annotate each call with its queued replacement value. Display the render snapshot separately from the queue.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Number the original listing and annotate lines 2, 3 and 4 with the value each computes."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step from click through enqueuing and queue processing."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show successive replacement entries."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Keep the captured count distinct from the committed result."
+              }
+            ],
+            "interactions": [
+              "Advance twice and see two replacements by 1.",
+              "Finish the click to see 1 committed."
+            ],
+            "defaults": "Before line 2 in the first click with an empty queue.",
+            "mustBeTrue": [
+              "All three calls read the same snapshot of 0 and enqueue 1.",
+              "The new state after processing the queue is 1."
+            ]
+          }
+        },
+        {
+          "say": "replace just those last two with n => n + 1. What would two clicks get me?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The mixed queue clarifies which calls receive a pending value.",
+            "layout": "Show the two completed clicks in separate rows with each intermediate value visible. Let the reader switch between versions.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Annotate the final two calls as updater functions in the revised handler."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Original or mixed versions."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show starting state, three transformations and end state by click."
+              }
+            ],
+            "interactions": [
+              "Choose the original and see the two final values change to 1 and 2."
+            ],
+            "defaults": "Mixed queue over two separate clicks.",
+            "mustBeTrue": [
+              "The first mixed click processes 1, 2, 3.",
+              "The next click starts at 3 and processes 4, 5, 6.",
+              "Two separate original clicks end at 2."
+            ]
+          }
+        },
+        {
+          "say": "and one line for the actual fix, we always want +3",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single updater is enough for the stated operation.",
+            "layout": "Return one copyable setter call.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "setCount(n => n + 3)"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The new value is based on the previous state."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "cells",
+        "facts",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "ui-state-02",
+      "persona": "developer reviewing a reorderable React list",
+      "register": "conversational",
+      "need": "See why using array positions as keys makes state follow the wrong row.",
+      "turns": [
+        {
+          "say": "I typed \"ripe\" into the Banana row and then sorted the list. Now Apple says ripe. React list was Banana, Apple, keys are the index and each row has its own useState. Can you show how it got there?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The data labels change while the indexed component instance stays put.",
+            "layout": "Connect each keyed row before and after sorting. Keep the note visible and identify which instance owns it.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Compare index and stable fruit id keys."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Map each original instance to its new row."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show fruit, key and local note after the sort."
+              },
+              {
+                "kind": "code",
+                "purpose": "Change key={index} to key={fruit.id}."
+              }
+            ],
+            "interactions": [
+              "Change to stable keys and ripe follows Banana to the second row."
+            ],
+            "defaults": "Index keys after sorting.",
+            "mustBeTrue": [
+              "After ascending sort Apple occupies index 0.",
+              "With stable unique ids and identical component types, Banana keeps its note through this reorder."
+            ]
+          }
+        },
+        {
+          "say": "What about filtering Banana out completely and bringing it back? I assumed the id remembered it",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Unmounting changes the outcome even when the key is stable.",
+            "layout": "Separate removal from CSS hiding. Suggest lifting drafts to a parent keyed by id.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the lifetime of local state and how to preserve drafts across removal."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Unmounting a row discards its local state.",
+              "A key alone does not cache a removed component."
+            ]
+          }
+        },
+        {
+          "say": "diagram the parent version with the filter on and off. no code",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving the owner can be shown without implementation details.",
+            "layout": "Place the durable draft store on the parent and vary the mounted children below.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Show all fruit or Apple only."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Show the parent with its Banana draft and the mounted child rows."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Identify the draft owner and the note held for Banana."
+              }
+            ],
+            "interactions": [
+              "Show all and see Banana return with ripe.",
+              "Hide Banana and the parent still holds ripe."
+            ],
+            "defaults": "Apple only, draft stored on the parent.",
+            "mustBeTrue": [
+              "The parent stays mounted in both views.",
+              "Apple receives no Banana draft."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "graph",
+        "table",
+        "code",
+        "text",
+        "facts"
+      ]
+    },
+    {
+      "id": "ui-state-03",
+      "persona": "frontend engineer testing out-of-order responses",
+      "register": "expert",
+      "need": "Explain why a superseded result overwrites a more recent search.",
+      "turns": [
+        {
+          "say": "useEffect([query]) scenario. \"ca\" starts at 0ms, \"cat\" starts at 50. cat finishes at 130, ca at 300. Both call setResults. Draw the stale update and where cleanup fits.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Start and finish order are reversed.",
+            "layout": "Use one axis for both requests. Mark cleanup of the old effect at the query change and show displayed results at the cursor.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Mark the two absolute start and completion times."
+              },
+              {
+                "kind": "player",
+                "purpose": "Visit 0, 50, 130 and 300 ms."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare unguarded and guarded updates."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Name the active query and the results on screen."
+              }
+            ],
+            "interactions": [
+              "Advance to 300 and see ca results for the cat query.",
+              "Enable cleanup with an ignore flag and see cat retained."
+            ],
+            "defaults": "At 130 ms in the unguarded case.",
+            "mustBeTrue": [
+              "At 130 ms cat is displayed.",
+              "At 300 ms an unguarded ca result can overwrite cat.",
+              "Ignoring a late completion does not itself stop the request."
+            ]
+          }
+        },
+        {
+          "say": "Could you write the minimal effect with search(query) returning a promise? It’s a local mock that always resolves.",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user now needs the implementation.",
+            "layout": "Give a single effect with query in its dependencies, assuming search is stable.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Declare a fresh ignore flag inside the effect, guard setResults in the callback and set the flag during cleanup."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The effect returns a cleanup function synchronously.",
+              "Each invocation closes over its own flag."
+            ]
+          }
+        },
+        {
+          "say": "What if I type ca again at 200 and that new ca resolves at 250? comparing strings seems easier",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two requests for the same string make identity essential.",
+            "layout": "Label distinct requests ca₁, cat and ca₂ on the axis. Compare query matching with per-effect cleanup.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Show all three spans, including both ca requests."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Query string or request identity."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show each resolved request and whether its update is accepted."
+              }
+            ],
+            "interactions": [
+              "Choose identity and see the 300 ms response ignored."
+            ],
+            "defaults": "Compare query text.",
+            "mustBeTrue": [
+              "The latest ca result arrives at 250, before the first ca resolves at 300.",
+              "Comparing only current query text can admit the stale first ca.",
+              "A properly scoped cleanup flag prevents that update."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "player",
+        "choice",
+        "facts",
+        "code",
+        "table"
+      ]
+    },
+    {
+      "id": "ui-state-04",
+      "persona": "React developer refactoring a counter",
+      "register": "terse",
+      "need": "Decide whether a displayed value belongs in a ref.",
+      "turns": [
+        {
+          "say": "Changing ref.current to 4 doesn’t refresh my React badge. is that expected?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a direct distinction between two hooks.",
+            "layout": "Answer yes and recommend state for the displayed count.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Mention that mutating a ref by itself does not trigger a render."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Changing state can request a render.",
+              "A ref is useful for data that does not drive visual output."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-05",
+      "persona": "Angular developer tracing a derived value",
+      "register": "pasted-data",
+      "need": "Explain why a cached computation stays stale after a push.",
+      "turns": [
+        {
+          "say": "items = signal([\"a\"])\nsize = computed(() => this.items().length)\n\nI read size() once, then this.items().push(\"b\"). Why is items().length 2 but size() still 1?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A cached value can disagree with a mutated object even while the reference is unchanged.",
+            "layout": "Compare the changed array and the cached size. Show what a fresh update from the same initial state does.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Annotate the push and the replacement this.items.update(xs => [...xs, \"b\"])."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Mutate or replace from a fresh start."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show reference change, actual length and next computed read."
+              }
+            ],
+            "interactions": [
+              "Choose replace and see a new reference and a computed size of 2."
+            ],
+            "defaults": "Mutation from [\"a\"].",
+            "mustBeTrue": [
+              "push mutates the array without a signal write.",
+              "A previously read computed can stay cached at 1.",
+              "Starting fresh with the immutable update yields 2 on the next read."
+            ]
+          }
+        },
+        {
+          "say": "is update(xs => { xs.push(\"b\"); return xs }) enough then?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The problem reduces to one equality rule.",
+            "layout": "Explain the default reference comparison and show an update returning a new array.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name Object.is as the default signal comparison."
+              },
+              {
+                "kind": "code",
+                "purpose": "this.items.update(xs => [...xs, \"b\"])"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Returning the same mutated array fails to signal a new reference under default equality."
+            ]
+          }
+        },
+        {
+          "say": "give me a review comment about it without sounding preachy",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A teammate needs a small actionable suggestion.",
+            "layout": "One polite request and the observable reason for it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Suggest returning a fresh array so the size computation updates."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The comment explains the stale size and avoids attributing intent."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "choice",
+        "facts",
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-06",
+      "persona": "Angular developer pairing on component events",
+      "register": "voice",
+      "need": "Follow a selection event across a wrapper.",
+      "turns": [
+        {
+          "say": "I have a color swatch inside a picker inside a page in Angular. Swatch emits selected with blue. The page listens on the picker and hears nothing. Can you sketch who has to listen?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A missing listener is easiest to see as a missing message between adjacent components.",
+            "layout": "Name the non-bubbling output rule and show the two explicit hops required.",
+            "elements": [
+              {
+                "kind": "sequence",
+                "purpose": "Show Swatch, Picker and Page with blue moving one hop per event."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Picker without forwarding or with forwarding."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the picker binding to the swatch output and emitting its own selected value."
+              }
+            ],
+            "interactions": [
+              "Enable forwarding and see a second message from Picker to Page carrying blue."
+            ],
+            "defaults": "No forwarding.",
+            "mustBeTrue": [
+              "Angular component outputs do not bubble through ancestors.",
+              "The page can receive blue when Picker binds and re-emits it."
+            ]
+          }
+        },
+        {
+          "say": "just the picker bits using output<string>(), please",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A minimal declaration and template binding are enough.",
+            "layout": "Provide the field declaration and a template binding with the original event name.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Declare selected = output<string>() and use (selected)=\"selected.emit($event)\" on the swatch."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The picker exposes selected and forwards the received string unchanged."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "sequence",
+        "choice",
+        "code"
+      ]
+    },
+    {
+      "id": "ui-state-07",
+      "persona": "maintainer of an Angular checklist",
+      "register": "novice",
+      "need": "Choose a tracking key when a list can change order.",
+      "turns": [
+        {
+          "say": "Angular @for tutorial says track $index. Mine is a list of tasks you can move up and down. It has a unique id per task. Which should I use?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The requirements determine the key.",
+            "layout": "Recommend the stable id immediately and give the @for opening line.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "@for (task of tasks(); track task.id) with a signal-backed list or the equivalent plain list."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain when tracking by index is appropriate for static items."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A stable unique id associates each view with its task across moves."
+            ]
+          }
+        },
+        {
+          "say": "Can you show which view gets reused when C goes to the front of A B C? compare both keys",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The requested comparison depends on following view identity across a permutation.",
+            "layout": "Keep original views V1, V2, V3 visible and connect them to the final C, A, B rows.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Track by position or by task id."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Draw each view’s association before and after the move."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the resulting view and task order."
+              }
+            ],
+            "interactions": [
+              "Switch to position and C appears in V1."
+            ],
+            "defaults": "Track task id.",
+            "mustBeTrue": [
+              "With index tracking the view order stays V1, V2, V3 as their tasks change.",
+              "With id tracking the view order becomes V3, V1, V2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "choice",
+        "graph",
+        "table"
+      ]
+    },
+    {
+      "id": "ui-state-08",
+      "persona": "developer debugging a native click handler",
+      "register": "pasted-data",
+      "need": "Tell the clicked node apart from the one that owns the handler.",
+      "turns": [
+        {
+          "say": "<button data-id=\"42\"><span>Open</span></button>\nMy click handler on the button reads e.target.dataset.id. Sometimes I get undefined. Why does clicking the text matter?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The answer changes with the hit target inside the same control.",
+            "layout": "Show the nested nodes and a click target choice. Label the values seen inside the button handler.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Click the span or the button padding."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Show span nested in button and the event path."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show target, currentTarget and each dataset.id."
+              },
+              {
+                "kind": "code",
+                "purpose": "Highlight e.currentTarget.dataset.id inside the listener."
+              }
+            ],
+            "interactions": [
+              "Click the padding and both properties point to the button."
+            ],
+            "defaults": "Click the span.",
+            "mustBeTrue": [
+              "A span click has target span and currentTarget button in that listener.",
+              "The button dataset returns the string \"42\" in either case."
+            ]
+          }
+        },
+        {
+          "say": "ah, I actually attached the listener to the parent list. one listener for all buttons. still currentTarget?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The changed listener location changes the correct expression.",
+            "layout": "Explain that currentTarget now gives the list. Give a delegated lookup with a type and containment check.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Guard e.target instanceof Element, use closest(\"button[data-id]\") and check the result belongs to the list."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show why clicking a gap needs an early return."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The span can resolve to its nearest button.",
+              "An unrelated list click must not read a missing button."
+            ]
+          }
+        },
+        {
+          "say": "for the first version can I save the event and read currentTarget after an await?",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user explicitly returns to the original direct listener.",
+            "layout": "Recommend capturing the id inside the handler before awaiting.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "const id = e.currentTarget.dataset.id before the await."
+              },
+              {
+                "kind": "text",
+                "purpose": "Describe the lifetime of currentTarget in a native DOM event."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Outside dispatch the native currentTarget resets to null.",
+              "The captured string remains usable."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "graph",
+        "facts",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-09",
+      "persona": "designer testing keyboard navigation",
+      "register": "conversational",
+      "need": "Model focus and selection separately for manually activated tabs.",
+      "turns": [
+        {
+          "say": "I’m speccing manual tabs, Overview, Files, Notes in a horizontal row. Focus and selection start on Overview. Can you let me try Right, Right, Enter and see when the panel changes?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Focus and selection move independently until activation.",
+            "layout": "Use a labeled simulation with separate focus and selection indicators, buttons for each action and a current panel readout.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Provide Right, Left, Enter and Reset simulation controls."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the three tab names with visible focus and selection labels."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report the focused tab and visible panel separately."
+              }
+            ],
+            "interactions": [
+              "Right twice leaves the Overview panel visible.",
+              "Enter shows Notes. Reset restores Overview."
+            ],
+            "defaults": "Overview focused and selected.",
+            "mustBeTrue": [
+              "The first Right focuses Files while Overview remains selected.",
+              "The second Right focuses Notes and Enter activates Notes.",
+              "Right from the last tab wraps to Overview."
+            ]
+          }
+        },
+        {
+          "say": "what changes if we switch to automatic activation?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Playing the same key sequence isolates the policy change.",
+            "layout": "Compare the selected panel after each action without changing tab order.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Manual or automatic activation."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show focus and visible panel after Right, Right and Enter."
+              }
+            ],
+            "interactions": [
+              "Switch to manual and the focused names remain the same while the panel sequence changes."
+            ],
+            "defaults": "Automatic activation.",
+            "mustBeTrue": [
+              "Automatic mode selects Files then Notes as focus moves.",
+              "Manual mode keeps Overview until Enter."
+            ]
+          }
+        },
+        {
+          "say": "write acceptance criteria for manual, include Space and wraparound. no demo this time",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A testable checklist is the requested handoff.",
+            "layout": "Give concise bullets with initial state, action and outcome.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Cover horizontal arrow movement, both wrap boundaries, Space and Enter activation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Moving focus alone leaves selection unchanged.",
+              "Left from Overview moves to Notes and Right from Notes moves to Overview.",
+              "Space or Enter activates the focused tab."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "button",
+        "cells",
+        "facts",
+        "choice",
+        "table",
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-10",
+      "persona": "developer diagnosing an HTML form",
+      "register": "terse",
+      "need": "Prevent a preview button from submitting a form.",
+      "turns": [
+        {
+          "say": "plain html <form><button>Preview</button><button>Save</button></form> why does preview submit too?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A two-attribute fix is easier to copy than a simulation.",
+            "layout": "Identify the default submit behavior here and return corrected markup.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use type=\"button\" for Preview and type=\"submit\" for Save."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain the default for these buttons in a form."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Preview no longer submits by default.",
+              "Save remains a submit control."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-11",
+      "persona": "JavaScript developer debugging number input",
+      "register": "messy",
+      "need": "Keep an empty field distinct from a valid zero.",
+      "turns": [
+        {
+          "say": "number input in plain JS. user clears it and my chart adds a zero 😕 I’m doing Number(field.value). Can I compare that to valueAsNumber on blank / 0 / 2.5?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two different input states currently collapse into the same chart point.",
+            "layout": "Show each raw string alongside both conversions. Keep the chart decision explicit for the selected case.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Empty, zero or 2.5."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare .value, Number(.value) and .valueAsNumber, displaying NaN as text."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Indicate gap or observed value."
+              }
+            ],
+            "interactions": [
+              "Choose zero and see a real zero instead of a missing value.",
+              "Choose 2.5 and both conversions agree."
+            ],
+            "defaults": "Empty input selected.",
+            "mustBeTrue": [
+              "Number(\"\") is 0 but an empty numeric field has valueAsNumber NaN.",
+              "Zero and 2.5 are numeric in both conversions."
+            ]
+          }
+        },
+        {
+          "say": "the chart takes null for gaps. shortest readable fix?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A local variable and a conditional preserve all three cases.",
+            "layout": "Give two plain JavaScript lines.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Read field.valueAsNumber into n and return Number.isFinite(n) ? n : null in the existing helper."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A blank becomes null.",
+              "A real 0 stays 0 and 2.5 stays 2.5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "facts",
+        "code"
+      ]
+    },
+    {
+      "id": "ui-state-12",
+      "persona": "Vue developer measuring a list after a change",
+      "register": "pasted-data",
+      "need": "Explain why the DOM lags behind a reactive update.",
+      "turns": [
+        {
+          "say": "Vue 3. list starts with 2 items. I run items.value.push(\"C\") and immediately log items.value.length and ul.children.length. Why 3 and 2? one li per item",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two counts belong to different moments in the render cycle.",
+            "layout": "Separate the reactive write from the buffered DOM patch. Put the nextTick fix beside the trace.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Advance through before push, after push and after nextTick."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show array length and rendered list length."
+              },
+              {
+                "kind": "code",
+                "purpose": "Attach a note to await nextTick() before the DOM read."
+              }
+            ],
+            "interactions": [
+              "Advance once to 3 and 2.",
+              "Advance to the next tick and both read 3."
+            ],
+            "defaults": "Before push with both counts at 2.",
+            "mustBeTrue": [
+              "After push the reactive array already contains 3 items.",
+              "After the DOM update the list has 3 children assuming no other changes."
+            ]
+          }
+        },
+        {
+          "say": "if I add D right after C, do I need two awaits?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One sentence answers the scheduling question.",
+            "layout": "Explain a single nextTick after both synchronous updates.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the expected final count and the point to read it."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One await after the two pushes suffices to observe all four rows in this scenario."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "facts",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-13",
+      "persona": "Vue learner checking computed caching",
+      "register": "conversational",
+      "need": "Count evaluations on repeated reads of a derived value.",
+      "turns": [
+        {
+          "say": "Vue computed(() => count.value * 2) versus a method that does the same thing. Start at 3, read twice, set to 5, read twice more. Walk me through how often the math runs. Assume no other reads.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The returned values agree even when the number of evaluations differs.",
+            "layout": "Track logical values separately from execution counts. Start with a fresh computed and advance one operation at a time.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Step through read, read, write and two more reads."
+              },
+              {
+                "kind": "table",
+                "purpose": "List each operation, returned value and cumulative evaluations for computed and method."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the current count and the cached result when valid."
+              }
+            ],
+            "interactions": [
+              "After the second read show 1 versus 2 evaluations.",
+              "After setting 5 the new value is calculated on the next read."
+            ],
+            "defaults": "Fresh computed, count 3, zero reads.",
+            "mustBeTrue": [
+              "The reads yield 6, 6, 10, 10 for either strategy.",
+              "The computed evaluates twice and the method four times under these assumptions."
+            ]
+          }
+        },
+        {
+          "say": "so is a computed with just Date.now() a working clock?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer follows from the lack of reactive dependencies.",
+            "layout": "Answer no and explain what would trigger an update.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Date.now alone provides no reactive signal. A time ref updated on a timer can drive the display."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Passage of time by itself does not invalidate the computed."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "table",
+        "facts",
+        "text"
+      ]
+    },
+    {
+      "id": "followup-card-layers",
+      "persona": "Frontend developer checking pointer targets",
+      "register": "bug report",
+      "need": "Check which overlapping layer receives a click as the stacking order changes.",
+      "turns": [
+        {
+          "say": "i've got two overlapping cards, blue behind gold. why does my click in the overlap always go to gold? i need to try both stacking orders and a couple spots.",
+          "intent": "explain-hit-testing",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Trying the same point in both orders separates stacking from the location of the click.",
+            "layout": "Explain the hit target, then show two overlapping cards with an order switch and a way to choose a test point.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe how the top eligible element takes the click."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch which card is in front and test different spots."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Show the overlap, the test point and which card receives the hit."
+              }
+            ],
+            "interactions": [
+              "Test the overlap and a spot unique to each card. Reverse the stacking order and test the same spots again."
+            ],
+            "defaults": "Blue is behind gold. Assume both cards accept pointer events.",
+            "mustBeTrue": [
+              "The overlap initially targets gold and targets blue when blue is in front.",
+              "A point covered only by blue targets blue in either order. The same holds for gold at a gold-only point."
+            ]
+          }
+        },
+        {
+          "say": "can i get that little hit tester on its own? keep the order switch. add a way to let clicks pass through gold.",
+          "intent": "preview-pass-through",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested deliverable is the tester itself with a new independent setting.",
+            "layout": "Keep the test points and order switch. Add a separate control for ignoring hits on gold and identify the resulting target.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Set the stacking order and choose a test location."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Make gold ignore pointer hits."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Keep the visual stacking order and the hit target distinguishable."
+              }
+            ],
+            "interactions": [
+              "With gold in front, test the overlap with pass-through off and on. Try a gold-only point, then put blue in front and retest the overlap."
+            ],
+            "defaults": "Keep gold visible when it ignores clicks. Preserve the original order until changed.",
+            "mustBeTrue": [
+              "With gold in front, enabling pass-through changes the overlap target from gold to blue.",
+              "At a gold-only point, pass-through targets neither card.",
+              "With blue in front, the overlap targets blue regardless of the pass-through setting."
+            ]
+          }
+        },
+        {
+          "say": "what's the CSS declaration to make gold ignore the pointer?",
+          "intent": "supply-declaration",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs the property and value to apply to the gold card.",
+            "layout": "A single CSS declaration.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Give the declaration for the gold element."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Apply the rule to gold itself with no overriding descendants.",
+            "mustBeTrue": [
+              "Apply `pointer-events: none` to the gold card.",
+              "The declaration leaves the card visible and in place."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "svg",
+        "checkbox",
+        "code"
+      ]
+    }
+  ]
+}

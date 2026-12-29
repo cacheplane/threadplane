@@ -20,6 +20,7 @@ export const colors = Object.freeze({
   chatPurple: baseTokens.brand.chatPurple,
   // Light-theme resolved values (preserves the original colors.* shape)
   bg: lightOverrides.bg,
+  accentContrast: lightOverrides.accentContrast,
   accentHover: lightOverrides.accentHover,
   accentGlow: lightOverrides.accentGlow,
   accentBorder: lightOverrides.accentBorder,

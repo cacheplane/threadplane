@@ -1,15 +1,14 @@
 /**
  * Border radius scale.
  *
- * `sm` for compact controls (pills, small buttons), `md` for standard
- * cards/buttons, `lg` for hero cards and frames, `xl` for prominent
- * containers. `full` is for fully-rounded shapes (avatars, status dots).
+ * `sm` for compact controls, `md` for standard controls, `lg` for cards
+ * and frames, `xl` for dialogs and `full` for pills and avatars.
  */
 export const radius = Object.freeze({
   sm: '6px',
-  md: '10px',
-  lg: '14px',
-  xl: '20px',
+  md: '8px',
+  lg: '12px',
+  xl: '16px',
   full: '999px',
 } as const);
 

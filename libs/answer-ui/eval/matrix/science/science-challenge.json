@@ -1,0 +1,409 @@
+{
+  "domain": "science",
+  "area": "science-challenge",
+  "suite": "challenge",
+  "threads": [
+    {
+      "id": "science-planet-turns-05",
+      "persona": "planetarium volunteer preparing a model of a fictional planet",
+      "register": "conversational",
+      "need": "Relate rotation relative to distant stars to the number of local solar cycles per orbit.",
+      "turns": [
+        {
+          "say": "We made up a planet for the school planetarium. It spins five times relative to the stars in one trip round its sun, same direction as the orbit. A friend says the people on it only get four noon-to-noon days a year. Where did the fifth one go? Can you sketch it?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A side-by-side view of the direction to the star and the direction of a surface marker makes the relative rotation count visible.",
+            "layout": "Confirm four solar days and show the overhead geometry at the start and a quarter of the way around the orbit. Explain the difference between the two reference directions.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Show the central sun, a fixed distant direction, the planet and a surface marker. The marker faces the sun at the start and again after a quarter orbit."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Assume uniform spin about an axis perpendicular to a circular orbit and an observer on the equator."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Five rotations about the axis per orbit, measured against the stars, with the same sense of rotation as the orbital motion.",
+            "mustBeTrue": [
+              "The direction from the planet to its sun turns once per orbit relative to the stars.",
+              "The marker gains four full turns relative to the sun. Each noon-to-noon interval is one quarter of the year.",
+              "By a quarter orbit the surface has turned 1.25 times relative to the stars while the direction to the sun has turned 0.25 times."
+            ]
+          }
+        },
+        {
+          "say": "and if the planet spun backwards just as fast? one line will do",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Reversing one direction changes the relative rate by a known amount.",
+            "layout": "Give the resulting number of solar days and explain the sum of turn counts.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use the same orbit and five turns in the opposite direction."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "There are six noon-to-noon intervals per orbit.",
+              "The relative turn count has magnitude 5 + 1."
+            ]
+          }
+        },
+        {
+          "say": "Can I get just a slider for the spin count, one to eight, and both day counts next to each other? start on five",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A single input shared by both directions isolates the effect of reversing the spin.",
+            "layout": "Make the one-to-eight control drive two clearly labelled solar day counts per orbit and clarify the special case of a stationary sun in the sky.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Select an integer number of rotations per orbit relative to the stars from 1 through 8."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Compare same-direction and reverse-direction solar cycles per orbit for the selected count."
+              },
+              {
+                "kind": "text",
+                "purpose": "At one same-direction turn explain why there are no successive solar noons in the uniform model."
+              }
+            ],
+            "interactions": [
+              "Move to 1 for no repeating solar day in the same direction and two in reverse.",
+              "Move to 8 for counts of 7 and 9 and back to 5 for 4 and 6."
+            ],
+            "defaults": "Five spins per orbit on the same circular path with uniform rates.",
+            "mustBeTrue": [
+              "The same-direction count is n − 1 and the reverse-direction count is n + 1.",
+              "At 5 spins the counts are 4 and 6. No solar cycle means the usual noon-to-noon period is undefined."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "callout",
+        "text",
+        "slider",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "science-hillside-maps-01",
+      "persona": "student reading elevation contours",
+      "register": "pasted-data",
+      "need": "Read the same vertical rise over two horizontal distances and compare slopes at a common scale.",
+      "turns": [
+        {
+          "say": "Map homework. Contours are 20 m apart in height. I measured these straight across the map, converted to ground metres.\nA  100 m contour to 160 m contour over 300 m across\nB  100 m to 160 m over 600 m across\nWhich side is steeper? I’d like to see the two profiles on the same axes.",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Sharing axes prevents different horizontal distances from looking equally steep.",
+            "layout": "Identify the steeper side, explain average rise per horizontal metre and overlay two straight representative profiles.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Put horizontal distance in metres on x and elevation in metres on y. Draw A from (0,100) to (300,160) and B from (0,100) to (600,160)."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Compare the rises, horizontal distances and average percent grades."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use horizontal map distances and straight lines between endpoints to compare average slopes.",
+            "mustBeTrue": [
+              "Both rises are 60 m across three contour intervals.",
+              "The average grades are 20% for A and 10% for B. A has twice the average slope.",
+              "The endpoints alone do not tell us the local slope at every point."
+            ]
+          }
+        },
+        {
+          "say": "so can I label the first one 20 degrees?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The follow-up isolates a conversion from percent grade to angle.",
+            "layout": "Say no. Give the angle above horizontal and identify the ratio used to compute it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use inverse tangent on rise divided by horizontal run."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A 20% grade gives an angle of arctan(0.20), about 11.3 degrees above horizontal."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-channel-lights-06",
+      "persona": "designer explaining colour on a monitor",
+      "register": "novice",
+      "need": "Separate additive mixing of display channels from the behaviour of physical pigments.",
+      "turns": [
+        {
+          "say": "I zoomed into a yellow bit of a display and the red and green little lights were on. How do those make yellow when I’d expect something muddy? Keep it to two sentences.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The question asks for a short explanation of the distinction between mixing light and mixing pigments.",
+            "layout": "Use one sentence on additive mixing and one on how pigments absorb some of the incident light.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use ordinary language about the closely spaced lights and perceived colour."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Red and green light from neighbouring subpixels can be perceived together as yellow.",
+              "Pigment mixtures change the light reflected by absorbing parts of the arriving spectrum."
+            ]
+          }
+        },
+        {
+          "say": "just give me three on off switches for those screen colours and a patch with the colour name. start with that yellow",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Independent controls demonstrate the eight possible combinations and text names make the result readable without relying on colour.",
+            "layout": "Return only the three labelled channel controls, a swatch with a contrasting outline and a readable colour name outside it.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Toggle red, green and blue independently at full intensity or off."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Fill one outlined swatch according to the combined channels."
+              },
+              {
+                "kind": "text",
+                "purpose": "Name the current additive colour outside the patch, including white and black."
+              }
+            ],
+            "interactions": [
+              "From yellow, enable blue to give white and disable red to give cyan.",
+              "Turn green off for blue and then turn blue off for black."
+            ],
+            "defaults": "Red and green on, blue off. Use ideal full-intensity RGB channels.",
+            "mustBeTrue": [
+              "Red plus green gives yellow, green plus blue gives cyan and red plus blue gives magenta.",
+              "All three on gives white. All three off gives black.",
+              "With one active channel the patch and name match that channel."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checkbox",
+        "svg"
+      ]
+    },
+    {
+      "id": "science-gallery-belt-07",
+      "persona": "museum animator mapping a scene in two reference frames",
+      "register": "voice",
+      "need": "Explain why the same moving object has different velocities relative to a belt and to a stationary camera.",
+      "turns": [
+        {
+          "say": "In the animation a little snail crawls left at 3 cm a second measured against the moving belt. The belt slides right at 2 cm a second past a fixed camera. After four seconds where should I draw the snail compared with its starting mark? Can I see both motions?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two aligned scales make it clear which reference point each displacement uses.",
+            "layout": "Give the displacement in the camera view first. Mark the original position, a dot painted on the belt and the snail after four seconds. Show how the two signed motions add.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Use a common centimetre scale to locate the original mark at 0, the belt dot at +8 and the snail at −4."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Combine the belt displacement and the displacement relative to the belt to get the camera-frame result."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use right as positive. At time zero the snail and the painted dot coincide with the stationary mark. Speeds are constant.",
+            "mustBeTrue": [
+              "The snail moves 12 cm left relative to the belt while the belt travels 8 cm right relative to the camera.",
+              "Its net velocity is 1 cm/s left and its final position is 4 cm left of the stationary start."
+            ]
+          }
+        },
+        {
+          "say": "what belt speed would make it look frozen to the camera?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single balancing speed answers the follow-up.",
+            "layout": "Give both the magnitude and direction and state why the camera sees no displacement.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the snail moving left relative to the belt at the original speed."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The belt must move at 3 cm/s to the right relative to the camera.",
+              "The two signed velocities then sum to zero."
+            ]
+          }
+        },
+        {
+          "say": "ok start with it frozen. Can you plot the snail and the painted dot for the full four seconds and let me nudge the belt speed either way around that setting?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A common time axis makes the four-second trajectories comparable when the belt speed changes.",
+            "layout": "Say which position stays fixed initially. Show both camera-frame positions over four seconds and a belt speed control with the snail’s signed final position.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Vary the rightward belt speed through 3 cm/s, including 2 and 4 cm/s."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Use signed position in cm against time from 0 to 4 seconds. Keep zero visible and name the snail and painted dot."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show where the snail ends relative to the stationary mark, including direction."
+              }
+            ],
+            "interactions": [
+              "At 2 cm/s the dot ends at +8 cm and the snail at −4 cm.",
+              "At 4 cm/s they end at +16 cm and +4 cm respectively."
+            ],
+            "defaults": "Start at belt speed 3 cm/s to the right and keep the snail speed at 3 cm/s left relative to the belt.",
+            "mustBeTrue": [
+              "At time t the painted dot is at bt and the snail at (b − 3)t with b the belt speed.",
+              "At the initial setting the snail stays at zero and the dot reaches +12 cm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "text",
+        "slider",
+        "plot",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-rounded-masses-02",
+      "persona": "student learning about the resolution of displayed readings",
+      "register": "conversational",
+      "need": "Propagate a stated rounding convention through a sum while preserving endpoint inclusion.",
+      "turns": [
+        {
+          "say": "Our digital balance shows 18 g for a bundle of paper stars. It rounds to the nearest gram and a half goes up. If rounding is the only error, could the real mass be 18.5 g? Can you draw the whole possible range?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The half-up rule gives different meanings to the endpoints even though both are half a gram from the display.",
+            "layout": "Answer the endpoint question and show an interval with the lower endpoint included and the upper endpoint excluded.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Highlight [17.5, 18.5) on a gram scale that extends beyond both boundaries."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain where an exact half-gram tie goes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Positive masses with round-half-up to the nearest gram and no other error.",
+            "mustBeTrue": [
+              "17.5 g rounds to 18 g and is included.",
+              "18.5 g would round to 19 g and is excluded."
+            ]
+          }
+        },
+        {
+          "say": "A second bundle reads 7 g on its own. Could you put the two ranges and the possible total in a little table? We haven’t weighed them together.",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Each separate rounding contributes up to half a gram and the total interval is wider than either individual interval.",
+            "layout": "Lead with the possible true total and show three rows for the separate bundles and their sum with clear lower and upper endpoint conventions.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Compare each bundle and the combined mass, showing inclusive lower and exclusive upper limits in grams."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Apply the same round-half-up rule to individual readings of 18 g and 7 g. There is no third measurement.",
+            "mustBeTrue": [
+              "The individual ranges are [17.5,18.5) g and [6.5,7.5) g.",
+              "The true sum is at least 24 g and strictly less than 26 g.",
+              "The sum of displayed readings is 25 g. A combined reading of 25 g has not been established."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "text",
+        "table"
+      ]
+    }
+  ]
+}

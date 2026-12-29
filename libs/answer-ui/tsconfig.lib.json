@@ -13,6 +13,7 @@
     "src/effect.ts",
     "src/compiler-api.ts",
     "src/messages.ts",
+    "src/tables.ts",
     "src/react.ts",
     "src/angular.ts"
   ]

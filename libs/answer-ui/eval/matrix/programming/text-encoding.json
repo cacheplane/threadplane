@@ -1,0 +1,186 @@
+{
+  "domain": "programming",
+  "area": "text-encoding",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "text-encoding-01",
+      "persona": "Frontend engineer tracking a length bug",
+      "register": "casual",
+      "need": "Reconcile the count on screen with the database limit.",
+      "primitives": [
+        "unicode",
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "Why does JS think 👩‍💻 is five characters? Let me take it apart.",
+          "intent": "Explain the mismatch and let me inspect each part.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation needs a working example.",
+            "layout": "One sentence above the editable sample and its counts.",
+            "elements": [
+              {
+                "kind": "unicode",
+                "purpose": "Explain the mismatch and let me inspect each part."
+              }
+            ],
+            "interactions": [
+              "Inspect the sequence.",
+              "Change the text and watch the totals update."
+            ],
+            "defaults": "Start with just the developer emoji.",
+            "mustBeTrue": [
+              "One grapheme, three code points and five UTF-16 units.",
+              "The joiner is U+200D."
+            ]
+          }
+        },
+        {
+          "say": "Now give me just the tester, with a 10 byte UTF-8 limit.",
+          "intent": "Try more strings against the backend budget.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The tool itself is the requested answer.",
+            "layout": "Editable input with a byte budget and normalization choices.",
+            "elements": [
+              {
+                "kind": "unicode",
+                "purpose": "Try more strings against the backend budget."
+              }
+            ],
+            "interactions": [
+              "Delete the last symbol to check how many bytes remain."
+            ],
+            "defaults": "Keep the emoji from the previous turn.",
+            "mustBeTrue": [
+              "The sample takes eleven bytes.",
+              "The text survives going over the limit."
+            ]
+          }
+        },
+        {
+          "say": "How many bytes over was my original emoji? Just the number.",
+          "intent": "Read the original overage without a second tester.",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader needs one result.",
+            "layout": "A single numeral.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Read the original overage without a second tester."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Compare against the ten byte limit.",
+            "mustBeTrue": [
+              "The result is 1."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "text-encoding-02",
+      "persona": "Engineer reading an API contract",
+      "register": "terse",
+      "need": "Check the smallest UTF-8 example.",
+      "primitives": [
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "UTF-8 byte count for an uppercase A, please. No explanation.",
+          "intent": "Give a single fact.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader needs one result.",
+            "layout": "One number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give a single fact."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Count only the letter.",
+            "mustBeTrue": [
+              "The result is 1."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "text-encoding-03",
+      "persona": "Developer debugging accented filenames",
+      "register": "conversational",
+      "need": "Test the effect of normalizing an accent.",
+      "primitives": [
+        "unicode"
+      ],
+      "turns": [
+        {
+          "say": "Build me a Unicode inspector for café. I want to switch between NFC and NFD and see the bytes.",
+          "intent": "Explore composition without changing the saved name.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The tool itself is the requested answer.",
+            "layout": "Editable filename, normalization controls and byte counts.",
+            "elements": [
+              {
+                "kind": "unicode",
+                "purpose": "Explore composition without changing the saved name."
+              }
+            ],
+            "interactions": [
+              "Switch forms and inspect the accented letter."
+            ],
+            "defaults": "Start with precomposed é.",
+            "mustBeTrue": [
+              "NFC takes five bytes and NFD takes six.",
+              "Both forms have four graphemes."
+            ]
+          }
+        },
+        {
+          "say": "What about an e followed by a combining acute? Show me the same comparison for just those two code points.",
+          "intent": "Compare the decomposed and composed character in isolation.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation needs a working example.",
+            "layout": "Short explanation with the two forms available below it.",
+            "elements": [
+              {
+                "kind": "unicode",
+                "purpose": "Compare the decomposed and composed character in isolation."
+              }
+            ],
+            "interactions": [
+              "Select NFC and return to the original sequence."
+            ],
+            "defaults": "Start with U+0065 then U+0301.",
+            "mustBeTrue": [
+              "The original has two code points.",
+              "NFC takes two bytes."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,315 @@
+{
+  "domain": "programming",
+  "area": "answer-transitions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "grove-01",
+      "persona": "Developer learning editor history",
+      "register": "casual",
+      "need": "Follow two stacks as an editor changes state.",
+      "primitives": [
+        "text",
+        "player",
+        "cells",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "I'm trying to get undo and redo straight. I typed a, b, c as three separate edits, hit undo twice, then redo once. Can you explain the stacks and let me step through that sequence?",
+          "intent": "Explain history navigation with a replay.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user asks for both an explanation and a hands-on replay.",
+            "layout": "Put a short explanation above the current text and the two stacks.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain which history each action consumes."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance or reverse one action."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the undo and redo histories."
+              }
+            ],
+            "interactions": [
+              "Advance through both undos and then redo.",
+              "Go back one action and compare the histories."
+            ],
+            "defaults": "Start with empty text and replay the actions in order.",
+            "mustBeTrue": [
+              "Each undo removes a single character.",
+              "After both undos the text is a.",
+              "After redo the text is ab."
+            ]
+          }
+        },
+        {
+          "say": "So is c still redoable?",
+          "intent": "Clarify the remaining redo state.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short verdict answers the state question.",
+            "layout": "State whether c remains available.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the remaining redo action."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the end of the previous sequence.",
+            "mustBeTrue": [
+              "The next redo can restore c.",
+              "There was no new edit after the undos."
+            ]
+          }
+        },
+        {
+          "say": "I'd like the replay by itself, this time with a choice at the end between redo and typing x. Use a normal editor that drops the redo stack when I type.",
+          "intent": "Compare two branches of the history.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user asks for the interactive replay by itself.",
+            "layout": "A replay with a choice of final action and visible current text and redo state.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Replay the common actions."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose the final action."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the resulting text and redo history."
+              }
+            ],
+            "interactions": [
+              "At the final point switch from redo to typing x and check the redo state."
+            ],
+            "defaults": "Start empty and keep the three edits and two undos before branching.",
+            "mustBeTrue": [
+              "Redo produces ab with c redoable.",
+              "Typing x produces ax and clears redo."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grove-02",
+      "persona": "Frontend developer fixing a sort bug",
+      "register": "direct",
+      "need": "Sort whole-number page labels as numbers.",
+      "primitives": [
+        "code",
+        "text",
+        "choice",
+        "cells"
+      ],
+      "turns": [
+        {
+          "say": "[9, 30, 12].sort() put 9 last in my JS test. What's the smallest fix for ascending numeric order?",
+          "intent": "Supply the comparator for one line.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The user requests a small code correction.",
+            "layout": "A copyable sort expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Pass a numeric comparator to sort."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the given array and ascending order.",
+            "mustBeTrue": [
+              "The comparator orders numbers by subtraction or equivalent logic.",
+              "The result is 9, 12, 30."
+            ]
+          }
+        },
+        {
+          "say": "Why did that work? Let me flip between the fixed sort and the old one on the same three inputs.",
+          "intent": "Explain sorting semantics with a switchable comparison.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both explanation and comparison are requested.",
+            "layout": "Describe the default comparison above a choice and the active output.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Contrast numeric and string comparisons."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Toggle sort mode."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the ordered values."
+              }
+            ],
+            "interactions": [
+              "Choose each sort and compare the first value."
+            ],
+            "defaults": "Retain all three inputs for both modes.",
+            "mustBeTrue": [
+              "The old order is 12, 30, 9.",
+              "The numeric order is 9, 12, 30."
+            ]
+          }
+        },
+        {
+          "say": "Give me just an expect line for the corrected result in Vitest. My variable is sorted.",
+          "intent": "Write a test assertion.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user requests only code.",
+            "layout": "One assertion using the named variable.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Compare the result structurally."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the variable sorted.",
+            "mustBeTrue": [
+              "Use toEqual or an equivalent array comparison.",
+              "Assert [9, 12, 30] in order."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "grove-03",
+      "persona": "Developer prototyping a card row",
+      "register": "conversational",
+      "need": "Check grid track widths as spacing changes.",
+      "primitives": [
+        "slider",
+        "metric",
+        "text",
+        "choice"
+      ],
+      "turns": [
+        {
+          "say": "I'm sizing a row of three equal cards inside a 640px content box. Could you give me just a gap slider with the resulting card width? Start at 20px and let me go from 0 to 40.",
+          "intent": "Calculate card size from the gap.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The requested deliverable is a small adjustable control and readout.",
+            "layout": "A horizontal gap control with a card width next to it.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose a gap from 0 to 40 pixels."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the width per card."
+              }
+            ],
+            "interactions": [
+              "Move the gap from 20 to 0 and verify that card width increases."
+            ],
+            "defaults": "Use a 20px gap and 640px of available width.",
+            "mustBeTrue": [
+              "Three cards have two gaps.",
+              "The opening card width is 200px."
+            ]
+          }
+        },
+        {
+          "say": "At 32, how wide is each?",
+          "intent": "Read the value at the supplied setting.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user requests one reading.",
+            "layout": "Give the width in pixels.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the width."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a gap of 32 pixels.",
+            "mustBeTrue": [
+              "Two gaps take up 64 pixels.",
+              "Each card is 192 pixels wide."
+            ]
+          }
+        },
+        {
+          "say": "Why are we taking out only two gaps? Can I switch between three and four cards while keeping that slider?",
+          "intent": "Demonstrate the rule for interior gaps.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A conceptual question accompanies a request for an additional control.",
+            "layout": "An explanation above the card count switch, gap slider and resulting width.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that adjacent tracks share each gap."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose three or four cards."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Retain gap control."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report current width."
+              }
+            ],
+            "interactions": [
+              "Switch to four cards and check the result.",
+              "Move the gap slider with four cards selected."
+            ],
+            "defaults": "Use the reported 32px gap, 640px width and the original 0 to 40px range.",
+            "mustBeTrue": [
+              "The number of gaps is one less than the number of cards.",
+              "Four cards with 32px gaps are 136px wide."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

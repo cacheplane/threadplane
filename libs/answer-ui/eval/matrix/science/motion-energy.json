@@ -1,0 +1,1007 @@
+{
+  "domain": "science",
+  "area": "motion-energy",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "science-station-walk",
+      "persona": "student who missed a class",
+      "register": "pasted-data",
+      "need": "Relate position, speed and signed velocity to the same walk.",
+      "turns": [
+        {
+          "say": "My walk along a straight path\n0 s 0 m\n4 s 8 m\n7 s 8 m\n11 s 0 m\nMy teacher says my average velocity is zero. Then how did I move?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A return to the same position and the full path length can be read from one timeline.",
+            "layout": "Agree about average velocity. Compare displacement and distance beside a position trace with a cursor and a marker on the path.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot the four points using straight segments and label the pause."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Locate the walker from 0 to 8 m at the selected time."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show displacement beside total distance walked so far."
+              }
+            ],
+            "interactions": [
+              "Select 4 s, then 7 s to see no change. At 9 s the walker is 4 m from the start after walking 12 m."
+            ],
+            "defaults": "End of walk at 11 s. Assume uniform motion between readings without extra turns.",
+            "mustBeTrue": [
+              "Final displacement is 0 m and total distance is 16 m under the stated assumption.",
+              "Average velocity is 0 m/s while average speed is about 1.45 m/s."
+            ]
+          }
+        },
+        {
+          "say": "Could you put the velocity graph under that one? I always get the bit coming back wrong.",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Linked time axes distinguish changing position from constant return velocity.",
+            "layout": "Explain the negative sign, then stack position and signed velocity against the same time scale.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Align the breakpoints at 4 and 7 s. Keep the velocity jumps distinct from sloped ramps."
+              },
+              {
+                "kind": "slider",
+                "purpose": "One time cursor moves through both traces."
+              }
+            ],
+            "interactions": [
+              "At 2 s read +2 m/s, at 6 s read zero and at 9 s read −2 m/s."
+            ],
+            "defaults": "9 s on the return leg with the prior straight-segment assumption.",
+            "mustBeTrue": [
+              "The velocity equals the slope of position on each open segment.",
+              "The instantaneous velocity at the sharp corners is undefined in this model."
+            ]
+          }
+        },
+        {
+          "say": "if i leave out the time i was stopped what was my average speed?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the denominator changes.",
+            "layout": "Use 16 m over 8 moving seconds.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give a single line with the units."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Average moving speed is 2 m/s, excluding 3 s stationary."
+            ]
+          }
+        },
+        {
+          "say": "Now suppose I take another 4 seconds to keep walking the same way past my starting point, still at that return pace. Can you extend the first graph?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Continuing through zero exposes the difference between signed position and accumulated distance.",
+            "layout": "Give the final position 8 m beyond the start in the negative direction. Keep the original pause and add the extra segment to the position graph.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Continue the return line through (11 s, 0 m) to (15 s, −8 m). Keep negative positions visible."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Scrub the full 15 s."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Compare distance, displacement and average velocity from the start at the selected time."
+              }
+            ],
+            "interactions": [
+              "At 11 s restore zero displacement and 16 m distance. At 15 s read 24 m distance. At 0 s leave average velocity undefined."
+            ],
+            "defaults": "Final time 15 s, position −8 m, all elapsed time counted.",
+            "mustBeTrue": [
+              "Average velocity for the full walk is −8/15 m/s, about −0.53 m/s.",
+              "Distance is 24 m and average speed including the pause is 1.6 m/s."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "number-line",
+        "metric",
+        "slider",
+        "text",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "science-velocity-area",
+      "persona": "student checking a graph from a simulation",
+      "register": "expert",
+      "need": "Use signed area on a velocity graph to compare displacement and distance.",
+      "turns": [
+        {
+          "say": "Velocity drops linearly from +6 m/s at t=0 to −2 m/s at t=4 s. Can you shade what counts toward displacement?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The sign change makes the two triangle areas easy to confuse.",
+            "layout": "Answer +8 m. Draw a straight velocity trace and separately label both shaded areas against zero.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Time in s, velocity in m/s. Mark zero crossing at 3 s and signed areas on each side."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show accumulated displacement for the selected time."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the right endpoint of the shaded integral from 0 to 4 s."
+              }
+            ],
+            "interactions": [
+              "At 3 s show +9 m. At 4 s include the −1 m triangle and give +8 m."
+            ],
+            "defaults": "Full four seconds, with linear velocity v(t) = 6 − 2t.",
+            "mustBeTrue": [
+              "Constant acceleration is −2 m/s².",
+              "The area above the axis is 9 m and below the axis contributes −1 m."
+            ]
+          }
+        },
+        {
+          "say": "same picture but if it asks for distance do i just add them both positive",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The needed triangle areas are already labelled.",
+            "layout": "Say yes and add magnitudes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep distance and displacement distinct."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Total distance is 9 + 1 = 10 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "metric",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "science-pendulum-period",
+      "persona": "family visiting a hands-on museum",
+      "register": "conversational",
+      "need": "Isolate the effects of length and mass on a pendulum’s period.",
+      "turns": [
+        {
+          "say": "Those two pendulums have different weights but seem to swing together. Is the length all that matters? Could we try changing both on screen?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Independent controls help test the role of mass without accidentally changing length.",
+            "layout": "State that mass drops out for a simple pendulum at small angles under the same gravity. Put two pendulums and their periods side by side.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Keep a fixed reference and a second bob with labelled length and mass."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Set the second length from 0.25 to 2 m and mass from 0.1 to 2 kg independently."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show both periods in seconds per complete swing."
+              }
+            ],
+            "interactions": [
+              "Double mass alone to see no period change. Set length to 0.25 m to halve the period."
+            ],
+            "defaults": "Reference 1 m, 1 kg. Second 1 m, 0.5 kg. Assume g = 9.81 m/s² and small initial angle.",
+            "mustBeTrue": [
+              "T = 2π√(L/g) for small swings with an ideal point mass.",
+              "At 1 m the period is about 2.01 s. Length runs from pivot to bob center."
+            ]
+          }
+        },
+        {
+          "say": "What if that same one metre pendulum could swing on the moon? use 1.62 for gravity",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A shared time window shows the slower lunar cycle.",
+            "layout": "Give the lunar period first. Compare Earth and Moon traces over ten seconds with aligned starting points.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Use normalized displacement over time for equal small release angles."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Label each gravity and period with units."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Length 1 m, Earth gravity 9.81 and lunar gravity 1.62 m/s².",
+            "mustBeTrue": [
+              "Lunar period is about 4.94 s and Earth period about 2.01 s.",
+              "The period ratio is about 2.46, the square root of the inverse gravity ratio."
+            ]
+          }
+        },
+        {
+          "say": "Is that from one side to the other or all the way back?",
+          "intent": "lookup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A definition is enough.",
+            "layout": "Describe one full period starting at either end.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the half-cycle time on the Moon for context."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Side to side takes half a period, about 2.47 s on the Moon here."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "slider",
+        "metric",
+        "plot",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-wood-float",
+      "persona": "learner using a virtual water tank",
+      "register": "novice",
+      "need": "Relate relative density to submerged volume and handle the sinking boundary.",
+      "turns": [
+        {
+          "say": "A wooden cube is listed as 600 kg/m³. In fresh water does that mean 60% of it sticks out or 60% goes under? I want to see it.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The complementary fractions have opposite physical meanings.",
+            "layout": "Answer 60% under. Draw a level waterline across an upright cube with a scale and mark both portions.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Label submerged and exposed parts directly."
+              },
+              {
+                "kind": "fraction-strip",
+                "purpose": "Show three fifths of volume below water and two fifths above for the given cube."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Allow cube density from 100 to 1,200 kg/m³."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Distinguish floating, neutral and sinking states."
+              }
+            ],
+            "interactions": [
+              "At 500 kg/m³ submerge half. At 1,000 show neutral buoyancy when fully submerged. At 1,100 label sinking without displaying a submerged part above 100%."
+            ],
+            "defaults": "Fresh water 1,000 kg/m³, upright uniform cube of density 600 kg/m³.",
+            "mustBeTrue": [
+              "For a freely floating object the submerged volume fraction equals object density divided by liquid density.",
+              "For an upright cube this equals the submerged height fraction."
+            ]
+          }
+        },
+        {
+          "say": "What if it goes in salt water at 1025? keep the same wood",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A small difference is clearer with precise numeric labels than a tiny visual shift alone.",
+            "layout": "Say it floats slightly higher. Compare two waterlines against equal-sized cubes with percentage labels.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Show density and percent submerged for both liquids."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Keep vertical scales identical with the water surfaces aligned."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Original wood at 600 kg/m³, liquids at 1,000 and 1,025 kg/m³.",
+            "mustBeTrue": [
+              "Salt water submerges about 58.54% of the cube.",
+              "Exposed volume increases by roughly 1.46 percentage points."
+            ]
+          }
+        },
+        {
+          "say": "If I make it a sphere instead will the same percentage of the height be under?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The follow-up asks whether a shortcut generalizes.",
+            "layout": "Say the volume fraction remains the same for the same densities. Explain that the cross-sectional area now varies.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Do not equate height and volume for a sphere."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The constant-area shortcut no longer applies."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "fraction-strip",
+        "slider",
+        "badge",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-energy-track",
+      "persona": "teacher preparing a classroom simulation",
+      "register": "pasted-data",
+      "need": "Track energy conservation for an ideal sliding bead.",
+      "turns": [
+        {
+          "say": "My animation has a 0.2 kg bead sliding down a track from rest 1 m above the bottom. Can you show where its energy is at each height? frictionless, g = 10",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A fixed total lets the learner watch energy move between forms.",
+            "layout": "State the 2 J total. Link the bead height to a stacked energy bar and speed.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Height above bottom from 0 to 1 m with 0.05 m steps."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Keep potential and kinetic energy in the same 2 J bar."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show speed in m/s, with the height reference stated."
+              }
+            ],
+            "interactions": [
+              "At 0.5 m show 1 J of each. At the bottom show 2 J kinetic and speed about 4.47 m/s."
+            ],
+            "defaults": "Start 1 m above bottom, 2 J potential and 0 J kinetic.",
+            "mustBeTrue": [
+              "Potential energy is mgh, with the bottom as zero.",
+              "Kinetic energy is total minus potential. The bead slides without rotation."
+            ]
+          }
+        },
+        {
+          "say": "If I duplicate it with twice the mass, which one gets to the bottom faster?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same speed with twice the energy is the comparison worth visualizing.",
+            "layout": "Answer that both take the same time on identical tracks from the same release point. Show two rows of mass, energy and speed.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Compare 0.2 kg and 0.4 kg with shared height and gravity."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Choose a common height for both."
+              }
+            ],
+            "interactions": [
+              "At the bottom compare 2 J and 4 J kinetic with equal speeds. At release both speeds return to zero."
+            ],
+            "defaults": "Bottom of the original 1 m vertical drop.",
+            "mustBeTrue": [
+              "Both have v = √(2g times vertical drop).",
+              "Mass cancels from ideal sliding acceleration. A numerical travel time needs track geometry."
+            ]
+          }
+        },
+        {
+          "say": "Can I put “twice the energy, same speed” under it or is that misleading?",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs a caption check.",
+            "layout": "Approve for the comparison at the bottom and make the equal-drop condition clear.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Suggest one concise caption."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "With twice the mass at the same speed, kinetic energy doubles."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "meter",
+        "metric",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-mass-weight",
+      "persona": "student checking a label in a space exhibit",
+      "register": "terse",
+      "need": "Separate mass in kilograms from weight in newtons.",
+      "turns": [
+        {
+          "say": "3 kg rock on the Moon. still 3 kg? yes or no and why",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader requests a brief concept check.",
+            "layout": "Answer yes for mass and distinguish weight under different gravity.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use one short sentence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Mass stays 3 kg. The gravitational force changes."
+            ]
+          }
+        },
+        {
+          "say": "ok give me the weights on Earth Moon and Mars for that one and let me change the kg",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One shared mass makes the different local gravities comparable.",
+            "layout": "List three forces and align their bars on one zero-based scale.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Mass in kg from zero upward."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Show weight in N for Earth, Moon and Mars."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Use W = mg with approximate surface gravities labelled."
+              }
+            ],
+            "interactions": [
+              "At 6 kg each force doubles. At zero all three bars vanish with zero labels still present."
+            ],
+            "defaults": "3 kg, using 9.81, 1.62 and 3.71 m/s² respectively.",
+            "mustBeTrue": [
+              "At 3 kg Earth gives 29.43 N, Moon 4.86 N and Mars 11.13 N.",
+              "The kg input represents mass in every row."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-field",
+        "bar-chart",
+        "formula"
+      ]
+    },
+    {
+      "id": "science-force-arrows",
+      "persona": "student looking at a virtual puck",
+      "register": "novice",
+      "need": "Distinguish zero net force from zero velocity.",
+      "turns": [
+        {
+          "say": "My simulation has a puck gliding right. I put 3 newtons left and 3 right and it just keeps gliding. Is that a bug?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The arrows for forces and motion can point different ways.",
+            "layout": "Say no for an ideal frictionless surface. Show equal opposite forces and put velocity on its own labelled line.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Show 3 N horizontally each way with equal length. Label the zero sum in words."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Adjust the rightward force from 0 to 6 N."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show net horizontal force and direction of acceleration."
+              }
+            ],
+            "interactions": [
+              "Raise right force to 5 N for 2 N right. Lower to 1 N for 2 N left even while initial velocity points right."
+            ],
+            "defaults": "3 N each way, initially moving right, no friction.",
+            "mustBeTrue": [
+              "Zero net force implies zero acceleration for constant mass.",
+              "The initial velocity does not have to be zero."
+            ]
+          }
+        },
+        {
+          "say": "Give it 2 kg and start it at 4 m/s to the right. At the 1 N right setting what happens over six seconds?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A signed velocity graph shows when direction changes.",
+            "layout": "State when it stops and reverses. Mark the zero crossing on velocity versus time and show position relative to start.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Trace velocity from +4 to −2 m/s over 6 s."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Inspect the motion at a selected time."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Show signed velocity and displacement at the cursor."
+              }
+            ],
+            "interactions": [
+              "At 4 s show velocity 0 and displacement 8 m. At 6 s show −2 m/s and +6 m displacement."
+            ],
+            "defaults": "2 kg, 3 N left and 1 N right held constant. Positive is right. Select 4 s.",
+            "mustBeTrue": [
+              "Acceleration is −1 m/s².",
+              "Displacement is 4t − t²/2 in metres."
+            ]
+          }
+        },
+        {
+          "say": "so at the instant it stops the force is zero?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The learner needs the distinction at one instant.",
+            "layout": "Say no. Give the force at the turnaround and connect it to the acceleration.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One sentence with direction."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The net force is still 2 N left when velocity reaches zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vector-diagram",
+        "slider",
+        "metric",
+        "plot",
+        "key-value-list",
+        "text"
+      ]
+    },
+    {
+      "id": "science-balance-beam",
+      "persona": "learner playing a virtual balance game",
+      "register": "conversational",
+      "need": "Compare mass and distance from a pivot using signed moments.",
+      "turns": [
+        {
+          "say": "Puzzle has 3 counters two spaces left of center and 2 counters on the right. Which notch balances it? Can I move the right ones around?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving counters one notch demonstrates the product that controls balance.",
+            "layout": "Give the third notch to the right. Draw the beam with a central support and labelled equal spacings.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Show grouped counters and distance to pivot. Indicate which side would tip."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Move the two right counters together from notch 1 to 6."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Compare left and right counts times distances."
+              }
+            ],
+            "interactions": [
+              "Notch 2 tips left, notch 3 balances, notch 4 tips right."
+            ],
+            "defaults": "Equal counters, weight of board balanced about its center, right group at notch 3.",
+            "mustBeTrue": [
+              "At equilibrium 3 × 2 = 2 × 3.",
+              "The distances are measured from the pivot."
+            ]
+          }
+        },
+        {
+          "say": "Can one counter do it on its own?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The existing beam already has six notches.",
+            "layout": "Answer yes at the outermost right notch.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the left configuration unchanged."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One counter at notch 6 gives the same moment as three at notch 2 on the other side."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "stepper",
+        "key-value-list",
+        "text"
+      ]
+    },
+    {
+      "id": "science-spring-graph",
+      "persona": "student comparing two ideal spring models",
+      "register": "expert",
+      "need": "Connect a force graph’s slope and area to stiffness and stored energy.",
+      "turns": [
+        {
+          "say": "For two ideal springs k = 20 and 40 N/m, can you overlay force vs extension to 10 cm? Shade the work at 5 cm.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The areas reveal why final force times extension is too large.",
+            "layout": "Plot external holding force against extension with both triangles identified and label work in joules. Keep unit conversion visible.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Two straight lines through the origin with distinct labels and a common mark. Shade up to the selected extension."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move extension from 0 to 10 cm."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Show final force and stored energy for each spring."
+              }
+            ],
+            "interactions": [
+              "At 10 cm compare 2 and 4 N and 0.10 and 0.20 J. At zero both areas vanish."
+            ],
+            "defaults": "5 cm extension from zero with no loss. Use x in metres for the calculations.",
+            "mustBeTrue": [
+              "At 5 cm the forces are 1 and 2 N and energies 0.025 and 0.05 J.",
+              "Work equals the triangular area ½kx² with extension converted to m."
+            ]
+          }
+        },
+        {
+          "say": "why exactly does doubling x give four times the energy? no equation please",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The preceding triangles support a verbal argument.",
+            "layout": "Both width and height double so the triangle covers four times the area.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Refer to the existing graph without repeating formulas."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "For a fixed linear spring the end force doubles with extension."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "slider",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-work-rate",
+      "persona": "student reading a worksheet aloud",
+      "register": "voice",
+      "need": "Separate energy transferred from rate of transfer.",
+      "turns": [
+        {
+          "say": "Hang on, A does 120 joules of work in six seconds, B does 180 in ten. Which one has more power? Could you line those up?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The ranking reverses when duration enters the comparison.",
+            "layout": "Give A first and show work, duration and average power together. Make average power the emphasized column.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Place A and B in rows with J, s and W in the headers."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Compare average power on one zero-based watt scale."
+              }
+            ],
+            "interactions": [],
+            "defaults": "A 120 J in 6 s, B 180 J in 10 s.",
+            "mustBeTrue": [
+              "A averages 20 W and B 18 W.",
+              "B does more total work even though its average power is lower."
+            ]
+          }
+        },
+        {
+          "say": "Can you let me change B’s time to find where they tie?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A threshold against the fixed benchmark makes the crossover clear.",
+            "layout": "Give the tie time and keep A’s average fixed. Let B’s bar cross a marked 20 W level.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Time for B from 5 to 15 s in 0.5 s steps."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Show B’s average power against the 20 W reference."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Label the higher average or a tie."
+              }
+            ],
+            "interactions": [
+              "At 6 s B gives 30 W. At 9 s it ties. At 12 s it gives 15 W."
+            ],
+            "defaults": "Use 180 J for B at 9 s. A remains 20 W.",
+            "mustBeTrue": [
+              "Average power is work divided by elapsed time.",
+              "Zero seconds is outside the selectable range."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "comparison-table",
+        "bar-chart",
+        "slider",
+        "meter",
+        "badge"
+      ]
+    },
+    {
+      "id": "science-circle-speed",
+      "persona": "student puzzled by circular motion",
+      "register": "messy",
+      "need": "Explain acceleration at constant speed with changing velocity arrows.",
+      "turns": [
+        {
+          "say": "speed stays 2 m/s around a perfect circle radius 1 m. where is acceleration coming from if speed isnt changing??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The direction of a vector is difficult to see in a scalar speed readout.",
+            "layout": "Explain that velocity changes direction. Show a tangent velocity and center-pointing acceleration at several points.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Label the two arrow types with their own units and keep their directions perpendicular."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Advance around the circle by quarter turns."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show acceleration magnitude."
+              }
+            ],
+            "interactions": [
+              "At the top the velocity points left and acceleration points down. At all four stops their magnitudes stay fixed."
+            ],
+            "defaults": "Radius 1 m, speed 2 m/s, counterclockwise motion starting at the rightmost point.",
+            "mustBeTrue": [
+              "Centripetal acceleration is v²/r = 4 m/s².",
+              "The inward acceleration changes direction without changing speed here."
+            ]
+          }
+        },
+        {
+          "say": "double just the radius. same speed. is it half as much?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single number checks proportional reasoning.",
+            "layout": "Confirm the factor and recompute the magnitude.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the new radius and acceleration."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "At 2 m and 2 m/s, inward acceleration is 2 m/s²."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "step-through",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-inertia-name",
+      "persona": "learner writing vocabulary cards",
+      "register": "terse",
+      "need": "Identify the conventional name of Newton’s first law.",
+      "turns": [
+        {
+          "say": "which one is the law of inertia, first or second? just the name",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The request rules out explanation.",
+            "layout": "Return the law’s name alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "No diagram or equation."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Newton’s first law is the law of inertia."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

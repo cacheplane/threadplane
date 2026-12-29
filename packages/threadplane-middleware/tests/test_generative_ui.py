@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
-from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
+from langchain_core.messages import AIMessage, ChatMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
 
 from threadplane.middleware.langgraph import (
@@ -143,6 +143,66 @@ def test_an_id_cleared_after_construction_is_rejected():
 def test_blank_instructions_are_rejected():
     with pytest.raises(ValueError, match="Missing interactive answer instructions"):
         answer_ui_node(_Model(AIMessage(id="run-1", content="Answer")), " \n")
+
+
+def test_resolver_receives_only_the_last_three_user_turns_in_order_on_each_invocation():
+    seen = []
+
+    def resolve(questions):
+        seen.append(questions)
+        return "Text rules" if questions and questions[-1] else "Default rules"
+
+    result = AIMessage(id="run-1", content="Answer")
+    model = _Model(result)
+    node = answer_ui_node(model, resolve)
+    image = {"type": "image", "text": "ignored"}
+    messages = [
+        HumanMessage("Older"),
+        HumanMessage("First"),
+        SystemMessage("System"),
+        ChatMessage(role="user", content="Second"),
+        ChatMessage(role="assistant", content="Other"),
+        AIMessage("Assistant"),
+        ToolMessage("Tool", tool_call_id="call-1"),
+        HumanMessage(["Third ", image, {"type": "text", "text": "turn"}]),
+    ]
+    update = asyncio.run(node({"messages": messages}, {}))
+    following = [*messages, result, HumanMessage([image])]
+    asyncio.run(node({"messages": following}, {}))
+    asyncio.run(node({"messages": []}, {}))
+
+    assert seen == [["First", "Second", "Third turn"], ["Second", "Third turn", ""], []]
+    assert [sent[0].content for sent, _ in model.calls] == [
+        "Text rules", "Default rules", "Default rules"
+    ]
+    assert model.calls[0][0][1:] == messages
+    assert model.calls[1][0][1:] == following
+    assert update["messages"] == [result]
+
+
+def test_resolver_bounds_text_across_parts_by_code_points_and_preserves_original_messages():
+    tail = "🍏" * 8191 + "?"
+    messages = [
+        HumanMessage("Discard" + tail),
+        HumanMessage(["Discard", {"type": "text", "text": tail[:-1]}, "?"]),
+    ]
+    model = _Model(AIMessage(id="run-1", content="Answer"))
+
+    def resolve(questions):
+        assert questions == [tail, tail]
+        return "Format rules"
+
+    asyncio.run(answer_ui_node(model, resolve)({"messages": messages}, {}))
+    assert [m.text for m in model.calls[0][0][1:]] == ["Discard" + tail] * 2
+
+
+@pytest.mark.parametrize("invalid", [" \n", None])
+def test_invalid_per_turn_instructions_are_rejected_before_invocation(invalid):
+    model = _Model(AIMessage(id="run-1", content="Answer"))
+    node = answer_ui_node(model, lambda questions: invalid)
+    with pytest.raises(ValueError, match="Missing interactive answer instructions"):
+        asyncio.run(node(_state(), {}))
+    assert not model.calls
 
 
 def test_instructions_reach_the_model_and_only_the_original_message_returns():

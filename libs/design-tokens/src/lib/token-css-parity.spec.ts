@@ -52,11 +52,21 @@ const CSS_VAR_BY_PATH: Record<string, string> = {
   'typography.caption.line': '--text-caption--line-height',
 
   // Type scale — weight / tracking
+  'typography.h1.weight': '--text-h1--font-weight',
+  'typography.h2.weight': '--text-h2--font-weight',
   'typography.h3.weight': '--text-h3--font-weight',
   'typography.eyebrow.weight': '--text-eyebrow--font-weight',
   'typography.eyebrow.letterSpacing': '--text-eyebrow--letter-spacing',
 
   // Space scale
+  ...Object.fromEntries(Object.keys(tokens.space.steps).map((step) => [
+    `space.steps.${step}`, `--spacing-${step}`,
+  ])),
+  'space.controlSm': '--spacing-control-sm',
+  'space.controlMd': '--spacing-control-md',
+  'space.controlLg': '--spacing-control-lg',
+  'space.pageTop': '--spacing-page-top',
+  'space.cardPadding': '--spacing-card-padding',
   'space.sectionY': '--spacing-section-y',
   'space.sectionYTight': '--spacing-section-y-tight',
   'space.containerX': '--spacing-container-x',
@@ -77,6 +87,7 @@ const CSS_VAR_BY_PATH: Record<string, string> = {
 
   // Light-resolved colour aliases (what the website actually imports)
   'colors.accent': '--color-accent',
+  'colors.accentContrast': '--color-accent-contrast',
   'colors.accentLight': '--color-accent-light',
   'colors.angularRed': '--color-angular-red',
   'colors.renderGreen': '--color-render-green',
@@ -100,6 +111,10 @@ const CSS_VAR_BY_PATH: Record<string, string> = {
   'surfaces.surfaceDim': '--color-surface-dim',
   'surfaces.border': '--color-border',
   'surfaces.borderStrong': '--color-border-strong',
+
+  ...Object.fromEntries(Object.keys(tokens.dark).map((name) => [
+    `dark.${name}`, `--color-dark-${name.replace(/[A-Z]/g, (letter) => '-' + letter.toLowerCase())}`,
+  ])),
 };
 
 /** Leaves that intentionally have no CSS var, with the reason. */
@@ -122,7 +137,6 @@ const EXCLUDED: ReadonlyArray<{ prefix: string; why: string }> = [
     prefix: 'light.',
     why: 'theme-resolution source; consumed via the colors/surfaces aliases which are mapped',
   },
-  { prefix: 'dark.', why: 'dark theme is not emitted — the website is light-only' },
 ];
 
 function parseCssVars(css: string): Record<string, string> {

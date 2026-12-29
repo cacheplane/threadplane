@@ -1,4 +1,5 @@
 import { startAnswerUi } from './client';
+export type { AnswerUiSources, TraceField } from './api.js';
 export {
   viewChange,
   viewChart,

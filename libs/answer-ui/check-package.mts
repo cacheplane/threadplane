@@ -34,7 +34,9 @@ try {
   );
   run('npm', [
     'install',
-    '--offline',
+    // CI restores node_modules without npm's registry cache. A fresh consumer
+    // still needs the published Pretable dependency declared by the tarball.
+    '--prefer-offline',
     '--no-audit',
     '--no-fund',
     '--ignore-scripts',
@@ -282,6 +284,11 @@ try {
     resolve(cwd, 'consumer.mts'),
     `import {createAnswerUi,createWorkerPool,readAnswerUiStream,validateFrame,type Frame,type Program} from '@threadplane/answer-ui';
 import {compileAnswerUi,createCompiler} from '@threadplane/answer-ui/compiler';
+import {createMarkdownTable} from '@threadplane/answer-ui/tables';
+const table=createMarkdownTable();
+table.rows([{id:1,isHeader:false,children:[{text:'Name'}]}]);
+await table.connect();
+table.dispose();
 import {createWorkflow,lightweight} from '@threadplane/answer-ui/effects';
 createWorkflow({resource:'rooms',command:'hold',interpreter:lightweight,
   load:async args => args[0],run:async rooms => rooms.toFixed(),onChange:state => state.receipt?.trim()}).dispose();
@@ -305,11 +312,18 @@ void readAnswerUiStream;void validateFrame;`
   );
   await writeFile(
     resolve(cwd, 'server.mts'),
-    `import {applyCorrection, checkMessage, compileAnswerUi, correctionRequest, instructions, messageInstructions, type BlockDiagnostic, type Program} from '@threadplane/answer-ui/compiler';
+    `import {applyCorrection, checkMessage, compileAnswerUi, correctionRequest, instructions, messageInstructions, planMessageInstructions, type AnswerUiProposal, type AnswerUiSemanticIntent, type AnswerUiSemanticProposal, type BlockDiagnostic, type Program} from '@threadplane/answer-ui/compiler';
+     const proposal: AnswerUiProposal = {version: 1, turnId: 'u', invocationId: 'i', format: 'block'};
+     const planned: string = planMessageInstructions({turnId: 'u', invocationId: 'i', proposal}).instructions; void planned;
+     const facts: AnswerUiSemanticProposal = {version: 2, turnId: 'u', invocationId: 'i', goals: ['debug'], subjects: ['code'], interaction: 'step', constraints: []};
+     const accepted: AnswerUiSemanticIntent | undefined = planMessageInstructions({turnId: 'u', invocationId: 'i', proposal: facts}).semantic; void accepted;
+     const guided: string = messageInstructions(['Why?'], {intent: 'agent', presentation: 'rules', turnId: 'u', invocationId: 'i', proposal: facts}); void guided;
+     // @ts-expect-error An observation cannot prescribe a presentation.
+     const invalid: AnswerUiSemanticProposal = {...facts, format: 'block'};
      const result: Program[] = compileAnswerUi('source'); void result;
      const wrong: readonly BlockDiagnostic[] = checkMessage('text').diagnostics; void wrong;
      const fixed: string | undefined = applyCorrection('text', correctionRequest('text')?.input ?? ''); void fixed;
-     const text: string = instructions() + messageInstructions(); void text;`
+     const text: string = instructions() + messageInstructions() + messageInstructions(['What changes?']); void text;`
   );
   try {
     run(process.execPath, [
@@ -344,6 +358,11 @@ void readAnswerUiStream;void validateFrame;`
       '--input-type=module',
       '-e',
       `import {readAnswerUiStream,createWorkerPool} from '@threadplane/answer-ui';
+ import {createMarkdownTable} from '@threadplane/answer-ui/tables';
+ const table=createMarkdownTable();
+ table.rows([{id:1,isHeader:false,children:[{text:'One'}]}]);
+ if(!await table.connect()) throw Error('Missing Pretable model in the installed package');
+ table.dispose();
  import {lightweight} from '@threadplane/answer-ui/effects';
  await lightweight.sleep(1,new AbortController().signal);
  import {compileAnswerUi} from '@threadplane/answer-ui/compiler';
@@ -355,6 +374,16 @@ void readAnswerUiStream;void validateFrame;`
     ],
     source
   );
+  const turns = ['Rotate a unit cube.', 'Let me move the plane.'];
+  const selected = run(bin, ['instructions', '--turns', '-'], JSON.stringify(turns));
+  assert.ok(selected.includes('slice: {') && !selected.includes('runway: {'));
+  const delegated = ['instructions', '--turns', '-', '--agent-intent'];
+  const fromAgent = run(bin, delegated, JSON.stringify(turns));
+  assert.ok(fromAgent.includes('answer-ui-v1') && !fromAgent.includes('slice: {'));
+  assert.equal(run(bin, delegated, JSON.stringify(['Just the number.'])), fromAgent);
+  const catalog = JSON.parse(run(bin, ['instructions', '--catalog']));
+  assert.equal(catalog.version, 1);
+  assert.deepEqual(catalog.semantic.subjects.code, ['execution']);
   // One block compiled from the part a row holds, with no request and no
   // serialized round trip, matches server validation of the same message.
   assert.equal(

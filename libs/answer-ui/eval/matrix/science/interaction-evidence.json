@@ -1,0 +1,316 @@
+{
+  "domain": "science",
+  "area": "interaction-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "rain-log",
+      "persona": "A weather club member compiling observations",
+      "register": "field notebook",
+      "need": "Compare daily rainfall with a running total over four days.",
+      "turns": [
+        {
+          "say": "We emptied our rain gauge every evening. Starting Monday we recorded 2, 5, 0 and 3 mm over four days. What total goes in the log? I need the digits on their own.",
+          "intent": "total-rain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "exactText": "10",
+            "why": "The notebook has a single field for millimeters.",
+            "layout": "An integer without its unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the sum of the four readings."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the amounts collected on Monday through Thursday.",
+            "mustBeTrue": [
+              "The recorded rain adds up to ten millimeters."
+            ]
+          }
+        },
+        {
+          "say": "Can you give me just a chart of the running total? I'd like to tap a day to see that day's reading beside the total so far. Open on Wednesday.",
+          "intent": "inspect-day",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The club member needs to see what each day contributed while keeping the whole sequence in view.",
+            "layout": "A chart of cumulative rainfall with a pair of readings for the marked day.",
+            "elements": [
+              {
+                "kind": "chart",
+                "purpose": "Select a day on the running total."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Label the daily amount and running total in millimeters."
+              }
+            ],
+            "interactions": [
+              "Inspect Monday and Thursday, then return to Wednesday."
+            ],
+            "defaults": "Start on Wednesday with zero for the day and seven millimeters so far.",
+            "mustBeTrue": [
+              "The cumulative amounts in order are 2, 7, 7 and 10 mm.",
+              "Thursday contributes three millimeters."
+            ]
+          }
+        },
+        {
+          "say": "Someone in the club thinks Wednesday's zero means we missed a reading. What difference would a blank there make to the running total and our four-day average?",
+          "intent": "compare-missing",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Comparing a recorded zero with an unknown observation shows which summaries depend on complete records.",
+            "layout": "An explanation with two cases for Wednesday and linked summaries.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish a dry day from a missing measurement."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare the recorded zero with a missing entry."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show which running totals remain known."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the four-day mean when possible."
+              }
+            ],
+            "interactions": [
+              "Replace the zero with a missing entry, then restore it."
+            ],
+            "defaults": "Begin with a measured dry Wednesday and leave the other observations fixed.",
+            "mustBeTrue": [
+              "With zero rainfall on Wednesday the four-day mean is 2.5 mm per day.",
+              "With Wednesday missing, Tuesday's total stays at 7 mm but the full totals for Wednesday and Thursday and the four-day mean are unknown."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "chart",
+        "metric",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "moving-cart",
+      "persona": "A student studying a cart on a straight track",
+      "register": "physics homework",
+      "need": "Distinguish position, distance traveled and displacement during a return trip.",
+      "turns": [
+        {
+          "say": "A cart starts at 0 m on a straight track. At the next three bells it's at 3 m, then 5 m, then 2 m. It never turns between bells. Why do my notes say it traveled 8 m if it ended up only 2 m from the start?",
+          "intent": "explain-trip",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Watching the return leg separately shows why the two totals diverge.",
+            "layout": "A brief account of the return trip and a track with readings at each bell.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the distinction between displacement and distance traveled."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance through the initial position and three bells."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Locate the cart along the track."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show distance traveled and displacement together."
+              }
+            ],
+            "interactions": [
+              "Compare the two totals at the second and third bells."
+            ],
+            "defaults": "Begin at the origin and assume no additional changes of direction.",
+            "mustBeTrue": [
+              "The three legs cover 3, 2 and 3 m.",
+              "The last leg adds 3 m to the distance and subtracts 3 m from the displacement."
+            ]
+          }
+        },
+        {
+          "say": "There's one more bell. It goes straight from that last spot back to zero. In plain text, sum up the whole trip in 15 words or fewer for my notes.",
+          "intent": "summarize-return",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 15,
+            "why": "The student needs a short summary including the new leg.",
+            "layout": "One short line with both totals.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the distance and final displacement in meters."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Append the two-meter trip back to the origin.",
+            "mustBeTrue": [
+              "The cart covers ten meters and ends with zero displacement."
+            ]
+          }
+        },
+        {
+          "say": "If the cart goes one meter past the start instead, why would one answer turn negative? Let me go through all four bells one at a time and back up so I can spot where it happens.",
+          "intent": "trace-past-start",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation establishes the sign convention and the replay shows the first negative displacement.",
+            "layout": "A sign explanation over a reversible sequence with the cart and two totals.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the sign of displacement relative to the starting point."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance or return by one bell."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Include positions on both sides of the origin."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Recompute the two totals for the selected bell."
+              }
+            ],
+            "interactions": [
+              "Go to the fourth bell, step back to the third and advance again."
+            ],
+            "defaults": "Use the original first three bells and replace the last stop with minus one meter.",
+            "mustBeTrue": [
+              "At the third bell the displacement is 2 m and the distance is 8 m.",
+              "At the fourth bell the displacement is −1 m and the distance is 11 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "player",
+        "number-line",
+        "metric"
+      ]
+    },
+    {
+      "id": "mirror-angles",
+      "persona": "A tutor planning a reflection lesson",
+      "register": "lesson preparation",
+      "need": "Relate angles measured from a mirror to angles measured from its normal.",
+      "turns": [
+        {
+          "say": "I'm drawing a ray bouncing off a flat mirror. Could I have the diagram by itself? I'd like to move the incoming ray from 10° to 80° from the normal and watch the reflected ray follow. Start at 30° and label both angles.",
+          "intent": "change-incidence",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The tutor needs a ray diagram that keeps both angles tied to the same input.",
+            "layout": "A mirror, a perpendicular normal, two labeled rays and an angle control.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Show the rays on opposite sides of the normal above the mirror."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Set the incoming angle relative to the normal."
+              }
+            ],
+            "interactions": [
+              "Move from thirty to ten degrees, then to eighty."
+            ],
+            "defaults": "Begin with both rays at thirty degrees from the normal.",
+            "mustBeTrue": [
+              "The normal is perpendicular to the mirror.",
+              "The reflected angle equals the incoming angle at every setting."
+            ]
+          }
+        },
+        {
+          "say": "If the incoming angle is 65° on that diagram, what's the angle between the reflected ray and the mirror surface?",
+          "intent": "surface-angle",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One specified ray has a single surface angle.",
+            "layout": "A numerical angle, optionally with the subtraction.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the complementary angle."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Measure the incoming angle from the normal.",
+            "mustBeTrue": [
+              "The reflected ray makes an angle of 25° with the mirror surface."
+            ]
+          }
+        },
+        {
+          "say": "Write a short plain-text caption I can paste under the printed diagram explaining why those two numbers add up to 90°. Keep it under 25 words.",
+          "intent": "caption-mirror",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 24,
+            "why": "The printed figure needs a short explanation of the two reference lines.",
+            "layout": "A caption that can stand beside the diagram.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect equal ray angles to the right angle between normal and mirror."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the 65° and 25° example.",
+            "mustBeTrue": [
+              "The reflected ray is 65° from the normal and 25° from the perpendicular mirror surface."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "slider",
+        "text"
+      ]
+    }
+  ]
+}

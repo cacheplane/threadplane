@@ -1,0 +1,202 @@
+{
+  "domain": "math",
+  "area": "intent-continuity",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "shelf-width",
+      "persona": "A volunteer making a shelf layout",
+      "register": "design note",
+      "need": "Work out free space while the number of dividers changes.",
+      "turns": [
+        {
+          "say": "I need a little calculator, nothing around it. Shelf width 96 cm, five equal openings, 2 cm per divider between openings. Let me change the opening count.",
+          "intent": "make-calculator",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A single control can show the trade-off in space per opening.",
+            "layout": "One standalone interactive block.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Change the number of openings."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the width of one opening."
+              }
+            ],
+            "interactions": [
+              "Change the number of openings."
+            ],
+            "defaults": "Start with five openings and four dividers.",
+            "mustBeTrue": [
+              "Four dividers leave 88 cm to divide."
+            ]
+          }
+        },
+        {
+          "say": "For seven openings with those same dividers, how wide is one? Number only, in cm.",
+          "intent": "read-width",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "A single measurement suffices.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use seven openings, six 2 cm dividers and 96 cm total.",
+            "mustBeTrue": [
+              "Six dividers leave 84 cm to share."
+            ],
+            "exactText": "12"
+          }
+        },
+        {
+          "say": "Would thinner dividers help much? Explain the difference and let me slide between 1 and 2 cm, keeping seven openings.",
+          "intent": "compare-layouts",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The live difference makes the saving per opening clear.",
+            "layout": "A brief finding and a live comparison.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Adjust the divider thickness."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compare the resulting width per opening."
+              }
+            ],
+            "interactions": [
+              "Adjust the divider thickness."
+            ],
+            "defaults": "Start with seven openings and 2 cm dividers.",
+            "mustBeTrue": [
+              "Six dividers save six cm in total."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "input",
+        "metric",
+        "text",
+        "slider"
+      ]
+    },
+    {
+      "id": "sheet-yield-chat",
+      "persona": "A print shop assistant",
+      "register": "layout question",
+      "need": "Fit rectangular labels on a sheet without rotating them.",
+      "turns": [
+        {
+          "say": "A sheet is 30 by 20 cm. Labels are 7 cm across, 4 cm tall. No gaps, no rotating. How many whole labels fit? Reply with a number.",
+          "intent": "read-yield",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "Only the number of labels is requested.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep all labels upright.",
+            "mustBeTrue": [
+              "Four columns and five rows fit."
+            ],
+            "exactText": "20"
+          }
+        },
+        {
+          "say": "I expected one more column. Show why that doesn’t fit and let me adjust the label width to find where it changes.",
+          "intent": "explain-yield",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The cutoff is easier to see when the width changes.",
+            "layout": "An explanation and a width control linked to the count.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the label width."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Check the count of whole labels."
+              }
+            ],
+            "interactions": [
+              "Change the label width."
+            ],
+            "defaults": "Use 7 cm width and 4 cm height.",
+            "mustBeTrue": [
+              "Five 7 cm labels would require 35 cm."
+            ]
+          }
+        },
+        {
+          "say": "If I settle on 6 cm wide, what’s the final count? Just give me the number to put on the ticket.",
+          "intent": "plain-followup",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "Only the count goes on the ticket.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original height at 4 cm.",
+            "mustBeTrue": [
+              "Five columns and five rows fit."
+            ],
+            "exactText": "25"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ]
+    }
+  ]
+}

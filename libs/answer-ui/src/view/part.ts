@@ -1,4 +1,4 @@
-import type { InputValue, ViewItem } from '../api.js';
+import type { AnswerUiSources, InputValue, ViewItem } from '../api.js';
 
 /**
  * A tag with a file of its own: `<tag>.ts` draws it and `<tag>-styles.ts` is
@@ -17,6 +17,7 @@ export interface Part {
   leave?(el: HTMLElement): void;
 }
 export interface Drawing {
+  readonly sources?: AnswerUiSources;
   /** The place of the item in its view. */
   readonly i: number;
   /** See `renderItems`. */
@@ -39,6 +40,14 @@ export const rowsOf = (p: ViewItem): string[][] =>
 /** The angle a sector or an arc begins at. A runway says where its distances count from under the same name. */
 export const startOf = (p: ViewItem) =>
   typeof p.from === 'number' ? p.from : 0;
+
+/** A plain empty card shows its label. A swatch or a button keeps it as a name. */
+export function emptyBoxLabel(items: readonly ViewItem[], at: number) {
+  const p = items[at];
+  if (p.tag !== 'box' || p.press || p.fill !== undefined || items[at + 1]?.depth > p.depth)
+    return undefined;
+  return p.label;
+}
 
 /**
  * A button in use that is switched off stays where the person is, and does

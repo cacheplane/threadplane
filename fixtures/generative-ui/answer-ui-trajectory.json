@@ -1,0 +1,40 @@
+{
+  "initial": "Show me the total width of two panels side by side, no gaps. Give me a width slider. Use whichever width I enter most recently, here or on the slider.",
+  "block": "```answer-ui-v1\nfunction Answer() {\n  const [width, setWidth] = useState(240)\n  return <stack>\n    <input type=\"range\" label=\"Panel width\" min={0} max={1000} value={width} onChange={setWidth} />\n    <text>{width * 2 + \" px\"}</text>\n  </stack>\n}\n```",
+  "acknowledgement": "Okay.",
+  "question": "How many pixels for three panels now? Just the number.",
+  "cases": [
+    {
+      "name": "typed width replaces the slider",
+      "message": "Use 320 px per panel.",
+      "sliderFirst": true,
+      "width": 731,
+      "saidSince": 1,
+      "expected": "960"
+    },
+    {
+      "name": "the slider replaces the typed width",
+      "message": "Use 320 px per panel.",
+      "sliderFirst": false,
+      "width": 731,
+      "saidSince": 0,
+      "expected": "2193"
+    },
+    {
+      "name": "a later message leaves the width unchanged",
+      "message": "Keep the same units.",
+      "sliderFirst": true,
+      "width": 731,
+      "saidSince": 1,
+      "expected": "2193"
+    },
+    {
+      "name": "the slider changes after a neutral message",
+      "message": "Keep the same units.",
+      "sliderFirst": false,
+      "width": 731,
+      "saidSince": 0,
+      "expected": "2193"
+    }
+  ]
+}

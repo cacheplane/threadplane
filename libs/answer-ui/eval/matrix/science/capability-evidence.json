@@ -1,0 +1,303 @@
+{
+  "domain": "science",
+  "area": "capability-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "beetle-track",
+      "persona": "A student analyzing a video of a beetle",
+      "register": "lab notebook",
+      "need": "Distinguish position and path length in straight-line motion.",
+      "turns": [
+        {
+          "say": "A beetle crawls along a ruler. At 0, 2, 4 and 6 seconds it's at 1, 7, 7 and 3 cm. Assume steady motion between readings. Why does its position graph flatten and then drop even though the total distance never falls?",
+          "intent": "interpret-track",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Following the beetle through the pause and reversal separates two quantities on the same path.",
+            "layout": "Explain the two intervals and link the position history to accumulated distance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the pause and reversal."
+              },
+              {
+                "kind": "motion",
+                "purpose": "Compare position and distance over time."
+              }
+            ],
+            "interactions": [
+              "Move from the start to three seconds and then to six."
+            ],
+            "defaults": "Use the four readings, converting all centimeters to meters if needed.",
+            "mustBeTrue": [
+              "The beetle rests from two through four seconds.",
+              "It travels ten centimeters and finishes two centimeters beyond its starting point."
+            ]
+          }
+        },
+        {
+          "say": "Can I have just the graphs with a time slider? Use meters this time. I want to stop halfway through the return trip and compare position with distance so far.",
+          "intent": "scrub-track",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Scrubbing allows the student to check an instant between samples.",
+            "layout": "Linked graphs with a time control and values in meters.",
+            "elements": [
+              {
+                "kind": "motion",
+                "purpose": "Read the position and distance at the same instant."
+              }
+            ],
+            "interactions": [
+              "Move the time to five seconds."
+            ],
+            "defaults": "Convert the ruler marks to 0.01, 0.07, 0.07 and 0.03 meters.",
+            "mustBeTrue": [
+              "At five seconds the position is 0.05 meters.",
+              "The beetle has traveled 0.08 meters at that instant."
+            ]
+          }
+        },
+        {
+          "say": "For the caption, give the final position in centimeters. Print only the digit.",
+          "intent": "read-track",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "3",
+            "maxCharacters": 1,
+            "why": "The caption calls for the last ruler mark.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the final coordinate."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original ruler at six seconds.",
+            "mustBeTrue": [
+              "The last mark is three centimeters."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "motion"
+      ]
+    },
+    {
+      "id": "seedling-bins",
+      "persona": "A science club comparing seedling heights",
+      "register": "class notebook",
+      "need": "Understand how histogram intervals affect the apparent peak.",
+      "turns": [
+        {
+          "say": "I measured seedlings at 2, 3, 4, 4, 5, 6, 7 and 9 cm. How many reach at least 4 cm? Just the digit for my notes.",
+          "intent": "count-seedlings",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "6",
+            "maxCharacters": 1,
+            "why": "One count is enough for the notebook.",
+            "layout": "A digit with no unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count heights at or above four."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Include both readings of four.",
+            "mustBeTrue": [
+              "Only two seedlings are below four centimeters."
+            ]
+          }
+        },
+        {
+          "say": "My lab partner drew a histogram starting at zero with bins 2 cm wide. I used 3 cm. We both put boundary values in the bin starting there. Why do our tallest bars cover different heights if we measured the same plants?",
+          "intent": "explain-bins",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Rebinning the same observations exposes which plants change groups.",
+            "layout": "Explain bin edges and show the histogram under both choices.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the peak under each width."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch the bin width."
+              },
+              {
+                "kind": "new:histogram",
+                "purpose": "Group the same raw heights from zero."
+              }
+            ],
+            "interactions": [
+              "Toggle between widths of two and three centimeters."
+            ],
+            "defaults": "Start with width two.",
+            "mustBeTrue": [
+              "The interval from four up to six holds three values at width two.",
+              "The interval from three up to six holds four values at width three.",
+              "Nine begins a new bin at width three."
+            ]
+          }
+        },
+        {
+          "say": "Make it just the histogram and let me switch among widths of 1, 2 and 3 cm. Start at my width and keep zero as the left edge.",
+          "intent": "choose-width",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The club wants to compare one more grouping without commentary.",
+            "layout": "A width selector beside a histogram of the eight plants.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select one, two or three centimeters."
+              },
+              {
+                "kind": "new:histogram",
+                "purpose": "Regroup the original readings."
+              }
+            ],
+            "interactions": [
+              "Switch to width one and then back to three."
+            ],
+            "defaults": "Begin with the student's width of three centimeters.",
+            "mustBeTrue": [
+              "At width one only the bin beginning at four contains two observations.",
+              "Each setting counts eight plants exactly once."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "new:histogram"
+      ]
+    },
+    {
+      "id": "ant-grid",
+      "persona": "A learner working with displacement arrows",
+      "register": "physics exercise",
+      "need": "Compare two paths that share a length and end at different points.",
+      "turns": [
+        {
+          "say": "On a classroom grid an ant walks 3 cm east, then 4 cm north. Give me just a diagram where I can turn that second arrow and see how the arrow from the start to the finish changes. Keep both lengths fixed.",
+          "intent": "turn-vector",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The direction of the second step determines where the ant finishes.",
+            "layout": "A linked pair of arrows with a direction control and resultant.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Rotate the second step while preserving its length."
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Show the two steps and the resultant to scale."
+              }
+            ],
+            "interactions": [
+              "Turn the second arrow east and then west."
+            ],
+            "defaults": "Begin with a three-centimeter eastward step and a four-centimeter northward step.",
+            "mustBeTrue": [
+              "The original displacement has length five centimeters.",
+              "The path length remains seven centimeters."
+            ]
+          }
+        },
+        {
+          "say": "If the second arrow points due west, how many centimeters from the starting point does the ant finish? Only the digit.",
+          "intent": "west-distance",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "1",
+            "maxCharacters": 1,
+            "why": "The endpoint distance is one unsigned value.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the distance from the start."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Turn only the four-centimeter arrow west.",
+            "mustBeTrue": [
+              "The ant ends one centimeter west of the start."
+            ]
+          }
+        },
+        {
+          "say": "Why can its distance from the start be as little as that or as much as 7 cm without changing how far it walked? Where does our original right angle fit in?",
+          "intent": "compare-paths",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The endpoints can be compared while keeping both path segments fixed.",
+            "layout": "Explain cancellation and addition, with the original orientation as a third case.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish distance walked from displacement magnitude."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare west, north and east."
+              },
+              {
+                "kind": "vector-diagram",
+                "purpose": "Connect each path to its endpoint."
+              }
+            ],
+            "interactions": [
+              "Compare the original right angle with both collinear cases."
+            ],
+            "defaults": "Start with the original northward second arrow.",
+            "mustBeTrue": [
+              "The three displacements have lengths one, five and seven centimeters.",
+              "All three paths total seven centimeters."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "vector-diagram",
+        "text",
+        "choice"
+      ]
+    }
+  ]
+}

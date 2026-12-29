@@ -2,6 +2,7 @@ import variant from '@jitl/quickjs-wasmfile-release-sync';
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
 import { expect, test, vi } from 'vitest';
 import * as z from 'zod';
+import { jsLiteral } from '../js-literal';
 import type { VectorsItem } from '../view/vectors';
 import { guest, record } from './try-guest';
 import { acceptsVectorsMove, checkVectors, vectorsAttributes, vectorsBase, vectorsCode, vectorsFields, vectorsGuest, vectorsMost, vectorsSteps } from './vectors';
@@ -452,7 +453,7 @@ test('runs in the engine of the guest as it does here', async () => {
   ];
   for (const props of all) {
     const result = context.evalCode(
-      `(()=>{${helpers}const rest=${JSON.stringify(props)};const call=(${vectorsGuest})(rest,[],{onChange:(b,l)=>b+" "+l});return JSON.stringify([rest,call(${31 + vectorsBase * 18}),call(0,${7 + vectorsBase * 3}),call(99)])})()`
+      `(()=>{${helpers}const rest=${jsLiteral(props)};const call=(${vectorsGuest})(rest,[],{onChange:(b,l)=>b+" "+l});return JSON.stringify([rest,call(${31 + vectorsBase * 18}),call(0,${7 + vectorsBase * 3}),call(99)])})()`
     );
     const handle = context.unwrapResult(result);
     const { handler, ...fields } = made(props, { onChange: (b: number, l: number) => b + ' ' + l });
@@ -462,7 +463,7 @@ test('runs in the engine of the guest as it does here', async () => {
   }
   expect(made(all[0], { onChange: (b: number, l: number) => b + ' ' + l }).handler?.(31 + vectorsBase * 18)).toBe('310 9');
   for (const wrong of [{}, { arrows: [['Wind', 330]] }, { arrows: [['Far', 0, 1e13]] }]) {
-    const failed = context.evalCode(`(()=>{${helpers}return (${vectorsGuest})(${JSON.stringify(wrong)},[],{})})()`);
+    const failed = context.evalCode(`(()=>{${helpers}return (${vectorsGuest})(${jsLiteral(wrong)},[],{})})()`);
     expect(failed.error && context.dump(failed.error).message).toBe(refused(wrong));
     failed.error?.dispose();
   }

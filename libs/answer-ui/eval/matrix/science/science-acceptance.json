@@ -1,0 +1,480 @@
+{
+  "domain": "science",
+  "area": "science-acceptance",
+  "suite": "acceptance",
+  "threads": [
+    {
+      "id": "science-next-rain-book-5",
+      "persona": "School weather club recorder",
+      "register": "conversational",
+      "need": "Read daily precipitation correctly and correct a transcription error.",
+      "turns": [
+        {
+          "say": "Our rain gauge stays out all week. It read 0 mm at the start and then 3, 3, 8, 9 and 13 mm at the ends of Monday through Friday. Which day got the most rain? Show the daily amounts in a bar chart too.",
+          "intent": "read-cumulative-data",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The wettest day is the answer and the chart lets the reader check it.",
+            "layout": "Name the day and amount before a five-bar chart of daily rainfall.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the day with the largest increase."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Plot one daily increment per weekday in millimetres."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a zero baseline and the supplied weekday order.",
+            "mustBeTrue": [
+              "Daily amounts in mm are 3, 0, 5, 1 and 4.",
+              "Wednesday has the largest increment at 5 mm.",
+              "The daily amounts sum to 13 mm."
+            ]
+          }
+        },
+        {
+          "say": "Actually I can barely read Wednesday's entry. Just give me that chart with a way to change the Wednesday reading between 7 and 9 mm. Leave the other readings alone.",
+          "intent": "correct-reading",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The live chart is the entire requested revision.",
+            "layout": "Show the editable Wednesday gauge reading next to the corrected daily bars.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Set the Wednesday cumulative reading from 7 to 9 mm."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Recompute daily differences from the fixed readings and the edited one."
+              }
+            ],
+            "interactions": [
+              "Change Wednesday and check both adjacent differences."
+            ],
+            "defaults": "Start at the original 8 mm reading.",
+            "mustBeTrue": [
+              "At 7 mm, Wednesday gets 4 and Thursday gets 2.",
+              "At 9 mm, Wednesday gets 6 and Thursday gets 0.",
+              "The other three daily amounts and the 13 mm total remain fixed."
+            ]
+          }
+        },
+        {
+          "say": "If it was 7, what should I put in the log about the wettest day? Keep it to 12 words.",
+          "intent": "summarize-correction",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 12,
+            "why": "The log accepts one short text entry.",
+            "layout": "Write a single concise statement naming both days and their amount.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write a single concise statement naming both days and their amount."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "Wednesday and Friday tie for the highest rainfall.",
+              "Each gets 4 mm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "bar-chart",
+        "number-field"
+      ]
+    },
+    {
+      "id": "science-next-sound-spacing-1",
+      "persona": "Physics student sketching sound waves",
+      "register": "curious",
+      "need": "See how wavelength depends on frequency at a fixed speed.",
+      "turns": [
+        {
+          "say": "Can you check my units? For this exercise sound travels at 336 m/s and the tone is 112 Hz. I get a wavelength of 3 seconds.",
+          "intent": "check-units",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A dimensional check only needs a short correction.",
+            "layout": "Give the correct wavelength and explain the cancellation of seconds.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the correct wavelength and explain the cancellation of seconds."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "336 m/s divided by 112 cycles per second gives 3 m per cycle.",
+              "The wavelength is a length."
+            ]
+          }
+        },
+        {
+          "say": "What exactly gets shorter when I turn up the pitch? Talk me through it and let me slide the frequency from 112 to 336 Hz on a drawing.",
+          "intent": "explore-wave",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner asks for a physical explanation with a manipulable model.",
+            "layout": "Explain the changing spatial separation, then plot the wave over a fixed distance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that higher frequency reduces the distance between adjacent crests at fixed speed."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Adjust frequency from 112 to 336 Hz."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Show a scaled snapshot over an unchanging horizontal distance."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the corresponding wavelength in metres."
+              }
+            ],
+            "interactions": [
+              "Raise frequency and check that more cycles occupy the same horizontal distance."
+            ],
+            "defaults": "Keep speed at 336 m/s, start at 112 Hz and hold amplitude steady.",
+            "mustBeTrue": [
+              "At 112 Hz successive crests are 3 m apart.",
+              "At 224 Hz the spacing is 1.5 m.",
+              "At 336 Hz it is 1 m."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "plot",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-next-moon-signal-1",
+      "persona": "Planetarium volunteer",
+      "register": "concise",
+      "need": "Separate one-way light travel time from a round trip.",
+      "turns": [
+        {
+          "say": "I'm making a Moon exhibit. Build a small readout I can set anywhere from 360,000 to 405,000 km. Show how long a radio message takes to get there and back, plus the one-way time. Use 300,000 km/s and start at 384,000 km.",
+          "intent": "vary-distance",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Visitors need a working exhibit with two labeled figures.",
+            "layout": "Keep a single distance control and one-way and round-trip times together.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the one-way distance in kilometres."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the two travel times in seconds."
+              }
+            ],
+            "interactions": [
+              "Set both endpoints and return to the starting distance."
+            ],
+            "defaults": "Use 384,000 km, 300,000 km/s and an immediate reply.",
+            "mustBeTrue": [
+              "Initial times are 1.28 s one way and 2.56 s round trip.",
+              "At the endpoints round-trip times are 2.40 s and 2.70 s.",
+              "Each round-trip time is twice the corresponding one-way time."
+            ]
+          }
+        },
+        {
+          "say": "What should the label under that say so visitors don't think we're also timing someone's reply? Under 70 characters, please.",
+          "intent": "clarify-assumption",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 69,
+            "why": "The volunteer needs copy for a physical label.",
+            "layout": "State the modeled delay and the immediate reply assumption in a short line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the modeled delay and the immediate reply assumption in a short line."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The label identifies signal travel time.",
+              "It excludes time spent composing a reply."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "science-next-mirror-sketch-7",
+      "persona": "Student labeling a ray illustration",
+      "register": "casual",
+      "need": "Read reflection angles from the correct reference line.",
+      "turns": [
+        {
+          "say": "In our drawing a light ray meets a flat mirror at 25° to the mirror surface. What's its angle of reflection? Please include a labelled sketch so I can see where to measure.",
+          "intent": "identify-reference",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The numeric result and the angle reference are both requested.",
+            "layout": "Give the answer in words, then sketch the mirror, normal and both rays at their meeting point.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the reflection angle relative to the normal."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Mark the 25° surface angle and the reflected angle to the normal."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the supplied 25° surface angle and a perpendicular normal.",
+            "mustBeTrue": [
+              "The incidence angle measured from the normal is 65°.",
+              "The reflected ray makes 65° to the normal and 25° to the mirror.",
+              "The incoming and outgoing arrows point toward and away from the mirror respectively."
+            ]
+          }
+        },
+        {
+          "say": "Now I want just the sketch. Can you let me change that 25° angle from 10° up to 80° and keep both angle labels current?",
+          "intent": "vary-incidence",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The revised diagram should stand on its own.",
+            "layout": "Anchor both rays at the same point and label the adjustable surface angle and resulting reflection angle.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Keep the mirror and normal fixed while rotating the rays."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Set the incoming angle relative to the surface."
+              }
+            ],
+            "interactions": [
+              "Change the surface angle and verify both rays move symmetrically about the normal."
+            ],
+            "defaults": "Start at 25° to the surface.",
+            "mustBeTrue": [
+              "The two labeled angles always add to 90°.",
+              "At a surface angle of 10° reflection is 80° from the normal.",
+              "At 80° it is 10° from the normal."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "diagram",
+        "slider"
+      ]
+    },
+    {
+      "id": "science-next-cart-displacement-2",
+      "persona": "Science fair presenter",
+      "register": "informal",
+      "need": "Compare path length and displacement using two perpendicular moves.",
+      "turns": [
+        {
+          "say": "A toy cart rolls 3 m east, turns and rolls 4 m north. My worksheet says both 7 m and 5 m are right. How can that be?",
+          "intent": "explain-two-measures",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A brief explanation can resolve the apparent contradiction.",
+            "layout": "Name both quantities and give their calculations.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name both quantities and give their calculations."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The path length is 3 + 4 = 7 m.",
+              "The magnitude of the displacement is the square root of 9 + 16, or 5 m."
+            ]
+          }
+        },
+        {
+          "say": "Make me an arrow diagram for the fair. I'd like to change that second leg from 0 to 6 m and see both answers next to it.",
+          "intent": "edit-vector",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The presenter needs an interactive diagram with associated measurements.",
+            "layout": "Use a common scale for the connected legs and resultant, with paired readouts.",
+            "elements": [
+              {
+                "kind": "vector-diagram",
+                "purpose": "Show the east leg, the subsequent north leg and the straight displacement."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Adjust the northward distance over the requested range."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show total distance and displacement magnitude in metres."
+              }
+            ],
+            "interactions": [
+              "Move the north leg through zero and verify the two values coincide."
+            ],
+            "defaults": "Start at 3 m east and 4 m north.",
+            "mustBeTrue": [
+              "For a second leg of y metres the path is 3 + y and the displacement magnitude is √(9 + y²).",
+              "At zero both are 3 m.",
+              "At 6 m the results are 9 m and about 6.71 m."
+            ]
+          }
+        },
+        {
+          "say": "A visitor asks if the order of the two moves matters. What can I tell them in one sentence?",
+          "intent": "explain-order",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The answer will be spoken to a visitor.",
+            "layout": "Explain what is unchanged and what looks different.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what is unchanged and what looks different."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "Reversing the order keeps the same endpoint and total length.",
+              "The path passes through a different corner when both moves are nonzero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "vector-diagram",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-next-stone-sample-1",
+      "persona": "Earth science teacher",
+      "register": "direct",
+      "need": "Read a small measured sample at two different bin widths.",
+      "turns": [
+        {
+          "say": "I measured pebble lengths of 11, 12, 14, 14, 16, 18, 20, 21 and 24 mm. I'd like a histogram I can flip between 5 mm and 10 mm groups. Start each scale at 10 and count boundary values in the group to their right.",
+          "intent": "rebin-sample",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The requested deliverable is a histogram with a usable bin-width choice.",
+            "layout": "Place the two widths alongside one frequency histogram and label interval boundaries.",
+            "elements": [
+              {
+                "kind": "new:histogram",
+                "purpose": "Show the count in each half-open length interval."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Toggle between the two group widths without replacing the sample."
+              }
+            ],
+            "interactions": [
+              "Toggle widths and verify that the original repeated value of 14 remains counted twice."
+            ],
+            "defaults": "Begin at 5 mm groups with a left edge of 10 mm.",
+            "mustBeTrue": [
+              "The 5 mm counts are 4, 2 and 3.",
+              "The 10 mm counts are 6 and 3.",
+              "The 20 mm pebble belongs in the group starting at 20 mm.",
+              "Both views account for nine observations."
+            ]
+          }
+        },
+        {
+          "say": "Can you put the point of that example into one quick sentence for my class? They're asking where the extra pebbles came from.",
+          "intent": "explain-rebinning",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The teacher wants a sentence for a class discussion.",
+            "layout": "Connect wider groups with the same underlying measurements.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect wider groups with the same underlying measurements."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the figures and wording constraints in the request.",
+            "mustBeTrue": [
+              "The same nine pebbles remain in the sample.",
+              "The wider first bin combines the first two narrower bins."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:histogram",
+        "segmented-control",
+        "text"
+      ]
+    }
+  ]
+}

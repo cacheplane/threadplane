@@ -1,29 +1,98 @@
-/* Match website brand.css, ui.css (dark section) and docs.css (code).
- * Keep these overrides inside example frames so SDK defaults stay independent. */
+/* BEGIN generated frame tokens — npx nx run design-tokens:generate-theme-css */
 .ex-shell {
   --ds-canvas: light-dark(#fff, #0b1622);
-  --ds-bg: var(--ds-canvas);
-  --ds-surface: light-dark(#fff, #15253e);
+  --ds-surface: light-dark(#fff, #15253E);
   --ds-surface-tinted: light-dark(#f6f7f9, #1b2e4d);
   --ds-surface-dim: light-dark(#f1f3f6, #08111b);
-  --ds-border: light-dark(#e7e9ed, rgb(255 255 255 / 12%));
-  --ds-border-strong: light-dark(#c8ced8, rgb(255 255 255 / 20%));
-  --ds-text-primary: light-dark(#0a0a0a, #f5f5f5);
+  --ds-border: light-dark(#e7e9ed, rgba(255, 255, 255, 0.12));
+  --ds-border-strong: light-dark(#c8ced8, rgba(255, 255, 255, 0.2));
+  --ds-text-primary: light-dark(#0A0A0A, #f5f5f5);
   --ds-text-secondary: light-dark(#464646, #c8c8c8);
   --ds-text-muted: light-dark(#5b626d, #a0a0a0);
-  --ds-text-inverted: light-dark(#fff, #0a0a0a);
-  --ds-accent: light-dark(#15253e, var(--ex-signal));
-  --ds-accent-hover: light-dark(#0e1b2e, #ffc233);
-  --ds-accent-surface: light-dark(#fff1d2, rgb(255 175 0 / 10%));
-  --ds-accent-border: light-dark(#e7e9ed, rgb(255 175 0 / 22%));
-  --ds-accent-glow: rgb(255 175 0 / 25%);
+  --ds-text-inverted: light-dark(#fff, #0A0A0A);
+  --ds-bg: light-dark(#fff, #0b1622);
+  --ds-sidebar-bg: light-dark(rgba(255, 255, 255, 0.45), rgba(21, 37, 62, 0.65));
+  --ds-accent: light-dark(#15253E, #FFAF00);
+  --ds-accent-contrast: light-dark(#fff, #0A0A0A);
+  --ds-accent-hover: light-dark(#0E1B2E, #FFC233);
+  --ds-accent-glow: light-dark(rgba(255, 175, 0, 0.28), rgba(255, 175, 0, 0.25));
+  --ds-accent-border: light-dark(#e7e9ed, rgba(255, 175, 0, 0.22));
+  --ds-accent-border-hover: light-dark(#c8ced8, rgba(255, 175, 0, 0.4));
+  --ds-accent-surface: light-dark(#fff1d2, rgba(255, 175, 0, 0.1));
+  --ds-accent-light: #FFAF00;
+  --ds-signal: #FFAF00;
+  --ds-signal-strong: #FFB700;
+  --ds-scope: #15253E;
+  --ds-alert: #FF3200;
+  --ds-ink: #0A0A0A;
+  --ds-font-display: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
   --ds-font-sans: "Hanken Grotesk", system-ui, -apple-system, sans-serif;
+  --ds-font-diagram: Inter, system-ui, sans-serif;
   --ds-font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --ex-code-bg: #15253e;
+  --ds-h1-size: clamp(42px, 5vw, 64px);
+  --ds-h1-line: 1.04;
+  --ds-h1-weight: 600;
+  --ds-h2-size: clamp(30px, 3vw, 40px);
+  --ds-h2-line: 1.15;
+  --ds-h2-weight: 600;
+  --ds-h3-size: 28px;
+  --ds-h3-line: 1.25;
+  --ds-h3-weight: 600;
+  --ds-eyebrow-size: 12px;
+  --ds-eyebrow-line: 1.4;
+  --ds-eyebrow-weight: 700;
+  --ds-eyebrow-spacing: 0.12em;
+  --ds-body-lg-size: 19px;
+  --ds-body-lg-line: 1.55;
+  --ds-body-size: 16px;
+  --ds-body-line: 1.6;
+  --ds-caption-size: 14px;
+  --ds-caption-line: 1.5;
+  --ds-shadow-sm: none;
+  --ds-shadow-md: none;
+  --ds-shadow-lg: none;
+  --ds-shadow-focus: 0 0 0 3px rgba(21, 37, 62, 0.30);
+  --ds-radius-sm: 6px;
+  --ds-radius-md: 8px;
+  --ds-radius-lg: 12px;
+  --ds-radius-xl: 16px;
+  --ds-radius-full: 999px;
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-5: 20px;
+  --ds-space-6: 24px;
+  --ds-space-7: 28px;
+  --ds-space-8: 32px;
+  --ds-space-9: 36px;
+  --ds-space-10: 40px;
+  --ds-space-11: 44px;
+  --ds-space-12: 48px;
+  --ds-space-14: 56px;
+  --ds-space-16: 64px;
+  --ds-space-18: 72px;
+  --ds-space-20: 80px;
+  --ds-space-24: 96px;
+  --ds-page-top: 32px;
+  --ds-card-padding: 24px;
+  --ds-control-sm: 32px;
+  --ds-control-md: 36px;
+  --ds-control-lg: 44px;
+  --ds-section-y: 64px;
+  --ds-section-y-tight: 48px;
+  --ds-container-x: 16px;
+  --ds-container-max: 1180px;
+}
+/* END generated frame tokens */
+
+.ex-shell {
+  /* Code panels follow the docs syntax theme regardless of the frame theme. */
+  --ex-code-bg: var(--ds-scope);
   --ex-code-title: #b7c2d3;
   --ex-code-text: #f5f5f5;
   --ex-code-border: rgb(255 255 255 / 12%);
-  --ex-signal: #ffaf00;
+  --ex-signal: var(--ds-signal);
 
   /* Resolve chat aliases here, where the example palette takes effect.
    * The document's inherited aliases were computed against the SDK theme. */
@@ -37,7 +106,7 @@
   --tplane-chat-separator: var(--ds-border);
   --tplane-chat-primary: var(--ds-accent);
   --tplane-chat-accent: var(--tplane-chat-primary);
-  --tplane-chat-on-primary: var(--ds-text-inverted);
+  --tplane-chat-on-primary: var(--ds-accent-contrast);
   --tplane-chat-font-family: var(--ds-font-sans);
   --tplane-chat-font-mono: var(--ds-font-mono);
 
@@ -69,7 +138,7 @@
 [data-theme="dark"] :where(.ex-shell), .ex-shell[data-theme="dark"] { color-scheme: dark; }
 [data-theme="light"] :where(.ex-shell), .ex-shell[data-theme="light"] { color-scheme: light; }
 
-.ex-shell ::selection { background: #fff1d2; color: #15253e; }
+.ex-shell ::selection { background: var(--ds-accent-surface); color: var(--ds-accent); }
 .ex-shell :where(button, select, input, summary):focus-visible {
   outline: 2px solid var(--ex-selected);
   outline-offset: 2px;
@@ -88,7 +157,7 @@
   flex-wrap: wrap;
   flex: none;
   box-sizing: border-box;
-  padding: 9px 16px;
+  padding: 9px var(--ds-space-4);
   gap: 6px 9px;
   border-block-end: 1px solid var(--ex-border);
   line-height: 1.5;
@@ -117,10 +186,10 @@
   justify-content: center;
   align-items: center;
   gap: 6px;
-  min-height: 36px;
+  min-height: var(--ds-control-md);
   padding: 6px 11px;
   border: 1px solid var(--ex-border);
-  border-radius: 8px;
+  border-radius: var(--ds-radius-md);
   font: inherit;
   font-size: 13px;
   line-height: 1.4;
@@ -157,8 +226,8 @@
   width: clamp(288px, 29%, 348px);
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 16px;
+  gap: var(--ds-space-4);
+  padding: var(--ds-space-4);
   overflow: auto;
   overscroll-behavior: contain;
   overflow-wrap: anywhere;
@@ -194,10 +263,10 @@
 .ex-task .ex-prompt {
   flex: none;
   align-self: flex-start;
-  margin: 8px 16px;
+  margin: var(--ds-space-2) var(--ds-space-4);
   border: 1px solid var(--ex-border);
-  border-radius: 24px;
-  padding: 10px 16px;
+  border-radius: var(--ds-radius-full);
+  padding: 10px var(--ds-space-4);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -208,7 +277,7 @@
 .ex-task > :is(.ex-hint, .ex-notice) {
   flex: none;
   margin: 0;
-  padding: 9px 16px;
+  padding: 9px var(--ds-space-4);
   background: var(--ex-tint);
   color: var(--ex-secondary);
   font-size: 13px;
@@ -223,11 +292,11 @@
   box-sizing: border-box;
   width: min(26rem, calc(100% - 32px));
   max-height: min(85dvh, var(--example-viewport-height, 100dvh));
-  padding: 24px;
+  padding: var(--ds-card-padding);
   background: var(--ex-canvas);
   color: var(--ex-ink);
   border: 1px solid var(--ex-border);
-  border-radius: 16px;
+  border-radius: var(--ds-radius-xl);
   box-shadow: 0 12px 40px rgb(11 22 34 / 16%);
   font-size: 14px;
   line-height: 1.6;
@@ -242,8 +311,8 @@
 .ex-shell .ex-dialog .ex-close {
   position: absolute;
   inset: 13px 13px auto auto;
-  width: 44px;
-  height: 44px;
+  width: var(--ds-control-lg);
+  height: var(--ds-control-lg);
   font-size: 22px;
   border: 0;
   border-radius: 50%;
@@ -255,18 +324,18 @@
   .ex-shell .ex-header { padding: 6px 12px; gap: 5px 7px; }
   .ex-header > :first-child { margin-inline-end: auto; flex: 1 1 6rem; }
   .ex-shell .ex-header .ex-toggle, .ex-header .ex-about span, .ex-header .ex-framework { display: none; }
-  .ex-shell .ex-header button:where(:not(.tp-debug__panel *)) { min-height: 44px; padding-inline: 9px; }
-  .ex-shell .ex-header .ex-about { min-width: 44px; }
-  .ex-switch { display: flex; flex: none; padding: 5px 12px; gap: 4px; background: var(--ex-tint); }
-  .ex-shell .ex-switch button { flex: 1; min-height: 44px; border-color: transparent; }
+  .ex-shell .ex-header button:where(:not(.tp-debug__panel *)) { min-height: var(--ds-control-lg); padding-inline: 9px; }
+  .ex-shell .ex-header .ex-about { min-width: var(--ds-control-lg); }
+  .ex-switch { display: flex; flex: none; padding: 5px var(--ds-space-3); gap: var(--ds-space-1); background: var(--ex-tint); }
+  .ex-shell .ex-switch button { flex: 1; min-height: var(--ds-control-lg); border-color: transparent; }
   .ex-layout:not(.ex-show-panel) .ex-inspector, .ex-show-panel .ex-task { display: none; }
   .ex-body .ex-inspector { width: 100%; border-inline-start: 0; }
   .ex-shell .ex-dialog {
     width: 100%;
     max-width: none;
     margin: auto 0 0;
-    border-radius: 16px 16px 0 0;
-    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    border-radius: var(--ds-radius-xl) var(--ds-radius-xl) 0 0;
+    padding-bottom: calc(var(--ds-card-padding) + env(safe-area-inset-bottom));
   }
 }
 @container example (width < 360px) {

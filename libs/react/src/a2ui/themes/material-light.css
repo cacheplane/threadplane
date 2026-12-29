@@ -5,7 +5,7 @@
  *   import '@threadplane/react/a2ui/styles.css';
  *   import '@threadplane/react/a2ui/themes/material-light.css';
  *
- * Material Design 3 light colour tokens; no Material dependency. Shadows keep the base light values.
+ * Material Design 3 light colours and shadows without a Material dependency.
  * It pins the palette: surfaces stop following the system colour scheme.
  * An agent's own `theme.primaryColor` still overrides the primary colour on
  * its surface.

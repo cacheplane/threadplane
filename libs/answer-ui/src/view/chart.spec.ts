@@ -43,6 +43,28 @@ const draw = (chart: ChartData) => {
   const texts = (selector: string) => Array.from(host.querySelectorAll(selector), (el) => el.textContent);
   return { host, texts };
 };
+test('the legend distinguishes the lines without relying on color and returns to swatches for bars', () => {
+  const chart: ChartData = {
+    kind: 'line', title: 'Counts', unit: '', labels: ['A', 'B'],
+    series: [['One', [0, 4]], ['Two', [1, 3]], ['Three', [2, 1]], ['Four', [4, 0]]],
+  };
+  const { host, texts } = draw(chart);
+  expect(texts('.legend > span')).toEqual(['One', 'Two', 'Three', 'Four']);
+  expect(host.querySelector('.legend + .plot')).toBeTruthy();
+  for (const [i, pattern] of ['7 4', '2 4', '10 4 2 4'].entries()) {
+    const series = `[data-series='${i + 1}']`;
+    expect(host.querySelector(`.legend > ${series}`)).toBeTruthy();
+    expect(host.querySelector(`polyline${series}`)).toBeTruthy();
+    expect(chartStyles).toContain(`polyline${series} { stroke-dasharray: ${pattern};`);
+    const swatch = chartStyles.split(`.legend:has(+ .plot) ${series}::before`)[1].split('}')[0];
+    const ends = [...new Set([...swatch.matchAll(/(\d+)px/g)].map(([, size]) => Number(size)))];
+    expect(ends.map((end, n) => end - (ends[n - 1] ?? 0)).join(' ')).toBe(pattern);
+  }
+  drawChart(host, { ...chart, kind: 'bar' });
+  expect(host.querySelector('.legend + .bars')).toBeTruthy();
+  expect(host.querySelector('.plot')).toBeNull();
+  expect(chartStyles.split('@media (forced-colors: active)')[1]).toMatch(/\.track > span[^{]+\{ forced-color-adjust: none/);
+});
 test('money has its sign before the number, and cents only below a thousand', () => {
   const bars = draw(costs);
   expect(bars.texts('.bar-row b')).toEqual(['$17,197', '$9,360', '$12.50']);

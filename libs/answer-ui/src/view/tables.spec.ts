@@ -554,6 +554,7 @@ describe('metrics beside each other', () => {
     tiles({ tag: 'text', depth: 2, text: 'A' });
     expect(one('button').matches(tile)).toBe(false);
     expect(answerUiStyles).toMatch(/> \.metric \{ grid-row: span 3; grid-template-rows: subgrid;/);
+    expect(answerUiStyles).not.toMatch(/\.metric > small \{[^}]*margin-top: -/);
   });
   test('the least width of a long cell is for cells, not for the value of a metric', () => {
     expect(answerUiStyles).toContain(':is(th, td)[data-long] { min-width: 12em;');
@@ -747,14 +748,12 @@ describe('their colors', () => {
         return Math.round(part(a) * share + part(b) * (1 - share)).toString(16).padStart(2, '0');
       })
       .join('');
-  // The accent of a drawing, and the paper, the card and the ink of each scheme.
-  const accent = '#d47f00';
   const schemes = [
-    { paper: '#ffffff', tint: '#e6ebf2', ink: '#15253e', muted: '#606e82' },
-    { paper: '#1c1c1c', tint: '#2c2c2c', ink: '#f5f5f5', muted: '#a0a0a0' },
+    { paper: '#ffffff', tint: '#f6f7f9', ink: '#0a0a0a', muted: '#5b626d', accent: '#cb7800' },
+    { paper: '#15253e', tint: '#1b2e4d', ink: '#f5f5f5', muted: '#a0a0a0', accent: '#ffaf00' },
   ];
   test('the words of a tone read on the paper, on a card and on a marked row of either, light and dark', () => {
-    for (const [scheme, { paper, tint, ink }] of schemes.entries()) {
+    for (const [scheme, { paper, tint, ink, accent }] of schemes.entries()) {
       // A marked row, at rest and under the pointer, on the paper and on a card.
       const backs = [paper, tint].flatMap((back) => [back, mix(accent, back, 0.16), mix(accent, back, 0.26), mix(ink, back, 0.07)]);
       for (const back of backs) {
@@ -767,8 +766,11 @@ describe('their colors', () => {
       }
     }
   });
-  test('the edge of a marked row can be told from the page beside it', () => {
-    for (const { paper } of schemes) expect(contrast(accent, paper)).toBeGreaterThan(3);
+  test('a selected row has a readable outline on both paper and tinted surfaces', () => {
+    for (const { paper, tint, ink, accent } of schemes)
+      for (const back of [paper, tint])
+        for (const strength of [0, 0.16, 0.26])
+          expect(contrast(mix(accent, ink, 0.65), mix(accent, back, strength))).toBeGreaterThan(3);
   });
   test('the detail of a metric reads on the paper and on a card', () => {
     for (const { paper, tint, muted, ink } of schemes)
@@ -784,8 +786,10 @@ describe('their colors', () => {
     expect(answerUiStyles).toContain(
       `tr[aria-current='true'] > * { background-color: color-mix(in srgb, ${mark} 16%, transparent); }`
     );
-    expect(answerUiStyles).toContain(`tr[aria-current='true'] > :first-child { box-shadow: inset 4px 0 0 ${mark}; }`);
-    expect(answerUiStyles).toContain(`tr[aria-current='true'] > :first-child:dir(rtl) { box-shadow: inset -4px 0 0 ${mark}; }`);
+    expect(answerUiStyles).toContain(
+      `tr[aria-current='true'] { outline: 1px solid color-mix(in srgb, ${mark} 65%, var(--tp-answer-ui-ink-used)); outline-offset: -1px; }`
+    );
+    expect(answerUiStyles).not.toContain("tr[aria-current='true'] > :first-child");
     expect(answerUiStyles).toContain(`table[data-press] tbody tr[aria-current='true']:hover > * { background-color: color-mix(in srgb, ${mark} 26%, transparent); }`);
     expect(answerUiStyles).toContain('svg.sign {');
     expect(answerUiStyles).toContain(".metric > small {");
@@ -794,8 +798,7 @@ describe('their colors', () => {
     expect(row).toBeGreaterThan(answerUiStyles.indexOf(".tp-answer-ui-view button[aria-pressed='false']"));
     expect(row).toBeGreaterThan(answerUiStyles.indexOf('.tp-answer-ui-view button, .tp-answer-ui__retry'));
     expect(answerUiStyles.slice(row, answerUiStyles.indexOf('}', row))).toMatch(/background: none;.*box-shadow: none;/);
-    // A person who chose their own colors sees the marked row by its borders.
     const forced = answerUiStyles.slice(answerUiStyles.indexOf('@media (forced-colors: active)', row));
-    expect(forced).toContain("tr[aria-current='true'] > * { border-block: 2px solid Highlight; }");
+    expect(forced).toContain("tr[aria-current='true'] { outline: 2px solid Highlight; outline-offset: -2px; }");
   });
 });

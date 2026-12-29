@@ -1,4 +1,5 @@
 // Headless.
+export type { AnswerUiSources, TraceField } from './api.js';
 export {
   injectAnswerUi,
   injectAnswerUiPart,
@@ -52,6 +53,8 @@ export {
   createAnswerUiSettings,
   type AnswerUiBlockSettings,
   type AnswerUiControl,
+  type AnswerUiControlKind,
+  type AnswerUiRendered,
   type AnswerUiSettings,
   type AnswerUiTurn,
 } from './settings.js';

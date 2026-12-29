@@ -4,7 +4,7 @@ from collections.abc import Awaitable, Callable
 from inspect import isawaitable
 
 from langchain_core.language_models.chat_models import BaseChatModel
-from langchain_core.messages import SystemMessage
+from langchain_core.messages import BaseMessage, ChatMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import MessagesState
 
@@ -26,24 +26,69 @@ _TRUNCATED = (
 )
 
 
+def _checked_instructions(text: object) -> str:
+    if not isinstance(text, str) or not text.strip():
+        raise ValueError("Missing interactive answer instructions")
+    return text
+
+
+def _question_text(message: BaseMessage) -> str:
+    """Like message.text, without joining an entire multipart upload for its suffix."""
+    remaining = 8192
+    if isinstance(message.content, str):
+        return message.content[-remaining:]
+    pieces = []
+    for part in reversed(message.content):
+        if isinstance(part, dict):
+            part = part.get("text") if part.get("type") == "text" else None
+        if isinstance(part, str) and part:
+            pieces.append(part[-remaining:])
+            remaining -= len(part)
+            if remaining <= 0:
+                break
+    return "".join(reversed(pieces))
+
+
+def _recent_questions(messages: list[BaseMessage]) -> list[str]:
+    questions = []
+    for message in reversed(messages):
+        if isinstance(message, HumanMessage) or (
+            isinstance(message, ChatMessage) and message.role == "user"
+        ):
+            # Keep non-text turns so an older question cannot become current.
+            questions.append(_question_text(message))
+            if len(questions) == 3:
+                break
+    questions.reverse()
+    return questions
+
+
 def answer_ui_node(
     model: BaseChatModel,
-    instructions: str,
+    instructions: str | Callable[[list[str]], str],
     *,
     compile_message: Callable[[str], Awaitable[None] | None] | None = None,
 ):
     """Use an unbound model. Only the original assistant message enters history.
 
+    Pass static instructions or a synchronous resolver receiving up to three
+    recent user turns in chronological order, each limited to its last 8,192
+    Unicode code points of text. A turn without text contributes an empty string.
+
     The node rejects an answer that has tool calls, has no text, was truncated,
     or has no message ID. It returns the model's original message, so the
     streamed ID is preserved.
     """
-    if not instructions.strip():
-        raise ValueError("Missing interactive answer instructions")
+    if isinstance(instructions, str) or not callable(instructions):
+        _checked_instructions(instructions)
 
     async def answer(state: MessagesState, config: RunnableConfig):
+        prompt = (
+            instructions if isinstance(instructions, str)
+            else _checked_instructions(instructions(_recent_questions(state["messages"])))
+        )
         result = await model.ainvoke(
-            [SystemMessage(content=instructions), *state["messages"]], config=config
+            [SystemMessage(content=prompt), *state["messages"]], config=config
         )
         metadata = result.response_metadata or {}
         # Providers report truncation under different keys, so every key is read. A normal

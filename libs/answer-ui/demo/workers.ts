@@ -79,8 +79,11 @@ for (let i = 1; i <= count; i++) {
   const card = document.createElement('section');
   card.id = 'order-' + i;
   card.className = 'recipe';
-  card.innerHTML = `<div class="bar"><span class="tag">Print studio</span><span></span></div><h2>Order ${i}</h2><small>Waiting for visibility</small><answer-view></answer-view>`;
-  const badge = card.querySelector('.bar span:last-child');
+  card.innerHTML = `
+    <div class="row"><h2>Order ${i}</h2><span class="phase"></span></div>
+    <small>Waiting for visibility</small>
+    <answer-view></answer-view>`;
+  const badge = card.querySelector('.phase');
   if (!badge) throw Error('Missing badge');
   orders.append(card);
   let started = 0;

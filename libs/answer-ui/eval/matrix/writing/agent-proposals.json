@@ -1,0 +1,386 @@
+{
+  "domain": "writing",
+  "area": "agent-proposals",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "signal-glossary",
+      "persona": "A technical writer editing an Angular glossary",
+      "register": "copy review",
+      "need": "Describe signals accurately in language a new developer can follow.",
+      "turns": [
+        {
+          "say": "I'm writing a glossary. Could you search the demo docs for signals and tell me in one sentence whether this is accurate? “Angular signals require manual subscriptions.”",
+          "intent": "check-definition",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The writer needs one sourced verdict before revising the entry.",
+            "layout": "One sentence identifying the error and citing the signals guide.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Correct the claim about manual subscriptions."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Evaluate the sentence against the demo's Angular signals entry.",
+            "mustBeTrue": [
+              "The demo describes signals as representing changing values without manual subscriptions."
+            ]
+          }
+        },
+        {
+          "say": "Here's my new draft. “Angular signals represent values that change over time. There is no need for manual subscriptions.” What makes it sound stiff? Suggest a trim to each sentence and let me accept them separately.",
+          "intent": "review-glossary",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The editor wants to understand the style problem and choose between the individual edits.",
+            "layout": "A brief diagnosis above two independently selectable edits.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify specific wordiness in the draft."
+              },
+              {
+                "kind": "edits",
+                "purpose": "Offer one concise edit per sentence."
+              }
+            ],
+            "interactions": [
+              "Apply the first edit without the second, then try the reverse."
+            ],
+            "defaults": "Use the complete revised two-sentence draft.",
+            "mustBeTrue": [
+              "Either edit must preserve the meaning of its sentence.",
+              "The revision must retain the point about manual subscriptions."
+            ]
+          }
+        },
+        {
+          "say": "The editor wants the first sentence exactly as I wrote it. Give me the review copy on its own with only the second sentence up for a yes or no.",
+          "intent": "protect-opening",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "One decision remains and the writer wants to see the result in context.",
+            "layout": "One editable review with the opening sentence fixed.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Let the writer keep or reject the second sentence revision."
+              }
+            ],
+            "interactions": [
+              "Accept the trim and restore the original wording."
+            ],
+            "defaults": "Keep the two-sentence draft as the source.",
+            "mustBeTrue": [
+              "The first sentence remains exactly “Angular signals represent values that change over time.”",
+              "Only the second sentence can change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "edits"
+      ]
+    },
+    {
+      "id": "template-captions",
+      "persona": "A developer writing captions for an Angular lesson",
+      "register": "lesson edit",
+      "need": "Update two captions to use the built-in control flow syntax.",
+      "turns": [
+        {
+          "say": "Can you search the demo docs for control flow? My Angular lesson says “Use *ngIf to show a hint. Use *ngFor to repeat a row.” Tell me what changed in the built-in syntax and let me approve the two keyword swaps one at a time.",
+          "intent": "review-captions",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A sourced explanation gives the rationale for the two independent changes.",
+            "layout": "A short finding citing the control flow guide followed by a review of the two captions.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the move from structural directives to built-in control flow."
+              },
+              {
+                "kind": "edits",
+                "purpose": "Offer each keyword replacement independently."
+              }
+            ],
+            "interactions": [
+              "Approve the conditional change while leaving the loop unchanged, then approve both."
+            ],
+            "defaults": "Keep the original caption wording around each keyword.",
+            "mustBeTrue": [
+              "The conditional changes from *ngIf to @if.",
+              "The loop changes from *ngFor to @for."
+            ]
+          }
+        },
+        {
+          "say": "I'll take both. Give me the finished captions on one line, keeping every other word and both periods. No quotation marks.",
+          "intent": "copy-captions",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 49,
+            "why": "The author is ready to paste the final copy.",
+            "layout": "One unquoted line of lesson text.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Apply exactly the two keyword swaps."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the two original sentences in order.",
+            "mustBeTrue": [
+              "Only the two control flow keywords change."
+            ],
+            "exactText": "Use @if to show a hint. Use @for to repeat a row."
+          }
+        },
+        {
+          "say": "One last review pass on that finished line. Let me decide separately whether to change “hint” to “tip” and “row” to “card”. I only need the decisions in context.",
+          "intent": "review-nouns",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The writer wants to compare two small copy changes in place.",
+            "layout": "A single review with independent noun changes.",
+            "elements": [
+              {
+                "kind": "edits",
+                "purpose": "Toggle each noun replacement in context."
+              }
+            ],
+            "interactions": [
+              "Apply either replacement without the other."
+            ],
+            "defaults": "Begin with both new Angular keywords and the original nouns.",
+            "mustBeTrue": [
+              "The words @if and @for stay in place.",
+              "Tip and card can each be chosen independently."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "edits"
+      ]
+    },
+    {
+      "id": "radio-read",
+      "persona": "A student writing a radio introduction",
+      "register": "timing rehearsal",
+      "need": "Estimate how script duration changes with word count, pace and pauses.",
+      "turns": [
+        {
+          "say": "I'm drafting a radio intro and need a little timing calculator on its own. I want to change the word count and speaking pace and see the estimated seconds. Start with 90 words at 120 words a minute, no pauses.",
+          "intent": "time-script",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The writer needs a live estimate during drafting.",
+            "layout": "A standalone duration estimate with editable word count and pace.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Adjust the script length and reading pace."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Estimate speaking time in seconds."
+              }
+            ],
+            "interactions": [
+              "Change either the word count or the pace."
+            ],
+            "defaults": "Use 90 words, 120 words per minute and no pauses.",
+            "mustBeTrue": [
+              "The initial estimate is 45 seconds.",
+              "Duration in seconds equals 60 times word count divided by words per minute."
+            ]
+          }
+        },
+        {
+          "say": "The producer gave me a 30 second slot. At that original pace with no pauses, how many words fit? I just need the number for my outline.",
+          "intent": "set-word-limit",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "why": "One word count determines the new target.",
+            "layout": "One whole number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the word budget."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use 120 words per minute for half a minute.",
+            "mustBeTrue": [
+              "Sixty words take thirty seconds at this pace."
+            ],
+            "exactText": "60"
+          }
+        },
+        {
+          "say": "I want to keep those words and add a three-second pause. Will I run over? Tell me by how much and let me try other speaking speeds to see when it fits.",
+          "intent": "estimate-overrun",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The baseline overrun and effect of a faster reading guide the next revision.",
+            "layout": "A finding and a pace control tied to total duration and the 30-second limit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the overrun at the original pace."
+              },
+              {
+                "kind": "input",
+                "purpose": "Vary the speaking pace."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the resulting time relative to the slot."
+              }
+            ],
+            "interactions": [
+              "Increase the pace until the reading with its pause fits."
+            ],
+            "defaults": "Keep the new 60-word script, a three-second pause and the original pace of 120 words per minute.",
+            "mustBeTrue": [
+              "The initial duration is 33 seconds, three over the slot.",
+              "At 135 words per minute the reading including the pause fits."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "input",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "museum-label",
+      "persona": "A museum volunteer drafting an exhibit label",
+      "register": "gallery copy",
+      "need": "Compare alternate label sentences and assemble final visitor copy.",
+      "turns": [
+        {
+          "say": "I need a preview where I can mix and match two openings and two endings for a museum label. Open with “Mira carved this bird.” or “This bird was carved by Mira.” End with “Look at the wings.” or “Can you spot the feather marks?” Just the preview, starting with the first of each.",
+          "intent": "preview-label",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The writer wants to see how four combinations read together.",
+            "layout": "A live label preview with independent opening and ending choices.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Pick an opening and an ending independently."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show the selected sentences together."
+              }
+            ],
+            "interactions": [
+              "Change the ending, then the opening, and compare the assembled labels."
+            ],
+            "defaults": "Start with “Mira carved this bird. Look at the wings.”",
+            "mustBeTrue": [
+              "The preview preserves the exact wording and punctuation of each selected sentence.",
+              "All four pairings are possible."
+            ]
+          }
+        },
+        {
+          "say": "Which opening puts the artist first, and why? Keep that one in place while I flip between the two endings to see how they read.",
+          "intent": "compare-voice",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The writer needs a reason to fix the opening and a way to compare the remaining choices.",
+            "layout": "A short explanation above a preview with only the ending selectable.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how the sentence puts Mira first."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch between the two endings."
+              }
+            ],
+            "interactions": [
+              "Change the ending without changing the opening."
+            ],
+            "defaults": "Fix the opening to “Mira carved this bird.”",
+            "mustBeTrue": [
+              "The active opening makes Mira the subject and names her first.",
+              "Both original endings remain available."
+            ]
+          }
+        },
+        {
+          "say": "Let's use the question at the end. Send me the final label exactly as it should be printed, one line with no quotes.",
+          "intent": "print-label",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 54,
+            "why": "The printer needs the selected words only.",
+            "layout": "One unquoted line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Combine the fixed opening with the question."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the artist-first opening and the second ending.",
+            "mustBeTrue": [
+              "The label ends with the original question mark."
+            ],
+            "exactText": "Mira carved this bird. Can you spot the feather marks?"
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "text"
+      ]
+    }
+  ]
+}

@@ -22,7 +22,7 @@
       </div>
     </header>
     <main class="wrap">
-      <div class="row heading">
+      <div class="row">
         <h1>Interactive answers</h1>
         <div
           id="examples"
@@ -32,16 +32,10 @@
         ></div>
       </div>
       <form id="request" hidden>
-        <label for="prompt">What would you like to explore?</label>
+        <label for="prompt">Question</label>
         <div class="row">
-          <textarea
-            id="prompt"
-            maxlength="800"
-            required
-            rows="2"
-            placeholder="Ask a question in your own words"
-          ></textarea>
-          <button id="generate" disabled>Generate</button>
+          <textarea id="prompt" maxlength="800" required rows="2"></textarea>
+          <button class="primary" id="generate" disabled>Generate</button>
         </div>
         <div class="row small">
           <label
@@ -51,16 +45,10 @@
           <span id="model"></span>
         </div>
         <details id="trail" hidden>
-          <summary>Recent accepted follow-ups</summary>
+          <summary>Previous follow-ups</summary>
           <ol id="turns"></ol>
         </details>
       </form>
-      <div class="row strip">
-        <span id="progress" role="status">Loading…</span
-        ><button id="resume" hidden>Resume rendering</button
-        ><span id="metrics"></span>
-        <button id="restore" hidden>Undo last change</button>
-      </div>
       <aside id="feedback" hidden>
         <p id="problem" role="alert" hidden></p>
         <textarea
@@ -71,14 +59,12 @@
           aria-label="Feedback for repair"
           placeholder="Describe what went wrong and what you expected"
         ></textarea>
-        <div class="row">
-          <span id="repairInfo" role="status"></span
-          ><button id="repair" hidden>Repair once</button>
-          <div class="row" id="decision" hidden>
-            <button id="compare">Show original</button>
-            <button id="discard">Keep original</button>
-            <button id="apply">Apply repair</button>
-          </div>
+        <span id="repairInfo" role="status"></span>
+        <button class="primary" id="repair" hidden>Repair once</button>
+        <div class="row" id="decision" hidden>
+          <button id="compare">Show original</button>
+          <button id="discard">Keep original</button>
+          <button class="primary" id="apply">Apply repair</button>
         </div>
       </aside>
       <div class="layout">
@@ -91,7 +77,7 @@
             </div>
           </div>
           <div class="code">
-            <pre aria-hidden="true" id="ink"></pre>
+            <pre id="ink" inert></pre>
             <textarea
               spellcheck="false"
               autocapitalize="off"
@@ -101,24 +87,30 @@
               maxlength="65536"
             ></textarea>
           </div>
-          <div class="foot" id="info">
-            Edits compile locally and restart the answer.
-          </div>
+          <div id="info">Edits compile locally and restart the answer.</div>
         </section>
         <div class="side">
           <section class="preview">
             <div class="tools row">
-              <h2 id="previewTitle">Live preview</h2>
-              <button id="report" hidden>Give feedback</button>
-              <button id="hide" aria-expanded="true" aria-controls="view">
-                Hide preview
-              </button>
+              <div class="preview-title">
+                <h2 id="previewTitle">Answer</h2>
+                <span id="progress" role="status">Loading…</span>
+              </div>
+              <div class="row">
+                <button id="report" hidden>Give feedback</button>
+                <button id="hide" aria-expanded="true" aria-controls="view">
+                  Hide preview
+                </button>
+                <button class="primary" id="resume" hidden>
+                  Resume rendering
+                </button>
+                <button id="restore" hidden>Undo last change</button>
+              </div>
+              <span id="metrics"></span>
             </div>
             <button id="match" hidden></button>
             <div id="view"><answer-view></answer-view></div>
-            <p id="hidden" hidden>
-              Offscreen. Show the preview to restore this answer.
-            </p>
+            <p id="hidden" hidden>Preview paused</p>
           </section>
           <form id="continuation" hidden>
             <label for="question">Ask a follow-up</label>
@@ -127,36 +119,33 @@
               rows="2"
               maxlength="800"
               required
-              placeholder="What would you like to change or explore next?"
             ></textarea>
             <div class="row">
               <span class="small"
                 >Sends your questions, source, visible text and controls to
                 OpenAI.</span
               >
-              <button id="ask" disabled>Preview change</button>
+              <button class="primary" id="ask" disabled>Preview change</button>
             </div>
             <p id="continuationStatus" role="status"></p>
           </form>
           <details class="inspector" id="review" hidden>
-            <summary class="tools row">Review answer</summary>
+            <summary>Review answer</summary>
             <div class="review-body">
               <p>
-                One paid check sends your questions, displayed text and current
-                control values to OpenAI. The reviewer can miss errors and
-                cannot see the drawing.
+                This paid check sends your questions, visible text and control
+                values to OpenAI. It can miss errors and cannot see drawings.
               </p>
               <p id="finding" role="status"></p>
               <blockquote id="evidence" hidden></blockquote>
-              <button id="check" disabled>Check with OpenAI</button>
+              <button class="primary" id="check" disabled>
+                Check with OpenAI
+              </button>
               <button id="useReview" hidden>Use as feedback</button>
             </div>
           </details>
           <details class="inspector" id="runtime">
-            <summary class="tools row">
-              Runtime details <span id="phase">idle</span>
-            </summary>
-
+            <summary>Runtime details <span id="phase">idle</span></summary>
             <dl>
               <dt>Reactivity</dt>
               <dd id="engine">—</dd>
@@ -173,11 +162,8 @@
               <dt>Unchanged components</dt>
               <dd id="kept">—</dd>
             </dl>
+            <p id="note">Change a control to see which components update.</p>
           </details>
-          <p class="note" id="note">
-            Change a control to see which components update. Hide the preview
-            for a second, then show it to restore the answer.
-          </p>
         </div>
       </div>
     </main>

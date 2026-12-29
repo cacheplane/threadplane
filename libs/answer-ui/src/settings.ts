@@ -27,6 +27,104 @@ export type AnswerUiBlockSettings = {
   /** The text the block shows now, such as a total. */
   readonly shows: readonly string[];
 };
+/** Enabled interactions, without the names or contents of the controls. */
+export type AnswerUiControlKind =
+  | 'number'
+  | 'toggle'
+  | 'choice'
+  | 'text'
+  | 'action'
+  | 'drag'
+  | 'scrub';
+/** A hint for choosing instructions for the next reply. */
+export type AnswerUiRendered = {
+  /** The preceding assistant message that still has a live block. */
+  readonly message: string;
+  /** Each kind appears once, even when several blocks provide it. */
+  readonly controls: readonly AnswerUiControlKind[];
+  /** A control or the result of using it changed after the last user message. */
+  readonly changed: boolean;
+};
+/** Optional groups of component instructions beyond the core catalog. */
+export type AnswerUiCapability =
+  | 'encoding'
+  | 'kinematics'
+  | 'execution'
+  | 'records'
+  | 'revision'
+  | 'quantities'
+  | 'color'
+  | 'geometry'
+  | 'direction';
+
+/** A preference already available from an agent step for this answer call. */
+export type AnswerUiProposal = {
+  readonly version: 1;
+  readonly turnId: string;
+  readonly invocationId: string;
+  readonly format: 'prose' | 'prose+block' | 'block';
+  readonly capabilities?: readonly AnswerUiCapability[];
+};
+
+/** A server step's observations about what the person needs on this turn. */
+export type AnswerUiSemanticIntent = {
+  /** One to three distinct goals. */
+  readonly goals: readonly (
+    | 'understand' | 'compare' | 'explore' | 'calculate' | 'lookup' | 'debug' | 'create' | 'revise' | 'decide'
+  )[];
+  /** Up to three distinct subjects. The host maps these to component groups. */
+  readonly subjects: readonly (
+    | 'code' | 'text-encoding' | 'motion' | 'data' | 'language' | 'images'
+    | 'quantities' | 'time' | 'color' | 'space' | 'navigation' | 'general'
+  )[];
+  readonly interaction: 'adjust' | 'step' | 'choose' | 'inspect' | 'read' | 'unspecified';
+  /** Up to three distinct constraints, checked against the latest request. */
+  readonly constraints: readonly ('brief' | 'exact' | 'copyable' | 'no-commentary')[];
+};
+
+/** Current observations that leave presentation to the answering model. */
+export type AnswerUiSemanticProposal = AnswerUiSemanticIntent & {
+  readonly version: 2;
+  readonly turnId: string;
+  readonly invocationId: string;
+};
+
+/** Server options for the rule-free agent route. */
+export interface AnswerUiAgentContext {
+  /** Active user turn. Both IDs are nonblank strings of at most 256 UTF-16 units. */
+  readonly turnId?: string;
+  /** Use a fresh host ID on every branch, retry and invocation after tools. */
+  readonly invocationId?: string;
+  /** Validated as AnswerUiSemanticProposal or AnswerUiProposal. Omit in ordinary chat. */
+  readonly proposal?: unknown;
+  /**
+   * Groups available to the model. A semantic proposal narrows these by subject.
+   * Pass [] for core only. If omitted, a proposal can supply known groups.
+   */
+  readonly capabilities?: readonly AnswerUiCapability[];
+}
+
+/** Guidance for one answer call. The host separately controls execution. */
+export interface AnswerUiInstructionPlan {
+  readonly decision: 'defer' | AnswerUiProposal['format'];
+  readonly source: 'model' | 'agent';
+  readonly reason: 'no-proposal' | 'accepted' | 'invalid-proposal' | 'stale-proposal' | 'unavailable-capability';
+  /** Present only for accepted observations. The decision remains 'defer'. */
+  readonly semantic?: AnswerUiSemanticIntent;
+  readonly capabilities: readonly AnswerUiCapability[];
+  readonly instructions: string;
+}
+
+/** Server selection policy and optional evidence about the preceding reply. */
+export interface AnswerUiSelection extends AnswerUiAgentContext {
+  /** 'agent' uses host or proposal groups. 'model' keeps the legacy hybrid. */
+  readonly intent?: 'rules' | 'model' | 'agent';
+  /** With 'agent', optionally apply local presentation guidance when no format was proposed. Defaults to 'model'. */
+  readonly presentation?: 'model' | 'rules';
+  readonly previousBlock?: boolean;
+  readonly previousMessage?: string;
+  readonly rendered?: AnswerUiRendered;
+}
 /** The conversation as it is when a message is sent. */
 export interface AnswerUiTurn {
   /** The messages on screen, without the one being sent. */
@@ -47,18 +145,25 @@ export interface AnswerUiSettings {
    * untrusted input.
    *
    * Give it the turn once for each message sent, regenerated or edited, and
-   * each control that changed says how many messages were `saidSince`. Without
-   * the turn nothing is said about that, and nothing is remembered.
+   * each control that changed says how many messages were `saidSince`. An edit
+   * or regeneration takes settings only from replies before that question.
+   * Without the turn nothing is said about order, and nothing is remembered.
    */
   read(turn?: AnswerUiTurn): AnswerUiBlockSettings[];
   /**
-   * Called by a block when it is used. Returns the call that forgets it. The
-   * block is given what turns a `sent()` it kept into messages said since.
+   * The enabled controls of the preceding reply, including untouched blocks.
+   * Contains no labels, values or text. This does not count as sending a turn.
+   */
+  rendered?(turn: AnswerUiTurn): AnswerUiRendered | undefined;
+  /**
+   * Called on mount and again on use. Returns the call that forgets the block.
+   * The block can turn a `sent()` it kept into messages said since.
    *
    * @internal
    */
   track(
-    block: (since?: SaidSince) => AnswerUiBlockSettings | undefined
+    block: (since?: SaidSince) => AnswerUiBlockSettings | undefined,
+    rendered?: (message: string, since: SaidSince) => AnswerUiRendered | undefined
   ): () => void;
   /**
    * How many messages were sent from this page.
@@ -70,15 +175,17 @@ export interface AnswerUiSettings {
 
 type SaidSince = (sent: number) => number;
 
-/** How many messages of the person come before the one being sent. */
-function earlier({ messages, target }: AnswerUiTurn) {
-  const at = messages.findIndex((message) => message.id === target);
-  const said = (at < 0 ? messages : messages.slice(0, at)).filter(
-    (message) => message.role === 'user'
-  ).length;
-  // An answer is made again for the message before it.
-  return at < 0 || messages[at].role === 'user' ? said : Math.max(0, said - 1);
+/** Editing a question and regenerating its answer share the same history. */
+function historyBefore({ messages, target }: AnswerUiTurn) {
+  if (target === undefined) return messages;
+  let end = messages.findIndex((message) => message.id === target);
+  if (end < 0) return;
+  while (end > 0 && messages[end].role !== 'user') end--;
+  return messages.slice(0, end);
 }
+
+const questions = (messages: AnswerUiTurn['messages']) =>
+  messages.filter((message) => message.role === 'user').length;
 
 /** The most blocks one `read()` returns. */
 const BLOCKS = 8;
@@ -101,38 +208,65 @@ const BLOCKS = 8;
  * ```
  */
 export function createAnswerUiSettings(): AnswerUiSettings {
-  const used = new Set<(since?: SaidSince) => AnswerUiBlockSettings | undefined>();
+  type Reporter = Parameters<AnswerUiSettings['track']>;
+  const mounted = new Map<Reporter[0], Reporter[1]>();
   let sends = 0;
   // How many were sent once the person's nth message was. A place left from
   // another conversation is older than any use of a block of this one, and one
   // from before the page was loaded is empty.
   const sentAt: number[] = [];
+  function since(place: number): SaidSince {
+    const before = sentAt.slice(0, place);
+    return (sent) => {
+      let said = 0;
+      while (before[place - 1 - said] > sent) said++;
+      return said;
+    };
+  }
   return {
     read(turn) {
-      let since: SaidSince | undefined;
+      let count: SaidSince | undefined;
+      let replies: Set<string> | undefined;
       if (turn) {
-        const place = earlier(turn);
-        const before = sentAt.slice(0, place);
-        since = (sent) => {
-          let said = 0;
-          while (before[place - 1 - said] > sent) said++;
-          return said;
-        };
+        const history = historyBefore(turn);
+        if (!history) return [];
+        const place = questions(history);
+        count = since(place);
         sentAt[place] = ++sends;
+        // Later blocks may still be mounted. Keep them out of the limit.
+        if (turn.target !== undefined)
+          replies = new Set(history.filter((m) => m.role === 'assistant').map((m) => m.id));
       }
       const blocks: AnswerUiBlockSettings[] = [];
-      for (const block of used) {
-        const settings = block(since);
-        if (settings) blocks.push(settings);
+      for (const block of mounted.keys()) {
+        const settings = block(count);
+        if (settings && (!replies || replies.has(settings.message))) blocks.push(settings);
       }
       return blocks.slice(-BLOCKS);
     },
-    track(block) {
+    rendered(turn) {
+      const history = historyBefore(turn);
+      if (!history) return;
+      const reply = history.at(-1);
+      if (reply?.role !== 'assistant' || !reply.id) return;
+      const message = reply.id;
+      const count = since(questions(history));
+      const controls = new Set<AnswerUiControlKind>();
+      let changed = false;
+      for (const report of mounted.values()) {
+        const live: AnswerUiRendered | undefined = report?.(message, count);
+        if (live?.message !== message) continue;
+        for (const kind of live.controls) controls.add(kind);
+        changed ||= live.changed;
+      }
+      return controls.size ? { message, controls: [...controls], changed } : undefined;
+    },
+    track(block, report) {
       // The last one used moves to the end.
-      used.delete(block);
-      used.add(block);
+      mounted.delete(block);
+      mounted.set(block, report);
       return () => {
-        used.delete(block);
+        mounted.delete(block);
       };
     },
     sent: () => sends,

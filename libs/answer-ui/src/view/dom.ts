@@ -1,5 +1,6 @@
 import type {
   AnswerUiNode,
+  AnswerUiSources,
   AnswerUiPart,
   AnswerUiSnapshot,
   Frame,
@@ -16,7 +17,7 @@ import { answerHold } from './motion.js';
 import { createNotice } from './notice.js';
 import { fillSelect } from './part.js';
 import { newResults } from './results.js';
-import { cell, sheet } from './sheet.js';
+import { fillSheet, sheet } from './sheet.js';
 import { titleTables } from './table.js';
 import {
   createRangeSlot,
@@ -39,6 +40,7 @@ export interface AnswerUiViewOptions {
   readonly mountRange?: MountRange;
 }
 export interface AnswerUiViewState {
+  readonly sources?: AnswerUiSources;
   /** Keep the last values on screen and send nothing. */
   readonly disabled?: boolean;
   /**
@@ -138,6 +140,7 @@ export function createNodeView(
   let range: RangeSlot | undefined;
   let applied: AnswerUiNode | undefined;
   let alive = true;
+  let sources: AnswerUiViewState['sources'];
   const current = {
     index: 0,
     disabled: false,
@@ -211,7 +214,6 @@ export function createNodeView(
       case 'table': {
         const table = make('table');
         table.setAttribute('aria-label', 'Calculated values');
-        table.append(make('tbody'));
         return sheet(table);
       }
       case 'text':
@@ -232,6 +234,7 @@ export function createNodeView(
     switch (node.type) {
       case 'view':
         renderItems(el, node.items, send, {
+          sources,
           mountRange: options.mountRange,
           disabled,
           frame,
@@ -305,16 +308,8 @@ export function createNodeView(
         });
         break;
       case 'table': {
-        const body = el.querySelector('tbody');
-        body?.replaceChildren(
-          ...node.rows.map(([name, value]) => {
-            const row = make('tr');
-            const heading = cell('th', name);
-            heading.scope = 'row';
-            row.append(heading, cell('td', value));
-            return row;
-          })
-        );
+        const table = el.querySelector('table');
+        if (table) fillSheet(table, undefined, node.rows);
         break;
       }
       case 'text':
@@ -326,6 +321,8 @@ export function createNodeView(
     render(node, index, input, state = {}, frame) {
       if (!alive) return;
       const disabled = !!state.disabled;
+      const sameSources = state.sources === sources;
+      sources = state.sources;
       const wasDisabled = current.disabled;
       current.index = index;
       current.input = input;
@@ -337,7 +334,7 @@ export function createNodeView(
         custom = wantsCustom;
         root = build(node);
         if (root) host.append(root);
-      } else if (node === applied && disabled === wasDisabled) return;
+      } else if (sameSources && node === applied && disabled === wasDisabled) return;
       applied = node;
       const el = root;
       if (el) drawTogether(host, () => apply(node, el, frame));

@@ -1,0 +1,1060 @@
+{
+  "domain": "programming",
+  "area": "programming-validation",
+  "suite": "validation",
+  "threads": [
+    {
+      "id": "programming-p2-june-stream-3",
+      "persona": "Python intern debugging a small reading log",
+      "register": "pasted-code",
+      "need": "Track lazy consumption across a probe, a request for the next item and a final list conversion.",
+      "turns": [
+        {
+          "say": "I only wanted to check whether any book was over 200 pages. Where did my first two numbers go?\npages = iter([120, 240, 180, 90])\nprint(any(p > 200 for p in pages))\nprint(list(pages))",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The probe and the conversion consume one shared iterator.",
+            "layout": "Give both printed values, then trace each read, keeping consumed pages visible but dimmed.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Highlight line 2 as the probe reads two pages and line 3 as the list drains the rest."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Distinguish visited entries from the remaining suffix."
+              },
+              {
+                "kind": "player",
+                "purpose": "Pause before the probe, after each read and after list conversion."
+              }
+            ],
+            "interactions": [
+              "After reading 120 the probe continues. After 240 it stops and 180 is next.",
+              "Rewind from the empty iterator to inspect the two pages left before line 3."
+            ],
+            "defaults": "At iterator creation with all four pages unread.",
+            "mustBeTrue": [
+              "The probe returns True on 240.",
+              "The list is [180, 90]. The matching page has already been consumed."
+            ]
+          }
+        },
+        {
+          "say": "what would next(pages, 0) give if i slipped it between the prints? and what does that leave? just the two answers",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The existing trace already gives the next page.",
+            "layout": "Return the number followed by the remaining list without restating the code.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the scalar and list distinguishable."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Insert the extra read immediately before list conversion.",
+            "mustBeTrue": [
+              "The extra read returns 180.",
+              "The final list is [90]."
+            ]
+          }
+        },
+        {
+          "say": "can I keep the check and still print all four? give me the shortest readable fix using the list i started with",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The reader wants working Python they can paste.",
+            "layout": "Use one plain Python fence with a list, the boolean probe and the final print.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Iterate over the list directly and reuse the original list in the final print."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Omit the experimental extra read.",
+            "mustBeTrue": [
+              "The check prints True.",
+              "The original list still contains 120, 240, 180 and 90 in order."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "cells",
+        "player",
+        "text"
+      ]
+    },
+    {
+      "id": "programming-p2-paint-tubes-3",
+      "persona": "designer maintaining a JavaScript inventory report",
+      "register": "casual",
+      "need": "Explain why two sort operations change both numeric order and the source array.",
+      "turns": [
+        {
+          "say": "Our JS inventory prints [10, 2, 3] for both lines. Is the second one meant to change too?\nconst sizes = [3, 10, 2]\nconst shelf = sizes.sort()\nconsole.log(shelf)\nconsole.log(sizes)\nShow me how the two names get there.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "String comparison and shared array identity explain two independent surprises.",
+            "layout": "State the order and mutation first, then show the two bindings pointing at their shared array before and after the call.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Mark the sort and the two reads with the current array value."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step from the original declaration to each log."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Draw both names connected to one array once shelf is assigned."
+              }
+            ],
+            "interactions": [
+              "At line 2 the first element becomes 10 and both bindings refer to the sorted array.",
+              "Backing up before the call restores the original order and removes the shelf binding."
+            ],
+            "defaults": "Show only sizes before the sort.",
+            "mustBeTrue": [
+              "The default comparison orders the string forms 10, 2, 3.",
+              "sort mutates the same array it returns."
+            ]
+          }
+        },
+        {
+          "say": "What if I spread it first? let me compare that to doing the number comparison too. Still want to see both logs.",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Separating copy and comparator makes each effect testable.",
+            "layout": "Contrast a copied default sort with a copied ascending numeric sort. Keep the input array beside the output.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch between the two copied sorts."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the expression that corresponds to the selected option."
+              },
+              {
+                "kind": "facts",
+                "purpose": "List shelf and sizes in console order."
+              }
+            ],
+            "interactions": [
+              "Switch on the numeric comparison. Only shelf changes to [2, 3, 10].",
+              "Switch back to restore [10, 2, 3] for shelf."
+            ],
+            "defaults": "Start with [...sizes].sort() on the original unsorted data.",
+            "mustBeTrue": [
+              "Both variants keep sizes at [3, 10, 2].",
+              "The numeric comparator must compare numbers, for example (a,b) => a-b."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "graph",
+        "choice",
+        "facts"
+      ]
+    },
+    {
+      "id": "programming-p2-ribbon-path-3",
+      "persona": "developer learning recursive tree walks",
+      "register": "pasted-data",
+      "need": "See why visiting a node between child calls changes traversal order.",
+      "turns": [
+        {
+          "say": "For a little binary tree I have R at the top, P to the left and T to the right. P has just a right child Q. Can you walk this Python code and keep a running output?\ndef visit(n):\n    if n is None: return\n    visit(n.left)\n    print(n.name)\n    visit(n.right)",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Returning from a missing child and printing the current node are separate events.",
+            "layout": "Give the name order first. Place an active-node tree beside the current line and output so far.",
+            "elements": [
+              {
+                "kind": "graph",
+                "purpose": "Show four labeled nodes with left and right edges."
+              },
+              {
+                "kind": "code",
+                "purpose": "Keep the null check and print as distinct steps."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step through entries, returns and print calls."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show only the names printed by the current step."
+              }
+            ],
+            "interactions": [
+              "Pause on the first print. The active node is P.",
+              "Step past Q and back to R. The output starts P, Q before R prints."
+            ],
+            "defaults": "At the call on R with no names printed.",
+            "mustBeTrue": [
+              "The printed order is P, Q, R, T.",
+              "Q is in the left subtree of R even though it is a right child of P."
+            ]
+          }
+        },
+        {
+          "say": "move the print to just after the null check. order only, separated by spaces",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the new visit order is requested.",
+            "layout": "Use one line without punctuation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "List the four names in preorder."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The tree is unchanged.",
+            "mustBeTrue": [
+              "The result is R P Q T.",
+              "R prints before either subtree."
+            ],
+            "maxWords": 4
+          }
+        }
+      ],
+      "primitives": [
+        "graph",
+        "code",
+        "player",
+        "text"
+      ]
+    },
+    {
+      "id": "programming-p2-matinee-notes-1",
+      "persona": "analyst preparing a community theatre dashboard",
+      "register": "pasted-data",
+      "need": "Preserve empty venues while counting only matching performance types.",
+      "turns": [
+        {
+          "say": "I need a row for every hall. I tried a left join but only Fig is left. Can you show which rows disappear?\nhalls(name): Fig, Oak, Elm\nshows(hall,slot): (Fig,day), (Fig,day), (Oak,night)\nSELECT h.name, COUNT(s.hall) FROM halls h LEFT JOIN shows s ON h.name=s.hall WHERE s.slot='day' GROUP BY h.name",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The filter can discard a matched night row as well as the row padded with nulls.",
+            "layout": "Explain when WHERE runs. Compare the join, filter and grouped results with the slot predicate in either location.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Move the day predicate between WHERE and ON."
+              },
+              {
+                "kind": "table",
+                "purpose": "Retain repeated Fig shows and mark rows that survive."
+              },
+              {
+                "kind": "player",
+                "purpose": "Walk from the join through grouping."
+              }
+            ],
+            "interactions": [
+              "The WHERE case drops Oak and Elm.",
+              "At the last step in the ON case the counts are Fig 2, Oak 0 and Elm 0."
+            ],
+            "defaults": "Show the supplied WHERE form before filtering.",
+            "mustBeTrue": [
+              "The original query returns Fig with count 2.",
+              "Putting the day condition in ON preserves both other halls and COUNT(s.hall) ignores their nulls."
+            ]
+          }
+        },
+        {
+          "say": "put the fixed SQL in one code block please, alphabetical by hall",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The executable query is the deliverable.",
+            "layout": "Use one normal SQL fence with no surrounding explanation.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Keep the day predicate in ON, group by name and order ascending."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the supplied tables and columns.",
+            "mustBeTrue": [
+              "Elm precedes Fig and Oak.",
+              "The count expression excludes null joined rows."
+            ]
+          }
+        },
+        {
+          "say": "now if i used count(*) on that one, give me the three counts in order",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The change only affects the two unmatched groups.",
+            "layout": "Return the three numbers in the previously established order.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give Elm, Fig and Oak counts without a repeated table."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the corrected ON query and alphabetical order.",
+            "mustBeTrue": [
+              "The counts are 1, 2, 1.",
+              "COUNT(*) counts each null-padded row once."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "player",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "programming-p2-pencil-export-7",
+      "persona": "developer importing an art supply CSV",
+      "register": "pasted-data",
+      "need": "Distinguish record delimiters from commas and doubled quotes inside a quoted field.",
+      "turns": [
+        {
+          "say": "My import expects three fields but split(\",\") gave four. Here’s the complete CSV record\n17,\"pencil, 4\"\" blue\",6\nCan you mark which punctuation is being read as data and which is syntax?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both comma and quote have different jobs inside a quoted field.",
+            "layout": "Show the parsed fields first. Let the reader inspect delimiters, quoted data and escape pairs in the original record.",
+            "elements": [
+              {
+                "kind": "tokens",
+                "purpose": "Keep every comma and quote visible and label each punctuation role."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Display the three parsed strings, including the literal quote in the middle field."
+              }
+            ],
+            "interactions": [
+              "Selecting the comma after pencil identifies it as part of the description.",
+              "Selecting the doubled quote shows that it contributes a single literal quote."
+            ],
+            "defaults": "Highlight the comma inside the quoted description.",
+            "mustBeTrue": [
+              "The first and last field texts are 17 and 6.",
+              "The middle field is pencil, 4\" blue.",
+              "Only two commas separate fields."
+            ]
+          }
+        },
+        {
+          "say": "short Python version for one line? standard library, keep all fields as strings",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A copyable parser call resolves the issue.",
+            "layout": "Use the csv module and pass a single-record iterable to its reader.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show how to obtain one row without numeric conversion."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Assume the record is stored in line.",
+            "mustBeTrue": [
+              "next(csv.reader([line])) yields a three-item list of strings.",
+              "The doubled quote is decoded by the reader."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tokens",
+        "facts",
+        "code"
+      ]
+    },
+    {
+      "id": "programming-p2-bus-ribbons-2",
+      "persona": "designer validating a route strip display",
+      "register": "casual",
+      "need": "Separate consecutive runs from distinct categories and check reconstruction.",
+      "turns": [
+        {
+          "say": "I get a stop zone for each stop in order: A A B A A A C C. I want one badge per uninterrupted stretch with its length. Why is my frequency map giving only three? Can you show the grouping?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Equal labels separated by a different zone belong to separate stretches.",
+            "layout": "Give the four runs first. Show the original sequence and highlight the source span for a selected run.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Lay out the eight stops in order and mark the selected span."
+              },
+              {
+                "kind": "table",
+                "purpose": "Offer one selectable row for each stretch with zone, start and length."
+              }
+            ],
+            "interactions": [
+              "Selecting the second A stretch marks stops 4, 5 and 6 only.",
+              "Selecting C marks stops 7 and 8."
+            ],
+            "defaults": "Use one-based stop positions and highlight the first two A stops.",
+            "mustBeTrue": [
+              "The runs are A×2, B×1, A×3, C×2.",
+              "The map combines five A stops and loses their separation."
+            ]
+          }
+        },
+        {
+          "say": "let me switch the B to an A and see what that does to the grouping and badge count",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Editing one stop merges two nonadjacent runs.",
+            "layout": "Explain the merge in a sentence and update the same eight stops, run lengths and count together.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose A or B at stop 3."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the ordered stop sequence for the selected zone."
+              },
+              {
+                "kind": "table",
+                "purpose": "Reflect consecutive runs after the change."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count the current badges."
+              }
+            ],
+            "interactions": [
+              "With A at stop 3 the first six stops become one run.",
+              "Restoring B brings the count back to four."
+            ],
+            "defaults": "Start with A selected for the third stop.",
+            "mustBeTrue": [
+              "The changed runs are A×6 and C×2.",
+              "The displayed lengths always sum to eight."
+            ]
+          }
+        },
+        {
+          "say": "now I only need the original as JSON. nested arrays like [[\"X\",2]]",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The output is input for another program.",
+            "layout": "Return a single JSON array preserving both A stretches.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Write string and number pairs in original route order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use B at the third stop.",
+            "mustBeTrue": [
+              "There are four nested arrays.",
+              "The exact pairs in order are [\"A\",2], [\"B\",1], [\"A\",3], [\"C\",2]."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "table",
+        "choice",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "programming-p2-quiet-input-1",
+      "persona": "front-end engineer writing a deterministic timer test",
+      "register": "pasted-data",
+      "need": "Reconcile a trailing debounce deadline with input times and explicit virtual clock advances.",
+      "turns": [
+        {
+          "say": "Vitest fake timers start at 0. My trailing debounce waits 200 ms. I call it with \"m\" at 0, \"ma\" at 90, \"map\" at 160 and expect one call at 200. Why is the spy empty? Can we step through the clock?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Each new input replaces the pending call.",
+            "layout": "State the fire time and argument first. Mark each pending deadline and cancellation on the same millisecond axis as the inputs.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Show the inputs and canceled versus active deadlines."
+              },
+              {
+                "kind": "player",
+                "purpose": "Visit each input, the failed expectation, the final millisecond before firing and the firing time."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show pending text, deadline and spy calls."
+              }
+            ],
+            "interactions": [
+              "At 200 the spy is empty and the pending deadline is 360.",
+              "Advance from 359 to 360 to see exactly one call with map."
+            ],
+            "defaults": "Start at the check at 200 ms with earlier inputs retained.",
+            "mustBeTrue": [
+              "The first two deadlines at 200 and 290 ms were canceled.",
+              "The last deadline is 160 + 200 = 360 ms."
+            ]
+          }
+        },
+        {
+          "say": "I’m paused right after the third keystroke. what two increments would check just before and just as it fires? numbers in ms only",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The test needs relative advances.",
+            "layout": "Give two numbers in order.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the two successive increments."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The current clock is 160 ms.",
+            "mustBeTrue": [
+              "The increments are 199 then 1.",
+              "The second increment reaches 360 ms."
+            ]
+          }
+        },
+        {
+          "say": "put those advances into a snippet with the spy checks. my spy is called search",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs runnable assertions.",
+            "layout": "Use Vitest calls in a language fence, with the no-call assertion between advances.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show two relative timer advances, a count check and an argument check."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Fake timers and the calls up to 160 ms are already set up.",
+            "mustBeTrue": [
+              "No call occurs after the first 199 ms.",
+              "After one more millisecond search has one call with the string map."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "player",
+        "facts",
+        "text",
+        "code"
+      ]
+    },
+    {
+      "id": "programming-p2-margin-trim-2",
+      "persona": "Python maintainer improving assertion diagnostics",
+      "register": "casual",
+      "need": "Pick an input that distinguishes a suffix operation from stripping a character set.",
+      "turns": [
+        {
+          "say": "All my tests pass for name.rstrip(\".csv\") but somebody says it can eat part of a title. Give me a tiny failing example and a Python 3.11 fix. Two lines of code, no explanation.",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Two executable expressions can document the counterexample.",
+            "layout": "Use the same literal name and print or comment the differing results on two lines.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show an example such as music.csv and compare rstrip with removesuffix."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a stem ending in a character from the stripping set.",
+            "mustBeTrue": [
+              "rstrip removes any trailing run of the supplied characters.",
+              "removesuffix removes just the exact terminal suffix."
+            ]
+          }
+        },
+        {
+          "say": "could I get a little playground with music.csv, note.csv and notes as options? show the expected stem and both results. just the playground",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested tool compares operations on the same selectable name.",
+            "layout": "A compact selector changes three labeled strings. Highlight only mismatched results.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Make all three names available."
+              },
+              {
+                "kind": "table",
+                "purpose": "Line up expected, rstrip and removesuffix results with visible differences."
+              }
+            ],
+            "interactions": [
+              "On note.csv both operations yield note.",
+              "On notes only rstrip removes the final s.",
+              "Returning to music.csv reveals musi versus music."
+            ],
+            "defaults": "Open with music.csv.",
+            "mustBeTrue": [
+              "The expected stems are music, note and notes.",
+              "rstrip(\".csv\") on music.csv yields musi.",
+              "A name ending in s alone has no .csv suffix."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "programming-p2-tile-edges-3",
+      "persona": "QA engineer building a compact set of examples",
+      "register": "brief",
+      "need": "Derive tests for half-open row boundaries and compare a one-character implementation change.",
+      "turns": [
+        {
+          "say": "Tile rows have integer y ranges 0 <= y < 16 and 16 <= y < 32. Elsewhere should return null. In a review I got asked for the boundary tests. Where do you put them? Show me which side each example is checking.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The adjacent integer on each side reveals the inclusion rule.",
+            "layout": "Explain the boundary pairs and link a selected test case to its position on the two adjacent rows.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Locate −1 to 32 with ticks at the three boundaries."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show y, expected row or null and the boundary under test."
+              }
+            ],
+            "interactions": [
+              "Selecting 15 then 16 moves from the first row to the second.",
+              "Selecting 31 then 32 moves from the second row to null."
+            ],
+            "defaults": "Use row indices 0 and 1 and start at y = 16.",
+            "mustBeTrue": [
+              "The six boundary inputs are −1, 0, 15, 16, 31 and 32.",
+              "The corresponding outputs are null, 0, 0, 1, 1 and null."
+            ]
+          }
+        },
+        {
+          "say": "first branch accidentally says y <= 16. it returns immediately. highlight the tests that catch that vs the original",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Observed results depend on which overlapping condition runs first.",
+            "layout": "Identify the failing input, then show expected and actual columns beside the changed line.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch between the strict and inclusive upper bound on row 0."
+              },
+              {
+                "kind": "code",
+                "purpose": "Keep the lower bound intact and mark the edited condition."
+              },
+              {
+                "kind": "table",
+                "purpose": "Highlight the mismatching result only when the inclusive version is selected."
+              }
+            ],
+            "interactions": [
+              "Selecting the original makes all six tests pass.",
+              "Restoring <= highlights just the y = 16 case."
+            ],
+            "defaults": "Show the changed first branch initially.",
+            "mustBeTrue": [
+              "At 16 the first branch returns 0 before row 1 is reached.",
+              "The other five expected results do not change."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "table",
+        "choice",
+        "code"
+      ]
+    },
+    {
+      "id": "programming-p2-gallery-cursor-1",
+      "persona": "developer testing a keyboard-driven photo picker",
+      "register": "casual",
+      "need": "Separate keyboard focus from selection and describe an explicit wrap rule.",
+      "turns": [
+        {
+          "say": "I’m prototyping a picker with Iris, Lake, Path. Start focused on Iris and selected on Iris. Right arrow moves focus and wraps. Space picks the focused photo. Can you make just a tiny simulator with those two actions and reset?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Distinct focus and selected indicators make it possible to exercise the picker without guessing its policy.",
+            "layout": "Use three named tiles, explicit indicators for focus and selection and the three requested actions.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Keep the three names in a fixed order and mark the active location."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Name the focused and selected photos separately."
+              },
+              {
+                "kind": "button",
+                "purpose": "Expose Right, Space and Reset as operable actions."
+              }
+            ],
+            "interactions": [
+              "Right twice then Space selects Path.",
+              "Right again wraps focus to Iris while Path remains selected.",
+              "Reset returns both indicators to Iris."
+            ],
+            "defaults": "Both indicators begin on Iris.",
+            "mustBeTrue": [
+              "Right changes focus only.",
+              "Space copies the focused photo into the selection."
+            ]
+          }
+        },
+        {
+          "say": "from reset, right space right. what should my test assert? one sentence",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The sequence has a unique final state.",
+            "layout": "State both final names in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Pair each name with its role."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Start over from Iris.",
+            "mustBeTrue": [
+              "Path has focus.",
+              "Lake is selected."
+            ]
+          }
+        },
+        {
+          "say": "if selection follows focus instead can we compare the two at every keypress? use that same sequence",
+          "intent": "compare",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same three actions lead to different selections under two policies.",
+            "layout": "Explain the policy difference and step both models together, keeping their common focus visible.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Walk through reset, Right, Space and Right."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare selection under explicit activation with selection following focus."
+              }
+            ],
+            "interactions": [
+              "After the first Right only the second model selects Lake.",
+              "Space makes them agree. The final Right separates them again."
+            ],
+            "defaults": "At reset with Iris selected in both.",
+            "mustBeTrue": [
+              "Final focus is Path in both models.",
+              "Final selections are Lake and Path respectively."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "facts",
+        "button",
+        "text",
+        "player",
+        "table"
+      ]
+    },
+    {
+      "id": "programming-p2-shelf-rollup-5",
+      "persona": "implementer of a small tree of checkboxes",
+      "register": "pasted-data",
+      "need": "Derive a three-way parent state from the children and apply a stated mixed-state rule.",
+      "turns": [
+        {
+          "say": "I have a group called Shelf with three toggles A, B, C. Only B is on. The header is checked for all, blank for none, otherwise mixed. Clicking mixed or blank turns everything on. Can you build the controls without extra text? Clicking a checked header should clear all.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A single derived header state avoids conflicting stored flags.",
+            "layout": "Give the parent an action labeled with the current state. Use separate toggles for all children and show the count.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Expose the header state in the button label, including mixed."
+              },
+              {
+                "kind": "input",
+                "purpose": "Use independent checkbox inputs for A, B and C."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the count out of three."
+              }
+            ],
+            "interactions": [
+              "Click the mixed header to check all children. Click it again to clear them.",
+              "Turn A on by itself. The header reads mixed with one selected."
+            ],
+            "defaults": "Only B is selected. Header reads mixed.",
+            "mustBeTrue": [
+              "Mixed means one or two checked children.",
+              "The header action affects all three children together."
+            ]
+          }
+        },
+        {
+          "say": "as a plain JS function that returns \"all\", \"none\" or \"mixed\" for a boolean array please. empty means none",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested helper is reusable code.",
+            "layout": "Supply a small pure JavaScript function in one normal language fence.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Handle an empty array before a universal truth test can label it all."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Inputs are boolean arrays of any length.",
+            "mustBeTrue": [
+              "An empty array returns none.",
+              "[true, false] returns mixed, [true] returns all and [false] returns none."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "button",
+        "input",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "programming-p2-draft-history-7",
+      "persona": "editor developer checking redo behavior",
+      "register": "pasted-data",
+      "need": "Locate the point where a fresh edit discards redo history and test both branches.",
+      "turns": [
+        {
+          "say": "Our title editor saves one snapshot after each edit. Starting from A I type B, type C, undo, then type D. The title says ABD. Redo is disabled even though ABC used to be there. Is that expected for a linear history? Show the stacks after each action.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The current document can look correct even when the redo stack is wrong.",
+            "layout": "State which action discards the old future. Keep the current title between labeled undo and redo entries.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Move through initial state, two appends, undo and the replacement append."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show undo history, title and redo history in a stated order."
+              },
+              {
+                "kind": "badge",
+                "purpose": "Indicate whether redo is available."
+              }
+            ],
+            "interactions": [
+              "Backing up one action from ABD exposes ABC in redo while the title is AB.",
+              "Stepping forward clears redo and appends D to AB."
+            ],
+            "defaults": "Begin at the reported ABD snapshot.",
+            "mustBeTrue": [
+              "Undo on ABC leaves AB current and ABC redoable.",
+              "A fresh edit after undo clears the redo stack in this linear model.",
+              "At ABD the undo entries are A and AB."
+            ]
+          }
+        },
+        {
+          "say": "let me choose redo there instead of typing D and compare where we end up",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both paths share the same prefix up to the undo.",
+            "layout": "Explain the two endpoints and let the reader rerun the last action from the same saved state.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select redo or append D from AB."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report current title and both stacks for each alternative."
+              }
+            ],
+            "interactions": [
+              "Redo restores ABC.",
+              "Switching to append D gives ABD without accumulating a second suffix."
+            ],
+            "defaults": "Start on the redo branch.",
+            "mustBeTrue": [
+              "Neither branch leaves a redo entry.",
+              "Both branches have A and AB in the undo stack."
+            ]
+          }
+        },
+        {
+          "say": "give me a brief tooltip explaining why redo is grey after a new edit. 50 characters max",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The request is for interface copy.",
+            "layout": "Write one short line suitable for display as is.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Attribute the lost redo option to the new edit."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The user made a new edit after undo.",
+            "mustBeTrue": [
+              "The wording connects redo availability to editing after undo.",
+              "It makes no promise of recovery."
+            ],
+            "maxCharacters": 50
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "facts",
+        "badge",
+        "choice",
+        "text"
+      ]
+    }
+  ]
+}

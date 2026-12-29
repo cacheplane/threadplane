@@ -1,0 +1,994 @@
+{
+  "domain": "math",
+  "area": "fractions-ratios",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "fractions-ratios-01",
+      "persona": "parent talking through a fraction worksheet",
+      "register": "conversational",
+      "need": "Show why equivalent fractions can use different numbers, then compare unlike denominators.",
+      "turns": [
+        {
+          "say": "My kid reckons 3/6 beats 1/2 because there's three pieces. How can I show her what's going on?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The number of pieces makes sense only when their sizes are visible.",
+            "layout": "Start with the tie. Align two equal strips at the left and mark their shared halfway point.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Shade one of two equal parts and three of six beneath it, keeping the whole width fixed."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Split the halves into sixths and keep the shaded length unchanged."
+              }
+            ],
+            "interactions": [
+              "Turn on subdivisions. Both rows now have three filled sixths."
+            ],
+            "defaults": "Two equal wholes, subdivisions off.",
+            "mustBeTrue": [
+              "Each half contains three sixths.",
+              "3/6 and 1/2 cover identical lengths."
+            ]
+          }
+        },
+        {
+          "say": "and if she colors one more on the bottom?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The existing visual can show a single extra piece growing beyond halfway.",
+            "layout": "Keep the upper strip fixed. Outline the new sixth and label the excess.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Place four shaded sixths under one half, with the extra piece distinct from the original three."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Choose how many sixths are filled, from zero through six."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Write the difference from 1/2 in sixths."
+              }
+            ],
+            "interactions": [
+              "Back at 3 both strips end together.",
+              "At 6 the lower row is one whole, half a whole longer."
+            ],
+            "defaults": "4 of 6 filled below 1/2.",
+            "mustBeTrue": [
+              "4/6 reduces to 2/3.",
+              "4/6 − 1/2 = 1/6."
+            ]
+          }
+        },
+        {
+          "say": "Give me a question I can ask to check she's got it. Don't include the answer.",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A parent needs one prompt to read aloud.",
+            "layout": "Ask the child to shade matching amounts on fresh equal strips.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask how many eighths would cover the same length as one half and how she knows."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The question keeps the two wholes equal.",
+              "Leave both the answer and any shaded solution out."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "checkbox",
+        "stepper",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-02",
+      "persona": "adult learner revisiting fractions after a long break",
+      "register": "novice",
+      "need": "Decide between fractions that are close, then switch to decimals without losing their positions.",
+      "turns": [
+        {
+          "say": "5/8 or 2/3 which is bigger? they're both a bit over half, i can't tell",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The small gap needs a common scale and labels that stay separate.",
+            "layout": "Give the result, then zoom in on the part between one half and three quarters.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Locate 5/8 and 2/3 on one line with a labeled gap and distinct marks."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between the original labels and twenty-fourths."
+              }
+            ],
+            "interactions": [
+              "Choose twenty-fourths. The marks stay put at 15/24 and 16/24."
+            ],
+            "defaults": "Original labels on the interval [1/2, 3/4].",
+            "mustBeTrue": [
+              "2/3 exceeds 5/8 by 1/24.",
+              "Both marks lie to the right of 1/2."
+            ]
+          }
+        },
+        {
+          "say": "Can I move a decimal between them? In hundredths.",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Trying adjacent hundredths distinguishes exact values from their rounded displays.",
+            "layout": "Keep both reference fractions on the line with a movable decimal. Show the current comparison as a sentence.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Keep the fractions exact while a third marker moves in hundredths from 0.50 through 0.75."
+              },
+              {
+                "kind": "text",
+                "purpose": "Report whether the movable point is below, between or above the fractions."
+              }
+            ],
+            "interactions": [
+              "At 0.62 the point is below both.",
+              "At 0.66 it remains between. At 0.67 it exceeds both."
+            ],
+            "defaults": "Marker at 0.64, strictly between.",
+            "mustBeTrue": [
+              "5/8 = 0.625 and 2/3 = 0.666…",
+              "Exactly 0.63, 0.64, 0.65 and 0.66 lie strictly between in steps of one hundredth."
+            ]
+          }
+        },
+        {
+          "say": "so 0.67 = two thirds is ok to write?",
+          "intent": "diagnose",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user is choosing a mathematical symbol.",
+            "layout": "Give the corrected line and the rounding rule in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use ≈ for a two-place approximation and explain that the 6 repeats."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "2/3 ≈ 0.67 to two decimal places.",
+              "0.67 is slightly larger than 2/3."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "segmented-control",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-03",
+      "persona": "student checking an addition rule",
+      "register": "messy",
+      "need": "Find the flaw in adding denominators, including when the sum passes one.",
+      "turns": [
+        {
+          "say": "i got 2/5 for a half plus a third. teacher says draw it but what do i draw",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A drawing makes the need for a common piece size visible.",
+            "layout": "Explain that the pieces have different sizes. Stack equal lengths for halves, thirds and their sum.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Show halves and thirds aligned to a six-part sum. Distinguish the two addends with labels."
+              },
+              {
+                "kind": "button",
+                "purpose": "Reveal the common subdivisions."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Place 3/6 + 2/6 = 5/6 below the drawing."
+              }
+            ],
+            "interactions": [
+              "Reveal sixths. The half covers three cells and the third covers two, leaving one unfilled."
+            ],
+            "defaults": "One half and one third with their sum on a third row.",
+            "mustBeTrue": [
+              "The result is 5/6.",
+              "2/5 is less than 1/2, so it cannot be the sum of 1/2 and a positive amount."
+            ]
+          }
+        },
+        {
+          "say": "sorry it was two thirds plus a half. can you show the bit that sticks out?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A second whole is needed to avoid clipping the overflow.",
+            "layout": "State the corrected sum and put the two jumps on one continuous scale extending past 1.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Mark zero, 2/3, 1 and 7/6 in sixths with the final sixth emphasized."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Advance from zero to the first addend and then to the combined length."
+              }
+            ],
+            "interactions": [
+              "Go back one step to 4/6. Advance by 3/6 to land one tick beyond 1."
+            ],
+            "defaults": "Final jump shown, with a scale that includes 7/6.",
+            "mustBeTrue": [
+              "2/3 + 1/2 = 7/6 = 1 1/6.",
+              "The overflow is 1/6 of a whole."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "button",
+        "formula",
+        "number-line",
+        "step-through"
+      ]
+    },
+    {
+      "id": "fractions-ratios-04",
+      "persona": "tutor explaining division by a fraction",
+      "register": "conversational",
+      "need": "Measure how often a fraction fits and account for any partial group.",
+      "turns": [
+        {
+          "say": "How many 1/4 metre ribbons can you get out of 1½ metres? I'd like a picture for my class.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Repeated equal lengths show what the quotient counts.",
+            "layout": "Give the count and draw one length with cut marks and labels in metres.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Show six equal gaps along a line from 0 to 1½, labeling 1 metre too."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Write 1½ ÷ ¼ = 6 ribbons."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Quarter-metre pieces from a single length of 1½ metres.",
+            "mustBeTrue": [
+              "The seven endpoints bound six pieces.",
+              "Six quarters make 1½ metres with no remainder."
+            ]
+          }
+        },
+        {
+          "say": "let them try different piece lengths, like ⅓ and ½. No joining scraps.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Students can test the difference between a fractional quotient and complete pieces.",
+            "layout": "Show whole pieces and leftover length side by side, above the marked ribbon.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Offer 1/4, 1/3 and 1/2 metre pieces."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Mark the complete pieces and distinguish any remainder on the same 1½ metre span."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count complete pieces and state the remainder in metres."
+              }
+            ],
+            "interactions": [
+              "Choose halves for three complete pieces and no scrap.",
+              "Choose quarters for six complete pieces."
+            ],
+            "defaults": "Thirds selected, with 4 full ribbons and 1/6 metre left.",
+            "mustBeTrue": [
+              "1½ ÷ ⅓ = 4½, so only four complete pieces fit.",
+              "The leftover is half of a piece, equal to 1/6 metre."
+            ]
+          }
+        },
+        {
+          "say": "what fraction of the original roll did we waste in the thirds one?",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The two relevant lengths are known and need a single division.",
+            "layout": "Answer in one line retaining the original unit until it cancels.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Divide the leftover 1/6 metre by the original 3/2 metres."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The unused fraction of the roll is 1/9.",
+              "A half of one cut length corresponds to 1/9 of the whole roll."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "segmented-control",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-05",
+      "persona": "craft club organizer scaling a tile pattern",
+      "register": "pasted-data",
+      "need": "Scale a two-color ratio and handle a total that cannot preserve it.",
+      "turns": [
+        {
+          "say": "Pattern says\nblue : gold = 3 : 2\n40 tiles total\nHow many of each? I always mix up whether it's 3/2 or 3/5.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Five visible groups identify the denominator for the whole mosaic.",
+            "layout": "Answer in colors and counts, then map the five equal parts onto the total.",
+            "elements": [
+              {
+                "kind": "meter",
+                "purpose": "Split the whole into three blue units and two gold units. Label colors and counts in text."
+              },
+              {
+                "kind": "table",
+                "purpose": "Align ratio parts 3, 2 and 5 with the scaled counts 24, 16 and 40."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Vary the number of complete sets."
+              }
+            ],
+            "interactions": [
+              "At 6 sets, show 18 blue and 12 gold for a total of 30."
+            ],
+            "defaults": "8 sets of five tiles.",
+            "mustBeTrue": [
+              "Blue is 3/5 of the total and gold is 2/5.",
+              "24 blue and 16 gold have a ratio of 3 to 2."
+            ]
+          }
+        },
+        {
+          "say": "ah there are actually 42 spaces. is exact still possible using all of them?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Divisibility alone answers the feasibility question.",
+            "layout": "Say no and name the closest possible totals on either side.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why an exact set always has a multiple of five tiles."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "42 is not divisible by 5.",
+              "40 and 45 spaces permit the exact ratio."
+            ]
+          }
+        },
+        {
+          "say": "nearest split then. all 42 have to go in.",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "With both constraints fixed, there is one nearest whole-number count.",
+            "layout": "Give both colors, then show the rounding that preserves the total.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Round 42 × 3/5 to 25 and assign the remaining 17 to gold."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "25 blue plus 17 gold fills all 42 spaces.",
+              "This split approximates 3 to 2."
+            ]
+          }
+        },
+        {
+          "say": "the designer found room for 3 more spaces! Show the new layout with every set grouped so I can count them.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An exact pattern fits again and each set should be countable.",
+            "layout": "Give the new counts first and arrange the tiles into labeled five-tile groups.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Draw nine groups of five tiles each. Use letters for the colors and show three blue tiles followed by two gold in every group."
+              },
+              {
+                "kind": "text",
+                "purpose": "Label the 45 tiles and the two color totals."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Add three spaces to the corrected 42. All nine groups visible.",
+            "mustBeTrue": [
+              "45 spaces hold nine exact sets of five.",
+              "The pattern needs 27 blue and 18 gold tiles."
+            ]
+          }
+        },
+        {
+          "say": "how many extra of each compared with that rounded version?",
+          "intent": "calculate",
+          "dependsOn": [
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The reference is the rounded 42-tile split, so the differences alone suffice.",
+            "layout": "Compare each color to the previous rounded totals.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Subtract 25 blue and 17 gold from the current 27 blue and 18 gold."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The extras are 2 blue and 1 gold.",
+              "The increase is exactly 3 tiles."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "meter",
+        "table",
+        "stepper",
+        "text",
+        "cells"
+      ]
+    },
+    {
+      "id": "fractions-ratios-06",
+      "persona": "new volunteer reporting attendance",
+      "register": "terse",
+      "need": "Tell percent change apart from percentage points and reverse the comparison.",
+      "turns": [
+        {
+          "say": "attendance went from 40% to 50%. up 10% or 25%?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two ways of measuring the same gap need their bases labeled.",
+            "layout": "Lead with both valid descriptions of the increase. Align the rates to a shared zero.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Compare 40% and 50% on a scale reaching 100%."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Pair the subtraction in points with the division by the original rate."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary the ending rate in whole percentage points."
+              }
+            ],
+            "interactions": [
+              "Set the end to 40% for zero change.",
+              "At 60% the gap is 20 points and relative growth is 50%."
+            ],
+            "defaults": "Original rate 40%, ending rate 50%.",
+            "mustBeTrue": [
+              "50% − 40% = 10 percentage points.",
+              "10/40 = 25% relative growth."
+            ]
+          }
+        },
+        {
+          "say": "other direction would be down 25 then?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The comparison changes denominator, and a brief correction is enough.",
+            "layout": "Answer with the decrease and identify the new base.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use 50% as the starting rate and 40% as the ending rate."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "A fall from 50% to 40% is a 10-point drop.",
+              "The relative decrease is 10/50 = 20%."
+            ]
+          }
+        },
+        {
+          "say": "go back to the original. can you write one sentence for the newsletter with no maths jargon",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested output is copy for a newsletter.",
+            "layout": "Write one sentence that gives both rates in order.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say attendance rose from 40% to 50%."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The sentence reports an increase.",
+              "It makes no claim about how many people attended."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "bar-chart",
+        "formula",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-07",
+      "persona": "learner working on percentages by ear",
+      "register": "voice",
+      "need": "Reverse a percent calculation and check the result against the original amount.",
+      "turns": [
+        {
+          "say": "okay so I've read seventy two pages and that's thirty percent of the book and I'm trying to figure out the whole book, could you walk me through that",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A bar broken into tenths makes the unknown whole tangible.",
+            "layout": "Start with 240 pages. Label the three known tenths and the ten tenths that make the book.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Fill three of ten sections with 72 pages altogether. Label each tenth as 24 pages."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Take 30% down to 10%, then build up to 100%."
+              }
+            ],
+            "interactions": [],
+            "defaults": "72 pages read, 30% complete.",
+            "mustBeTrue": [
+              "72 ÷ 3 = 24 pages per tenth.",
+              "240 × 0.3 = 72."
+            ]
+          }
+        },
+        {
+          "say": "Give me a little thing where I can enter the page I've just finished and see how far through I am",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A reusable page tracker calls for a bounded entry field and immediate results.",
+            "layout": "Show the page field above one progress bar and the number of pages left.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Accept a whole number of completed pages from 0 to 240."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Represent completed pages out of 240 and give the percentage in text."
+              },
+              {
+                "kind": "metric",
+                "purpose": "State how many pages remain."
+              }
+            ],
+            "interactions": [
+              "Enter 120 to see 50% and 120 left.",
+              "Enter 240 to fill the bar and show zero left."
+            ],
+            "defaults": "72 complete, 30%, 168 left.",
+            "mustBeTrue": [
+              "The percentage is completed pages divided by 240 times 100.",
+              "Page zero gives 0% and 240 remaining."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "steps",
+        "number-field",
+        "meter",
+        "metric"
+      ]
+    },
+    {
+      "id": "fractions-ratios-08",
+      "persona": "adult helping with a decimals exercise",
+      "register": "novice",
+      "need": "Resolve a place-value comparison without treating digit strings as whole numbers.",
+      "turns": [
+        {
+          "say": "Why is .8 bigger than .75 if 75 is bigger than 8?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Aligned equal wholes show why eight tenths also occupy eighty hundredths.",
+            "layout": "Write .8 as .80 and compare the two lengths at a common scale.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Align strips for 8/10 and 75/100 with a visible five-hundredths difference."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Connect 0.8 = 0.80 to 80/100 > 75/100."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Equal unit lengths, one cut into tenths and the other into hundredths.",
+            "mustBeTrue": [
+              "8 tenths equal 80 hundredths.",
+              "The difference is 0.05."
+            ]
+          }
+        },
+        {
+          "say": "does adding a zero always do that, like is .08 the same?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The misconception is where the zero goes.",
+            "layout": "Contrast the spoken names of .80 and .08.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe eight tenths and eight hundredths and say where a trailing zero can go."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "0.80 = 0.8.",
+              "0.08 is one tenth of 0.8."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-09",
+      "persona": "knitter comparing repeat lengths",
+      "register": "conversational",
+      "need": "Find where two repeating patterns next line up and test a different repeat.",
+      "turns": [
+        {
+          "say": "My scarf has a stripe every 4 rows and a little motif every 6. Both start on row 1. When do they line up again?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The starting offset makes the first coincidence easy to miscount.",
+            "layout": "Answer row 13, then align the two patterns under shared row numbers.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Mark stripe rows 1, 5, 9, 13 and motif rows 1, 7, 13. Identify matching columns in both rows."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Vary the motif interval while the stripe interval stays at four."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Name the next matching row, counting the initial row as 1."
+              }
+            ],
+            "interactions": [
+              "Set the motif interval to 8 for a match on row 9.",
+              "At 5 the next match is row 21."
+            ],
+            "defaults": "4 and 6 row intervals, start 1.",
+            "mustBeTrue": [
+              "The repeat cycle lasts 12 rows.",
+              "The first repeat lands at row 1 + 12 = 13."
+            ]
+          }
+        },
+        {
+          "say": "is that the greatest common factor? I get the names mixed up",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A term and a quick distinction settle the naming question.",
+            "layout": "Name the least common multiple and contrast the two quantities.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give both terms for 4 and 6 and connect the multiple to the repeat length."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The least common multiple is 12.",
+              "The greatest common factor is 2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "stepper",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-10",
+      "persona": "art student cropping an illustration",
+      "register": "terse",
+      "need": "Resize a rectangular image at a fixed aspect ratio and handle a square crop.",
+      "turns": [
+        {
+          "say": "1600 × 900 image. Need it 640 wide without stretching. Can I try a few widths?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A changing width should update the height while preserving the frame shape.",
+            "layout": "Show the new size first, then a width field and a proportional preview with dimensions.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Set target width in pixels."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display calculated height and flag any rounding to whole pixels."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Label a 16 by 9 rectangle with the output dimensions."
+              }
+            ],
+            "interactions": [
+              "At 800 px wide, display 450 px tall.",
+              "At 320 px, show 180 px."
+            ],
+            "defaults": "Width 640 px, height 360 px.",
+            "mustBeTrue": [
+              "The width to height ratio reduces to 16 to 9.",
+              "Height equals width times 9/16."
+            ]
+          }
+        },
+        {
+          "say": "actually I need a square. center crop the original first and show roughly what goes",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A crop preview reveals the lost bands more clearly than bare dimensions.",
+            "layout": "Show the original rectangle with a centered square and hatch both outer bands.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Mark a 900 × 900 square on the 1600 × 900 image, with both discarded sides labeled."
+              },
+              {
+                "kind": "text",
+                "purpose": "Distinguish the crop dimensions from the final 640 × 640 resize."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Original dimensions with centered crop.",
+            "mustBeTrue": [
+              "The centered crop removes 350 pixels on each side.",
+              "A square of side 900 is the largest square that fits."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-field",
+        "metric",
+        "svg",
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-11",
+      "persona": "student checking an answer before class",
+      "register": "terse",
+      "need": "Get an exact decimal quickly.",
+      "turns": [
+        {
+          "say": "7/16 as a decimal, just the number pls",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A number is the entire deliverable.",
+            "layout": "Return the decimal on its own.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give 0.4375 without a derivation or interactive block."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The exact result is 0.4375.",
+              "There is no rounding."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "fractions-ratios-12",
+      "persona": "teaching assistant preparing a multiplication demo",
+      "register": "expert",
+      "need": "Demonstrate the product of two proper fractions with an area model.",
+      "turns": [
+        {
+          "say": "Can you give me a grid that shows why two thirds of three quarters is half? I want to toggle the two shadings separately.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "An independently switchable area model makes the intersection countable.",
+            "layout": "Use a three-row, four-column rectangle. Identify the overlap with a pattern and label it as a fraction of the whole.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Mark three complete columns and two complete rows. Give the six shared cells a distinct treatment."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Show or hide the row and column shadings separately."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count cells in the overlap out of twelve."
+              }
+            ],
+            "interactions": [
+              "Hide the row layer. Nine cells retain column shading.",
+              "Restore rows and hide columns. Eight cells retain row shading."
+            ],
+            "defaults": "Both layers shown, with six cells in their intersection.",
+            "mustBeTrue": [
+              "2/3 × 3/4 = 6/12 = 1/2.",
+              "The denominator counts all twelve equal cells."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "checkbox",
+        "metric"
+      ]
+    }
+  ]
+}

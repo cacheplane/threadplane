@@ -12,9 +12,9 @@ import re
 from collections.abc import Collection, Mapping
 from functools import cache
 from pathlib import Path
-from typing import Literal
+from typing import Literal, NamedTuple
 
-from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
+from langchain_core.messages import AIMessage, AIMessageChunk, BaseMessage, ChatMessage, HumanMessage, SystemMessage
 
 GenerativeUiFormat = Literal["a2ui", "json-render", "answer-ui", "markdown", "intelligent-ui"]
 
@@ -31,10 +31,17 @@ GENERATIVE_UI_FORMAT_KEY = "generative_ui_format"
 
 # Generated, never edited by hand:
 #   npx nx run examples-chat-python:answer-ui-instructions
-# It is the output of the engine's `answer-ui instructions --message`,
-# which is `messageInstructions()` of `@threadplane/answer-ui/compiler`
-# plus a final newline.
+# The engine prints the full fallback with --message and the reviewed
+# fragments and selection patterns with --catalog.
 ANSWER_UI_INSTRUCTIONS_PATH = Path(__file__).parent / "prompts" / "answer_ui_message_instructions.txt"
+ANSWER_UI_CATALOG_PATH = ANSWER_UI_INSTRUCTIONS_PATH.with_suffix(".json")
+
+# JavaScript trims the BOM but keeps U+0085 and the ASCII record separators.
+_NON_ASCII_SPACES = (
+    "\u00a0\u1680" + "".join(map(chr, range(0x2000, 0x200B))) + "\u2028\u2029\u202f\u205f\u3000\ufeff"
+)
+_JS_SPACES = " \t\n\r\f\v" + _NON_ASCII_SPACES
+_SPACE_MAP = dict.fromkeys(map(ord, _NON_ASCII_SPACES), " ")
 
 _KNOWN: tuple[GenerativeUiFormat, ...] = (
     "a2ui", "json-render", "answer-ui", "markdown", "intelligent-ui",
@@ -55,6 +62,450 @@ def marked_answer_ui(message: BaseMessage) -> bool:
 def answer_ui_instructions() -> str:
     """The system instructions for an answer that may hold interactive blocks."""
     return ANSWER_UI_INSTRUCTIONS_PATH.read_text(encoding="utf-8").rstrip("\n")
+
+
+_FORMATS = ("prose", "prose+block", "block")
+_FACTS = ("goals", "subjects", "interaction", "constraints")
+
+
+@cache
+def _agent_catalog(path: Path) -> dict:
+    """Load only the data the agent uses. A legacy catalog needs regeneration."""
+    def filled(value: object) -> bool:
+        return isinstance(value, str) and bool(value.strip(_JS_SPACES))
+
+    error = "Missing or invalid agentIntent. Regenerate the Answer UI catalog."
+    try:
+        catalog = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, RecursionError) as exc:
+        raise ValueError(error) from exc
+    if not isinstance(catalog, dict) or catalog.get("version") != 1 or catalog["version"] is True:
+        raise ValueError(error)
+    policy = catalog.get("agentIntent")
+    if not isinstance(policy, dict) or policy.keys() != {"end", "guidance"}:
+        raise ValueError(error)
+    guidance = policy["guidance"]
+    if not isinstance(guidance, dict) or guidance.keys() != {"defer", *_FORMATS}:
+        raise ValueError(error)
+    if not all(map(filled, [catalog.get("start"), catalog.get("core"), policy["end"], *guidance.values()])):
+        raise ValueError(error)
+    groups = catalog.get("groups")
+    if not isinstance(groups, list) or not groups:
+        raise ValueError(error)
+    for group in groups:
+        if not isinstance(group, dict) or not filled(group.get("name")) or not filled(group.get("text")):
+            raise ValueError(error)
+        if "agentText" in group and not filled(group["agentText"]):
+            raise ValueError(error)
+    known = {g["name"] for g in groups}
+    if len(known) != len(groups):
+        raise ValueError(error)
+    # Older agent catalogs still support explicit presentation proposals.
+    if "semantic" in catalog:
+        semantic = catalog["semantic"]
+        error = "Invalid semantic vocabulary. Regenerate the Answer UI catalog."
+        if not isinstance(semantic, dict) or semantic.keys() != {"prefix", *_FACTS} or not filled(semantic["prefix"]):
+            raise ValueError(error)
+        for field in _FACTS:
+            entries = semantic[field]
+            if not isinstance(entries, dict) or not entries or not all(map(filled, entries)):
+                raise ValueError(error)
+            for key, value in entries.items():
+                if field == "subjects":
+                    if _unique_names(value, known) is None:
+                        raise ValueError(error)
+                elif not filled(value) and (field, key, value) != ("interaction", "unspecified", ""):
+                    raise ValueError(error)
+    return catalog
+
+
+def _valid_id(value: object) -> bool:
+    # JavaScript compares the original string and counts UTF-16 code units.
+    return (
+        isinstance(value, str) and len(value) <= 256 and bool(value.strip(_JS_SPACES))
+        and len(value.encode("utf-16-le", "surrogatepass")) <= 512
+    )
+
+
+def _unique_names(value: object, known: Collection[str]) -> set[str] | None:
+    if not isinstance(value, list) or len(value) > len(known):
+        return None
+    if any(not isinstance(name, str) or name not in known for name in value):
+        return None
+    names = set(value)
+    return names if len(names) == len(value) else None
+
+
+def _valid_proposal(proposal: object, known: set[str], semantic: dict | None) -> bool:
+    if not isinstance(proposal, dict) or not all(_valid_id(proposal.get(k)) for k in ("turnId", "invocationId")):
+        return False
+    if proposal.get("version") == 1 and proposal["version"] is not True:
+        return (
+            proposal.keys() <= {"version", "turnId", "invocationId", "format", "capabilities"}
+            and proposal.get("format") in _FORMATS
+            and _unique_names(proposal.get("capabilities", []), known) is not None
+        )
+    if semantic is None or proposal.get("version") != 2:
+        return False
+    if proposal.keys() != {"version", "turnId", "invocationId", *_FACTS}:
+        return False
+    for key in ("goals", "subjects", "constraints"):
+        values = proposal[key]
+        if not isinstance(values, list) or len(values) > 3 or (key == "goals" and not values):
+            return False
+        if _unique_names(values, semantic[key]) is None:
+            return False
+    interaction = proposal["interaction"]
+    return isinstance(interaction, str) and interaction in semantic["interaction"]
+
+
+def _semantic_guidance(facts: dict, semantic: dict) -> str:
+    """Only catalog phrases describe the request. Subject names only select groups."""
+    phrases = [
+        *(semantic["goals"][goal] for goal in facts["goals"]),
+        semantic["interaction"][facts["interaction"]],
+        *(semantic["constraints"][limit] for limit in facts["constraints"]),
+    ]
+    return semantic["prefix"] + ", ".join(filter(None, phrases))
+
+
+def plan_answer_ui(context: dict, *, rule_messages: list[BaseMessage] | None = None, rendered: object = None) -> dict:
+    """Plan one server invocation from a scoped proposal and host limits.
+
+    Optional capabilities restrict the groups a proposal can select. Only
+    reviewed catalog text can enter instructions. The plan grants no rights.
+    Local presentation guidance needs a current text question. Without
+    one, an agent can still use the original plan for a media turn.
+    """
+    catalog = _agent_catalog(ANSWER_UI_CATALOG_PATH)
+    policy = catalog["agentIntent"]
+    known = {group["name"] for group in catalog["groups"]}
+    selected = _unique_names(context.get("capabilities", []), known) or set()
+    decision, reason = "defer", "no-proposal"
+    facts = None
+    if "proposal" in context:
+        proposal = context["proposal"]
+        if not _valid_proposal(proposal, known, catalog.get("semantic")):
+            reason = "invalid-proposal"
+        elif any(proposal[key] != context.get(key) for key in ("turnId", "invocationId")):
+            reason = "stale-proposal"
+        elif proposal["version"] == 2:
+            # Narrow the allowed groups. Leave presentation to the answering model.
+            facts = {key: proposal[key][:] for key in _FACTS}
+            mapping = catalog["semantic"]["subjects"]
+            groups = {group for subject in facts["subjects"] for group in mapping[subject]}
+            selected = groups & selected if "capabilities" in context else groups
+            reason = "accepted"
+        elif "capabilities" in context and not selected.issuperset(proposal.get("capabilities", [])):
+            reason = "unavailable-capability"
+        else:
+            decision, reason = proposal["format"], "accepted"
+            selected.update(proposal.get("capabilities", []))
+
+    fragments = [catalog["start"]]
+    capabilities = []
+    if decision != "prose":
+        fragments.append(catalog["core"])
+        for group in catalog["groups"]:
+            if group["name"] in selected:
+                capabilities.append(group["name"])
+                fragments.append(group.get("agentText", group["text"]))
+        fragments.append(policy["end"])
+    if facts:
+        fragments.append(_semantic_guidance(facts, catalog["semantic"]))
+    # The optional experiment replaces only the final directive. A rule can
+    # still leave the choice conditional, so it is not a format proposal.
+    presentation = None
+    if rule_messages is not None and decision == "defer":
+        presentation = answer_ui_rule(rule_messages, rendered)
+    fragments.append(presentation.text if presentation else policy["guidance"][decision])
+    return {
+        "decision": decision, "source": "model" if decision == "defer" else "agent",
+        "reason": reason, "capabilities": capabilities, "instructions": "\n\n".join(fragments),
+        **({"semantic": facts} if facts else {}),
+        **({"ruleMode": presentation.name} if presentation else {}),
+    }
+
+
+_CONTROL_KINDS = ("number", "toggle", "choice", "text", "action", "drag", "scrub")
+
+
+def _valid_follow_up(follow: object, names: list[str]) -> bool:
+    if not isinstance(follow, dict) or len(set(names)) != len(names):
+        return False
+    rules = follow.get("rules")
+    if not isinstance(rules, list) or not rules:
+        return False
+    # Older consumers ignore this separate list. An ordinary rule containing
+    # a renderer condition would be applied unconditionally by those readers.
+    rendered = follow.get("renderedRules", [])
+    if not isinstance(rendered, list) or any(isinstance(r, dict) and "rendered" in r for r in rules):
+        return False
+    conditions = (*_CONTROL_KINDS, "controls", "changed")
+    if any(not isinstance(r, dict) or r.get("rendered") not in conditions for r in rendered):
+        return False
+    patterns = [follow.get("reset")]
+    for rule in [*rules, *rendered]:
+        if not isinstance(rule, dict) or rule.get("to") not in names:
+            return False
+        sources = rule.get("from")
+        if not isinstance(sources, list) or not sources or any(name not in names for name in sources):
+            return False
+        if rule.get("afterBlock", True) is not True:
+            return False
+        patterns.append(rule.get("current"))
+        if "previous" in rule:
+            patterns.append(rule["previous"])
+    for pattern in patterns:
+        if not isinstance(pattern, str) or not pattern:
+            return False
+        re.compile(pattern, re.ASCII)
+    return True
+
+
+@cache
+def _answer_ui_catalog(model_intent: bool = False) -> dict | None:
+    def filled(value: object) -> bool:
+        return isinstance(value, str) and bool(value.strip(_JS_SPACES))
+
+    try:
+        catalog = json.loads(ANSWER_UI_CATALOG_PATH.read_text(encoding="utf-8"))
+        if not isinstance(catalog, dict) or catalog.get("version") != 1:
+            return None
+        if model_intent and "modelIntent" in catalog:
+            policy = catalog["modelIntent"]
+            if not isinstance(policy, dict) or not all(key in policy for key in ("modes", "followUp", "end")):
+                return None
+            catalog.update({key: policy[key] for key in ("modes", "followUp", "end")})
+            if "examples" in policy:
+                examples = policy["examples"]
+                if not isinstance(examples, dict) or not filled(policy.get("example")):
+                    return None
+                if not all(filled(text) for text in examples.values()):
+                    return None
+                catalog.update(example=policy["example"], examples=examples)
+        if not all(filled(catalog.get(key)) for key in ("start", "core", "end")):
+            return None
+        for key in ("modes", "groups"):
+            entries = catalog.get(key)
+            if not isinstance(entries, list) or not entries:
+                return None
+            for entry in entries:
+                if not isinstance(entry, dict) or not filled(entry.get("name")) or not filled(entry.get("text")):
+                    return None
+                if not isinstance(entry.get("pattern"), str):
+                    return None
+                re.compile(entry["pattern"], re.ASCII)
+        modes = catalog["modes"]
+        for mode in modes:
+            if "renderedText" in mode and not filled(mode["renderedText"]):
+                return None
+            if "withoutControls" in mode:
+                if not filled(mode["withoutControls"]):
+                    return None
+                re.compile(mode["withoutControls"], re.ASCII)
+        if "followUp" in catalog and not _valid_follow_up(catalog["followUp"], [m["name"] for m in modes]):
+            return None
+        return catalog if modes[-1]["pattern"] == "" else None
+    except (OSError, ValueError, re.error, OverflowError, RecursionError):
+        return None
+
+
+def _text_part(part: object) -> str:
+    if isinstance(part, dict):
+        part = part.get("text") if part.get("type") == "text" else None
+    return part if isinstance(part, str) else ""
+
+
+def _question_text(message: BaseMessage) -> str:
+    """Take the last 8,192 text code points without joining a whole upload."""
+    content = message.content
+    remaining = 8192
+    pieces = []
+    for part in reversed([content] if isinstance(content, str) else content):
+        text = _text_part(part)
+        if not text:
+            continue
+        pieces.append(text[-remaining:])
+        remaining -= len(text)
+        if remaining <= 0:
+            break
+    return "".join(reversed(pieces)).lower().translate(_SPACE_MAP)
+
+
+def _matches(pattern: str, text: str) -> bool:
+    # JavaScript's wildcard skips both CR and LF. Keep literal dots, character
+    # classes and explicit line endings such as \r\n intact.
+    if "\r" in text and "." in pattern:
+        pattern = re.sub(
+            r"\\.|\[(?:\\.|[^\\\]])*\]|\.", lambda m: r"[^\r\n]" if m[0] == "." else m[0], pattern
+        )
+    return re.search(pattern, text, re.ASCII) is not None
+
+
+# Match the incomplete-reply checks in the Answer UI middleware.
+_REASON_KEYS = ("finish_reason", "stop_reason", "done_reason", "finishReason", "stopReason")
+_TRUNCATED = (
+    "length", "max_tokens", "max_output_tokens", "model_context_window_exceeded", "content_filter",
+    "content_filtered", "guardrail_intervened", "safety", "recitation", "refusal",
+)
+
+
+def complete_answer(reply: BaseMessage | None) -> bool:
+    """Only final messages without tool calls or a reported cutoff can be answers."""
+    if not isinstance(reply, AIMessage) or isinstance(reply, AIMessageChunk):
+        return False
+    if reply.tool_calls or reply.invalid_tool_calls:
+        return False
+    metadata = reply.response_metadata or {}
+    if metadata.get("status") == "incomplete" or metadata.get("incomplete_details") is not None:
+        return False
+    reasons = (metadata.get(key) for key in _REASON_KEYS)
+    return not any(reason.lower() in _TRUNCATED for reason in reasons if isinstance(reason, str))
+
+
+def _has_block(reply: BaseMessage | None) -> bool:
+    """A closed fence in the preceding reply is a hint only. Never copy or run it."""
+    if reply is None or not complete_answer(reply):
+        return False
+
+    # Match the engine's 65,536 UTF-16 unit limit even for split text and emoji.
+    remaining = 65_536
+    pieces = []
+    for part in [reply.content] if isinstance(reply.content, str) else reply.content:
+        text = _text_part(part)
+        if not text:
+            continue
+        if len(text) > remaining:
+            return False
+        remaining -= len(text.encode("utf-16-le", "surrogatepass")) // 2
+        if remaining < 0:
+            return False
+        pieces.append(text)
+
+    # Track ordinary fences too, so an example inside a code listing is inert.
+    mark = ""
+    interactive = nonblank = False
+    for line in re.split(r"\r\n?|\n", "".join(pieces)):
+        if mark:
+            trimmed = line.strip(_JS_SPACES)
+            if len(trimmed) >= 3 and not trimmed.strip(mark):
+                if interactive and nonblank:
+                    return True
+                mark = ""
+            elif trimmed:
+                nonblank = True
+        elif opener := re.fullmatch(r"( {0,3})(```(?!`)[^`]*|~~~(?!~).*)", line):
+            mark = opener[2][0]
+            interactive = not opener[1] and opener[2][3:].strip(_JS_SPACES) in ("answer-ui-v1", "threadplane-ui-v1")
+            nonblank = False
+    return False
+
+
+def _rendered_hints(rendered: object, reply: BaseMessage | None, question_marked: bool) -> set[str]:
+    """Keep only known control kinds for the preceding Answer UI message."""
+    if not isinstance(rendered, dict) or not isinstance(reply, AIMessage) or not reply.id:
+        return set()
+    if rendered.get("message") != reply.id or not (question_marked or marked_answer_ui(reply)):
+        return set()
+    kinds = rendered.get("controls")
+    if not isinstance(kinds, list) or not 1 <= len(kinds) <= len(_CONTROL_KINDS):
+        return set()
+    if not isinstance(rendered.get("changed"), bool) or any(kind not in _CONTROL_KINDS for kind in kinds):
+        return set()
+    hints = set(kinds)
+    if len(hints) != len(kinds):
+        return set()
+    hints.add("controls")
+    if rendered["changed"]:
+        hints.add("changed")
+    return hints
+
+
+class _Rule(NamedTuple):
+    name: str
+    text: str
+    topics: str
+    previous_reply: BaseMessage | None
+
+    @property
+    def previous_block(self) -> bool:
+        return _has_block(self.previous_reply)
+
+
+def answer_ui_rule(messages: list[BaseMessage], rendered: object = None) -> _Rule | None:
+    """Resolve presentation before selecting any specialist instructions."""
+    return _select_rule(_answer_ui_catalog(), messages, rendered)
+
+
+def _select_rule(catalog: dict | None, messages: list[BaseMessage], rendered: object) -> _Rule | None:
+    if catalog is None:
+        return None
+
+    follow = catalog.get("followUp")
+    recent = []
+    reply = None
+    question_marked = False
+    for m in reversed(messages):
+        if isinstance(m, HumanMessage) or (isinstance(m, ChatMessage) and m.role == "user"):
+            if len(recent) == 1:
+                question_marked = marked_answer_ui(m)
+            text = _question_text(m)
+            recent.append(text)
+            if len(recent) == 3 or (follow and _matches(follow["reset"], text.strip(_JS_SPACES))):
+                break
+        elif len(recent) == 1 and reply is None and not isinstance(m, SystemMessage):
+            # Skip the current tool round. Never reach past a newer reply.
+            reply = m
+    current = recent[0].strip(_JS_SPACES) if recent else ""
+    if not current:
+        return None
+
+    # One rule can refine the latest request. Only catalog text enters the directive.
+    previous = recent[1].strip(_JS_SPACES) if len(recent) > 1 else ""
+    hints = _rendered_hints(rendered, reply, question_marked) if previous else set()
+    block = _has_block(reply) if hints else None
+    if not block:
+        hints.clear()
+    mode = next(m for m in catalog["modes"] if _matches(m["pattern"], current) or (
+        not hints and "withoutControls" in m and _matches(m["withoutControls"], current)
+    ))
+    if follow and previous:
+        for rule in [*follow.get("renderedRules", []), *follow["rules"]]:
+            if "rendered" in rule and rule["rendered"] not in hints:
+                continue
+            if mode["name"] not in rule["from"] or not _matches(rule["current"], current):
+                continue
+            if "previous" in rule and not _matches(rule["previous"], previous):
+                continue
+            if rule.get("afterBlock") or "rendered" in rule:
+                if block is None:
+                    block = _has_block(reply)
+                if not block:
+                    continue
+            mode = next(m for m in catalog["modes"] if m["name"] == rule["to"])
+            break
+    text = mode.get("renderedText", mode["text"]) if hints and mode["name"] != "plain" else mode["text"]
+    return _Rule(mode["name"], text, "\n".join(reversed(recent)), reply if previous else None)
+
+
+def answer_ui_for_messages(
+    messages: list[BaseMessage], rendered: object = None, *, model_intent: bool = False
+) -> str:
+    """Select trusted fragments using the original questions, before adding control settings."""
+    catalog = _answer_ui_catalog(True) if model_intent else _answer_ui_catalog()
+    rule = _select_rule(catalog, messages, rendered)
+    if rule is None:
+        return answer_ui_instructions()
+    if rule.name == "plain":
+        return "\n\n".join([catalog["start"], rule.text])
+    groups = [g for g in catalog["groups"] if _matches(g["pattern"], rule.topics)]
+    core = catalog["core"]
+    examples = catalog.get("examples", {})
+    samples = [examples[g["name"]] for g in groups if g["name"] in examples]
+    if len(samples) == 1:
+        core = core.replace(catalog["example"], samples[0], 1)
+    return "\n\n".join([catalog["start"], core, *(g["text"] for g in groups), catalog["end"], rule.text])
 
 
 def _known(value: object) -> GenerativeUiFormat | None:

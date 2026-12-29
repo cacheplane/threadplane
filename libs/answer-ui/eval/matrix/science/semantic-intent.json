@@ -1,0 +1,330 @@
+{
+  "domain": "science",
+  "area": "semantic-intent",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "wheel-gears",
+      "persona": "A student comparing gears in a model clock",
+      "register": "mechanics lab",
+      "need": "Work out how gear size and a middle gear affect the speed and direction of the output.",
+      "turns": [
+        {
+          "say": "My model clock has a 12-tooth gear driving a 36-tooth gear directly. The small one turns clockwise at 60 rpm. Why is the big one slower? I've got spare output gears with 18, 24 and 48 teeth and I'd like to see the speed and direction for whichever one I put in.",
+          "intent": "choose-gear",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Swapping gears tests the relationship between tooth count and speed.",
+            "layout": "A short explanation above an output gear choice with speed and direction.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the number of teeth passing the contact point to revolutions."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Select the original output gear or a spare."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display output rpm and direction."
+              }
+            ],
+            "interactions": [
+              "Replace the 36-tooth gear with the 24-tooth gear."
+            ],
+            "defaults": "Use two external gears viewed from the same side and the given clockwise input.",
+            "mustBeTrue": [
+              "The original output turns counterclockwise at twenty rpm.",
+              "The 24-tooth gear turns counterclockwise at thirty rpm."
+            ]
+          }
+        },
+        {
+          "say": "Now there's an extra 20-tooth gear I can slip between them. Just the working model this time. Start with the 24 on the end and the extra one out. I still want to swap end gears and see what putting that middle one in does.",
+          "intent": "insert-idler",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The student needs to isolate the effect of adding a gear.",
+            "layout": "An output gear choice, a removable middle gear and the final speed and direction.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose any of the four output gears."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Insert or remove the middle gear."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the effect on the output."
+              }
+            ],
+            "interactions": [
+              "Add the middle gear and then change the output to 48 teeth."
+            ],
+            "defaults": "Keep the original driver and use a 24-tooth output with no middle gear.",
+            "mustBeTrue": [
+              "The output starts counterclockwise at thirty rpm.",
+              "Adding the middle gear reverses direction without changing speed for any given output."
+            ]
+          }
+        },
+        {
+          "say": "If I keep the middle gear in and put the original big one back, which way does that last gear turn? Answer with just clockwise or counterclockwise, all lowercase.",
+          "intent": "read-direction",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 9,
+            "exactText": "clockwise",
+            "why": "The worksheet asks for direction only.",
+            "layout": "A single lowercase word.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the output direction."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the 36-tooth output and two external gear contacts.",
+            "mustBeTrue": [
+              "Two reversals return the output to the driver's direction."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "metric",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "pinhole-image",
+      "persona": "A student experimenting with a cardboard camera",
+      "register": "optics notebook",
+      "need": "Relate a pinhole image to the distances on each side of the pinhole.",
+      "turns": [
+        {
+          "say": "My cardboard camera looks at an upright 12 cm arrow 60 cm in front of a pinhole. I only want the ray drawing for my lab partner. She's going to slide the screen from 5 to 25 cm behind the hole and watch the image and its height. Start her at 10 cm.",
+          "intent": "move-screen",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A changing ray drawing shows size and orientation together.",
+            "layout": "A side view with the object, pinhole, movable screen and image.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Draw rays passing through the hole to the inverted image."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the screen behind the hole."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give image height in centimetres."
+              }
+            ],
+            "interactions": [
+              "Move the screen from ten to twenty centimetres."
+            ],
+            "defaults": "Use the supplied arrow size and distance with the screen at ten centimetres.",
+            "mustBeTrue": [
+              "The initial image is inverted and two centimetres tall.",
+              "Doubling the screen distance doubles the image height."
+            ]
+          }
+        },
+        {
+          "say": "She stopped at 15 cm behind the hole. How tall is the image in centimetres? One digit, please.",
+          "intent": "read-image",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "exactText": "3",
+            "why": "The lab sheet records the height at one position.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the positive height."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original arrow and put the screen fifteen centimetres behind the hole.",
+            "mustBeTrue": [
+              "Twelve times fifteen divided by sixty gives three centimetres."
+            ]
+          }
+        },
+        {
+          "say": "Why does it shrink if I back the arrow away instead? Leave the screen where she stopped and show me the rays as I walk the arrow from 60 to 120 cm away.",
+          "intent": "move-object",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving the object instead of the screen illustrates the inverse relationship.",
+            "layout": "An explanation with a ray drawing and height bound to object distance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the height ratio to the two distances."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the arrow farther from the hole."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Track the rays and inverted image."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the image height."
+              }
+            ],
+            "interactions": [
+              "Double the object distance with the screen fixed."
+            ],
+            "defaults": "Start the arrow sixty centimetres from the hole with the screen at fifteen.",
+            "mustBeTrue": [
+              "The image shrinks from three to one and a half centimetres.",
+              "The rays still cross at the pinhole."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "light-meter",
+      "persona": "A physics tutor preparing a light meter exercise",
+      "register": "lab demonstration",
+      "need": "Predict how distance and background light affect the reading from a point source.",
+      "turns": [
+        {
+          "say": "A tiny lamp acts as a point source. Facing it straight on in a dark room, my meter reads 180 lux at 1 m. What reading in lux should I get at 3 m? Write only the digits.",
+          "intent": "read-light",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "exactText": "20",
+            "why": "A single reading goes in the lab book.",
+            "layout": "An integer without a unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give illumination at three metres."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Assume zero background and perpendicular incidence.",
+            "mustBeTrue": [
+              "The reading is one ninth of the one-metre value."
+            ]
+          }
+        },
+        {
+          "say": "I guessed 60. Where did I go wrong? I'm walking the meter out from one metre to six in half-metre steps and want to see my prediction next to the right one all along the way. I just divided by the distance in metres.",
+          "intent": "compare-decay",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The tutor needs to understand the mistaken rule and compare predictions.",
+            "layout": "A short explanation and two readings at one adjustable distance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how the same light spreads over a growing area."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the meter in half-metre steps."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compare inverse-distance and inverse-square estimates."
+              }
+            ],
+            "interactions": [
+              "Try one, three and six metres."
+            ],
+            "defaults": "Use the original lamp in the same dark room.",
+            "mustBeTrue": [
+              "Both predictions start at 180 lux.",
+              "At six metres the predictions are thirty and five lux respectively."
+            ]
+          }
+        },
+        {
+          "say": "For the students, leave only the working meter with the correct physics. The room lights add a steady 10 lux now. Keep the same walk, open at 3 m and give them a way to turn the room lights off and back on.",
+          "intent": "add-background",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The class needs to distinguish a constant offset from the falling lamp contribution.",
+            "layout": "One simulated reading with distance and room lighting controls.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Retain the half-metre walk."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Toggle the constant ten-lux background."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Show total illumination."
+              }
+            ],
+            "interactions": [
+              "Turn the room lights off, move to six metres and turn them on again."
+            ],
+            "defaults": "Start at three metres with room lights on and the original lamp.",
+            "mustBeTrue": [
+              "The opening reading is thirty lux and falls to twenty with the room lights off.",
+              "At six metres with the room lights on the meter reads fifteen lux."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "metric",
+        "checkbox",
+        "meter"
+      ]
+    }
+  ]
+}

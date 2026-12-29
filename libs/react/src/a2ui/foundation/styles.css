@@ -454,10 +454,15 @@
   display: block;
 }
 .a2ui-foundation-group[data-size][data-variant='connected'] .a2ui-foundation-button:not([data-width], [data-variant='text']) {
-  padding-inline: var(--a2ui-spacing-3);
+  padding-inline: var(--a2ui-spacing-2);
 }
 .a2ui-foundation-group:not([data-size]) .a2ui-foundation-button {
-  padding-inline: clamp(var(--a2ui-spacing-2), 4%, var(--a2ui-spacing-4));
+  padding-inline: clamp(var(--a2ui-spacing-2), 3%, var(--a2ui-spacing-4));
+}
+.a2ui-foundation-group:not([data-size])[data-variant='connected'] .a2ui-foundation-button {
+  min-width: var(--a2ui-control-height, 40px);
+  padding-inline: clamp(var(--a2ui-spacing-1), 2%, var(--a2ui-spacing-4));
+  gap: var(--a2ui-spacing-1);
 }
 /* Chips and segments keep their selection state distinguishable on hover. */
 .a2ui-foundation-group:not([data-size]) > button:enabled:hover {

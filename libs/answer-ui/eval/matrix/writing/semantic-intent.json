@@ -1,0 +1,293 @@
+{
+  "domain": "writing",
+  "area": "semantic-intent",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "launch-copy",
+      "persona": "A technical editor preparing Angular course cards",
+      "register": "copy desk",
+      "need": "Check the helper names in two course descriptions and make the directions clear.",
+      "turns": [
+        {
+          "say": "Please search the Angular demo docs for RxJS interop. My course cards read “Turn a stream into a signal with toObservable(). Turn a signal into a stream with toSignal().” What did I mix up? The cards ship separately, so I need to be able to take either correction on its own.",
+          "intent": "check-helpers",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A source explains the error while each card has its own editorial decision.",
+            "layout": "A brief sourced finding and two separate corrections in context.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the two conversion directions."
+              },
+              {
+                "kind": "edits",
+                "purpose": "Offer the helper name correction for each card."
+              }
+            ],
+            "interactions": [
+              "Accept the first fix without the second, then try the reverse."
+            ],
+            "defaults": "Start from the supplied two sentences.",
+            "mustBeTrue": [
+              "The first helper should be toSignal() and the second toObservable().",
+              "Each fix preserves the other card."
+            ]
+          }
+        },
+        {
+          "say": "I'll take both corrections. Send just the second sentence with the right helper, everything else exactly as I wrote it. Keep the period and drop the quotes.",
+          "intent": "copy-card",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 48,
+            "exactText": "Turn a signal into a stream with toObservable().",
+            "why": "The editor needs a literal line to paste.",
+            "layout": "One unquoted sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Copy the second card with its corrected helper."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original second sentence apart from the helper.",
+            "mustBeTrue": [
+              "The second card converts a signal to a stream."
+            ]
+          }
+        },
+        {
+          "say": "Both corrected cards are going on one page now. I'm torn between “a stream” and “an Observable”. Can I see just the proof where I can flip that phrase on both cards together? Open on “a stream”.",
+          "intent": "harmonize-cards",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The editor needs to compare terminology across both cards at once.",
+            "layout": "A shared word choice above the two corrected sentences.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch both uses of stream together."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show both cards with the chosen term."
+              }
+            ],
+            "interactions": [
+              "Select Observable and return to stream."
+            ],
+            "defaults": "Start from both corrected sentences using stream.",
+            "mustBeTrue": [
+              "Each helper stays in its corrected position.",
+              "The alternate text uses “an Observable” in both places."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "edits",
+        "choice"
+      ]
+    },
+    {
+      "id": "poem-breaks",
+      "persona": "A poet trying different line breaks",
+      "register": "proofreading",
+      "need": "Hear how the placement of line breaks affects a short poem without changing the words.",
+      "turns": [
+        {
+          "say": "My poem is “Beyond the mill the river goes quiet at dusk.” I'm playing with a break after mill and another after quiet. I only need the page proof, with both breaks in to begin with and the freedom to pull either one out.",
+          "intent": "try-breaks",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The poet needs to see different line lengths while keeping the words fixed.",
+            "layout": "A poem preview with independent line breaks.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Keep or remove each break."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show the poem with the selected breaks."
+              }
+            ],
+            "interactions": [
+              "Remove the first break, then restore it and remove the second."
+            ],
+            "defaults": "Begin with three lines ending in mill, quiet and dusk.",
+            "mustBeTrue": [
+              "The words, capitalization and final period stay fixed.",
+              "With both breaks removed the original sentence appears on one line."
+            ]
+          }
+        },
+        {
+          "say": "What does leaving “at dusk.” on a line by itself do to the pace? Keep the break after mill and put the two endings within reach so I can read them aloud in turn.",
+          "intent": "compare-endings",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The poet wants an interpretation and two readings that isolate the last break.",
+            "layout": "A brief comment on pacing and a switch between the two versions.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Discuss the effect of the final pause and show the current poem."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Join or separate the last two words."
+              }
+            ],
+            "interactions": [
+              "Alternate between two and three lines."
+            ],
+            "defaults": "Keep the first break after mill in both versions.",
+            "mustBeTrue": [
+              "The final break may give the time of day extra emphasis.",
+              "Both readings preserve every word and the period."
+            ]
+          }
+        },
+        {
+          "say": "I'll keep the short last line. Give me only the middle line of the three, exactly as written, no punctuation or quotes.",
+          "intent": "copy-line",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 20,
+            "exactText": "the river goes quiet",
+            "why": "The poet needs a single line for the typesetter.",
+            "layout": "One lowercase line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Copy the text between the two breaks."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use both original breaks.",
+            "mustBeTrue": [
+              "The line begins with the and ends with quiet."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checkbox",
+        "text",
+        "choice"
+      ]
+    },
+    {
+      "id": "proof-slips",
+      "persona": "An editor coordinating a community newsletter",
+      "register": "press check",
+      "need": "Keep responsibilities and deadlines visible through a handoff and a change of schedule.",
+      "turns": [
+        {
+          "say": "I'm editing a newsletter. Bea checks names on Tuesday, Omar checks links on Wednesday, and Lin sends the proof on Friday. Whose job is the link check? Reply with the name alone.",
+          "intent": "identify-owner",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 4,
+            "exactText": "Omar",
+            "why": "The editor needs one assignment from the supplied notes.",
+            "layout": "One name.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the person responsible for links."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the three stated assignments.",
+            "mustBeTrue": [
+              "The link check belongs to Omar."
+            ]
+          }
+        },
+        {
+          "say": "We've lost track of what got done. Could I get just a working tick list of all three jobs with the names and days on it? The name check is already done. We need to cross off the rest as people report back.",
+          "intent": "track-jobs",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A shared view of the three assignments lets the editor record progress.",
+            "layout": "Three checkable tasks in deadline order.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Keep each task with its owner, day and completion state."
+              }
+            ],
+            "interactions": [
+              "Mark the link check complete, then reopen it."
+            ],
+            "defaults": "Only Bea's name check starts complete.",
+            "mustBeTrue": [
+              "Bea checks names Tuesday, Omar checks links Wednesday and Lin sends the proof Friday.",
+              "Each task can change independently."
+            ]
+          }
+        },
+        {
+          "say": "The proof now goes out on Wednesday morning and links have to be checked the day before. Which deadline has to move besides Lin's? Update the tick list so we can keep working through it, leaving only Bea's job crossed off.",
+          "intent": "reschedule-proof",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The team needs to understand the dependency and continue tracking the revised tasks.",
+            "layout": "A short explanation and a revised checklist.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the earlier link deadline."
+              },
+              {
+                "kind": "checklist",
+                "purpose": "Retain owners and completion states on the new schedule."
+              }
+            ],
+            "interactions": [
+              "Mark Omar's task complete without changing the others."
+            ],
+            "defaults": "Use Wednesday morning for dispatch and leave only Bea's work done.",
+            "mustBeTrue": [
+              "Omar's link check moves to Tuesday.",
+              "Bea's Tuesday check stays complete and Lin's Wednesday dispatch remains open."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checklist"
+      ]
+    }
+  ]
+}

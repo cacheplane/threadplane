@@ -18,7 +18,9 @@ function fit(el: HTMLElement) {
   // Measured as they are side by side. On a line of their own they get all
   // the room there is, with the list still beside them or not.
   group.hidden = !group.firstChild;
-  const fits = !group.hidden && group.scrollWidth <= group.clientWidth + 1;
+  const buttons = radios(group);
+  const fits = !group.hidden && group.scrollWidth <= group.clientWidth + 1 &&
+    buttons[0].offsetTop === buttons[buttons.length - 1].offsetTop;
   group.hidden = !fits;
   select.hidden = fits;
   if (held && fits !== were) choice.focus?.(el)?.focus({ preventScroll: true });

@@ -1,4 +1,4 @@
-import type { InputValue, ViewItem } from '../api.js';
+import type { AnswerUiSources, InputValue, ViewItem } from '../api.js';
 import { badge } from './badge.js';
 import { dropShape, pastShape } from './arrow.js';
 import { drawChart } from './chart.js';
@@ -8,7 +8,7 @@ import { cardName, cssColor, paintCard, paintName, sampleTone } from './color.js
 import { details } from './details.js';
 import { bindDirectInput, heldShape } from './direct-input.js';
 import { facts } from './facts.js';
-import { dashOf, layWords } from './ground.js';
+import { dashOf, layWords, shapeFill } from './ground.js';
 import { tallness } from './group.js';
 import { matchItems } from './match.js';
 import { drawMetric } from './metric.js';
@@ -16,7 +16,7 @@ import { makeup, motionIn, placeShape } from './motion.js';
 import { focusBlock } from './focus.js';
 import { fitNames, markNames, sizeNames } from './names.js';
 import { note } from './note.js';
-import { disable, fillSelect, markOf, type Part } from './part.js';
+import { disable, emptyBoxLabel, fillSelect, markOf, type Part } from './part.js';
 import { tagParts } from './parts.js';
 import { fillRange, showValue } from './range-fill.js';
 import { createRangeSlot, type MountRange, type RangeSlot } from './range.js';
@@ -43,6 +43,7 @@ const partOf = (el: Element) =>
   parts[el.getAttribute('data-primitive') as ViewItem['tag']];
 
 export interface ItemOptions {
+  readonly sources?: AnswerUiSources;
   /** Fill each range input with a framework component. */
   readonly mountRange?: MountRange;
   /** Controls are shown with their last values and send nothing. */
@@ -51,6 +52,7 @@ export interface ItemOptions {
   readonly frame?: object;
 }
 interface Rendered {
+  sources?: ItemOptions['sources'];
   items: ViewItem[];
   elements: Element[];
   ranges: Map<number, RangeSlot>;
@@ -233,6 +235,12 @@ export function renderItems(
     }
     elements.push(el);
     parents[p.depth + 1] = part?.inside?.(el as HTMLElement) ?? el;
+    // A reused card may gain or lose children even when its own props stay the same.
+    if (p.tag === 'box' && !p.press) {
+      const label = emptyBoxLabel(items, i) ?? '';
+      el.classList.toggle('box-label', !!label);
+      if (!el.firstElementChild && el.textContent !== label) el.textContent = label;
+    }
     if (p.tag === 'svg')
       glide = {
         // With other parts, the same tag may be another thing.
@@ -244,6 +252,7 @@ export function renderItems(
       kept[i] === i &&
       last &&
       last.disabled === disabled &&
+      last.sources === options.sources &&
       p.tag !== 'input' &&
       p.tag !== 'select' &&
       // Its sliders hold what the reader chose, also when the answer did not.
@@ -268,6 +277,7 @@ export function renderItems(
         i,
         press,
         disabled,
+        sources: options.sources,
         was: last?.items[kept[i]],
       });
       continue;
@@ -403,8 +413,10 @@ export function renderItems(
       fillTable(el, p, { i, press, disabled });
       continue;
     }
-    if (p.tag === 'grid' && el instanceof HTMLElement)
+    if (p.tag === 'grid' && el instanceof HTMLElement) {
       el.style.gridTemplateColumns = 'repeat(' + p.columns + ',minmax(0,1fr))';
+      el.classList.toggle('compact-grid', (p.columns ?? 1) > 5);
+    }
     attr('aria-label', p.tag === 'box' && p.press ? cardName(items, i) : p.label);
     if (p.tag === 'box') paintCard(el as HTMLElement, p);
     if (p.text !== undefined) el.textContent = p.text;
@@ -448,10 +460,7 @@ export function renderItems(
       } else {
         placeShape(el, p, motion, glide);
         attr('stroke-width', p.strokeWidth);
-        // A curve is a line. A path with a line around it is one too, unless it has a fill.
-        const open =
-          p.tag === 'polyline' || p.tag === 'arc' || (p.tag === 'path' && p.stroke);
-        const fill = open ? p.fill : p.fill ?? p.tone ?? 'ink';
+        const fill = shapeFill(p);
         const stroke =
           p.stroke ?? (p.tag === 'line' || p.tag === 'arc' ? 'ink' : undefined);
         attr('opacity', p.opacity);
@@ -501,7 +510,7 @@ export function renderItems(
     last?.items.some(direct)
   )
     bindDirectInput(host, items, elements, press);
-  previous.set(host, { items, elements, ranges, mountRange, disabled });
+  previous.set(host, { items, elements, ranges, mountRange, disabled, sources: options.sources });
   if (refocus) {
     // The reader was on a control this revision rebuilt. Put focus back on
     // the control with the same name, and nowhere else.

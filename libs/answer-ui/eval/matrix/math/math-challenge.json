@@ -1,0 +1,405 @@
+{
+  "domain": "math",
+  "area": "math-challenge",
+  "suite": "challenge",
+  "threads": [
+    {
+      "id": "math-border-cards-01",
+      "persona": "library volunteer making a paper label",
+      "register": "conversational",
+      "need": "Explore how a fixed perimeter constrains area and recover the dimensions for a particular area.",
+      "turns": [
+        {
+          "say": "I’ve got 28 cm of paper trim to go round a rectangular caption, no overlap. I figured every rectangle I can make would have the same area. Can I slide the width in whole cm and see?",
+          "intent": "what-if",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Holding the border fixed while the shape changes makes the missing distinction visible.",
+            "layout": "Explain why the area can change, then resize the rectangle on a fixed scale with the current side lengths visible.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose a whole-number width from 1 to 13 cm."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Draw the changing rectangle with the width and height in centimetres. Keep the centimetre scale the same in both directions and across edits."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the area in square centimetres and confirm the perimeter stays at 28 cm."
+              }
+            ],
+            "interactions": [
+              "At width 4 cm show a height of 10 cm and area of 40 cm².",
+              "At 10 cm the sides swap, leaving the area at 40 cm². At 13 cm the height is 1 cm."
+            ],
+            "defaults": "Start with a 7 cm square. The trim covers all four edges exactly.",
+            "mustBeTrue": [
+              "The two different side lengths sum to 14 cm.",
+              "Area is width times (14 minus width). The maximum is 49 cm² for the square."
+            ]
+          }
+        },
+        {
+          "say": "48 square cm would fit the text nicely. just the dimensions that use all the trim please, count rotations once",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "All constraints are settled and the volunteer needs a cutting size.",
+            "layout": "Return the single unordered pair of lengths and units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give only the dimensions."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The only solution is 6 cm by 8 cm, in either order.",
+              "Its area is 48 cm² and its perimeter is 28 cm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "svg",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "math-frieze-03",
+      "persona": "class representative arranging a wall frieze",
+      "register": "novice",
+      "need": "Distinguish a fraction of the remainder from a fraction of the full length.",
+      "turns": [
+        {
+          "say": "For our frieze the pictures take up 3/5 of the length. The wording says the title gets a quarter of what’s left. My sketch has 3/5 plus 1/4. Is that right? Could you show me with strips?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Matching strips expose the whole to which the quarter applies.",
+            "layout": "Answer no and show how much length remains after the pictures and how much the title takes from that remainder.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Use equally long strips with a common whole. Show the 3/5 used first and 7/10 used after the title is added."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Apply the quarter to the remaining two fifths before adding the picture length."
+              }
+            ],
+            "interactions": [],
+            "defaults": "One full frieze, with nonoverlapping picture and title sections.",
+            "mustBeTrue": [
+              "Two fifths remain after the pictures.",
+              "The title uses 1/10 of the original length.",
+              "Together they occupy 7/10 and leave 3/10 free."
+            ]
+          }
+        },
+        {
+          "say": "I just got a different brief saying “a quarter of the full length”. Could you lay out the two versions so I can point out the difference at our meeting?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same denominator gives an immediate comparison of how much room each brief leaves.",
+            "layout": "Lead with the extra space needed for the title. Compare both briefs on aligned strips and itemise pictures, title and remaining space.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Show total use of 14/20 and 17/20 on equal-length rows with the wording identified."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "For each version give picture, title and unused shares of the original frieze."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Pictures still occupy 12/20 in both briefs.",
+            "mustBeTrue": [
+              "The new title uses 5/20 of the whole compared with 2/20 before.",
+              "The new total is 17/20 with 3/20 left free.",
+              "The difference in total use is 3/20 of the whole."
+            ]
+          }
+        },
+        {
+          "say": "make me just a little calculator for the two briefs. We have 200 cm at the moment but I need to be able to type in a new length and switch the wording",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A standalone calculator can update the physical lengths from one shared measurement and a choice of wording.",
+            "layout": "Place the length field and two clearly distinguished brief options above the allocated lengths in centimetres.",
+            "elements": [
+              {
+                "kind": "number-field",
+                "purpose": "Set the total length in centimetres, including 200 and 120."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose between a quarter of the remainder and a quarter of the whole."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Report picture, title and free lengths in centimetres."
+              }
+            ],
+            "interactions": [
+              "Switch to the original wording at 200 cm for lengths of 120, 20 and 60 cm.",
+              "Change to 120 cm under the original wording for 72, 12 and 36 cm. Switch to the full-length wording to see 72, 30 and 18 cm."
+            ],
+            "defaults": "200 cm with the newer quarter-of-the-whole wording selected.",
+            "mustBeTrue": [
+              "Pictures, title and remaining lengths sum to the input.",
+              "At 200 cm the full-length brief gives 120 cm, 50 cm and 30 cm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "formula",
+        "comparison-table",
+        "number-field",
+        "segmented-control",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "math-postcard-drawers-01",
+      "persona": "volunteer cataloguing a small postcard collection",
+      "register": "pasted-data",
+      "need": "Locate a potential outlier using a stated quartile convention and reconsider a corrected count.",
+      "turns": [
+        {
+          "say": "Postcards in each drawer, in the order I checked them\n6 4 9 5 17 8 4 7 6\nCould you do a box plot and tell me if the 17 gets its own dot? Our class leaves the median out of the halves and uses the 1.5 IQR rule.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The box, whiskers and isolated observation answer different parts of the question.",
+            "layout": "Answer the question about 17 first. Show a box plot of the nine counts and explain how the upper fence determines the whisker.",
+            "elements": [
+              {
+                "kind": "new:box-plot",
+                "purpose": "Use the nine raw counts, including both 4s and both 6s. Label quartiles, whiskers and the outlier."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Exclude the middle observation from each half. Use fences 1.5 interquartile ranges beyond the quartiles.",
+            "mustBeTrue": [
+              "Q1 is 4.5, the median is 6 and Q3 is 8.5.",
+              "The IQR is 4 and the fences are −1.5 and 14.5.",
+              "The whiskers end at 4 and 9. Only 17 is beyond a fence."
+            ]
+          }
+        },
+        {
+          "say": "Oops, that 17 is a 14. would it still get a dot? just yes or no and why",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The correction needs one comparison with the fence.",
+            "layout": "Say no and compare 14 with the unchanged upper fence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the corrected endpoint in one short sentence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The quartiles stay unchanged.",
+              "14 is within the 14.5 fence and becomes the upper whisker."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:box-plot",
+        "text"
+      ]
+    },
+    {
+      "id": "math-fade-taps-07",
+      "persona": "student designing a slideshow example",
+      "register": "voice",
+      "need": "Connect repeated halving to exponential decay and distinguish exact values from display rounding.",
+      "turns": [
+        {
+          "say": "Okay, pretend my slide starts at 100 percent opacity and every tap halves whatever it is then. I wrote 100, 50, 25, 0. Where did I lose it? Could you show the first four taps?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "An indexed table makes it clear which value gets halved at each step.",
+            "layout": "Identify the first incorrect term and show the starting value alongside the next four exact percentages.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Give the tap count from zero through four and the opacity after each."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show how multiplying by one half repeatedly gives the value after n taps."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The slide starts at 100% before any taps and there is no rounding between steps.",
+            "mustBeTrue": [
+              "The first error is on tap 3.",
+              "Opacity after taps 1 through 4 is 50%, 25%, 12.5%, 6.25%.",
+              "The amount remaining as a percentage is 100 times (1/2) raised to the number of taps."
+            ]
+          }
+        },
+        {
+          "say": "just a step through version now, up to eight taps. let me go back too and keep the exact percentage on screen",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Stepping in either direction lets the student compare successive halvings without restarting.",
+            "layout": "Provide a standalone step control with a fixed whole and exact percentage at each tap.",
+            "elements": [
+              {
+                "kind": "step-through",
+                "purpose": "Move from the untouched slide at tap 0 through tap 8 and back."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Keep the whole at 100% as the remaining share falls."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display the exact percentage even when little of the bar is visible."
+              }
+            ],
+            "interactions": [
+              "Advance to 4 taps for 6.25%, then to 8 for 0.390625%.",
+              "Step back to 7 for 0.78125% and return to 0 for 100%."
+            ],
+            "defaults": "Start at tap 0 with the unchanged 100% slide.",
+            "mustBeTrue": [
+              "Calculate each value from the tap count so reversing a step recovers the exact prior value.",
+              "Tap 8 has 0.390625% opacity."
+            ]
+          }
+        },
+        {
+          "say": "so is there a tap where it actually hits zero if the app never rounds?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The new question concerns the limit of the process.",
+            "layout": "Answer directly and distinguish every finite tap from the limiting value.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use the fact that halving a positive number leaves a positive number."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "No finite number of exact halvings reaches zero.",
+              "The opacity tends to zero as the tap count increases without bound."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "formula",
+        "step-through",
+        "meter",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "math-bookmark-pairings-06",
+      "persona": "club member organising printed bookmarks",
+      "register": "terse",
+      "need": "Count permitted combinations and take probabilities over the outcomes that are actually available.",
+      "turns": [
+        {
+          "say": "Bookmarks. Covers in navy, teal or plum. Lettering in cream or silver. The printer can’t do silver on plum. Can you lay out all the pairs and count the ones I can order?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Crossing each cover with each lettering option shows which pair the restriction removes.",
+            "layout": "Give the count and use one matrix with covers down the side and lettering across the top.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Label each pairing available or unavailable in words. The restricted pair remains visible."
+              }
+            ],
+            "interactions": [],
+            "defaults": "One cover and one lettering colour per bookmark.",
+            "mustBeTrue": [
+              "Six possible pairs before the restriction leave five available designs.",
+              "Navy and teal each have two options. Plum has only cream."
+            ]
+          }
+        },
+        {
+          "say": "If I put one slip for each available design in a hat, what’s the chance I pick a navy one? fraction only",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The selection method and the permitted outcomes are fixed.",
+            "layout": "Return a single reduced fraction.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count the two navy designs among the five equally likely slips."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The probability is 2/5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "text"
+      ]
+    }
+  ]
+}

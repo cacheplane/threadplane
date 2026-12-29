@@ -9,15 +9,15 @@
 /* Projected actions retain their application-owned behavior. */
 example-chat-layout [headerActions],
 example-split-layout [headerActions] {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: var(--ds-control-md);
+  padding: 6px var(--ds-space-3);
   border: 1px solid var(--tplane-chat-separator);
-  border-radius: 8px;
+  border-radius: var(--ds-radius-md);
   background: var(--tplane-chat-surface);
   color: var(--tplane-chat-text);
   font: inherit;
-  font-size: 14px;
-  line-height: 21px;
+  font-size: var(--ds-caption-size);
+  line-height: var(--ds-caption-line);
   cursor: pointer;
 }
 example-chat-layout [headerActions]:disabled,
@@ -28,36 +28,31 @@ example-split-layout [headerActions]:disabled {
 
 /* Match the primitive example footer without adding a second composer inset. */
 example-chat-layout chat [chatFooter].chat-footer-wrap {
-  padding: 8px 0;
+  padding: var(--ds-space-2) 0;
   border-top: 1px solid var(--tplane-chat-separator);
   background: var(--tplane-chat-surface);
 }
 example-chat-layout .example-submission-status {
   box-sizing: border-box;
   width: 100%;
-  max-width: calc(48rem + 32px);
-  margin: 8px auto 0;
-  padding: 0 16px;
+  max-width: calc(48rem + var(--ds-space-8));
+  margin: var(--ds-space-2) auto 0;
+  padding: 0 var(--ds-space-4);
   color: var(--tplane-chat-text-muted);
-  font-size: 12px;
-  line-height: 18px;
+  font-size: var(--ds-eyebrow-size);
+  line-height: var(--ds-caption-line);
 }
 example-chat-layout chat-input .chat-input__textarea {
   max-height: min(320px, calc(var(--example-viewport-height, 100dvh) * 0.2));
 }
 example-chat-layout .example-composer-help {
-  margin: 6px 16px 0;
+  margin: 6px var(--ds-space-4) 0;
   color: var(--tplane-chat-text-muted);
-  font-size: 14px;
-  line-height: 22.4px;
+  font-size: var(--ds-caption-size);
+  line-height: var(--ds-body-line);
 }
 
-/*
- * Namespace bridge: legacy `--tplane-chat-*` variables (used inside the
- * chat library and existing example components) inherit from the
- * design-tokens palette. Removing this bridge requires migrating the
- * chat library internals to read `--ds-*` directly — out of scope.
- */
+/* Keep the public chat properties as overrides for each example. */
 :root {
   --tplane-chat-bg: var(--ds-canvas);
   --tplane-chat-surface: var(--ds-surface);
@@ -68,11 +63,9 @@ example-chat-layout .example-composer-help {
   --tplane-chat-muted: var(--ds-text-muted);
   --tplane-chat-separator: var(--ds-border);
 
-  /* Match the canonical chat's neutral inverted bubbles. Brand accents remain
-     available independently through the design-system accent token. */
-  --tplane-chat-primary: var(--ds-text-primary);
+  --tplane-chat-primary: var(--ds-accent);
   --tplane-chat-accent: var(--tplane-chat-primary);
-  --tplane-chat-on-primary: var(--ds-surface);
+  --tplane-chat-on-primary: var(--ds-accent-contrast);
   --tplane-chat-destructive: #dc2626;
 
   --tplane-chat-error-bg: color-mix(in srgb, #ef4444 14%, transparent);
@@ -84,16 +77,16 @@ example-chat-layout .example-composer-help {
 
   --tplane-chat-font-family: var(--ds-font-sans);
   --tplane-chat-font-mono: var(--ds-font-mono);
-  --tplane-chat-font-size: 1rem;
-  --tplane-chat-font-size-sm: 0.875rem;
-  --tplane-chat-font-size-xs: 0.75rem;
-  --tplane-chat-line-height: 1.6;
-  --tplane-chat-line-height-tight: 1.5;
+  --tplane-chat-font-size: var(--ds-body-size);
+  --tplane-chat-font-size-sm: var(--ds-caption-size);
+  --tplane-chat-font-size-xs: var(--ds-eyebrow-size);
+  --tplane-chat-line-height: var(--ds-body-line);
+  --tplane-chat-line-height-tight: var(--ds-caption-line);
 
-  --tplane-chat-radius-card: 8px;
-  --tplane-chat-radius-button: 8px;
-  --tplane-chat-radius-bubble: 15px;
-  --tplane-chat-radius-input: 9999px;
+  --tplane-chat-radius-card: var(--ds-radius-lg);
+  --tplane-chat-radius-button: var(--ds-radius-md);
+  --tplane-chat-radius-bubble: var(--ds-radius-xl);
+  --tplane-chat-radius-input: var(--ds-radius-xl);
   --tplane-chat-radius-launcher: var(--ds-radius-full);
 
   --tplane-chat-shadow-sm: var(--ds-shadow-sm);

@@ -679,7 +679,7 @@ test('its styles keep to the view, the theme and what a person asked of the page
   }
   // Only the colors of the theme, and what the drawing sets itself.
   const names = new Set([...compassStyles.matchAll(/var\((--[\w-]+)/g)].map(([, name]) => name));
-  for (const name of names) expect(name).toMatch(/^--(tp-answer-ui-(ink|paper|muted|signal|mark|good|warn|bad|info)-used|paint|own|small)$/);
+  for (const name of names) expect(name).toMatch(/^--(tp-answer-ui-(ink|paper|muted|signal|mark|good|warn|bad|info|sans)-used|paint|own|small)$/);
   for (const name of ['good', 'warn', 'bad', 'info']) expect(compassStyles).toMatch(new RegExp(`var\\(--tp-answer-ui-${name}-used, #[0-9a-f]{6}\\)`));
   expect(compassStyles).toContain('@media (forced-colors: active)');
   // Nothing moves for someone who asked for that.
@@ -691,8 +691,10 @@ test('its styles keep to the view, the theme and what a person asked of the page
 });
 
 test('sectors side by side are of clearly different strength, and have an edge without colors', () => {
-  const strength = (selector: string) => Number(new RegExp(selector.replace(/[[\]().*]/g, '\\$&') + '[^{]*\\{[^}]*fill-opacity: ([\\d.]+)').exec(compassStyles)?.[1]);
-  const gray = ['0', '1', '2'].map((shade) => strength(`-sectors path[data-shade='${shade}']`));
+  const gray = [0, 1, 2].map((shade) => {
+    const rule = compassStyles.split(`-sectors path[data-shade='${shade}']`)[1];
+    return Number(/^[^{]*\{[^}]*fill-opacity: ([\d.]+)/.exec(rule)?.[1]);
+  });
   expect(gray[1] - gray[0]).toBeGreaterThanOrEqual(0.08);
   expect(gray[2] - gray[1]).toBeGreaterThanOrEqual(0.08);
   const forced = compassStyles.slice(compassStyles.indexOf('@media (forced-colors: active)'));

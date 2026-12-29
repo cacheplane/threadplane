@@ -518,7 +518,7 @@ test('the style sheet is scoped to the player, and covers every reader', () => {
   expect(playerStyles.split('@media (prefers-reduced-motion: no-preference)')[0]).not.toMatch(/transition|animation/);
   // Only the theme's own paints.
   const paints = new Set(playerStyles.match(/--tp-answer-ui-[a-z-]+/g));
-  expect([...paints].sort()).toEqual(['ink', 'line', 'mark', 'muted', 'on-signal', 'paper', 'signal', 'tint'].map((name) => `--tp-answer-ui-${name}-used`));
+  expect([...paints].sort()).toEqual(['ink', 'line', 'mark', 'muted', 'on-signal', 'paper', 'radius', 'signal', 'tint'].map((name) => `--tp-answer-ui-${name}-used`));
   // A button is at least 24 pixels to touch, and so is the track.
   expect(playerStyles).toContain('width: 40px; height: 40px');
   expect(playerStyles).toMatch(/player-rail \{[^}]*height: 24px/);

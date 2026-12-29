@@ -1,6 +1,3 @@
-// The demo bootstraps a static, developer-authored template. Guest code is
-// never passed to Angular's compiler.
-import '@angular/compiler';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { AnswerUiView } from './answer-ui-view';
 import type { Frame } from '../src/api';

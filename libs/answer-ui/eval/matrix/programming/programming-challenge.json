@@ -1,0 +1,865 @@
+{
+  "domain": "programming",
+  "area": "programming-challenge",
+  "suite": "challenge",
+  "threads": [
+    {
+      "id": "code-reading-skipped-pages-01",
+      "persona": "Python learner revising a print preview",
+      "register": "pasted-data",
+      "need": "Trace a list iterator that advances while the same list gets shorter, then keep the identity of the list when filtering.",
+      "turns": [
+        {
+          "say": "I'm only trying to keep odd page numbers. How did 4 survive? Can I walk through what Python actually visits here?\n\npages = [2, 4, 5, 8]\nfor page in pages:\n    if page % 2 == 0:\n        pages.remove(page)\nprint(pages)",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The index can move forward even while the next item shifts left.",
+            "layout": "Lead with the surviving pages. Keep the listing visible above the evolving list and distinguish the index to read next from the page number.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show the original five lines. Mark the removal only when the current number is even."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Number the remaining slots from zero and point out the next slot when it exists."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance through successive visits and rewind past a removal."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Keep the visited values separate from the contents that remain."
+              }
+            ],
+            "interactions": [
+              "After removing 2, index 1 points to 5 and 4 sits at index 0.",
+              "Advance to the last visit and then back up to see 8 reappear."
+            ],
+            "defaults": "Before the first visit, with all four pages and next index 0.",
+            "mustBeTrue": [
+              "The loop visits 2, 5 and 8 in that order. It never tests 4.",
+              "The printed result is [4, 5]. The iterator advances by index while the list shrinks."
+            ]
+          }
+        },
+        {
+          "say": "What if I write for page in pages[:] instead? Can I flip back and forth to check?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two versions remove items from the same target but get their next value from different lists.",
+            "layout": "Keep the starting input fixed. Switch the loop header and show each visited value with the remaining pages after that visit.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose the shallow copy or the live list."
+              },
+              {
+                "kind": "code",
+                "purpose": "Point to the expression after in. Keep removal on pages in both cases."
+              },
+              {
+                "kind": "table",
+                "purpose": "Pair each visited number with the current contents of pages after the test."
+              }
+            ],
+            "interactions": [
+              "Switch to the live list and see 5 as the second visit.",
+              "Switch back to the copy and see 4 removed on the second visit."
+            ],
+            "defaults": "Iterating over pages[:].",
+            "mustBeTrue": [
+              "Iterating the shallow copy visits 2, 4, 5 and 8 and leaves [5].",
+              "Iterating the original skips 4 and leaves [4, 5]."
+            ]
+          }
+        },
+        {
+          "say": "one line please. preview already holds a reference to pages and needs to see the change",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The replacement must update the existing list in place.",
+            "layout": "Give a single Python assignment suitable for replacing the loop.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Assign a comprehension of odd values to the whole slice pages[:]."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The existing list object survives and both references see [5].",
+              "Rebinding pages to a fresh list would leave preview pointing to the earlier object."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "cells",
+        "player",
+        "facts",
+        "choice",
+        "table"
+      ]
+    },
+    {
+      "id": "code-reading-cast-order-02",
+      "persona": "C# student reading an arithmetic expression",
+      "register": "terse",
+      "need": "Locate the integer division relative to two casts and report the values in order.",
+      "turns": [
+        {
+          "say": "C# quiz, a and b are ints 7 and 2. numeric values only please, in order\n(double)(a / b)\n(double)a / b",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the values are requested.",
+            "layout": "Give two numeric values in source order with no explanation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Write 3 then 3.5."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The first division truncates to 3 before converting to double.",
+              "The second expression divides 7.0 by 2 and gives 3.5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "code-reading-generator-return-05",
+      "persona": "JavaScript developer implementing a local preview iterator",
+      "register": "conversational",
+      "need": "Distinguish yielded values from the terminal result and subsequent calls on an exhausted generator.",
+      "turns": [
+        {
+          "say": "I'm getting a word in value even when done is true. Am I reading next() wrong? Let me try four calls in a row.\n\nfunction* labels() {\n  yield \"sun\"\n  yield \"sky\"\n  return \"end\"\n}\nconst it = labels()",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The third call returns a terminal value that vanishes on the next call.",
+            "layout": "Show the generator and one pair of value and done fields per call, with an explicit state before any calls.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Step from zero calls to four and back."
+              },
+              {
+                "kind": "code",
+                "purpose": "Mark each yield and the return. Show exhaustion after the function has finished."
+              },
+              {
+                "kind": "table",
+                "purpose": "Accumulate call number, value and done in distinct columns."
+              }
+            ],
+            "interactions": [
+              "Call next twice to see sky with done false.",
+              "Advance through the third and fourth calls and compare the two values while done stays true."
+            ],
+            "defaults": "The iterator has been created but the body has not run.",
+            "mustBeTrue": [
+              "The first two calls yield sun and sky with done false.",
+              "The third result has value end and done true. The fourth has value undefined and done true."
+            ]
+          }
+        },
+        {
+          "say": "so what goes in [...labels()] on a fresh one? just the array",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The spread result is a short literal.",
+            "layout": "Give a JavaScript array literal only.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show the two yielded strings in order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The array is [\"sun\", \"sky\"]. The return value end is excluded."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "code",
+        "table"
+      ]
+    },
+    {
+      "id": "testing-preview-timer-01",
+      "persona": "frontend maintainer stabilizing a preview test",
+      "register": "messy",
+      "need": "Predict a debounced callback across actual input times and assert its last pending millisecond with fake time.",
+      "turns": [
+        {
+          "say": "My preview test checks at 100 ms and the mock's still untouched. Each edit cancels the pending timeout and schedules paint(latestText) 50 ms later. I type a at 0 ms, ab at 35, abc at 80. Under a fake clock, can you show me which callbacks I should actually see as I advance time?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Canceled deadlines explain why two plausible assertions fail.",
+            "layout": "Give the first actual callback time, then let the reader inspect pending and completed work on the same elapsed time axis.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Place the edit times and cancellation points on a millisecond scale with a movable inspection time."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Display the pending text, due time and calls so far."
+              }
+            ],
+            "interactions": [
+              "Move to 60 ms and verify that ab is due at 85 ms.",
+              "Compare 129 and 130 ms to see the first call with abc."
+            ],
+            "defaults": "At 100 ms, after all three edits.",
+            "mustBeTrue": [
+              "The edit at 35 ms cancels the 50 ms callback. The edit at 80 ms cancels the 85 ms callback.",
+              "At 100 ms no callback has fired. Only abc paints at 130 ms."
+            ]
+          }
+        },
+        {
+          "say": "keep my typing exactly as it is. can I try delays of 30, 50 and 75 and compare the calls?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same input sequence can yield different call counts as the debounce interval crosses the gaps.",
+            "layout": "Use one delay choice. Present every completed call and its timestamp after enough time for the final timer to fire.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose a 30, 50 or 75 ms debounce interval."
+              },
+              {
+                "kind": "table",
+                "purpose": "List only calls that actually fire, pairing each text with its time."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the number of completed calls."
+              }
+            ],
+            "interactions": [
+              "Choose 30 ms to see three separate calls.",
+              "Choose 75 ms to see only the last text at 155 ms."
+            ],
+            "defaults": "Delay 50 ms with the clock advanced past the last deadline.",
+            "mustBeTrue": [
+              "At 30 ms, a, ab and abc paint at 30, 65 and 110 ms respectively.",
+              "At 50 ms only abc paints at 130 ms. At 75 ms only abc paints at 155 ms."
+            ]
+          }
+        },
+        {
+          "say": "back to 50. Vitest fake timers are on, edit and the paint spy are set up already. just the test body for the boundary",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A literal sequence of clock advances makes the regression reproducible.",
+            "layout": "Provide only the JavaScript or TypeScript test body from the first edit through the assertions.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Call edit at elapsed times 0, 35 and 80. Advance another 49 ms, assert no calls, then advance one more millisecond and check the spy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The assertions bracket the deadline at 129 and 130 ms using relative timer increments.",
+              "Exactly one call with abc is expected after the final increment."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "facts",
+        "choice",
+        "table",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "testing-bag-equality-05",
+      "persona": "maintainer migrating assertions to unittest",
+      "register": "expert",
+      "need": "Test unordered labels without losing information about repeated items.",
+      "turns": [
+        {
+          "say": "Python unittest.TestCase, inside the test method. actual is a list of labels. I expect \"ink\", \"ink\", \"paper\" in any order and a set comparison let a missing ink through. What's the one assertion I want?",
+          "intent": "procedure",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "There is a standard library assertion that compares multiplicities directly.",
+            "layout": "Give one Python assertion using the existing actual variable.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use self.assertCountEqual with actual and a list containing both copies of ink."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "An extra or missing occurrence must fail. Permutations with the right counts must pass."
+            ]
+          }
+        },
+        {
+          "say": "show me why ours passed, with a few different actual lists I can choose from. one should have an extra paper",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A set and a multiset disagree on both missing and excess counts.",
+            "layout": "Show the expected and selected counts per label and the pass or fail result for each assertion.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Include the missing duplicate, a valid permutation and a case with an extra paper."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare actual frequencies with the expected two ink and one paper."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show set equality and assertCountEqual verdicts together."
+              }
+            ],
+            "interactions": [
+              "Select a valid permutation and see both assertions pass.",
+              "Select two ink and two paper to see set equality pass and the count assertion fail."
+            ],
+            "defaults": "Actual contains one ink and one paper.",
+            "mustBeTrue": [
+              "One ink and one paper have the expected set of labels but the wrong counts.",
+              "A reordered list containing two ink and one paper passes both checks. An extra paper fails the count assertion."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "choice",
+        "table",
+        "facts"
+      ]
+    },
+    {
+      "id": "data-shaping-empty-shelf-02",
+      "persona": "volunteer building a book club catalogue",
+      "register": "pasted-data",
+      "need": "Identify the row produced for an unmatched left join, then count only books that satisfy a condition.",
+      "turns": [
+        {
+          "say": "Postgres says shelf 12 has one book. It's empty! Where did the one come from? Can you show the rows that went into each count?\n\nshelves(id): 10, 12\nbooks(id, shelf_id): (3,10), (4,10)\nBoth id columns are primary keys.\n\nselect s.id, count(*)\nfrom shelves s left join books b on b.shelf_id = s.id\ngroup by s.id\norder by s.id",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The unmatched row is easy to miss when looking only at grouped results.",
+            "layout": "Identify the extra row, then connect each selected shelf to its joined rows and the two different counts.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Inspect shelf 12 or shelf 10."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the selected joined rows including the NULL book ID."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Compare count(*) and count(b.id) over those rows."
+              },
+              {
+                "kind": "code",
+                "purpose": "Indicate the replacement count expression using the non-null book key."
+              }
+            ],
+            "interactions": [
+              "Selecting shelf 10 reveals book IDs 3 and 4 and two equal counts.",
+              "Return to 12 and compare one row with zero book IDs."
+            ],
+            "defaults": "Shelf 12 selected.",
+            "mustBeTrue": [
+              "The left join produces one row for shelf 12 with NULL in the book columns.",
+              "COUNT(*) is 2 and 1 for shelves 10 and 12. COUNT(b.id) is 2 and 0."
+            ]
+          }
+        },
+        {
+          "say": "now b.featured is boolean. 3 is true, 4 is false. what if I move b.featured = true between ON and WHERE? I still need to see the empty shelf",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Predicate location determines whether the unmatched shelf remains visible.",
+            "layout": "Use the corrected count and let the reader move the predicate. Display the resulting query and the exact rows in shelf order.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select ON or WHERE."
+              },
+              {
+                "kind": "code",
+                "purpose": "Put the featured condition in exactly one of the selected locations."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the resulting shelf IDs and counts, distinguishing an absent row from a row containing zero."
+              }
+            ],
+            "interactions": [
+              "Switch to WHERE and verify shelf 12 disappears.",
+              "Return to ON and verify the zero row reappears."
+            ],
+            "defaults": "The filter is part of the join condition.",
+            "mustBeTrue": [
+              "With the predicate in ON the output is (10, 1) and (12, 0).",
+              "With that predicate in WHERE the output contains only (10, 1). The NULL condition does not pass the filter."
+            ]
+          }
+        },
+        {
+          "say": "give me the final SQL only, with the count called picks",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The query is ready to paste into the catalogue.",
+            "layout": "Output only a complete SQL query with the original tables and ascending shelf order.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Keep the featured predicate in the left join and use COUNT(b.id) AS picks or an equivalent filtered count."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The SQL must retain all shelves, count only featured books, and call the count picks.",
+              "Shelf 10 returns 1 and shelf 12 returns 0."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "facts",
+        "code"
+      ]
+    },
+    {
+      "id": "data-shaping-badge-order-02",
+      "persona": "designer maintaining a small JavaScript component",
+      "register": "conversational",
+      "need": "Explain which property names sort before the other names on a plain object and how to preserve incoming order.",
+      "turns": [
+        {
+          "say": "My badge list comes from Object.keys(badges). I added the keys in this order on a new plain JS object using bracket assignment\n\"10\", \"oak\", \"2\", \"01\"\nThey aren't coming back that way. Could we build it up one badge at a time and see when the order changes?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Index-like names can jump ahead of previously inserted strings.",
+            "layout": "Give the final key order and step through insertion. Distinguish the strings 01 and 1 visually.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Reveal the next insertion and allow stepping back."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the keys in Object.keys enumeration order after each insertion."
+              },
+              {
+                "kind": "note",
+                "purpose": "Explain which newly added names are array indices and why 01 stays among ordinary strings."
+              }
+            ],
+            "interactions": [
+              "Insert 2 after oak and see it move ahead of 10.",
+              "Insert 01 and see it stay at the end."
+            ],
+            "defaults": "An empty object before any assignments.",
+            "mustBeTrue": [
+              "The final order is \"2\", \"10\", \"oak\", \"01\".",
+              "Array index keys come first in increasing numeric order. The leading zero prevents \"01\" from being an array index."
+            ]
+          }
+        },
+        {
+          "say": "I’m allowed to use a Map. I still have the original pairs in entries. what’s the shortest way to list just the keys in incoming order?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The original ordered pairs are still available.",
+            "layout": "Give a single JavaScript expression constructing the Map directly from entries.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Spread new Map(entries).keys() into an array or use Array.from."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The keys should come back in the order \"10\", \"oak\", \"2\", \"01\".",
+              "Reconstructing from Object.entries(badges) would already have lost that order."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "cells",
+        "note",
+        "code"
+      ]
+    },
+    {
+      "id": "data-shaping-blank-studio-03",
+      "persona": "pandas user preparing an attendance report",
+      "register": "messy",
+      "need": "Retain rows with missing group names and reconcile the total with the original data.",
+      "turns": [
+        {
+          "say": "four class signups in my dataframe, studio is an object column. df.groupby(\"studio\").size() only accounts for three. can I compare keeping and dropping the blank one?\n\nstudio     class\nLoft       clay\nNone       glass\nYard       clay\nLoft       print\n\nNone is actual Python None",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A missing group key changes how many records are counted even when all the class names are present.",
+            "layout": "Explain the default and tie the grouping option to both the code and the total represented by the grouped result.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select whether missing studio keys are included."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show one row per observed group and its number of signups."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Reconcile the sum of the counts with four source rows."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show groupby with the selected dropna option followed by size()."
+              }
+            ],
+            "interactions": [
+              "Keep the missing key and see a group of size 1 appear.",
+              "Drop the missing key and see the total represented return to 3."
+            ],
+            "defaults": "The default dropna=True behavior.",
+            "mustBeTrue": [
+              "Loft has 2 signups and Yard has 1, independent of the setting.",
+              "With dropna=False the missing studio also has 1 signup and the total is 4."
+            ]
+          }
+        },
+        {
+          "say": "ah. what if it were literally the four letters None? would the default still skip it?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A plain distinction between a string and a missing value resolves this follow-up.",
+            "layout": "Answer directly and give the resulting total in one short sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish the literal string from the Python sentinel."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The string \"None\" forms an ordinary group, so the default grouping counts all four signups."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "metric",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "ui-state-reordered-drafts-06",
+      "persona": "React developer building a local lesson editor",
+      "register": "pasted-data",
+      "need": "Follow a draft stored in a row component when siblings swap positions and then replay the same change with stable keys.",
+      "turns": [
+        {
+          "say": "React. My draft jumped to a different lesson when I reversed the list. Can you show me what moves and what stays put if I reverse it twice?\n\nlessons.map((lesson, i) => <Row key={i} lesson={lesson} />)\n\nSame parent throughout. Each Row has its own useState(\"\") for a draft. I started with Intro, Color, Shape and typed \"ask Jo\" into Intro. No other drafts.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Position, lesson identity and local state are three separate things in this list.",
+            "layout": "Explain how index keys keep the draft at a position. Show all rows with the current key, lesson and draft.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Reverse the current list on each press."
+              },
+              {
+                "kind": "table",
+                "purpose": "Keep key, lesson title and the local draft in separate columns for each sibling."
+              },
+              {
+                "kind": "code",
+                "purpose": "Indicate the key expression in the supplied map."
+              }
+            ],
+            "interactions": [
+              "Reverse once and find ask Jo beside Shape at index 0.",
+              "Reverse again and see the original association restored."
+            ],
+            "defaults": "Original order with ask Jo on Intro at key 0.",
+            "mustBeTrue": [
+              "With index keys the first Row keeps its local draft when it starts showing Shape.",
+              "Color stays in the middle and remains blank throughout. Two reversals restore Intro to the first row with its draft."
+            ]
+          }
+        },
+        {
+          "say": "they have unique permanent ids 41, 58, 63 in that order. run the same experiment with those, let me compare after one reverse",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same operation has different results depending on the keys used for the entire run.",
+            "layout": "Show both outcomes after one reversal aligned by lesson. Start independent runs with the same draft before reversing.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Return both runs to their original order and reverse both together."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare the draft for each lesson under position keys and stable ID keys."
+              },
+              {
+                "kind": "code",
+                "purpose": "Point out the change from the index to lesson.id."
+              }
+            ],
+            "interactions": [
+              "Restore the initial order and confirm both draft columns agree.",
+              "Reverse both lists and check which draft remains with lesson 41."
+            ],
+            "defaults": "One reversal has occurred in each simulation.",
+            "mustBeTrue": [
+              "After one reversal the lesson IDs are 63, 58 and 41. The index-keyed draft is beside 63 and the ID-keyed draft is beside 41.",
+              "The comparison uses a consistent key strategy from the start of each run. Changing keys on an already mounted list can reset local state."
+            ]
+          }
+        },
+        {
+          "say": "just rewrite my map line with the fix",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The correction fits on one line of JSX.",
+            "layout": "Return only the corrected expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Keep the Row component and lesson prop and use key={lesson.id}."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The key comes from the stable lesson ID. No array index is needed."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "button",
+        "table",
+        "code"
+      ]
+    },
+    {
+      "id": "ui-state-checked-attribute-04",
+      "persona": "beginner debugging a local HTML example",
+      "register": "novice",
+      "need": "Separate a Boolean HTML attribute from a checkbox’s current state and reset behavior.",
+      "turns": [
+        {
+          "say": "Why is my little checkbox ticked on page load? It's inside a plain HTML form.\n<input type=\"checkbox\" checked=\"false\">\nCan I see what checked and defaultChecked do when I click it and reset the form?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The attribute text, initial default and current selection do not have the same meaning.",
+            "layout": "Explain the presence rule. Simulate a checkbox and local form reset with the two properties and the literal attribute shown independently.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Toggle the current checked value."
+              },
+              {
+                "kind": "button",
+                "purpose": "Restore the form default."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report checked, defaultChecked and getAttribute(\"checked\"), distinguishing strings from booleans."
+              }
+            ],
+            "interactions": [
+              "Clear the checkbox and see checked become false while defaultChecked stays true.",
+              "Reset to restore checked to true without changing the attribute text."
+            ],
+            "defaults": "Fresh page, checkbox checked, both properties true.",
+            "mustBeTrue": [
+              "The presence of the checked attribute makes the initial default true even with the string \"false\".",
+              "The attribute remains the string \"false\" after the click and the reset."
+            ]
+          }
+        },
+        {
+          "say": "let me try just the same demo again with that attribute gone. no explanation this time",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The revised starting values are best demonstrated with the same controls.",
+            "layout": "Give only the revised local checkbox, reset and property readout.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Change the live checked value."
+              },
+              {
+                "kind": "button",
+                "purpose": "Reset the control to the unchecked default."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the live value, default and absent attribute."
+              }
+            ],
+            "interactions": [
+              "Check the box and confirm defaultChecked remains false.",
+              "Reset it and see both properties false again."
+            ],
+            "defaults": "The checkbox is unchecked and both properties are false.",
+            "mustBeTrue": [
+              "With the attribute absent, getAttribute(\"checked\") returns null.",
+              "The first click checks the box and a form reset clears it."
+            ]
+          }
+        },
+        {
+          "say": "the designer wants it on to start with after all. shortest markup for that? no JS",
+          "intent": "procedure",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single HTML tag gives the requested default.",
+            "layout": "Supply only one checkbox input with the boolean attribute present.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use the bare checked attribute on an input of type checkbox."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The checkbox is checked on first render and after a reset. No script is required."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "checkbox",
+        "button",
+        "facts",
+        "code"
+      ]
+    }
+  ]
+}

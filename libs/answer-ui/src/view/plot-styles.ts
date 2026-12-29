@@ -1,16 +1,15 @@
+import { tonePaints } from './tone-styles.js';
+
 // The paints an answer can name. The first five are the theme of the page. The
 // other four say what something means, and stand apart from the paper on a
 // light page and on a dark one until the theme has a color of its own for them.
 const paints = {
   ink: 'var(--tp-answer-ui-ink-used)',
   muted: 'var(--tp-answer-ui-muted-used)',
-  signal: 'var(--tp-answer-ui-mark-used, var(--tp-answer-ui-signal-used))',
+  signal: 'var(--tp-answer-ui-mark-used)',
   tint: 'var(--tp-answer-ui-muted-used)',
   paper: 'var(--tp-answer-ui-paper-used)',
-  good: 'var(--tp-answer-ui-good-used, #2a9d5c)',
-  warn: 'var(--tp-answer-ui-warn-used, #c77700)',
-  bad: 'var(--tp-answer-ui-bad-used, #e5484d)',
-  info: 'var(--tp-answer-ui-info-used, #3b82f6)',
+  ...tonePaints,
 };
 // The fifth and sixth line. The first four have the colors of a chart.
 const more = ['#d1477a', '#6f7f1f'];
@@ -18,7 +17,7 @@ const ink = 'var(--tp-answer-ui-ink-used)';
 const paper = 'var(--tp-answer-ui-paper-used)';
 const muted = 'var(--tp-answer-ui-muted-used)';
 const line = 'var(--tp-answer-ui-line-used)';
-const accent = 'var(--tp-answer-ui-mark-used, var(--tp-answer-ui-signal-used))';
+const accent = 'var(--tp-answer-ui-mark-used)';
 
 /** The part of the default style sheet that plots use. It goes inside `answerUiStyles`. */
 export const plotStyles = `.tp-answer-ui-view .xy { display: block; width: 100%; min-width: 0; margin: 0; box-sizing: border-box; }
@@ -29,11 +28,11 @@ export const plotStyles = `.tp-answer-ui-view .xy { display: block; width: 100%;
 .tp-answer-ui-view .xy-x { margin-top: 2px; padding-left: var(--xy-left, 0px); padding-right: var(--xy-right, 0px); text-align: center; }
 .tp-answer-ui-view .xy-pic { position: relative; }
 .tp-answer-ui-view .xy-svg { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
-.tp-answer-ui-view .xy-svg text { font: 500 12px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; fill: ${ink}; }
-.tp-answer-ui-view .xy-svg text.xy-tick { font-size: 11px; font-weight: 400; fill: ${muted}; }
+.tp-answer-ui-view .xy-svg text { font: 500 12px/1 var(--tp-answer-ui-sans-used, system-ui, sans-serif); font-variant-numeric: tabular-nums; fill: ${ink}; }
+.tp-answer-ui-view .xy-svg text.xy-tick { font-size: 11px; font-weight: 500; fill: ${muted}; }
 .tp-answer-ui-view .xy-field { overflow: hidden; }
 .tp-answer-ui-view .xy-grid line { stroke: ${line}; stroke-width: 1; shape-rendering: crispEdges; }
-.tp-answer-ui-view .xy-grid line.xy-up { stroke-opacity: 0.6; }
+.tp-answer-ui-view .xy-grid line.xy-up { stroke-opacity: 0.8; }
 .tp-answer-ui-view .xy-grid line:is(.xy-foot, .xy-zero) { stroke: ${muted}; stroke-opacity: 0.7; }
 /* Every painted thing has one color, in --paint. */
 .tp-answer-ui-view .xy [data-series] { --paint: var(--series, ${accent}); }
@@ -87,9 +86,11 @@ ${Object.entries(paints)
 .tp-answer-ui-view .xy-handle[data-move] .xy-grip { fill: ${accent}; filter: drop-shadow(0 1.5px 1.5px rgb(0 0 0 / 0.45)); }
 .tp-answer-ui-view .xy-handle:focus-visible .xy-ring { opacity: 1; }
 /* The key, and the values at the mark. */
-.tp-answer-ui-view .xy-key, .tp-answer-ui-view .xy-read { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: max(13px, 0.8125em); }
+.tp-answer-ui-view .xy-key, .tp-answer-ui-view .xy-read { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; font-size: max(13px, 0.8125em); overflow-wrap: anywhere; }
 .tp-answer-ui-view .xy :is(.xy-key, .xy-read, .xy-y, .xy-x)[hidden] { display: none; }
 .tp-answer-ui-view .xy-key span { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; }
+.tp-answer-ui-view .xy-read { padding: 8px 12px; border-radius: var(--tp-answer-ui-radius-used); box-shadow: inset 0 0 0 1px ${line}; background: ${paper}; }
+.tp-answer-ui-view .xy-read .xy-where b { padding: 0 5px; border-radius: 4px; color: ${paper}; background: ${ink}; box-sizing: border-box; }
 /* A name and its amount are words on a line. Where both have no room the amount goes on to the next line as one piece, so the name keeps its words. */
 .tp-answer-ui-view .xy-read > span { --dash: 14px; position: relative; min-width: 0; line-height: 1.5; }
 .tp-answer-ui-view .xy-read > span:not(.xy-where) { padding-left: calc(var(--dash) + 6px); }
@@ -102,8 +103,7 @@ ${Object.entries(paints)
 .tp-answer-ui-view .xy-read > span:is([data-dash='1'], [data-dash='2']) { --dash: 18px; }
 .tp-answer-ui-view .xy-read > span:is([data-dash='3'], [data-dash='4'], [data-dash='5']) { --dash: 24px; }
 .tp-answer-ui-view .xy-read b { display: inline-block; max-width: 100%; font-weight: 650; }
-.tp-answer-ui-view .xy-read > span > span { margin-right: 6px; color: ${muted}; }
-.tp-answer-ui-view .xy-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tp-answer-ui-view .xy-read > span > span:not(:empty) { margin-right: 6px; color: ${muted}; }
 .tp-answer-ui-view .xy { position: relative; }
 /* The colors a person picked for all pages. A drawing keeps the ones it is given, so each is named here. */
 @media (forced-colors: active) {
@@ -115,6 +115,7 @@ ${Object.entries(paints)
   .tp-answer-ui-view .xy [data-series='5'] { --series: GrayText; }
   .tp-answer-ui-view .xy-svg text.xy-name, .tp-answer-ui-view .xy-svg text.xy-tick { fill: CanvasText; }
   .tp-answer-ui-view .xy-leads line { stroke: CanvasText; }
+  .tp-answer-ui-view .xy-read .xy-where b { outline: 1px solid CanvasText; }
   .tp-answer-ui-view .xy-y, .tp-answer-ui-view .xy-x, .tp-answer-ui-view .xy-read > span > span { color: CanvasText; }
   .tp-answer-ui-view .xy-thumb, .tp-answer-ui-view .xy-handle[data-move] .xy-grip { fill: Highlight; stroke: Canvas; filter: none; }
 }

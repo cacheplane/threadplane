@@ -122,3 +122,27 @@ Keep [paid collection and offline scoring](DEVELOPMENT.md#evaluate-natural-quest
 Keep durable control snapshots, inline A2UI and JSON Render, a general plug-in system, app commands and workflow orchestration outside the first release. Exclude unrestricted JavaScript. Add new controls when real questions demonstrate a gap.
 
 An app can opt in to sending the settings of used controls with the next message, for a follow-up such as “What if I double that?”. See the [reference](REFERENCE.md#tell-the-model-where-people-left-the-controls). Nothing is sent unless the app reads the settings. Treat the submitted values as untrusted. Moving a control alone never sends them. Whether this stays in the first release is still to be decided.
+
+### Can the existing agent decide when interaction helps?
+
+**Opt-in experiment.** The [configured model](REFERENCE.md#generate-model-instructions) can decide in its normal answer turn. The [LangGraph.js instruction resolver](../middleware/src/langgraph/answer-ui.ts) and [Python chat agent](../../examples/chat/python/src/graph.py) share a catalog. They keep explicit output constraints and rendered-control hints. When one specialized example applies, it replaces the generic example. The application retains control over permissions and execution.
+
+Keep rules as the default. In two runs with `gpt-5.4-mini` at low effort, model-led guidance passed 39 of 60 transfer turns both times, compared with 35 for rules. Across 54 open turns the counts were 38 and 37. Nine standalone tools in the transfer suite received extra prose in both model-led runs. In the open set, four explanations lacked an interactive example on both runs. These automated checks cover two panels. They do not establish a gain on the entire held-out matrix.
+
+At `990f862cb`, 484 of 600 held-out turns passed twice. Of the 116 that missed, 112 had a format error on at least one run. In the Python decorator example, switching between two wrappers helped explain a missing return value. The follow-up “`print(load_prices.__name__)` says wrapper, is that a problem?” needed a verdict and a small fix. The [follow-up rules](server/conversation.ts) encouraged a second demonstration.
+
+The [fixed-history experiment](DEVELOPMENT.md#isolate-selection-and-generation) now separates the effect of format guidance from the effect of suggesting components. With `gpt-6.2-sol` at medium effort on 62 open programming turns, 26 passed twice with the original model policy. Giving the intended format raised that to 62. Adding component names and their catalog groups gave 61. The remaining miss was a static note where a reader needed to try a change. The supplied format is diagnostic information unavailable in normal chat.
+
+The effect depends on the questions and generator. On 54 mixed-topic turns, replay, target format and target format with components scored 51, 53 and 54 with the chat model. An earlier experiment on those questions with `gpt-5.4-mini` at low effort scored 40, 43 and 39. The smaller model sometimes returned a static diagram with nothing a reader could change. Each experiment fixed its own prior replies. These figures compare the interventions within each experiment.
+
+We compared [both policies](server/capabilities.ts) on the same 600 held turns in 234 conversations with two fresh collections per policy, using `gpt-6.2-sol` at medium effort. The revised opt-in reuses existing hints for worked examples and measurements. The two policies still share a catalog and make one request per turn.
+
+| Policy | Turns passing twice | Conversations passing twice | Repeated missing examples | Repeated unwanted blocks |
+| --- | ---: | ---: | ---: | ---: |
+| Default rules | 479 | 146 | 40 | 39 |
+| Previous model opt-in | 383 | 113 | 157 | 10 |
+| Revised model opt-in | 464 | 139 | 54 | 42 |
+
+The last two columns count prose alone on a mixed target and any block on a prose target, respectively. They omit other errors and decisions that varied between runs. On a separate panel of 32 fresh turns the rules passed 29 twice and the revised opt-in passed 27. A broader exception for simple checks passed all 62 calibration turns twice but only 400 of 600 held turns. We kept that exception out of the revised catalog.
+
+**Next decision.** Keep the rules as the default. Review the two conflicting prose and interaction targets separately, preserving the existing benchmark. On a new blind sample, test whether the existing agent can decide which request changes the task and which asks for a reading from an existing control. Compare whole-thread success, both error directions, instruction size, latency and cost. Consider a separate classifier only if it beats the default on complete conversations and justifies another request.

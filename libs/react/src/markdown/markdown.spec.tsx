@@ -44,6 +44,26 @@ const dispositions = {
 } satisfies Record<MarkdownNode['type'], string>;
 
 describe('Markdown', () => {
+  it('keeps a rich cell focused as the last row streams and its columns stay labelled', async () => {
+    const content = '| Name | Cost |\n| --- | ---: |\n| [Pro](/pro) | **3** |\n| New |';
+    const stream = createMarkdown({ generation: 'a', phase: 'streaming', content });
+    const view = render(<Markdown snapshot={stream.getSnapshot()} />);
+    const link = view.getByRole('link');
+    link.focus();
+    const first = view.container.querySelector('tbody tr');
+    const partial = view.container.querySelector('tbody tr:last-child');
+    await vi.dynamicImportSettled();
+    stream.update({ generation: 'a', phase: 'complete', content: content + ' 42 |\n' });
+    view.rerender(<Markdown snapshot={stream.getSnapshot()} />);
+    expect(view.container.querySelector('tbody tr')).toBe(first);
+    expect(view.container.querySelector('tbody tr:last-child')).toBe(partial);
+    expect(document.activeElement).toBe(link);
+    expect(view.container.querySelector('strong')?.textContent).toBe('3');
+    expect(view.container.querySelector('tbody tr:last-child td:last-child')?.textContent).toBe('42');
+    expect(view.container.querySelectorAll('th[scope="col"]')).toHaveLength(2);
+    stream.dispose();
+  });
+
   it('marks a fenced block with its language for an application highlighter', () => {
     const code = (content: string) =>
       render(<Markdown snapshot={snapshot(content)} />).container.querySelector('pre code') as HTMLElement;

@@ -53,6 +53,36 @@ describe('checkMessage', () => {
     });
   });
 
+  test('identifies an uncalled method before a conditional drawing loses its label', () => {
+    const source = program(
+      `<svg width={120} height={40} label="Extra length">
+        {n > 3 && <text x={60} y={24}>{n.toFixed(1).replace}</text>}
+      </svg>`
+    );
+    const message = block(source);
+    const reason = 'Text has no field .replace. Use the text directly or call a supported method';
+    expect(only(source)).toEqual([{ index: 0, line: 7, message: reason }]);
+    expect(correctionRequest(message)?.input).toContain('Line 7: ' + reason);
+    expect(() => compileMessage(message)).toThrow(/\.replace/);
+    const fixed = source.replace('.replace}', '.replace(".0", "") + " cm"}');
+    expect(only(fixed)).toEqual([]);
+    expect(applyCorrection(message, fixed)).toBe(block(fixed));
+  });
+
+  test('distinguishes a field on text from a record field, a length or an index', () => {
+    const label = '<text>{String(n).trim}</text>';
+    expect(only(program(label))[0].message).toContain('.trim');
+    expect(only(program(label, '  const String = x => ({ trim: x })\n'))).toEqual([]);
+    for (const expression of [
+      'n.toFixed(1).length',
+      'n.toFixed(1)[0]',
+      'String(n).trim().toUpperCase()',
+      'n.toFixed(1).missing ?? "fallback"',
+      '[{ replace: "first" }].find(row => row.replace).replace',
+    ])
+      expect(only(program(`<text>{${expression}}</text>`)), expression).toEqual([]);
+  });
+
   test('names the line of the mistake, not the one where compilation stopped', () => {
     // The first element is compiled at line 9, together with the hooks above.
     const clock = program(

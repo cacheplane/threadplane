@@ -1,0 +1,1319 @@
+{
+  "domain": "math",
+  "area": "data-probability",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "data-probability-01",
+      "persona": "library volunteer summarizing a reading challenge",
+      "register": "pasted-data",
+      "need": "Choose a measure of typical reading time and revisit it after a data correction.",
+      "turns": [
+        {
+          "say": "Minutes read yesterday per person: 10, 15, 15, 20, 90. My average is 30 but that doesn't sound typical. Why?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single high value pulls the mean away from the center of the observations.",
+            "layout": "Confirm the mean and state the median. Plot individual values with both centers marked.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Place one dot per reader on a common scale. Stack the two 15s and mark the mean and median separately."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the mean, median and number of readers in the sample."
+              }
+            ],
+            "interactions": [],
+            "defaults": "All five values included, mean 30 minutes and median 15 minutes.",
+            "mustBeTrue": [
+              "The sum is 150 and the mean is 30.",
+              "The middle sorted value is 15.",
+              "Four of the five readers recorded less than the mean."
+            ]
+          }
+        },
+        {
+          "say": "Oops that last person wrote 9.0. Can you show how much that one typo changed things?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both the rank and the magnitude of the corrected entry change.",
+            "layout": "Compare the two summaries in minutes. Highlight the corrected point and keep the other observations fixed.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between the original 90 and corrected 9 minutes."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Reposition the changed value and update the mean and median marks."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Keep original and corrected averages and medians side by side."
+              }
+            ],
+            "interactions": [
+              "Switch to the original data. Mean rises to 30 and median stays 15.",
+              "Switch back. Mean drops by 16.2 minutes."
+            ],
+            "defaults": "Corrected sample 9, 10, 15, 15, 20.",
+            "mustBeTrue": [
+              "The corrected sum is 69 and the mean is 13.8.",
+              "The median is 15 in both versions."
+            ]
+          }
+        },
+        {
+          "say": "Give me one line for the bulletin using the corrected numbers. no chart",
+          "intent": "reformat",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs a sentence ready to publish.",
+            "layout": "Write one sentence with the sample size and either or both labeled summaries.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Attribute a median of 15 minutes or a mean of 13.8 minutes to these five readers yesterday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Every reported summary uses the corrected 9 minutes.",
+              "Avoid generalizing to all library readers."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "metric",
+        "segmented-control",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-02",
+      "persona": "student comparing two teams' scores",
+      "register": "conversational",
+      "need": "Distinguish center from spread and choose a measure of variability.",
+      "turns": [
+        {
+          "say": "Team A got 4 5 5 5 6 and B got 1 3 5 7 9. How can they both have the same average?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A shared axis reveals different spreads around the same center.",
+            "layout": "Give the shared mean first. Align the two sets of dots on identical integer scales.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Use two rows labeled A and B on a common scale and stack repeated observations at 5."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare count, sum, mean and range for each team."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Five scores per team, all included.",
+            "mustBeTrue": [
+              "Each total is 25 and each mean is 5.",
+              "Team A spans 4 to 6, range 2. Team B spans 1 to 9, range 8."
+            ]
+          }
+        },
+        {
+          "say": "the worksheet says mean absolute deviation. can you show the distance for each score?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A worked table ties each observation to its absolute distance from the shared mean.",
+            "layout": "State which team spreads out more. Pair each list of scores with the five distances and their mean.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Show A distances 1, 0, 0, 0, 1 and B distances 4, 2, 0, 2, 4. Include repeated scores."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Divide each total absolute distance by five."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use mean 5 for both teams.",
+            "mustBeTrue": [
+              "Team A has mean absolute deviation 2/5 = 0.4.",
+              "Team B has mean absolute deviation 12/5 = 2.4."
+            ]
+          }
+        },
+        {
+          "say": "If they all got two bonus points would that change those distances?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A common shift cancels in each difference.",
+            "layout": "Say no and explain what happens to the mean.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Point out that every score and the mean move up by two together."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Both means become 7.",
+              "Both sets of absolute deviations remain unchanged."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "table",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-03",
+      "persona": "art club member comparing survey results",
+      "register": "messy",
+      "need": "Distinguish counts from proportions with unequal group sizes.",
+      "turns": [
+        {
+          "say": "morning group 12 out of 20 want watercolors, evening 15 out of 30. which group likes them more?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The direction reverses depending on whether the reader compares counts or shares.",
+            "layout": "Report both readings explicitly. Use one common percentage scale with exact counts beside the rates.",
+            "elements": [
+              {
+                "kind": "fraction-strip",
+                "purpose": "Show two equal-width wholes with 12/20 and 15/30 highlighted and labeled by group."
+              },
+              {
+                "kind": "table",
+                "purpose": "List votes, respondents and share for each group."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Morning 60%, evening 50%.",
+            "mustBeTrue": [
+              "Evening has three more votes.",
+              "Morning has the higher proportion by 10 percentage points."
+            ]
+          }
+        },
+        {
+          "say": "so 55% if we put them together?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The pooled share comes from one ratio of totals.",
+            "layout": "Give the pooled result and explain why the simple average misses.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Add 12 and 15, then divide by 20 + 30."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "27 of 50 respondents chose watercolors, equal to 54%.",
+              "The groups have different sizes."
+            ]
+          }
+        },
+        {
+          "say": "Can I add late votes to just the evening class and watch the combined percentage? They all chose watercolors.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both numerator and denominator grow with each additional vote.",
+            "layout": "Keep morning fixed and link late votes to the updated evening and combined rows.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "Add 0 through 10 new evening respondents."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the changing counts and percentages in each class and overall."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Write the pooled share as (27 + n)/(50 + n)."
+              }
+            ],
+            "interactions": [
+              "At five late votes show 20/35 in the evening and 32/55 overall, about 58.2%.",
+              "At ten late votes the evening group has 25/40 and the pooled share is 37/60."
+            ],
+            "defaults": "Zero late votes, pooled rate 54%.",
+            "mustBeTrue": [
+              "Every late vote increments the total as well as the count in favor.",
+              "The morning share stays 60%."
+            ]
+          }
+        },
+        {
+          "say": "how many of those extra yes votes would get the evening group level with the morning group? mark that point for me",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The target is a share of a changing denominator, best checked against the fixed morning rate.",
+            "layout": "Explain that equality falls between two possible counts. Mark the first count that beats the morning share on a graph of evening share against additional yes votes.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot the evening percentage at whole counts 0 through 10. Draw a 60% reference line and label the points at 7 and 8 votes."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Solve (15 + n)/(30 + n) = 0.60."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The point at 8 votes is highlighted as the first one above the reference.",
+            "mustBeTrue": [
+              "The real-valued solution is 7.5, so exact equality is impossible with whole votes.",
+              "At 7 the share is 22/37, about 59.46%. At 8 it is 23/38, about 60.53%.",
+              "Eight extra votes are needed to reach or exceed the morning share."
+            ]
+          }
+        },
+        {
+          "say": "take the first whole number that beats it. what's the pooled result now?",
+          "intent": "calculate",
+          "dependsOn": [
+            0,
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested calculation uses the first integer above the threshold.",
+            "layout": "Give the revised numerator, denominator and percentage on one line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Add eight yes votes to the original combined tally of 27 out of 50."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "35/58 is about 60.34%.",
+              "The eight extra votes count in both totals."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "fraction-strip",
+        "table",
+        "text",
+        "stepper",
+        "formula",
+        "plot"
+      ]
+    },
+    {
+      "id": "data-probability-04",
+      "persona": "student assembling a frequency display",
+      "register": "pasted-data",
+      "need": "Bin observations correctly at boundaries and see how changing bins changes the picture.",
+      "turns": [
+        {
+          "say": "0, 3, 4, 5, 5, 6, 9, 10, 12, 14 books read. Can you make a histogram with groups 0–4, 5–9, 10–14?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Grouping individual counts into intervals requires an unambiguous rule at the edges.",
+            "layout": "Display adjacent equal-width bins with the count written on each bar and the axes named.",
+            "elements": [
+              {
+                "kind": "new:histogram",
+                "purpose": "Use horizontal axis books read and vertical axis number of readers. Draw bins with heights 3, 4 and 3."
+              },
+              {
+                "kind": "text",
+                "purpose": "State the number of observations and the interval convention."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Three five-integer bins, ten readers.",
+            "mustBeTrue": [
+              "Both observations of 5 are in the middle group.",
+              "The value 10 is in the final group.",
+              "The frequencies sum to ten."
+            ]
+          }
+        },
+        {
+          "say": "can I change the bin width myself? what happens if it's 3?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing widths can hide patterns or create apparent peaks while the sample stays the same.",
+            "layout": "Begin with width three and place a width control beside the total count.",
+            "elements": [
+              {
+                "kind": "stepper",
+                "purpose": "Set the bin width in whole numbers from 1 through 5 with origin 0."
+              },
+              {
+                "kind": "new:histogram",
+                "purpose": "Regroup the same ten values. Include empty bins and the bin containing 14."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Keep the total number of readers visible."
+              }
+            ],
+            "interactions": [
+              "At width 3, display counts 1, 4, 1, 2 and 2.",
+              "At width 5, recover 3, 4 and 3.",
+              "At width 1, the bar for 5 has height 2."
+            ],
+            "defaults": "Width 3. Bins 0–2, 3–5, 6–8, 9–11, 12–14.",
+            "mustBeTrue": [
+              "Every original value contributes exactly once at every width.",
+              "The total count stays ten."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:histogram",
+        "text",
+        "stepper",
+        "metric"
+      ]
+    },
+    {
+      "id": "data-probability-05",
+      "persona": "manager of a community reading room",
+      "register": "conversational",
+      "need": "Preserve the difference between a missing observation and an observed zero.",
+      "turns": [
+        {
+          "say": "Can you graph our visitor counts Mon 12, Tue 14, Wed missing, Thu 13, Fri 0? Wednesday the counter broke, Friday really was zero.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A gap and a zero have different meanings on the same chart.",
+            "layout": "Show all weekdays and a break at Wednesday. Label Friday directly at zero.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot 12, 14, a missing value, 13 and 0 in order. Break the line on either side of Wednesday."
+              },
+              {
+                "kind": "text",
+                "purpose": "State that Wednesday has no recorded count."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Five weekdays visible, four observed values.",
+            "mustBeTrue": [
+              "Wednesday is neither filled with zero nor interpolated.",
+              "Friday has a recorded count of zero."
+            ]
+          }
+        },
+        {
+          "say": "average for the days we know then?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The operation depends entirely on counting the four known days.",
+            "layout": "Give the mean and a compact calculation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use (12 + 14 + 13 + 0) divided by four."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "39/4 = 9.75 visitors per observed day.",
+              "Friday is included and Wednesday is excluded."
+            ]
+          }
+        },
+        {
+          "say": "found a paper tally for Wednesday, it was 11. update both please",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction should close the gap and change the denominator together.",
+            "layout": "Show the new five-day mean alongside the updated weekly line.",
+            "elements": [
+              {
+                "kind": "line-chart",
+                "purpose": "Plot 12, 14, 11, 13, 0 with the recovered Wednesday observation marked."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show 50 visitors over 5 days and a daily mean of 10."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Wednesday restored to 11, Friday still zero.",
+            "mustBeTrue": [
+              "All five days now have observed values.",
+              "The updated mean is 50/5 = 10."
+            ]
+          }
+        },
+        {
+          "say": "Can you add a switch to include or exclude Friday? Keep Wednesday's correction either way.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user wants to test the effect of a genuine zero without losing a separate correction.",
+            "layout": "Keep the complete chart and show which days count toward the mean. Name the denominator explicitly.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Include Friday in the mean."
+              },
+              {
+                "kind": "line-chart",
+                "purpose": "Always draw Wednesday at 11 and Friday at zero, identifying Friday when excluded from the calculation."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show total visits, days included and the resulting mean."
+              }
+            ],
+            "interactions": [
+              "Exclude Friday. The sum stays 50 and the mean rises to 12.5 over four days.",
+              "Reinclude Friday for a five-day mean of 10."
+            ],
+            "defaults": "Friday included, 50 visits and 10 per day.",
+            "mustBeTrue": [
+              "Wednesday retains the corrected 11.",
+              "Excluding a known zero changes the denominator in this comparison."
+            ]
+          }
+        },
+        {
+          "say": "If I'm reporting the whole week which number would you put in the email?",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The scope of the report determines whether a measured zero belongs in the average.",
+            "layout": "Recommend the full five-day figure and give one reason.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State that the room averaged ten visitors per weekday over the five reported days, including Friday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "All five weekdays have known counts after the correction.",
+              "The recommendation is 10 visitors per day."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "text",
+        "line-chart",
+        "metric",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "data-probability-06",
+      "persona": "reader checking a misleading chart",
+      "register": "terse",
+      "need": "Explain how a shortened baseline changes the apparent size of a difference.",
+      "turns": [
+        {
+          "say": "Two bars labeled 98 and 100 look like one is twice as big. Axis starts at 96. Can you show why that's misleading?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The visual ratio depends on bar lengths measured from the baseline.",
+            "layout": "Explain the 2-unit difference. Let the viewer compare the misleading version with a zero-based one under clear labels.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch the lower axis bound between zero and 96."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Keep the underlying values 98 and 100 and label the starting value explicitly in both views."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the absolute difference and relative change from 98."
+              }
+            ],
+            "interactions": [
+              "Switch to 96. The visible bar lengths are 2 and 4.",
+              "Switch back to zero. The bars are nearly equal."
+            ],
+            "defaults": "Zero-based view with the truncated alternative labeled as such.",
+            "mustBeTrue": [
+              "The values differ by 2, or about 2.04% of 98.",
+              "The shortened baseline creates the apparent two-to-one length ratio."
+            ]
+          }
+        },
+        {
+          "say": "What's a short caption I can put under the fixed chart?",
+          "intent": "reformat",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The chart is already fixed and the reader wants copy only.",
+            "layout": "Give one neutral caption that describes the numerical difference.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Compare 100 with 98 in units, without assigning a cause or a time period."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The caption preserves the two supplied values.",
+              "The absolute difference is 2."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "bar-chart",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-07",
+      "persona": "math club member trying a coin puzzle",
+      "register": "novice",
+      "need": "Count equally likely outcomes and distinguish exactly one from at least one.",
+      "turns": [
+        {
+          "say": "If I flip a fair coin twice why isn't getting one head a one in three chance? There's zero one or two heads.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Three possible counts hide four equally likely ordered outcomes.",
+            "layout": "Identify the probability of exactly one head and show which branches contribute to it.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "Branch to H or T twice, with equal probabilities and four labeled leaves HH, HT, TH and TT."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Highlight HT and TH and show two favorable outcomes out of four."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Two independent fair flips, exactly one head selected.",
+            "mustBeTrue": [
+              "HT and TH are different ordered outcomes.",
+              "The probabilities for zero, one and two heads are 1/4, 1/2 and 1/4."
+            ]
+          }
+        },
+        {
+          "say": "Can I switch that between exactly one and at least one?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the event should leave the sample space untouched.",
+            "layout": "Put the choice above the original outcomes. Update the highlighted leaves and their total.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose exactly one or at least one head."
+              },
+              {
+                "kind": "tree-diagram",
+                "purpose": "Keep all four leaves visible and mark only those satisfying the selected rule."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the favorable count and probability."
+              }
+            ],
+            "interactions": [
+              "Switch to exactly one and remove HH for a probability of 1/2.",
+              "Return to at least one for 3/4."
+            ],
+            "defaults": "At least one head, three outcomes selected.",
+            "mustBeTrue": [
+              "TT never qualifies for either rule.",
+              "HH qualifies only for at least one."
+            ]
+          }
+        },
+        {
+          "say": "what if the first flip is already tails and we want at least one head?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Conditioning leaves just one fair flip to consider.",
+            "layout": "Give the chance for the remaining flip and explain why.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say the second toss must be heads and has probability one half."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The surviving possibilities are TH and TT.",
+              "Exactly one of those two possibilities qualifies."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tree-diagram",
+        "metric",
+        "segmented-control",
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-08",
+      "persona": "teacher building a probability lesson with counters",
+      "register": "conversational",
+      "need": "Compare dependent draws with replacement and without replacement.",
+      "turns": [
+        {
+          "say": "There's a bag of 3 yellow counters and 2 purple ones. I pick two at random without putting the first back. Can you draw the chances of getting two yellow?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "After the first draw, the branch probabilities must reflect which color left the bag.",
+            "layout": "Give the result and trace the two-yellow path through a labeled tree.",
+            "elements": [
+              {
+                "kind": "tree-diagram",
+                "purpose": "Show first-draw chances 3/5 and 2/5. After yellow use 2/4 and 2/4, after purple use 3/4 and 1/4."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Multiply 3/5 by 2/4 for the two-yellow event."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Two draws without replacement.",
+            "mustBeTrue": [
+              "The chance of two yellows is 3/10 or 30%.",
+              "There are four counters left for the second draw."
+            ]
+          }
+        },
+        {
+          "say": "add a switch so they can see what changes if I put it back in",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A toggle shows the changed second draw while the first remains fixed.",
+            "layout": "Keep the two-yellow path marked and update the second branch labels and final percent.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Put the first counter back before drawing again."
+              },
+              {
+                "kind": "tree-diagram",
+                "purpose": "Update both sets of second-draw branches for the selected rule."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the resulting chance of two yellow counters."
+              }
+            ],
+            "interactions": [
+              "Turn replacement off. Second yellow given yellow changes from 3/5 to 2/4 and the total falls to 30%.",
+              "Turn it back on. Both second-draw splits return to 3/5 yellow and 2/5 purple."
+            ],
+            "defaults": "Replacement on, 36% for two yellows.",
+            "mustBeTrue": [
+              "With replacement the probability is 9/25.",
+              "The difference between the two probabilities is 6 percentage points."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "tree-diagram",
+        "formula",
+        "checkbox",
+        "metric"
+      ]
+    },
+    {
+      "id": "data-probability-09",
+      "persona": "student learning to read scatterplots",
+      "register": "pasted-data",
+      "need": "Spot a point far from an otherwise clear trend and avoid making a causal claim.",
+      "turns": [
+        {
+          "say": "Practice sessions, puzzle score\n1, 2\n2, 4\n3, 6\n4, 8\n5, 3\nCan I see the pattern and which one's odd?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two numeric variables call for individual points, keeping the unusual pair visible.",
+            "layout": "Identify the last pair and show all five observations at their numeric positions.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Put practice sessions on x and puzzle score on y. Label (5, 3) without joining the observations."
+              },
+              {
+                "kind": "text",
+                "purpose": "Describe the first four pairs following y = 2x and the last falling below that pattern."
+              }
+            ],
+            "interactions": [],
+            "defaults": "All five observed pairs retained.",
+            "mustBeTrue": [
+              "At five sessions the observed score is 3.",
+              "The first four scores increase by two per additional session.",
+              "The unusual value is not automatically an error."
+            ]
+          }
+        },
+        {
+          "say": "so practicing causes higher scores?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A methodological caution is more useful than a second chart.",
+            "layout": "Give a direct response and one plausible alternative explanation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say these five observations alone cannot establish causality and mention prior experience as a possible factor."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Association alone does not establish causation.",
+              "The data provide no information about how practice was assigned."
+            ]
+          }
+        },
+        {
+          "say": "let me hide and bring back the odd point without changing the axes",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Fixed axes allow an honest comparison of the pattern with and without the observation.",
+            "layout": "Provide a reversible visibility control and label the active sample size.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Include the point (5, 3)."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Retain both axis ranges and toggle only the fifth point."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the displayed number of observations."
+              }
+            ],
+            "interactions": [
+              "Hide (5, 3). Four points remain exactly on y = 2x.",
+              "Restore it. Five points reappear on the same axes."
+            ],
+            "defaults": "All five points shown.",
+            "mustBeTrue": [
+              "The underlying data are unchanged.",
+              "Both states keep room for the point (5, 3)."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "text",
+        "checkbox",
+        "metric"
+      ]
+    },
+    {
+      "id": "data-probability-10",
+      "persona": "student checking how an outlier is identified",
+      "register": "expert",
+      "need": "Compute quartiles using an explicit convention and distinguish a fence from a whisker.",
+      "turns": [
+        {
+          "say": "Can you show a box plot for 1, 2, 3, 4, 5, 6, 7, 20 using medians of the two halves and the 1.5 IQR rule?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The extreme point and the whisker must be represented separately.",
+            "layout": "State the quartiles and show a horizontal box with the outlier labeled separately.",
+            "elements": [
+              {
+                "kind": "new:box-plot",
+                "purpose": "Place the box between 2.5 and 6.5 with median 4.5, whiskers at 1 and 7, and a separate dot at 20."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show IQR 4 and fences at −3.5 and 12.5."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Eight sorted values and the median-of-halves convention.",
+            "mustBeTrue": [
+              "The lower-half and upper-half medians are 2.5 and 6.5.",
+              "20 exceeds the upper fence of 12.5.",
+              "The upper whisker ends at 7."
+            ]
+          }
+        },
+        {
+          "say": "If the cutoff is 12.5 why end the line at 7?",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The distinction is definitional and refers directly to the existing plot.",
+            "layout": "Explain the cutoff, then identify the most extreme data point within it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State that 7 is the largest observed value within the upper fence."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "12.5 is a threshold used to classify observations.",
+              "There is no observed value between 7 and 12.5."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "new:box-plot",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-11",
+      "persona": "learner working with two-way tables",
+      "register": "conversational",
+      "need": "Choose the right denominator when a conditional question is reversed.",
+      "turns": [
+        {
+          "say": "Our club has 10 beginners and 20 returning members. 6 beginners and 4 returners chose Tuesday. Of the Tuesday people, what fraction are beginners? Can you lay it out?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A two-way table reveals which total goes under the fraction.",
+            "layout": "Answer three fifths. Highlight the Tuesday column and distinguish the relevant cell and column total.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Cross beginner and returning rows with Tuesday and other columns. Show 6, 4 and 4, 16 respectively plus totals."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Divide the 6 Tuesday beginners by the 10 Tuesday people."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Tuesday column selected. Overall total 30.",
+            "mustBeTrue": [
+              "10 members chose Tuesday.",
+              "6/10 = 3/5 of Tuesday members are beginners."
+            ]
+          }
+        },
+        {
+          "say": "bad example, I meant 12 beginners, still 6 on Tuesdays. Help me compare both ways of asking now.",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The correction removes a coincidence that previously made the denominators equal.",
+            "layout": "Update the table and show both directions next to their corresponding totals.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Use 12 beginners and 20 returners, with 6 and 4 respectively on Tuesday. Include the revised grand total."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Select beginners among Tuesday members or Tuesday among beginners."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Display 6/10 or 6/12 with the conditioning group named."
+              }
+            ],
+            "interactions": [
+              "Switch to the beginner row to show 50%.",
+              "Switch to the Tuesday column to show 60%."
+            ],
+            "defaults": "Corrected counts, Tuesday members as denominator.",
+            "mustBeTrue": [
+              "There are now 32 members overall and still 10 on Tuesday.",
+              "The two conditional proportions are 60% and 50%."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "formula",
+        "segmented-control"
+      ]
+    },
+    {
+      "id": "data-probability-12",
+      "persona": "newsletter editor checking survey wording",
+      "register": "conversational",
+      "need": "Recognize the limits of a self-selected sample.",
+      "turns": [
+        {
+          "say": "18 out of 20 people who answered our optional book club poll liked the new time. Can I say 90% of the whole club likes it?",
+          "intent": "decide",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A wording correction matters more than a chart for an unrepresentative sample.",
+            "layout": "Offer a one-sentence replacement and briefly explain the limitation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Attribute 90% to poll respondents and note that people who did not respond may differ."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "18 out of 20 is 90%.",
+              "The responses alone do not establish the views of the entire club."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-13",
+      "persona": "beginning statistics student checking a definition",
+      "register": "terse",
+      "need": "Resolve a tie for the most common value.",
+      "turns": [
+        {
+          "say": "mode of 2, 2, 3, 4, 4? do I average the tied ones?",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A frequency tie can be explained in one sentence.",
+            "layout": "Give both modes and the shared frequency.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say that 2 and 4 each occur twice and both are modes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The data are bimodal.",
+              "3 appears only once."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "data-probability-14",
+      "persona": "puzzle maker illustrating possible sums",
+      "register": "conversational",
+      "need": "Compare the frequency of sums of two fair dice using an exhaustive grid.",
+      "turns": [
+        {
+          "say": "Can you show all the ways two dice can make 7 and then let me try other sums?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A selectable grid distinguishes the ordered rolls that give each sum.",
+            "layout": "Display all 36 possible pairs, clearly labeling each die and marking the selected sum.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Use six rows and six columns for the two faces. Label each cell by its sum and highlight matching pairs."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Select an integer total from 2 to 12."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count matching outcomes and display the exact probability."
+              }
+            ],
+            "interactions": [
+              "Choose 2 to highlight (1, 1) only.",
+              "Choose 8 to highlight five pairs.",
+              "Choose 12 to highlight (6, 6) only."
+            ],
+            "defaults": "Two independent fair six-sided dice, sum 7 selected.",
+            "mustBeTrue": [
+              "Six ordered pairs sum to 7, giving a probability of 1/6.",
+              "There are 36 equally likely ordered outcomes."
+            ]
+          }
+        },
+        {
+          "say": "are 6 and 8 equally likely?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct comparison needs just the two counts and their common probability.",
+            "layout": "Confirm the tie and give the probability for each.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say five of 36 outcomes produce each sum."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Both 6 and 8 have probability 5/36.",
+              "Neither has as many outcomes as 7."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "classroom-outlier",
+      "persona": "Student practising averages",
+      "register": "classroom practice",
+      "need": "See how an extreme observation affects the mean and the middle of an ordered sample.",
+      "turns": [
+        {
+          "say": "Could I have a bare practice sheet for 3, 4, 5, 6 and 7? I want to change that last value and watch the mean and median.",
+          "intent": "vary-observation",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The student wants a practice sheet they can use on its own.",
+            "layout": "Place the editable fifth number beside the four fixed values and show both statistics together.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Allow the last observation to move above or below the other numbers."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the mean and median after each change."
+              }
+            ],
+            "interactions": [
+              "Replace 7 with 42, then try 1."
+            ],
+            "defaults": "Start with 3, 4, 5, 6 and 7.",
+            "mustBeTrue": [
+              "The initial mean and median are both 5.",
+              "At 42 the mean is 12 and the median is still 5.",
+              "Replacing the last observation with 1 changes the median to 4."
+            ]
+          }
+        },
+        {
+          "say": "I pushed the 7 up to 42. Why didn't the median budge? I'd like to move any one of the five numbers now and see which value lands in the middle when they're sorted.",
+          "intent": "explain-median",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reader needs to see how the middle rank changes when a different observation moves.",
+            "layout": "Explain why the largest observation can grow without affecting the middle. Keep the inputs in place and show a sorted copy with its middle value marked.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish changing the sum from changing the middle rank."
+              },
+              {
+                "kind": "input",
+                "purpose": "Make each of the five observations editable."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Sort the current observations numerically and mark the third."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Keep both statistics visible."
+              }
+            ],
+            "interactions": [
+              "Leave 42 alone and change 3 to 10. Check the middle value and restore 3."
+            ],
+            "defaults": "Keep the edited values 3, 4, 5, 6 and 42.",
+            "mustBeTrue": [
+              "Both 7 and 42 rank last in the original sample, so the third value remains 5.",
+              "Editing the first observation to 10 gives the order 4, 5, 6, 10, 42."
+            ]
+          }
+        },
+        {
+          "say": "I left the 42 and changed the 3 to 10. What's the new median?",
+          "intent": "read-median",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The student has supplied both edits and needs the new middle number.",
+            "layout": "Give the median with the five values in order.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the third observation in the revised sample."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Retain 42 and replace 3 with 10.",
+            "mustBeTrue": [
+              "The median of 4, 5, 6, 10 and 42 is 6."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "input",
+        "metric",
+        "text",
+        "cells"
+      ]
+    }
+  ]
+}

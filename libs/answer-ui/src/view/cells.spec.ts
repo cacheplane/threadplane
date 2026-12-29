@@ -594,9 +594,15 @@ test('the style sheet is scoped to the cells, and covers every reader', () => {
     const selector = rule.split('{')[0].trim();
     if (selector && !selector.startsWith('@') && !selector.startsWith('/*')) for (const each of selector.split(/,\s*(?![^(]*\))/)) expect(each.trim().startsWith('.tp-answer-ui-view .cells'), each).toBe(true);
   }
-  // Only the theme's own paints. The four with a meaning have a color for a page that has none yet.
-  const paints = new Set(cellsStyles.match(/--tp-answer-ui-[a-z-]+/g));
-  expect([...paints].sort()).toEqual(['bad', 'good', 'info', 'ink', 'mark', 'muted', 'paper', 'warn'].map((name) => `--tp-answer-ui-${name}-used`));
+  // Only the theme's own tokens. Each semantic color still has a fallback.
+  const tokens = new Set(cellsStyles.match(/--tp-answer-ui-[a-z-]+/g));
+  expect([...tokens].sort()).toEqual(
+    ['bad', 'good', 'info', 'ink', 'line', 'mark', 'mono', 'muted', 'paper', 'radius', 'tint', 'warn'].map(
+      (name) => `--tp-answer-ui-${name}-used`
+    )
+  );
+  expect(cellsStyles).toMatch(/\.cell\[data-paint\] \{[^}]*border-color:/);
+  expect(cellsStyles.split('@media (forced-colors: active)')[1]).toMatch(/\.cell\[data-paint\] \{[^}]*border-style: dashed/);
   for (const name of ['good', 'warn', 'bad', 'info']) expect(cellsStyles).toMatch(new RegExp(`var\\(--tp-answer-ui-${name}-used, #[0-9a-f]{6}\\)`));
   expect(cellsStyles).toContain('@media (forced-colors: active)');
   expect(cellsStyles).toContain('@media (hover: hover)');

@@ -154,6 +154,7 @@ export function createAnswerUiStore(
   function close() {
     const old = current;
     current = undefined;
+    edited = false;
     old?.controller.abort();
     old?.answer?.dispose();
   }
@@ -213,19 +214,24 @@ export function createAnswerUiStore(
         drawOffscreen:
           options.workers === 'managed' || options.workers === 'pooled',
         onFrame(frame) {
-          if (!signal.aborted)
-            update({
-              frame,
-              rejection: edited ? null : state.rejection,
-              status: state.status === 'ready' ? 'ready' : 'streaming',
-            });
+          if (signal.aborted) return;
+          const answersEdit = edited;
+          edited = false;
+          update({
+            // A no-op can return the identical frame. Let observers finish
+            // that edit now, before the next animation frame arrives.
+            frame: answersEdit && frame === state.frame ? { ...frame } : frame,
+            rejection: answersEdit ? null : state.rejection,
+            status: state.status === 'ready' ? 'ready' : 'streaming',
+          });
         },
         onPhase(phase) {
           if (!signal.aborted) update({ phase });
         },
         onInputRejected(rejection) {
+          if (signal.aborted) return;
           edited = false;
-          if (!signal.aborted) update({ rejection });
+          update({ rejection });
         },
         onError(error) {
           if (!signal.aborted) reportFailure(error, given);
@@ -319,8 +325,9 @@ export function createAnswerUiStore(
       };
     },
     input(index: number, value: InputValue) {
+      if (!current?.answer) return state.frame;
       edited = true;
-      current?.answer?.input(index, value);
+      current.answer.input(index, value);
       return state.frame;
     },
     retry,

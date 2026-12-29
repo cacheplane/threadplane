@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { darkOverrides } from '@threadplane/design-tokens';
 import { DEMOS } from './demos';
 import { DEMO_META, SOCIAL_CARD_PATH, SOCIAL_CARD_SIZE, canonicalUrl, demoMeta, socialCardUrl } from './demo-meta';
 import { SITE_X_CREATOR, SITE_X_SITE, clampMetaDescription } from './site-metadata';
@@ -114,7 +115,7 @@ describe('deployed demo index.html mirrors demo-meta', () => {
 
   it.each(DEMO_META)('$key theme-color matches the page background tokens', (meta) => {
     const doc = parseHead(meta.key);
-    expect(content(doc, 'meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toBe('#0f1116');
+    expect(content(doc, 'meta[name="theme-color"][media="(prefers-color-scheme: dark)"]')).toBe(darkOverrides.canvas);
     expect(content(doc, 'meta[name="theme-color"][media="(prefers-color-scheme: light)"]')).toBe('#ffffff');
   });
 });

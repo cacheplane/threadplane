@@ -20,7 +20,6 @@ describe('public-api auto-install side effect', () => {
     const canvas = document.documentElement.style
       .getPropertyValue('--ds-canvas')
       .trim();
-    // After PR #321 + #333: dark canvas is rgb(17, 17, 17)
-    expect(canvas).toBe('rgb(17, 17, 17)');
+    expect(canvas).toBe('#0b1622');
   });
 });

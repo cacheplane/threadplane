@@ -1,0 +1,183 @@
+{
+  "domain": "writing",
+  "area": "intent-continuity",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "revision-length",
+      "persona": "An editor fitting a notice on a small sign",
+      "register": "copy edit",
+      "need": "Adapt library signage to a character limit.",
+      "turns": [
+        {
+          "say": "Shorten “Please return all borrowed items at this desk” to at most 25 characters. Only the finished sign, please.",
+          "intent": "edit-notice",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 25,
+            "why": "The user wants sign text ready to print.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Count spaces within the limit.",
+            "mustBeTrue": [
+              "Keep a clear instruction to return items here."
+            ]
+          }
+        },
+        {
+          "say": "Will that fit if the sign shrinks to 18 characters? Tell me and give me a live text field with a remaining character count so I can edit it.",
+          "intent": "preview-limit",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The edited wording must update the available space.",
+            "layout": "A finding above a live preview of the sign.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Edit the proposed sign."
+              },
+              {
+                "kind": "metric",
+                "purpose": "See the remaining character count."
+              }
+            ],
+            "interactions": [
+              "Edit the proposed sign."
+            ],
+            "defaults": "Prefill the previous answer against an 18-character limit.",
+            "mustBeTrue": [
+              "Count spaces against the 18 character limit."
+            ]
+          }
+        },
+        {
+          "say": "Forget the counter. I’ll use “Returns here”. Give me that in uppercase without quotes or punctuation.",
+          "intent": "final-copy",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 12,
+            "why": "Only the uppercase copy should survive the revision.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the supplied replacement without quotation marks.",
+            "mustBeTrue": [
+              "Preserve the space between words."
+            ],
+            "exactText": "RETURNS HERE"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "text-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "workshop-agenda",
+      "persona": "A workshop facilitator",
+      "register": "rehearsal notes",
+      "need": "Switch from a spoken opening to a rehearsal checklist.",
+      "turns": [
+        {
+          "say": "Write a two-sentence welcome for a community mapmaking workshop. The first task is to mark a favorite spot. Give me only the words I should say.",
+          "intent": "draft-opening",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The speaker needs two lines of copy to read aloud.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the requested wording."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Open with the purpose of the activity.",
+            "mustBeTrue": [
+              "The opening invites people to mark a favorite place."
+            ]
+          }
+        },
+        {
+          "say": "Turn the arrival routine into a checklist I can tick off. Include handing out maps, reading the welcome and letting people mark a spot. Just the checklist.",
+          "intent": "rehearse",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Each arrival task should be independently checkable.",
+            "layout": "One standalone interactive block.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Mark each arrival task complete."
+              }
+            ],
+            "interactions": [
+              "Mark each arrival task complete."
+            ],
+            "defaults": "Start with three unchecked tasks.",
+            "mustBeTrue": [
+              "All three tasks can be completed independently."
+            ]
+          }
+        },
+        {
+          "say": "I’m dropping the printed maps. What should I say to get everyone to open the shared map instead? One short line, no checklist.",
+          "intent": "replace-line",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user needs spoken copy after changing the plan.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the requested wording."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Replace printed maps with a shared map.",
+            "mustBeTrue": [
+              "Ask everyone to open the shared map."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checklist"
+      ]
+    }
+  ]
+}

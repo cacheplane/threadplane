@@ -1,0 +1,540 @@
+[
+  {
+    "id": "print-queue",
+    "turn": 1,
+    "goals": [
+      "explore",
+      "create"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "step",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "print-queue",
+    "turn": 2,
+    "goals": [
+      "create",
+      "understand"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "copyable",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "print-queue",
+    "turn": 3,
+    "goals": [
+      "calculate",
+      "lookup"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "file-labels",
+    "turn": 1,
+    "goals": [
+      "lookup",
+      "calculate"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "file-labels",
+    "turn": 2,
+    "goals": [
+      "debug",
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "file-labels",
+    "turn": 3,
+    "goals": [
+      "debug",
+      "revise",
+      "understand"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "inspect",
+    "constraints": []
+  },
+  {
+    "id": "letter-slice",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "letter-slice",
+    "turn": 2,
+    "goals": [
+      "create",
+      "compare",
+      "explore"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "choose",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "letter-slice",
+    "turn": 3,
+    "goals": [
+      "create",
+      "lookup"
+    ],
+    "subjects": [
+      "code"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "copyable",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "garden-tiles",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "garden-tiles",
+    "turn": 2,
+    "goals": [
+      "explore",
+      "revise",
+      "create"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "garden-tiles",
+    "turn": 3,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "studio-prints",
+    "turn": 1,
+    "goals": [
+      "understand",
+      "debug"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "inspect",
+    "constraints": []
+  },
+  {
+    "id": "studio-prints",
+    "turn": 2,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "copyable"
+    ]
+  },
+  {
+    "id": "studio-prints",
+    "turn": 3,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "trail-pins",
+    "turn": 1,
+    "goals": [
+      "calculate",
+      "lookup"
+    ],
+    "subjects": [
+      "quantities",
+      "space"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "brief",
+      "copyable"
+    ]
+  },
+  {
+    "id": "trail-pins",
+    "turn": 2,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "quantities",
+      "space"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "trail-pins",
+    "turn": 3,
+    "goals": [
+      "explore",
+      "revise",
+      "compare"
+    ],
+    "subjects": [
+      "quantities",
+      "space"
+    ],
+    "interaction": "choose",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "rain-log",
+    "turn": 1,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "rain-log",
+    "turn": 2,
+    "goals": [
+      "create",
+      "explore"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "inspect",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "rain-log",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "compare"
+    ],
+    "subjects": [
+      "data",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "moving-cart",
+    "turn": 1,
+    "goals": [
+      "understand"
+    ],
+    "subjects": [
+      "motion",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "moving-cart",
+    "turn": 2,
+    "goals": [
+      "calculate",
+      "revise"
+    ],
+    "subjects": [
+      "motion",
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "brief"
+    ]
+  },
+  {
+    "id": "moving-cart",
+    "turn": 3,
+    "goals": [
+      "understand",
+      "explore"
+    ],
+    "subjects": [
+      "motion",
+      "quantities"
+    ],
+    "interaction": "step",
+    "constraints": []
+  },
+  {
+    "id": "mirror-angles",
+    "turn": 1,
+    "goals": [
+      "create",
+      "explore"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "adjust",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "mirror-angles",
+    "turn": 2,
+    "goals": [
+      "calculate"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "mirror-angles",
+    "turn": 3,
+    "goals": [
+      "create",
+      "understand"
+    ],
+    "subjects": [
+      "space",
+      "quantities"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "brief",
+      "copyable"
+    ]
+  },
+  {
+    "id": "exhibit-notes",
+    "turn": 1,
+    "goals": [
+      "debug",
+      "revise",
+      "explore"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "inspect",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "exhibit-notes",
+    "turn": 2,
+    "goals": [
+      "lookup",
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "exhibit-notes",
+    "turn": 3,
+    "goals": [
+      "revise",
+      "create"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "copyable",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "speaker-cues",
+    "turn": 1,
+    "goals": [
+      "compare",
+      "understand"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  },
+  {
+    "id": "speaker-cues",
+    "turn": 2,
+    "goals": [
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "copyable",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "speaker-cues",
+    "turn": 3,
+    "goals": [
+      "create",
+      "explore"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "step",
+    "constraints": [
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "guide-voice",
+    "turn": 1,
+    "goals": [
+      "revise"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "read",
+    "constraints": [
+      "exact",
+      "copyable",
+      "no-commentary"
+    ]
+  },
+  {
+    "id": "guide-voice",
+    "turn": 2,
+    "goals": [
+      "compare",
+      "decide",
+      "understand"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "choose",
+    "constraints": []
+  },
+  {
+    "id": "guide-voice",
+    "turn": 3,
+    "goals": [
+      "compare",
+      "decide"
+    ],
+    "subjects": [
+      "language"
+    ],
+    "interaction": "unspecified",
+    "constraints": []
+  }
+]

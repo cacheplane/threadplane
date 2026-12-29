@@ -2,19 +2,27 @@
  * Say what each saved reply shows, in words a judge can compare with a
  * written description of the ideal answer: the prose, an outline of every
  * block as it opens, and what the results become when each control is moved
- * to its ends or to another choice.
+ * to its ends, an interior value or another choice.
  *
  *   npx tsx eval/describe.mts <answers.json> <out.json>
  *
  * Nothing here knows a question. It reads frames, as the page does.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
+import { answerUiLimits } from '@threadplane/content/messages';
+import { readReply } from './reply';
+import { controlOutput } from './control-output';
+import { localReader } from './local-probes';
+import type { InputValue } from '../src/api';
+import { refuseRegion } from '../src/block-lines';
 import { compileAnswerUi } from '../src/compiler-api';
 import { createRuntime } from '../src/runtime';
 import { mergeUpdate } from '../src/protocol';
+import { viewEnter, viewText } from '../src/view-input';
 import * as codes from '../src/view/codes';
 import { describePart, isPart, partLines } from '../src/view/parts';
-import { timeText } from '../src/view/text';
+import { isFit, roomIn, timeText } from '../src/view/text';
 import type { Answer } from './generate.mts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- frames, as the scorer reads them */
@@ -26,6 +34,8 @@ export interface Probe {
   did: string;
   /** Lines of the outline that are different afterwards. */
   now: string[];
+  /** A result changed beyond the edited field, even if omitted from the outline. */
+  outputChanged?: boolean;
   refused?: true;
 }
 export interface BlockReport {
@@ -41,18 +51,26 @@ export interface BlockReport {
 }
 export interface ReplyReport {
   id: string;
+  diagnostic?: string;
+  instructionDigest?: string;
   turn: number;
   question: string;
-  /** The words of the reply, with each block replaced by a marker. */
+  /** The prose the reader can copy. Older reports use block markers. */
   prose: string;
+  /** For mixed replies, did any nonblank Markdown precede the first block? */
+  proseBeforeBlock?: boolean;
   blocks: BlockReport[];
   /** Fences of an ordinary code language in the prose. */
   codeSamples: number;
+  /** Looks like an answer component in a source-code fence. Review only. */
+  answerInCode?: boolean;
   ms: number;
   error?: string;
+  messageFailure?: string;
+  /** A root fence that resembles an interactive block but stayed Markdown. */
+  unparsedFence?: boolean;
 }
 
-const fence = /^```(?:answer|threadplane)-ui-v1\n([\s\S]*?)\n```$/gm;
 const short = (text: unknown, most = 90) => {
   const s = String(text ?? '').replace(/\s+/g, ' ');
   return s.length > most ? s.slice(0, most - 1) + '…' : s;
@@ -129,6 +147,9 @@ function line(p: Item): string {
     case 'compass':
     case 'vectors':
     case 'runway':
+    case 'numberline':
+    case 'strip':
+    case 'distribution':
     case 'player': {
       // What it can do, and then all it shows as it says so itself: `said` has the lines.
       const can = [
@@ -165,7 +186,7 @@ function said(p: Item): string[] {
 }
 
 /** A drawing is summed up unless it is small: its shapes by kind, and all of its words. */
-function outline(frame: Frame): string[] {
+function outline(frame: Frame, local: ReturnType<typeof localReader>, probes: Probe[] = [], room = 0): string[] {
   const out: string[] = [];
   frame.nodes.forEach((node) => {
     if (node.type !== 'view') {
@@ -177,6 +198,12 @@ function outline(frame: Frame): string[] {
       const p = items[i];
       const pad = '  '.repeat(p.depth);
       out.push(pad + line(p));
+      const rendered = local(p, probes.length < room);
+      if (rendered) {
+        out.push(...rendered.lines.slice(0, 40).map((text) => pad + '    ' + short(text, 200)));
+        if (rendered.probe && probes.length < room) probes.push(rendered.probe);
+        continue;
+      }
       // Each line of what it shows is a line here, so a change names only what changed.
       if (isPart(p)) out.push(...said(p).map((text) => pad + '    ' + text));
       if (p.tag !== 'svg') continue;
@@ -201,7 +228,7 @@ function parts(frame: Frame) {
   const count: Record<string, number> = {};
   for (const node of frame.nodes)
     for (const p of node.items ?? []) {
-      const key = p.tag === 'input' ? 'input:' + p.type : p.tag === 'chart' ? 'chart:' + p.kind : p.tag;
+      const key = p.tag === 'input' ? 'input:' + p.type : p.tag === 'chart' || p.tag === 'distribution' ? p.tag + ':' + p.kind : p.tag;
       count[key] = (count[key] ?? 0) + 1;
       for (const how of ['drag', 'press', 'pointer', 'scrub'] as const)
         if (p[how] && !['button'].includes(p.tag)) count[how] = (count[how] ?? 0) + 1;
@@ -212,12 +239,17 @@ function parts(frame: Frame) {
 
 interface Try {
   node: number;
-  code: any;
+  item: number;
+  codes: InputValue[];
   did: string;
 }
+const editLimit = 24;
+
 /** A few telling things to do to each control: both ends, the other choices, a press. */
-function tries(frame: Frame): Try[] {
+function tries(frame: Frame) {
   const all: Try[] = [];
+  const interior: Try[] = [];
+  const adjacent: Try[] = [];
   frame.nodes.forEach((node, n) => {
     if (node.type !== 'view') return;
     let svg: Item;
@@ -225,8 +257,18 @@ function tries(frame: Frame): Try[] {
       if (p.tag === 'svg') svg = p;
       if (p.disabled) return;
       const name = p.label ?? p.text ?? p.tag;
-      const add = (code: any, to: string) => all.push({ node: n, code, did: `${short(name, 50)} → ${to}` });
-      if ((p.type === 'range' || p.type === 'number') && p.max > p.min) {
+      const add = (code: InputValue, to: string, ...then: InputValue[]) =>
+        all.push({ node: n, item: i, codes: [code, ...then], did: `${short(name, 50)} → ${to}` });
+      if (p.enter) add(viewEnter(i), 'Enter');
+      if (p.type === 'text') {
+        for (const text of ['', 'A new draft'.slice(0, roomIn(p))]) {
+          if (text === p.text) continue;
+          add(viewText(i, text), JSON.stringify(text));
+          // Empty fields often do nothing on Enter until some text is typed.
+          if (text && p.enter && !p.text)
+            add(viewText(i, text), JSON.stringify(text) + ' then Enter', viewEnter(i));
+        }
+      } else if ((p.type === 'range' || p.type === 'number') && p.max > p.min) {
         // A number field without limits has ends nobody would type.
         const wide = p.max - p.min > 1e8;
         // The page sets a typed number on the nearest step, so the probe types one that is on a step.
@@ -234,6 +276,23 @@ function tries(frame: Frame): Try[] {
         const snap = (v: number) => Math.min(p.max, Math.max(p.min, codes.stepBase(p.min) + Math.round((v - codes.stepBase(p.min)) / step) * step));
         const ends = wide ? [snap(p.value * 2 || 10), snap(p.value / 2)] : [p.min, p.max];
         for (const v of ends) if (v !== p.value && v >= p.min && v <= p.max) add(codes.viewChange(i, Number(v.toFixed(6))), num(v));
+        // A cycle can look identical at both ends. Try an interior step
+        // without displacing any of the other controls from the probe budget.
+        if (!wide && p.type === 'range') {
+          const sample = (v: number): Try => ({
+            node: n, item: i, codes: [codes.viewChange(i, v)], did: `${short(name, 50)} → ${num(v)}`,
+          });
+          const mid = Number(snap((p.min + p.max) / 2).toFixed(6));
+          if (mid > p.min && mid < p.max && mid !== p.value) interior.push(sample(mid));
+          // Even the midpoint can land on a whole number of turns.
+          for (const value of [p.value + step, p.value - step]) {
+            const next = Number(snap(value).toFixed(6));
+            if (next > p.min && next < p.max && next !== mid && next !== p.value) {
+              adjacent.push(sample(next));
+              break;
+            }
+          }
+        }
       } else if (p.type === 'time') {
         // Its limits, which are the ends of the day where it names none.
         for (const v of [p.min, p.max]) if (v !== p.value) add(codes.viewChange(i, v), timeText(v));
@@ -255,7 +314,7 @@ function tries(frame: Frame): Try[] {
         else if (p.tag === 'graph' && p.press) {
           const free = p.nodes.findIndex((_: unknown, at: number) => !p.marked?.includes(at));
           for (const at of new Set([free, p.nodes.length - 1])) if (at >= 0) add(codes.viewMark(i, at), `node "${short(p.nodes[at][0], 30)}" pressed`);
-        } else if (p.tag === 'timeline' && p.scrub) {
+        } else if ((p.tag === 'timeline' || p.tag === 'numberline') && p.scrub) {
           const count = codes.stepCount(p.min, p.max, p.step);
           for (const n of [0, count]) {
             const at = codes.stepPlace(p.min, p.max, p.step, n);
@@ -299,7 +358,7 @@ function tries(frame: Frame): Try[] {
             if (at !== p.mark) add(codes.viewMark(i, n), `aircraft moved to ${num(at)} ${p.unit} from the near end`);
           }
         } else if (p.tag === 'player')
-          for (const at of new Set([0, p.count - 1])) if (at !== p.step) add(codes.viewMark(i, at), `step ${at + 1} of ${p.count}`);
+          for (const at of new Set([0, Math.floor(p.count / 2), p.count - 1])) if (at !== p.step) add(codes.viewMark(i, at), `step ${at + 1} of ${p.count}`);
       } else if (p.press) add(i + 1, 'pressed');
       else if (p.drag && svg) {
         for (const [x, y, where] of [[0, 0, 'top left'], [svg.width, svg.height, 'bottom right']] as const)
@@ -310,55 +369,185 @@ function tries(frame: Frame): Try[] {
         for (const at of new Set([free, p.rows.length - 1])) if (at >= 0) add(codes.viewChart(i, 0, at), `row ${at + 1} "${short(p.rows[at][0], 30)}" pressed`);
       } else if (p.scrub) {
         for (const at of [0, p.labels.length - 1]) if (at !== p.mark) add(codes.viewChart(i, 0, at), `mark at "${p.labels[at]}"`);
-      } else if (p.tag === 'chart' && p.change)
-        add(codes.viewChart(i, 0, p.max), `first value ${num(p.max)}`);
+      } else if (p.tag === 'chart' && p.change) {
+        // A comparison can hold one bar fixed and let only the other move.
+        for (const at of new Set([0, p.labels.length - 1])) {
+          const value = p.series[0][1][at] === p.max ? p.min : p.max;
+          add(codes.viewChart(i, at, value), `value ${at + 1} to ${num(value)}`);
+        }
+      }
     });
   });
-  return all.slice(0, 24);
+  // Typing and pressing Enter can share a probe but use two edits.
+  const planned: Try[] = [];
+  let room = editLimit;
+  for (const t of all.concat(interior)) {
+    if (t.codes.length > room) continue;
+    planned.push(t);
+    room -= t.codes.length;
+    if (!room) break;
+  }
+  return { all: planned, adjacent };
 }
 
-function describe(source: string, engine: Awaited<ReturnType<typeof createRuntime>>): BlockReport {
+// Some forms need more than one value before there is a result. Re-read the
+// live controls after each edit so a changed option or limit is respected.
+function nextFormEdit(frame: Frame, edits: Try[]) {
+  const available = tries(frame).all.filter(({ node, item }) =>
+    !edits.some(t => t.node === node && t.item === item));
+  const field = available.find(({ node, item, codes }) => {
+    const tag = frame.nodes[node].items[item].tag;
+    if (!['input', 'select', 'choice'].includes(tag)) return false;
+    // Enter and deletion are already tested on their own.
+    return codes.length === 1 && (typeof codes[0] === 'number' || !!codes[0].text);
+  });
+  if (field || !edits.some(({ codes: [code] }) => typeof code !== 'number' && code.text)) return field;
+  // A draft can stay local until submitted. Try one enabled action after
+  // typing, without guessing between different actions or pressing toggles.
+  const actions = available.filter(({ node, item }) => {
+    const p = frame.nodes[node].items[item];
+    return p.tag === 'button' && p.pressed === undefined;
+  });
+  return actions.length === 1 ? actions[0] : undefined;
+}
+
+// Compare the complete rendered data. The outline shortens long values and
+// lists only additions, so it can't tell us about removals or reordering.
+// A field reflecting its own new value is no evidence of a working result.
+function output(frame: Frame, edits: Try[], local: ReturnType<typeof localReader>) {
+  return frame.nodes.map((node, n) => {
+    if (node.type !== 'view') return node;
+    return node.items.map((p: Item, i: number) => {
+      const rendered = local(p);
+      if (rendered) return [p.tag, p.label, rendered.lines];
+      // Moving a sample within a bin or changing an omitted line leaves
+      // the picture unchanged. Compare the complete displayed summaries.
+      if (p.tag === 'distribution' || p.tag === 'code') return describePart(p);
+      return edits.some((t) => t.node === n && t.item === i) ? controlOutput(p) : p;
+    });
+  });
+}
+
+/** Replay each supplied value from the initial frame. These observations stay
+ * separate from the standard probes used to score saved answers. */
+export async function probeText(source: string, label: string, values: readonly string[]): Promise<Probe[]> {
+  if (!values.length || values.length > editLimit) throw Error(`Supply 1–${editLimit} text values.`);
+  const report = describe(source, await createRuntime(), undefined, frame => {
+    const fields = frame.nodes.flatMap((node, n) => node.type !== 'view' ? [] :
+      (node.items as Item[]).flatMap((p, i) => p.tag === 'input' && p.type === 'text' && p.label === label
+        ? [{ node: n, item: i, field: p }] : []));
+    if (fields.length !== 1 || fields[0].field.disabled || !fields[0].field.change)
+      throw Error('Expected one editable text field labelled ' + JSON.stringify(label));
+    const { node, item, field } = fields[0];
+    return values.map(text => {
+      if (!isFit(text) || text.length > roomIn(field)) throw Error('Invalid text value for ' + label);
+      return { node, item, codes: [viewText(item, text)], did: `${label} → ${JSON.stringify(text)}` };
+    });
+  });
+  if (report.failure) throw Error(report.failure);
+  return report.probes;
+}
+
+function describe(
+  source: string, engine: Awaited<ReturnType<typeof createRuntime>>, failure?: string,
+  explicit?: (frame: Frame) => Try[],
+): BlockReport {
   const report: BlockReport = { outline: [], parts: {}, controls: 0, probes: [], source };
-  let programs;
+  if (failure) return { ...report, failure };
+  let programs: ReturnType<typeof compileAnswerUi>;
   try {
+    refuseRegion(source);
     programs = compileAnswerUi(':::jsx\n' + source + '\n:::');
   } catch (error) {
     return { ...report, failure: 'does not compile: ' + short((error as Error).message, 200) };
   }
-  const start = () => {
+  const replay = <T,>(inspect: (guest: ReturnType<typeof engine.open>, frame: Frame) => T) => {
     const guest = engine.open();
-    let frame!: Frame;
-    for (const p of programs) frame = guest.install(p) as Frame;
-    return { guest, frame };
-  };
-  let first;
-  try {
-    first = start();
-  } catch (error) {
-    return { ...report, failure: 'fails when it first runs: ' + short((error as Error).message, 200) };
-  }
-  report.outline = outline(first.frame);
-  report.parts = parts(first.frame);
-  const all = tries(first.frame);
-  report.controls = new Set(all.map((t) => t.did.split(' → ')[0])).size;
-  first.guest.dispose();
-  for (const t of all) {
-    // Each from the start, so one probe says what one control does.
-    const { guest, frame } = start();
     try {
-      const reply = guest.inputMessage(frame.revision, t.node, t.code);
-      if (reply.type === 'rejected') {
-        report.probes.push({ did: t.did, now: [], refused: true });
-        continue;
-      }
-      const after = outline(mergeUpdate(frame, reply) as Frame);
-      const before = new Set(report.outline);
-      report.probes.push({ did: t.did, now: after.filter((l) => !before.has(l)).slice(0, 14) });
-    } catch (error) {
-      report.probes.push({ did: t.did, now: ['FAILED: ' + short((error as Error).message, 160)] });
+      let frame: Frame | undefined;
+      for (const p of programs) frame = guest.install(p) as Frame;
+      if (!frame) throw Error('No frame');
+      return inspect(guest, frame);
     } finally {
       guest.dispose();
     }
+  };
+  const local = localReader();
+  const localProbes: Probe[] = [];
+  const cost = (tries: Try[]) => tries.reduce((sum, t) => sum + t.codes.length, 0);
+  let planned: ReturnType<typeof tries>;
+  try {
+    planned = replay((_, frame) => {
+      if (explicit) {
+        report.outline = outline(frame, local);
+        return { all: explicit(frame), adjacent: [] };
+      }
+      const guest = tries(frame);
+      report.outline = outline(frame, local, localProbes, editLimit - cost(guest.all));
+      report.parts = parts(frame);
+      return guest;
+    });
+  } catch (error) {
+    if (explicit) throw error;
+    return { ...report, failure: 'fails when it first runs: ' + short((error as Error).message, 200) };
+  }
+  const { all, adjacent } = planned;
+  report.controls = new Set(all.map((t) => t.node + '.' + t.item)).size;
+  const before = new Set(report.outline);
+  const remaining = editLimit - cost(all) - localProbes.length;
+  function apply(guest: ReturnType<typeof engine.open>, frame: Frame, t: Try) {
+    let after = frame;
+    for (const code of t.codes) {
+      if (after !== frame) {
+        const field = after.nodes[t.node]?.items?.[t.item];
+        if (!field?.enter || field.disabled || field.type !== 'text') break;
+      }
+      const reply = guest.inputMessage(after.revision, t.node, code);
+      if ('type' in reply) return;
+      after = 'indices' in reply ? mergeUpdate(after, reply) : reply;
+    }
+    return after;
+  }
+  const probe = (single?: Try) => {
+    const edits: Try[] = [];
+    const did = () => edits.map((t) => t.did).join(' then ');
+    try {
+      replay((guest, frame) => {
+        let after = frame;
+        let outputChanged = false;
+        let t = single ?? nextFormEdit(frame, edits);
+        while (t) {
+          edits.push(t);
+          const next = apply(guest, after, t);
+          if (!next) {
+            report.probes.push({ did: did(), now: [], refused: true });
+            return;
+          }
+          after = next;
+          outputChanged = !isDeepStrictEqual(output(frame, edits, local), output(after, edits, local));
+          if (single || outputChanged || cost(edits) >= remaining) break;
+          t = nextFormEdit(after, edits);
+        }
+        if (!single && edits.length < 2) return;
+        const now = outline(after, local).filter((line) => !before.has(line)).slice(0, 14);
+        report.probes.push({ did: did(), now, outputChanged });
+      });
+    } catch (error) {
+      report.probes.push({ did: did(), now: ['FAILED: ' + short((error as Error).message, 160)] });
+    }
+    return cost(edits);
+  };
+  // Keep the independent probes. Only spend spare edits on a sequence when
+  // every individual edit worked but none changed the result.
+  for (const t of all) probe(t);
+  if (explicit) return report;
+  const unchanged = () => report.probes.every((p) => p.outputChanged === false);
+  let used = remaining >= 2 && report.controls > 1 && unchanged() ? probe() : 0;
+  report.controls += localProbes.length;
+  report.probes.push(...localProbes);
+  for (const t of adjacent) {
+    if (used >= remaining || !unchanged()) break;
+    used += probe(t);
   }
   return report;
 }
@@ -368,21 +557,48 @@ export async function describeAnswers(answers: Answer[]): Promise<ReplyReport[]>
   const reports: ReplyReport[] = [];
   for (const a of answers)
     a.replies.forEach((r, t) => {
-      const blocks: BlockReport[] = [];
-      const prose = r.text.replace(fence, (_, code: string) => {
-        blocks.push(describe(code, engine));
-        return `[interactive block ${blocks.length}]`;
-      });
-      reports.push({
+      const report: ReplyReport = {
         id: a.id,
+        ...(a.diagnostic && { diagnostic: a.diagnostic }),
+        ...(a.instructionDigest && { instructionDigest: a.instructionDigest }),
         turn: t + 1,
         question: r.question,
-        prose,
-        blocks,
-        codeSamples: [...prose.matchAll(/^```[\w+#-]+\n/gm)].length,
+        prose: '',
+        blocks: [],
+        codeSamples: 0,
+        unparsedFence: false,
         ms: r.ms,
         ...(r.error ? { error: r.error } : {}),
-      });
+      };
+      reports.push(report);
+      if (r.text.length > answerUiLimits().messageUnits) {
+        report.messageFailure = 'message too large';
+        return;
+      }
+      // Use the chat's root Markdown fences, block limits and copy text.
+      const message = readReply(r.text, a.id);
+      report.prose = message.copyText;
+      let hasProse = false;
+      for (const part of message.parts) {
+        if (part.type === 'answer-ui') {
+          if (!report.blocks.length && report.prose.trim()) report.proseBeforeBlock = hasProse;
+          report.blocks.push(describe(part.source, engine, part.reason));
+        } else if (part.type === 'markdown') {
+          for (const node of part.markdown.root?.children ?? []) {
+            // Whitespace around adjacent fences can leave empty paragraphs or breaks.
+            if (node.type !== 'paragraph' || node.children.some((child) =>
+              child.type === 'text' ? child.text.trim() : child.type !== 'soft-break' && child.type !== 'hard-break'
+            )) hasProse = true;
+            if (node.type !== 'code-block' || node.variant !== 'fenced' || !node.language) continue;
+            if (/^(?:answer|threadplane)-ui-/.test(node.language)) report.unparsedFence = true;
+            else {
+              report.codeSamples++;
+              if (/^(?:jsx|tsx|js|ts|javascript|typescript)$/i.test(node.language) &&
+                  /\bfunction\s+Answer\s*\(/.test(node.text)) report.answerInCode = true;
+            }
+          }
+        }
+      }
     });
   return reports;
 }

@@ -99,17 +99,11 @@ export async function bundleGallery({ entry, outdir }) {
     outdir + '/tokens.css',
     read(tokens + 'tokens.css') + '\n' + dark.toString()
   );
-  for (const font of [
-    'Archivo-Regular',
-    'Archivo-SemiBold',
-    'ArchivoBlack-Regular',
-    'JetBrainsMono-Bold',
-  ]) {
-    copyFileSync(
-      root + '/marketing/assets/fonts/' + font + '.ttf',
-      outdir + '/' + font + '.ttf'
-    );
-  }
+  // Isolated previews use the shared Hanken/system stack. Keep code local.
+  copyFileSync(
+    root + '/marketing/assets/fonts/JetBrainsMono-Bold.ttf',
+    outdir + '/JetBrainsMono-Bold.ttf'
+  );
 
   return metafile;
 }

@@ -1,6 +1,6 @@
 // The four colors with a meaning come from the theme. Each has a color of its
 // own for a page whose style sheet does not have them yet.
-const meanings = { good: '#1a7f4b', warn: '#b25e00', bad: '#c62f2f', info: '#2563c9' };
+import { tonePaints } from './tone-styles.js';
 const used = (name: string) => `var(--tp-answer-ui-${name}-used)`;
 /** Each paint, and the color of words on it. */
 const paints: Record<string, [color: string, words: string]> = {
@@ -10,7 +10,7 @@ const paints: Record<string, [color: string, words: string]> = {
   tint: [`color-mix(in srgb, ${used('ink')} 16%, ${used('paper')})`, used('ink')],
   paper: [used('paper'), used('ink')],
   ...Object.fromEntries(
-    Object.keys(meanings).map((name) => [name, [`var(--timeline-${name})`, used('paper')]])
+    Object.keys(tonePaints).map((name) => [name, [`var(--timeline-${name})`, used('paper')]])
   ),
 };
 const t = '.tp-answer-ui-view .timeline';
@@ -21,17 +21,18 @@ const within = (centered: boolean) =>
 
 /** The part of the default style sheet that timelines use. It goes inside `answerUiStyles`. */
 export const timelineStyles = `${t} {
-  ${Object.entries(meanings)
-    .map(([name, color]) => `--timeline-${name}: var(--tp-answer-ui-${name}-used, ${color});`)
+  ${Object.entries(tonePaints)
+    .map(([name, color]) => `--timeline-${name}: ${color};`)
     .join(' ')}
   width: 100%; min-width: 0; margin: 0; box-sizing: border-box;
 }
 ${t}-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 10px; font-weight: 600; }
 ${t}-head > :first-child { min-width: 0; overflow-wrap: break-word; }
 ${t}-unit { flex: none; ${small}; font-weight: 400; color: ${used('muted')}; }
-/* Room at both ends for a moment that is drawn there, and for the knob. */
+/* Leave room at both ends for a point, or for the handle and its focus ring. */
 ${t}-plot { position: relative; padding-inline: 8px; }
-${t}-plot[data-slide] { padding-top: 12px; touch-action: pan-y; user-select: none; cursor: ew-resize; }
+${t}-plot:has(.timeline-input) { padding: 20px 16px 0; }
+${t}-plot[data-slide] { touch-action: pan-y; user-select: none; cursor: ew-resize; }
 ${t}-rows { position: relative; padding-block: 3px; border-block: 1px solid ${used('line')}; }
 ${t}-grid { position: absolute; inset: 0; }
 /* The line of a tick whose name is on a lower line goes down to it. */
@@ -84,7 +85,7 @@ ${t}-rule { position: absolute; z-index: 1; top: -5px; bottom: -5px; width: 2px;
 ${t}-rule[hidden], ${t}-here[hidden] { display: none; }
 ${t}-knob {
   display: none; position: absolute; left: 50%; top: -10px; width: 18px; height: 18px; margin-left: -9px; box-sizing: border-box; border-radius: 50%;
-  background: ${used('mark')}; border: 3px solid ${used('paper')}; box-shadow: 0 0 0 1.5px ${used('ink')}, 0 2px 6px rgb(0 0 0 / 0.3);
+  background: ${used('mark')}; border: 3px solid ${used('paper')}; box-shadow: 0 0 0 1.5px ${used('ink')}, 0 1px 3px rgb(0 0 0 / 0.18);
 }
 ${t}-plot:has(.timeline-input) .timeline-knob { display: block; }
 ${t}-axis { position: relative; height: calc(var(--tall, 18) * 1px); margin-top: 4px; ${small}; line-height: 18px; color: ${used('muted')}; }
@@ -96,13 +97,12 @@ ${t}-axis span[data-off] { visibility: hidden; }
 /* What the mark is at, under it. All of it: on more lines where one is too short. */
 ${t}-here {
   position: relative; left: ${within(true)}; width: max-content; max-width: 100%; box-sizing: border-box; margin-top: 2px; padding: 2px 8px; border-radius: 6px;
-  font-size: max(12px, 0.8125em); line-height: 1.35; overflow-wrap: anywhere; background: ${used('tint')};
+  font-size: max(12px, 0.8125em); line-height: 1.35; overflow-wrap: anywhere; background: ${used('tint')}; box-shadow: inset 0 0 0 1px ${used('line')};
 }
 ${t}-here b { margin-inline-end: 6px; font-weight: 650; }
 ${t}-here span:empty { display: none; }
 ${t} input.timeline-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; pointer-events: none; }
 ${t}-plot:has(.timeline-input:focus-visible) .timeline-knob { outline: 2px solid ${used('ink')}; outline-offset: 2px; }
-${t}-said, ${t}-unit[data-off] { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (forced-colors: active) {
   ${t} { --timeline-good: var(--tp-answer-ui-good-used, Highlight); --timeline-warn: var(--tp-answer-ui-warn-used, GrayText); --timeline-bad: var(--tp-answer-ui-bad-used, CanvasText); --timeline-info: var(--tp-answer-ui-info-used, LinkText); }
   ${t} :is(.timeline-bar, .timeline-point, .timeline-rule, .timeline-knob, .timeline-grid span, .timeline-key i) { forced-color-adjust: none; }
@@ -113,6 +113,8 @@ ${t}-said, ${t}-unit[data-off] { position: absolute; width: 1px; height: 1px; ma
 }
 @media (prefers-reduced-motion: no-preference) {
   ${t}-bar, ${t}-point { transition: margin-left 0.18s ease-out, width 0.18s ease-out; }
-  ${t}-plot:not(:has(.timeline-input)) :is(.timeline-rule, .timeline-here) { transition: left 0.18s ease-out; }
+  /* Move the line only. The readout is measured at zero width first.
+     Animating from that position pushes its text past the end of the axis. */
+  ${t}-plot:not(:has(.timeline-input)) .timeline-rule { transition: left 0.18s ease-out; }
 }
 `;

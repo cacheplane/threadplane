@@ -6,8 +6,19 @@ describe('cssVars(theme)', () => {
   describe('light', () => {
     const vars = cssVars('light');
 
-    it('uses light canvas color', () => {
-      expect(vars['--ds-canvas']).toBe('rgb(255, 255, 255)');
+    it('uses the website palette for light surfaces and text', () => {
+      expect(vars).toMatchObject({
+        '--ds-canvas': '#fff',
+        '--ds-surface': '#fff',
+        '--ds-surface-tinted': '#f6f7f9',
+        '--ds-surface-dim': '#f1f3f6',
+        '--ds-border': '#e7e9ed',
+        '--ds-border-strong': '#c8ced8',
+        '--ds-text-secondary': '#464646',
+        '--ds-text-muted': '#5b626d',
+        '--ds-accent-contrast': '#fff',
+        '--ds-accent-surface': '#fff1d2',
+      });
     });
 
     it('uses scope-navy accent as the interactive ink', () => {
@@ -27,8 +38,18 @@ describe('cssVars(theme)', () => {
   describe('dark', () => {
     const vars = cssVars('dark');
 
-    it('uses dark canvas color', () => {
-      expect(vars['--ds-canvas']).toBe('rgb(17, 17, 17)');
+    it('uses the dark section palette for surfaces and text', () => {
+      expect(vars).toMatchObject({
+        '--ds-canvas': '#0b1622',
+        '--ds-surface': '#15253E',
+        '--ds-surface-tinted': '#1b2e4d',
+        '--ds-surface-dim': '#08111b',
+        '--ds-border': 'rgba(255, 255, 255, 0.12)',
+        '--ds-border-strong': 'rgba(255, 255, 255, 0.2)',
+        '--ds-text-secondary': '#c8c8c8',
+        '--ds-text-muted': '#a0a0a0',
+        '--ds-accent-contrast': '#0A0A0A',
+      });
     });
 
     it('uses aviation yellow as the dark-theme accent', () => {
@@ -36,7 +57,7 @@ describe('cssVars(theme)', () => {
     });
 
     it('uses near-white text on dark surfaces', () => {
-      expect(vars['--ds-text-primary']).toBe('rgb(245, 245, 245)');
+      expect(vars['--ds-text-primary']).toBe('#f5f5f5');
     });
 
     it('derives every accent tint from the accent hue', () => {
@@ -71,11 +92,28 @@ describe('cssVars(theme)', () => {
     expect(cssVars('light')['--ds-font-diagram']).toBe(cssVars('dark')['--ds-font-diagram']);
   });
 
-  it('keeps diagrams off the brand face', () => {
-    // Diagram geometry is pinned to Inter's metrics by
-    // apps/website/e2e/home-architecture.spec.ts. Archivo would change every
-    // glyph width and silently overflow the cards.
-    expect(cssVars('light')['--ds-font-diagram']).toContain('Inter');
-    expect(cssVars('light')['--ds-font-sans']).not.toContain('Inter');
+  it('uses Hanken for headings and prose, JetBrains for code and Inter for diagrams', () => {
+    const vars = cssVars('light');
+    expect(vars['--ds-font-sans']).toMatch(/^"Hanken Grotesk", system-ui/);
+    expect(vars['--ds-font-display']).toBe(vars['--ds-font-sans']);
+    expect(vars['--ds-font-mono']).toContain('JetBrains Mono');
+    expect(vars['--ds-font-diagram']).toContain('Inter');
+    expect(vars['--ds-font-sans']).not.toContain('Inter');
+  });
+
+  it('exposes the website geometry and type scale at runtime', () => {
+    for (const [step, size] of Object.entries(baseTokens.space.steps)) {
+      expect(size).toBe(`${4 * Number(step)}px`);
+    }
+    expect(cssVars('light')).toMatchObject({
+      '--ds-space-1': '4px', '--ds-space-24': '96px',
+      '--ds-control-sm': '32px', '--ds-control-md': '36px', '--ds-control-lg': '44px',
+      '--ds-radius-sm': '6px', '--ds-radius-md': '8px', '--ds-radius-lg': '12px',
+      '--ds-radius-xl': '16px', '--ds-radius-full': '999px',
+      '--ds-shadow-sm': 'none', '--ds-shadow-md': 'none', '--ds-shadow-lg': 'none',
+      '--ds-h1-size': 'clamp(42px, 5vw, 64px)', '--ds-h1-weight': '600',
+      '--ds-h2-size': 'clamp(30px, 3vw, 40px)', '--ds-h2-weight': '600',
+      '--ds-body-lg-size': '19px', '--ds-body-size': '16px', '--ds-caption-size': '14px',
+    });
   });
 });

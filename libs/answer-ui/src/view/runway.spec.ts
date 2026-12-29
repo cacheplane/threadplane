@@ -611,7 +611,7 @@ test('the style sheet is scoped to the runway, and covers every reader', () => {
   expect(runwayStyles.split('@media (prefers-reduced-motion: no-preference)')[0]).not.toMatch(/transition|animation/);
   // Only the theme's own paints.
   const paints = new Set(runwayStyles.match(/--tp-answer-ui-[a-z-]+/g));
-  expect([...paints].sort()).toEqual(['bad', 'good', 'info', 'ink', 'line', 'mark', 'muted', 'on-mark', 'paper', 'signal', 'tint', 'warn'].map((name) => `--tp-answer-ui-${name}-used`));
+  expect([...paints].sort()).toEqual(['bad', 'good', 'info', 'ink', 'line', 'mark', 'muted', 'on-mark', 'paper', 'sans', 'signal', 'tint', 'warn'].map((name) => `--tp-answer-ui-${name}-used`));
   // The strip is tall enough to touch, and a row is at least 24 pixels.
   expect(runwayStyles).toMatch(/runway-strip \{[^}]*height: 40px/);
   expect(runwayStyles).toMatch(/runway-row \{[^}]*min-height: 24px/);

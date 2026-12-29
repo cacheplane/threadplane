@@ -7,7 +7,7 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { chromium } from 'playwright';
-import { compileAnswerUi } from '../src/compiler-api';
+import { compileMessage } from '../src/compiler-api';
 import { createRuntime } from '../src/runtime';
 import type { Answer } from './generate.mts';
 
@@ -17,10 +17,17 @@ const wanted = only?.split(',');
 const frames: { id: string; frame: { nodes: unknown[] } }[] = [];
 for (const a of JSON.parse(readFileSync(file, 'utf8')) as Answer[])
   a.replies.forEach((r, t) => {
-    for (const [, code] of r.text.matchAll(/^```(?:answer|threadplane)-ui-v1\n([\s\S]*?)\n```$/gm)) {
+    let regions: ReturnType<typeof compileMessage>;
+    try {
+      regions = compileMessage(r.text);
+    } catch {
+      // The score reports malformed messages.
+      return;
+    }
+    for (const region of regions) {
       const guest = engine.open();
       try {
-        const frame = compileAnswerUi(':::jsx\n' + code + '\n:::').map((p) => guest.install(p)).at(-1);
+        const frame = region.map((p) => guest.install(p)).at(-1);
         const text = JSON.stringify(frame);
         if (frame && (!wanted || wanted.some((w) => text.includes(`"tag":"${w}"`) || text.includes(`"type":"${w}"`))))
           frames.push({ id: `${a.id}/${t + 1}`, frame });

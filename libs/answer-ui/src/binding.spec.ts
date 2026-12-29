@@ -101,6 +101,25 @@ test('retry cancels a pending reader and ignores late events from its worker', a
   expect(h.dispose).toHaveBeenCalledTimes(2);
   expect(cancel).toHaveBeenCalledTimes(2);
 });
+test('a late refusal from a closed worker cannot cancel an edit after retry', async () => {
+  const h = harness();
+  const store = createAnswerUiStore([program], { loadRuntime: h.loadRuntime });
+  const stop = store.start();
+  await vi.waitFor(() => expect(h.install).toHaveBeenCalledOnce());
+  store.retry();
+  await vi.waitFor(() => expect(h.install).toHaveBeenCalledTimes(2));
+  h.deliver();
+  await vi.waitFor(() => expect(store.getSnapshot().status).toBe('ready'));
+  const [old, active] = h.sessions;
+  const refusal = { code: 'constraint' as const, index: 0, revision: 1 };
+  active.onInputRejected?.(refusal);
+  store.input(0, 1);
+  old.onInputRejected?.(refusal);
+  active.onFrame(frame);
+  expect(store.getSnapshot().rejection).toBeNull();
+  expect(store.getSnapshot().frame).not.toBe(frame);
+  stop();
+});
 test('an invalid response closes the worker and exposes a safe error code', async () => {
   const h = harness();
   const store = createAnswerUiStore(() => new Response('incomplete'), {

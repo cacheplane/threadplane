@@ -27,6 +27,8 @@ export const codeAttributes: readonly string[] = [
   'remove',
   'skip',
   'numbers',
+  'notes',
+  'annotations',
   'start',
   // Habits.
   'title',
@@ -69,6 +71,8 @@ export const codeFields = {
   remove: places,
   skip: places,
   numbers: z.boolean().optional(),
+  notes: z.array(z.tuple([z.int().min(1).max(codeLines), z.string().trim().min(1).max(180)
+    .regex(new RegExp(`^(?!.*${unfit})`, 'su'))])).min(1).max(codeLines).optional(),
   start: z.int().min(0).max(999_999).optional(),
 };
 
@@ -81,6 +85,8 @@ export function checkCode(p: CodeItem): string | undefined {
       return `code ${key} must name lines from 1 to ${p.lines.length}, each once and in order`;
   }
   if (p.add?.some((n) => p.remove?.includes(n))) return 'code add and remove name the same line';
+  if (p.notes?.some(([n], i, all) => n > p.lines.length || (i > 0 && n <= all[i - 1][0])))
+    return 'code notes must name existing lines once and in order';
   return undefined;
 }
 
@@ -168,6 +174,17 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{${g
   const added=places("add","added","additions");
   const removed=places("remove","removed","deletions");
   const skipped=places("skip","skipped","skipLines","hide","collapse");
+  const notes=take("notes","annotations");
+  const byLine=new Map();
+  if(Array.isArray(notes))for(const pair of notes){
+    if(!Array.isArray(pair)||pair.length!==2)continue;
+    const line=typeof pair[0]==="string"&&/^\d{1,7}$/.test(read(pair[0]))?Number(pair[0]):pair[0];
+    if(!Number.isInteger(line)||typeof pair[1]!=="string")continue;
+    const note=read(pair[1]).replace(/${unfit}/gu," ").trim();
+    if(!note)continue;
+    written.push(line);
+    byLine.set(line,cut(note,180));
+  }
   // Every line that was written counts, from the first number on, also one
   // that is new or left out: the lines as the answer has them, and not the
   // numbers a difference shows. All props of a listing count the same way:
@@ -176,6 +193,8 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{${g
   const base=fits(1)>fits(start)?1:start;
   const lined=all=>[...new Set(all.map(n=>n-base+1).filter(n=>n>=1&&n<=lines.length))].sort((a,b)=>a-b);
   const mark=lined(marked);
+  const explained=lined([...byLine.keys()]);
+  if(explained.length)rest.notes=explained.map(n=>[n,byLine.get(n+base-1)]);
   const add=lined(added);
   // A line is new or gone, not both.
   const remove=lined(removed).filter(n=>!add.includes(n));
@@ -183,6 +202,6 @@ export const codeGuest = /* @__PURE__ */ (() => String.raw`(rest,children)=>{${g
   if(add.length)rest.add=add;
   if(remove.length)rest.remove=remove;
   // A line that says something is not left out.
-  const skip=lined(skipped).filter(n=>!mark.includes(n)&&!add.includes(n)&&!remove.includes(n));
+  const skip=lined(skipped).filter(n=>!mark.includes(n)&&!add.includes(n)&&!remove.includes(n)&&!explained.includes(n));
   if(skip.length)rest.skip=skip;
 }`)();

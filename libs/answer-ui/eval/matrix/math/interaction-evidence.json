@@ -1,0 +1,310 @@
+{
+  "domain": "math",
+  "area": "interaction-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "garden-tiles",
+      "persona": "A volunteer planning mosaics for a garden club",
+      "register": "craft workshop",
+      "need": "Count the border and center tiles for square patterns of different sizes.",
+      "turns": [
+        {
+          "say": "Our garden club is making square mosaics. The border is one white tile thick all the way around, with blue tiles filling the middle. How come going from 4 by 4 to 8 by 8 takes more white tiles but leaves a smaller share of the picture white?",
+          "intent": "explain-border",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The edge grows with the side length while the total grows with its square. A changing pattern makes the difference visible.",
+            "layout": "A short explanation above a square pattern with its border share.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the edge grows more slowly than the whole square."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Compare side lengths of four and eight."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Distinguish the outside tiles from the center."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the white count as a fraction of the total."
+              }
+            ],
+            "interactions": [
+              "Switch between the two sizes and compare the white fraction."
+            ],
+            "defaults": "Use a single white ring around a solid blue center.",
+            "mustBeTrue": [
+              "The smaller pattern has 12 white tiles out of 16.",
+              "The larger has 28 out of 64, with each corner counted once."
+            ]
+          }
+        },
+        {
+          "say": "Could I get just the pattern with a way to try any size from 3 to 10 tiles across? Start at six and put the white count and total underneath.",
+          "intent": "resize-pattern",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The club needs a working pattern for trying whole tile counts.",
+            "layout": "A square preview followed by two counts and one size control.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set an integer side length from three through ten."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Redraw the white border and blue center."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Keep both counts below the pattern."
+              }
+            ],
+            "interactions": [
+              "Move from six to three and then ten tiles across."
+            ],
+            "defaults": "Show six tiles across with twenty white tiles out of thirty-six.",
+            "mustBeTrue": [
+              "At three across the center has one blue tile and eight surround it.",
+              "Ten across gives 36 white tiles out of 100."
+            ]
+          }
+        },
+        {
+          "say": "We'll go with seven across. For the printed order form I need the blue tile count. Just the digits, please.",
+          "intent": "order-center",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 2,
+            "exactText": "25",
+            "why": "The order form needs one count.",
+            "layout": "One unadorned integer.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the number of blue tiles."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the selected seven by seven pattern.",
+            "mustBeTrue": [
+              "Removing one border tile on each side leaves a five by five center."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "svg",
+        "metric",
+        "slider"
+      ]
+    },
+    {
+      "id": "studio-prints",
+      "persona": "A print studio assistant packing separate orders",
+      "register": "packing desk",
+      "need": "Work out how many six-print boxes the studio needs for three orders.",
+      "turns": [
+        {
+          "say": "I'm packing orders of 14, 17 and 23 prints. A box holds six and orders can't share a box. Why does dividing the grand total by six and rounding up leave me short? I'd like to tap each order to see how many full boxes it fills and how many prints are left over.",
+          "intent": "explain-packing",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Rounding separately changes the box count. Looking inside each order shows which remainders need their own boxes.",
+            "layout": "A short explanation with three selectable order rows and a breakdown for the current row.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Compare the two ways to round."
+              },
+              {
+                "kind": "table",
+                "purpose": "Let each order reveal its full boxes and remainder."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the counts for the selected order."
+              }
+            ],
+            "interactions": [
+              "Inspect 23 prints, then 17 and then 14."
+            ],
+            "defaults": "Keep the three orders separate with room for six prints per box.",
+            "mustBeTrue": [
+              "Packing 54 prints together would take 9 boxes. Separate orders need 3, 3 and 4 boxes.",
+              "The remainders are 2, 5 and 5 prints in order."
+            ]
+          }
+        },
+        {
+          "say": "The middle order has gone up to 18. For my packing sheet, write one plain sentence saying how many boxes that order takes and whether any are partly full.",
+          "intent": "update-order",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The corrected packing note concerns one order.",
+            "layout": "One sentence giving the count and fill.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State whether the last box has space left."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Pack the revised middle order six prints to a box.",
+            "mustBeTrue": [
+              "Eighteen prints fill three boxes exactly."
+            ]
+          }
+        },
+        {
+          "say": "How many empty spaces are there across all three orders now?",
+          "intent": "count-spaces",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The assistant needs the remaining capacity for the revised orders.",
+            "layout": "A single count, optionally with the arithmetic.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the total number of unused print slots."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use 14, 18 and 23 prints in separate boxes.",
+            "mustBeTrue": [
+              "Ten boxes have room for 60 prints and hold 55, leaving five spaces."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "table",
+        "metric"
+      ]
+    },
+    {
+      "id": "trail-pins",
+      "persona": "A volunteer updating a walking club map",
+      "register": "map notes",
+      "need": "Find where two sets of regularly spaced markers coincide along a trail.",
+      "turns": [
+        {
+          "say": "Our walking club has a 24 km trail with a blue pin on the map every 4 km, starting at km 4. How far from the start is the third pin? Give me a short sentence in plain text for the printed guide.",
+          "intent": "locate-pin",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The guide needs one distance readers can use.",
+            "layout": "A short sentence with the unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Locate the third marker in kilometers."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Count the first marker at kilometer four.",
+            "mustBeTrue": [
+              "The third blue pin is 12 km from the start."
+            ]
+          }
+        },
+        {
+          "say": "We also have red flags every 6 km, with the first one at km 6. How come a flag lines up with that third pin and then again at the finish?",
+          "intent": "explain-spacing",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Aligned distances show how a shared interval repeats across a fixed route.",
+            "layout": "A brief explanation with two aligned rows of markers and a movable distance.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the shared positions to multiples of both spacings."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Mark the positions along the same 24 km scale."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Check a distance for either or both markers."
+              }
+            ],
+            "interactions": [
+              "Compare the markers at 6, 12 and 24 km."
+            ],
+            "defaults": "Keep the first blue pin at four and the first red flag at six.",
+            "mustBeTrue": [
+              "The first shared positive multiple of four and six is twelve.",
+              "Only kilometers 12 and 24 have both markers on this route."
+            ]
+          }
+        },
+        {
+          "say": "For the club meeting, can I have the map on its own? I want to switch the red flags between every 6 km and every 8 km. Keep the blue pins where they are and start with the current flags.",
+          "intent": "change-flags",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The club needs to try a second spacing on the same route.",
+            "layout": "A distance scale with both sets of markers and two options for flag spacing.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch between six and eight kilometers."
+              },
+              {
+                "kind": "number-line",
+                "purpose": "Keep pins fixed and mark every red flag on the route."
+              }
+            ],
+            "interactions": [
+              "Switch to eight and then restore six."
+            ],
+            "defaults": "Start at six kilometers between flags with no marker at the origin.",
+            "mustBeTrue": [
+              "At eight, flags coincide with pins at 8, 16 and 24 km.",
+              "Pin spacing remains four kilometers in both cases."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "number-line",
+        "slider",
+        "choice"
+      ]
+    }
+  ]
+}

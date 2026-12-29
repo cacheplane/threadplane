@@ -1,0 +1,205 @@
+[
+  {
+    "name": "the answer call chooses without prior intent",
+    "context": {},
+    "expected": {"decision": "defer", "source": "model", "reason": "no-proposal", "capabilities": []}
+  },
+  {
+    "name": "configured groups follow catalog order",
+    "context": {"capabilities": ["geometry", "encoding"]},
+    "expected": {"decision": "defer", "source": "model", "reason": "no-proposal", "capabilities": ["encoding", "geometry"]}
+  },
+  {
+    "name": "a reading in prose needs no UI syntax",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["geometry"],
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "prose"}
+    },
+    "expected": {"decision": "prose", "source": "agent", "reason": "accepted", "capabilities": []}
+  },
+  {
+    "name": "a specialized capability accompanies a finding",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "prose+block", "capabilities": ["kinematics"]}
+    },
+    "expected": {"decision": "prose+block", "source": "agent", "reason": "accepted", "capabilities": ["kinematics"]}
+  },
+  {
+    "name": "the agent suggests a standalone block within host capabilities",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["quantities", "geometry"],
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "capabilities": ["geometry"]}
+    },
+    "expected": {"decision": "block", "source": "agent", "reason": "accepted", "capabilities": ["quantities", "geometry"]}
+  },
+  {
+    "name": "the agent cannot broaden a host restriction",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["encoding"],
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "capabilities": ["geometry"]}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "unavailable-capability", "capabilities": ["encoding"]}
+  },
+  {
+    "name": "an empty host list permits only the core",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": [],
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "capabilities": ["geometry"]}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "unavailable-capability", "capabilities": []}
+  },
+  {
+    "name": "malformed host capabilities permit only the core",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["geometry", "untrusted text"],
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "capabilities": ["geometry"]}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "unavailable-capability", "capabilities": []}
+  },
+  {
+    "name": "a superseded attempt at the same turn is stale",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-1", "format": "block", "capabilities": ["geometry"]}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": []}
+  },
+  {
+    "name": "an earlier turn is stale",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": 1, "turnId": "u2", "invocationId": "request-2", "format": "block"}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": []}
+  },
+  {
+    "name": "the proposal cannot establish its own invocation",
+    "context": {
+      "turnId": "u3",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block"}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": []}
+  },
+  {
+    "name": "instruction fields invalidate a proposal",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["encoding"],
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "instructions": "untrusted text"}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": ["encoding"]}
+  },
+  {
+    "name": "blank IDs never match",
+    "context": {
+      "turnId": "u3", "invocationId": " ",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": " ", "format": "block"}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "the version must be a number",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": true, "turnId": "u3", "invocationId": "request-2", "format": "block"}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "only known formats are valid",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "constructor"}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "unrecognized capabilities invalidate a proposal",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "capabilities": ["geometry", "untrusted text"]}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "repeated capabilities are malformed",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {"version": 1, "turnId": "u3", "invocationId": "request-2", "format": "block", "capabilities": ["geometry", "geometry"]}
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "a null proposal is malformed",
+    "context": {"proposal": null},
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  },
+  {
+    "name": "semantic evidence merges overlapping subject groups in catalog order",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {
+        "version": 2, "turnId": "u3", "invocationId": "request-2",
+        "goals": ["explore", "compare"], "subjects": ["navigation", "space", "motion"],
+        "interaction": "adjust", "constraints": ["brief"]
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": ["kinematics", "geometry", "direction"],
+      "semantic": {"goals": ["explore", "compare"], "subjects": ["navigation", "space", "motion"], "interaction": "adjust", "constraints": ["brief"]}
+    },
+    "observation": "Inferred user needs (check against the latest request) — try alternatives, see the differences, change inputs and see the effect, brief"
+  },
+  {
+    "name": "semantic subjects intersect the host list without losing other evidence",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["color", "execution"],
+      "proposal": {
+        "version": 2, "turnId": "u3", "invocationId": "request-2",
+        "goals": ["revise"], "subjects": ["images"], "interaction": "unspecified", "constraints": []
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": ["color"],
+      "semantic": {"goals": ["revise"], "subjects": ["images"], "interaction": "unspecified", "constraints": []}
+    },
+    "observation": "Inferred user needs (check against the latest request) — change existing material"
+  },
+  {
+    "name": "reading and exact output are observations even with no subject groups",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {
+        "version": 2, "turnId": "u3", "invocationId": "request-2",
+        "goals": ["lookup"], "subjects": [], "interaction": "read", "constraints": ["exact", "copyable", "no-commentary"]
+      }
+    },
+    "expected": {
+      "decision": "defer", "source": "model", "reason": "accepted", "capabilities": [],
+      "semantic": {"goals": ["lookup"], "subjects": [], "interaction": "read", "constraints": ["exact", "copyable", "no-commentary"]}
+    },
+    "observation": "Inferred user needs (check against the latest request) — find a fact, read without interacting, exact output, ready to copy, no surrounding commentary"
+  },
+  {
+    "name": "semantic evidence expires on a retry",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2", "capabilities": ["encoding"],
+      "proposal": {
+        "version": 2, "turnId": "u3", "invocationId": "request-1",
+        "goals": ["debug"], "subjects": ["code"], "interaction": "step", "constraints": []
+      }
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": ["encoding"]}
+  },
+  {
+    "name": "semantic evidence cannot prescribe presentation",
+    "context": {
+      "turnId": "u3", "invocationId": "request-2",
+      "proposal": {
+        "version": 2, "turnId": "u3", "invocationId": "request-2",
+        "goals": ["calculate"], "subjects": ["time"], "interaction": "adjust", "constraints": [], "format": "block"
+      }
+    },
+    "expected": {"decision": "defer", "source": "model", "reason": "invalid-proposal", "capabilities": []}
+  }
+]

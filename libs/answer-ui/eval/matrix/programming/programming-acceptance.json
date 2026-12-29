@@ -1,0 +1,1301 @@
+{
+  "domain": "programming",
+  "area": "programming-acceptance",
+  "suite": "acceptance",
+  "threads": [
+    {
+      "id": "python-shared-rows-1",
+      "persona": "teacher preparing a Python board game",
+      "register": "pasted-code",
+      "need": "Check whether constructing a board by repetition makes independent rows.",
+      "turns": [
+        {
+          "say": "I wanted one X in the middle. Why did it fill the whole column? Can I click a couple of other squares to see what’s going on?\nboard = [['.'] * 3] * 3\nboard[1][1] = 'X'",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A single write changes multiple apparent rows because they share one list.",
+            "layout": "Explain the shared row first. Show the board at the failing line and mark all changed positions together.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Display the nine cells in row order with three columns."
+              },
+              {
+                "kind": "code",
+                "purpose": "Associate the repeated list with the write that exposes the aliasing."
+              }
+            ],
+            "defaults": "The center column contains three X marks.",
+            "mustBeTrue": [
+              "There is one inner list referred to three times.",
+              "A write to any row affects the same column in every row."
+            ],
+            "interactions": [
+              "Click the top left dot and check all three first-column dots become X.",
+              "An edit in a different column leaves existing X marks in place."
+            ]
+          }
+        },
+        {
+          "say": "could you put the fixed one beside it and run the exact same clicks on both?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Paired boards show separate identities after reconstruction.",
+            "layout": "Lead with the distinction between the two constructors. Apply a shared click sequence to both grids.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Keep matching 3 by 3 grids aligned."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the list comprehension that constructs each row."
+              },
+              {
+                "kind": "button",
+                "purpose": "Restart both boards from the center write."
+              }
+            ],
+            "defaults": "Original board has three X marks in column 1. Fixed board has one at (1,1).",
+            "mustBeTrue": [
+              "The outer comprehension executes its inner expression three times.",
+              "A click updates only one cell on the fresh-row board."
+            ],
+            "interactions": [
+              "Click (0,2) on either board. Three more marks appear on the original and one on the fixed board.",
+              "Restart restores both original states."
+            ]
+          }
+        },
+        {
+          "say": "thanks. just the replacement first line please",
+          "intent": "extract",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only a pasteable initializer is useful.",
+            "layout": "Return a single Python statement without commentary.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Construct a distinct list for each iteration."
+              }
+            ],
+            "defaults": "Use the same size, placeholder and variable name.",
+            "mustBeTrue": [
+              "The statement initializes board with three independent rows of three dots.",
+              "The statement does not perform the X assignment."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "code",
+        "button"
+      ]
+    },
+    {
+      "id": "js-queue-order-3",
+      "persona": "web developer following console output",
+      "register": "pasted-code",
+      "need": "Understand nested tasks in a single browser event loop.",
+      "turns": [
+        {
+          "say": "Trying to explain this to my pair. Can we walk through what gets queued versus printed in the browser?\nconsole.log('A')\nsetTimeout(() => console.log('B'), 0)\nqueueMicrotask(() => console.log('C'))\nconsole.log('D')",
+          "intent": "trace",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Scheduling and printing occur at different moments.",
+            "layout": "Give the final order, then step through the numbered script and pending work.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Highlight the scheduling calls separately from the callbacks."
+              },
+              {
+                "kind": "player",
+                "purpose": "Advance one scheduling or printing event."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the accumulated log, pending microtasks and timer."
+              }
+            ],
+            "defaults": "Start before the first line with an empty log.",
+            "mustBeTrue": [
+              "The isolated script prints A D C B.",
+              "The timer cannot interrupt synchronous code. The queued microtask runs first."
+            ],
+            "interactions": [
+              "After the synchronous script the printed output is A D.",
+              "The next print is C, then B. Stepping back restores the pending timer."
+            ]
+          }
+        },
+        {
+          "say": "inside the C callback, right after logging C, I queue another microtask to log E. add that to the walkthrough",
+          "intent": "extend",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A task added while draining microtasks changes the intermediate queue.",
+            "layout": "Give the new output first and extend the trace through the nested scheduling event.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Step through the nested registration and both final callbacks."
+              },
+              {
+                "kind": "code",
+                "purpose": "Preserve the timer and show the new registration inside the C callback."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Track queued work and emitted letters."
+              }
+            ],
+            "defaults": "Use the original isolated script with the nested E call enabled.",
+            "mustBeTrue": [
+              "The output is A D C E B.",
+              "E is registered after C is printed and runs before the timer."
+            ],
+            "interactions": [
+              "Stop on the registration of E and verify B has not printed.",
+              "The final two print steps append E and B in that order."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "player",
+        "facts"
+      ]
+    },
+    {
+      "id": "sql-preserving-empty-1",
+      "persona": "developer checking an events report",
+      "register": "pasted-data",
+      "need": "Keep venues in counts when no events satisfy the date filter.",
+      "turns": [
+        {
+          "say": "SQL question. venues has ids 1,2,3. events has (venue_id, year_num) = (1,2025),(1,2026),(2,2025). I need 2026 counts including zeros. Why do I only get venue 1? I'd like to inspect what each join produces.\nSELECT v.id, COUNT(e.venue_id) FROM venues v LEFT JOIN events e ON e.venue_id=v.id WHERE e.year_num=2026 GROUP BY v.id",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving a filter across an outer join changes both unmatched and nonqualifying rows.",
+            "layout": "State why the WHERE clause discards rows, then allow switching between the original query and a date restriction in ON.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch the year predicate between WHERE and ON."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show joined rows, null matches and grouped counts."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the predicate at its actual location."
+              }
+            ],
+            "defaults": "Begin with the original WHERE filter and the three event rows.",
+            "mustBeTrue": [
+              "The original query counts only venue 1 with one event.",
+              "Restricting the join in ON gives counts 1, 0, 0 for ids 1, 2, 3.",
+              "COUNT(e.venue_id) ignores the null-extended rows."
+            ],
+            "interactions": [
+              "Switch to ON and verify venue 2 gets a null match despite having a 2025 event.",
+              "Switch back to WHERE and verify both zero-count venues disappear."
+            ]
+          }
+        },
+        {
+          "say": "hold everything else still and let me switch COUNT(*) on and off in the fixed version",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The distinction depends on the null-extended row for each empty venue.",
+            "layout": "Explain the count difference first. Keep the year restriction in ON and change the aggregate alone.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Select COUNT(*) or COUNT(e.venue_id)."
+              },
+              {
+                "kind": "table",
+                "purpose": "Keep all venue ids visible with the matching row and current count."
+              }
+            ],
+            "defaults": "Start with the corrected ON filter and COUNT(e.venue_id).",
+            "mustBeTrue": [
+              "COUNT(*) reports 1 for every venue here.",
+              "COUNT(e.venue_id) reports 1, 0, 0."
+            ],
+            "interactions": [
+              "Select COUNT(*) and verify only venues 2 and 3 change.",
+              "Switch back to the column aggregate without moving the filter."
+            ]
+          }
+        },
+        {
+          "say": "give me the actual query to paste, ordered by venue id. no explanation",
+          "intent": "extract",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The corrected query is the deliverable.",
+            "layout": "Give only SQL with explicit sorting.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Present the full SELECT with the year predicate in ON."
+              }
+            ],
+            "defaults": "Keep the supplied table and column names.",
+            "mustBeTrue": [
+              "The query uses LEFT JOIN and COUNT(e.venue_id).",
+              "It groups by v.id and orders by v.id."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "code"
+      ]
+    },
+    {
+      "id": "css-auto-fit-5",
+      "persona": "designer implementing a responsive grid",
+      "register": "casual",
+      "need": "Calculate when an additional equal-width card fits a grid.",
+      "turns": [
+        {
+          "say": "Card grid has 680px of content width. min card width 220, gap 16, no padding. Why am I seeing two cards across instead of three? Can I drag the available width and watch them wrap?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The third card needs two gaps in addition to its track width.",
+            "layout": "State the first width that fits three. Put the width control above a scaled grid with the current column count.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Sweep available width in pixels through 692."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show the same cards regrouping into rows."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the number of columns that fit."
+              }
+            ],
+            "defaults": "Start at 680 px with enough cards to fill three columns.",
+            "mustBeTrue": [
+              "Three columns need 3 × 220 + 2 × 16 = 692 px.",
+              "Two columns fit at 680 px assuming no extra horizontal space is consumed."
+            ],
+            "interactions": [
+              "Change from 691 to 692 and verify the switch from two columns to three.",
+              "Return to 680 and verify two columns."
+            ]
+          }
+        },
+        {
+          "say": "would a 10px gap be enough at the original width? just yes or no",
+          "intent": "confirm",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The boundary can be checked in one word.",
+            "layout": "Respond with the requested single word.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the exact-width comparison."
+              }
+            ],
+            "defaults": "At 680 px with three 220 px cards and two 10 px gaps.",
+            "mustBeTrue": [
+              "The answer is yes because the total is exactly 680 px."
+            ],
+            "interactions": [],
+            "maxWords": 1
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "diagram",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "nullish-options-7",
+      "persona": "TypeScript developer reviewing defaults",
+      "register": "pasted-code",
+      "need": "Keep a zero setting while providing a default for missing values.",
+      "turns": [
+        {
+          "say": "TypeScript. const rows = opts.rows || 12. Zero is a valid setting here. What’s the smallest fix?",
+          "intent": "fix",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single operator addresses the distinction.",
+            "layout": "Give one replacement line and explain when it falls back.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Keep the expression and replace the logical OR operator."
+              },
+              {
+                "kind": "text",
+                "purpose": "Briefly distinguish absent from zero."
+              }
+            ],
+            "defaults": "Assume rows is number, null or undefined.",
+            "mustBeTrue": [
+              "The replacement uses opts.rows ?? 12.",
+              "It preserves 0 and defaults only on null or undefined."
+            ],
+            "interactions": []
+          }
+        },
+        {
+          "say": "can you give me just a little tester for those two operators? picker for 0, 5, null and undefined, both results underneath. no writeup",
+          "intent": "practice",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The reader specifies the complete standalone control and outputs.",
+            "layout": "Start with a four-value picker. Align the two expressions with their evaluated values.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Let the reader select the four exact inputs."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Display both results from the selected value."
+              }
+            ],
+            "defaults": "Begin with zero selected.",
+            "mustBeTrue": [
+              "For 0 the results are 12 and 0 respectively.",
+              "For 5 both return 5. For null and undefined both return 12."
+            ],
+            "interactions": [
+              "Pick null and check both outputs become 12.",
+              "Switch to 5 and then back to 0 to verify the two results diverge only for zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "text",
+        "choice",
+        "facts"
+      ]
+    },
+    {
+      "id": "release-checklist-5",
+      "persona": "maintainer verifying a documentation patch",
+      "register": "short",
+      "need": "Turn a developer review into a reusable local checklist.",
+      "turns": [
+        {
+          "say": "make me a checklist I can actually tick off before I merge this docs patch. build the site, open the example in a narrow window, try the example with the keyboard, check the links. just the checklist",
+          "intent": "organize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The requested output is a self-contained interactive checklist.",
+            "layout": "Use four compact checkable rows in the supplied order with progress visible once.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Track the four review tasks individually."
+              }
+            ],
+            "defaults": "Start with all four tasks unchecked.",
+            "mustBeTrue": [
+              "Build, narrow layout, keyboard use and links are distinct tasks.",
+              "No task is represented as completed in advance."
+            ],
+            "interactions": [
+              "Check keyboard use. Progress is 1 of 4.",
+              "Uncheck that same item to restore the initial state."
+            ]
+          }
+        },
+        {
+          "say": "drop the link check. the bot does that. same checklist, nothing else",
+          "intent": "revise",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user wants the checklist itself with one automated step removed.",
+            "layout": "Provide three checkable items in their original relative order.",
+            "elements": [
+              {
+                "kind": "checklist",
+                "purpose": "Keep only manual tasks, each independently reversible."
+              }
+            ],
+            "defaults": "No prior checks were reported. Start with three unchecked tasks.",
+            "mustBeTrue": [
+              "The list retains build, narrow layout and keyboard use.",
+              "The total is three and excludes checking links."
+            ],
+            "interactions": [
+              "Check the build and keyboard items to reach 2 of 3.",
+              "Clear build and verify the keyboard item stays checked."
+            ]
+          }
+        },
+        {
+          "say": "now give me a single sentence for the PR saying what still needs a manual check, under 20 words",
+          "intent": "summarize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The target is copy for the review thread.",
+            "layout": "Write one short sentence without a heading.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the remaining human review steps."
+              }
+            ],
+            "defaults": "Use the revised checklist.",
+            "mustBeTrue": [
+              "Include the site build, narrow-window example and keyboard check.",
+              "Do not claim that the checks passed or ask for manual link verification."
+            ],
+            "interactions": [],
+            "maxWords": 19
+          }
+        }
+      ],
+      "primitives": [
+        "checklist",
+        "text"
+      ]
+    },
+    {
+      "id": "breadth-first-frontier-4",
+      "persona": "student implementing a queue",
+      "register": "informal",
+      "need": "Inspect the search frontier and avoid duplicate visits in a diamond graph.",
+      "turns": [
+        {
+          "say": "BFS from S. S points to A then B. A and B both point to T. T has no outgoing edges. I mark seen when I enqueue. Can we go one dequeue at a time? I always lose track of whether T is in there twice.",
+          "intent": "trace",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both branches reach the same node, so it helps to inspect the pending queue.",
+            "layout": "State that T enters the queue once. Keep the queue in FIFO order and show visited nodes after each removal and expansion.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Advance one dequeue and expansion at a time."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the current queue in processing order."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Separate discovered and processed nodes."
+              }
+            ],
+            "defaults": "Queue contains S and S is already seen.",
+            "mustBeTrue": [
+              "The dequeue order is S, A, B, T.",
+              "After expanding A the queue is B, T. Expanding B leaves just T."
+            ],
+            "interactions": [
+              "Step from the initial queue to A, B and then B, T.",
+              "Step once more and verify the queue contains a single T."
+            ]
+          }
+        },
+        {
+          "say": "can I toggle which neighbor S lists first and compare the queues at the same step?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The traversal order changes while the duplicate prevention invariant stays fixed.",
+            "layout": "Give the two possible orders first. Synchronize the trace position across both adjacency orders.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Toggle the order of the outgoing edges from S."
+              },
+              {
+                "kind": "player",
+                "purpose": "Keep the same step selected when changing order."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the queue for the current adjacency order."
+              }
+            ],
+            "defaults": "Use the original S adjacency order on entry.",
+            "mustBeTrue": [
+              "The reversed dequeue order is S, B, A, T.",
+              "Each order discovers T once. Both shortest paths to T have two edges."
+            ],
+            "interactions": [
+              "After two expansions, switch from A first to B first. The queue changes from B, T to A, T.",
+              "Stepping forward leaves T in either order."
+            ]
+          }
+        },
+        {
+          "say": "how many dequeues total either way? just the digit",
+          "intent": "confirm",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One count suffices.",
+            "layout": "Return a single digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the count without punctuation."
+              }
+            ],
+            "defaults": "Both graph variants include S, A, B and T.",
+            "mustBeTrue": [
+              "The response is exactly 4."
+            ],
+            "interactions": [],
+            "maxCharacters": 1
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "cells",
+        "facts",
+        "choice",
+        "text"
+      ]
+    },
+    {
+      "id": "python-close-over-7",
+      "persona": "developer writing Python callbacks",
+      "register": "pasted-code",
+      "need": "Show how a late lookup differs from recording a value when a function is created.",
+      "turns": [
+        {
+          "say": "How is this [4, 4, 4]? I thought the functions would each remember their own i. Can I step from building them to calling them?\nfns = [lambda: i for i in (2, 3, 4)]\nprint([f() for f in fns])",
+          "intent": "trace",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Two phases determine the result and happen at different times.",
+            "layout": "Explain the shared binding first, then trace construction and invocation with i and accumulated results.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Advance through three creations and three calls."
+              },
+              {
+                "kind": "code",
+                "purpose": "Highlight the comprehension or the call site."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the current binding and results produced so far."
+              }
+            ],
+            "defaults": "Use Python 3 and the original values in order.",
+            "mustBeTrue": [
+              "The functions created in the comprehension share a binding for i.",
+              "Each call reads 4, producing [4, 4, 4]."
+            ],
+            "interactions": [
+              "Stop after construction and verify no function result has been appended yet.",
+              "Step through all calls and verify every new result is 4."
+            ]
+          }
+        },
+        {
+          "say": "only show the changed fns line. keep the lambdas",
+          "intent": "extract",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested output is the corrected line.",
+            "layout": "Use a lambda default to bind the current loop value.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Show the replacement assignment only."
+              }
+            ],
+            "defaults": "Keep the same values and order.",
+            "mustBeTrue": [
+              "Each lambda captures its current i via a default argument.",
+              "Calling the functions with no arguments produces 2, 3 and 4 in order."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "code",
+        "facts"
+      ]
+    },
+    {
+      "id": "git-parent-map-1",
+      "persona": "developer reading a merge history",
+      "register": "short",
+      "need": "Distinguish parent selection from repeated first-parent traversal.",
+      "turns": [
+        {
+          "say": "Can you draw this commit history and let me choose between HEAD^2 and HEAD~2? HEAD is merge M. Its first parent is P, second parent is Q. P and Q each have just one parent, R. I keep landing on the wrong commit.",
+          "intent": "interpret",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Choosing a parent and walking two first-parent links are different operations.",
+            "layout": "Give both destinations first. Show labeled parent edges and highlight the selected walk and destination.",
+            "elements": [
+              {
+                "kind": "graph",
+                "purpose": "Display M, P, Q and R once each with parent relationships."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose the revision expression."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the traversed path and final commit."
+              }
+            ],
+            "defaults": "HEAD points to M. Begin with HEAD^2.",
+            "mustBeTrue": [
+              "HEAD^2 selects the second parent Q directly.",
+              "HEAD~2 goes from M through P to R."
+            ],
+            "interactions": [
+              "Choose HEAD~2 and verify P is traversed before reaching R.",
+              "Switch back to HEAD^2 and confirm the path goes directly to Q."
+            ]
+          }
+        },
+        {
+          "say": "does HEAD^1 land on P then? yes or no only",
+          "intent": "confirm",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a direct check of one parent relationship.",
+            "layout": "Return one word.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Confirm the stated first parent."
+              }
+            ],
+            "defaults": "HEAD still points to M.",
+            "mustBeTrue": [
+              "The first parent of M is P. Answer yes."
+            ],
+            "interactions": [],
+            "maxWords": 1
+          }
+        }
+      ],
+      "primitives": [
+        "graph",
+        "choice",
+        "facts",
+        "text"
+      ]
+    },
+    {
+      "id": "filter-reset-paging-3",
+      "persona": "frontend developer debugging a paginated list",
+      "register": "pasted-data",
+      "need": "Show why an old page index can hide a filtered result.",
+      "turns": [
+        {
+          "say": "I have rows A B C D E F, 2 per page. I'm on page 3. If I filter to B and F my table looks empty even though the count says 2. Can we compare keeping the page vs going back to page 1?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The active filter changes the result length without updating the requested slice.",
+            "layout": "Explain the stale page first. Keep the filtered rows visible and show what the page slice selects in each mode.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Choose between keeping page 3 and returning to page 1."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display the filtered sequence in source order."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Distinguish result count from page contents."
+              }
+            ],
+            "defaults": "Filter to B and F. Start on the retained page 3, using one-based page numbers.",
+            "mustBeTrue": [
+              "The old slice starts at index 4 in a two-item list and is empty.",
+              "Resetting to page 1 displays B and F. The result count stays 2."
+            ],
+            "interactions": [
+              "Switch to page 1 and verify both matching rows appear.",
+              "Switch back to the original page and verify the count remains 2."
+            ]
+          }
+        },
+        {
+          "say": "What if I keep A C and E instead? add a third option to clamp to the last valid page so I can see what that does",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The last valid page can differ from both the old page and the first page.",
+            "layout": "Lead with the clamped page and visible row. Provide all three behaviors with the new matching rows.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Compare keep, reset and clamp at the same filter setting."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show matching rows and the selected page contents."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Report requested page and last valid page."
+              }
+            ],
+            "defaults": "Use A, C and E in order, two rows per page, original page 3.",
+            "mustBeTrue": [
+              "The new maximum page is 2 and contains E.",
+              "Keeping page 3 produces an empty slice. Resetting to page 1 produces A and C."
+            ],
+            "interactions": [
+              "Choose clamp and verify page 2 contains E.",
+              "Choose reset and verify page 1 contains A and C."
+            ]
+          }
+        },
+        {
+          "say": "can you turn that into a bug title for me, 55 characters max",
+          "intent": "rewrite",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A title is the whole deliverable.",
+            "layout": "Write a single concise bug title.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe the stale page symptom after filtering."
+              }
+            ],
+            "defaults": "Use the observed bug before a pagination fix.",
+            "mustBeTrue": [
+              "The title relates empty results to filtering or a stale page.",
+              "It describes a symptom without claiming data was lost."
+            ],
+            "interactions": [],
+            "maxCharacters": 55
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "cells",
+        "facts",
+        "text"
+      ]
+    },
+    {
+      "id": "numeric-sort-order-3",
+      "persona": "new JavaScript developer working with numeric columns",
+      "register": "informal",
+      "need": "Compare default JavaScript sorting with numeric ordering without changing the source list.",
+      "turns": [
+        {
+          "say": "[7, 40, 3, 12].sort() is putting 12 first. can I flip between that and numeric order and see what gets compared?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The ordering criteria disagree for two-digit numbers versus single digits.",
+            "layout": "Give the default ordering rule up front. Keep the original numbers above the sorted result and explain how 7 and 40 compare.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Switch default and numeric ordering."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show a fixed source row and the sorted row."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Compare a pair as strings and as numbers."
+              }
+            ],
+            "defaults": "Start with JavaScript default sorting of [7, 40, 3, 12].",
+            "mustBeTrue": [
+              "Default order is [12, 3, 40, 7] because it compares string forms.",
+              "Ascending numeric order is [3, 7, 12, 40]."
+            ],
+            "interactions": [
+              "Switch to numeric and check 7 precedes 40.",
+              "Switch back and check the original input row has not changed."
+            ]
+          }
+        },
+        {
+          "say": "the real array is called scores. one expression that sorts low to high without changing scores. ES2023 is fine",
+          "intent": "extract",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user wants one pasteable expression.",
+            "layout": "Provide just a nonmutating ascending numeric sort expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use toSorted with a numeric comparator or sort a shallow copy."
+              }
+            ],
+            "defaults": "Assume scores contains finite numbers.",
+            "mustBeTrue": [
+              "The expression returns a new sorted array.",
+              "The expression leaves scores untouched and uses numeric ordering."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "cells",
+        "facts",
+        "code"
+      ]
+    },
+    {
+      "id": "validation-boundaries-2",
+      "persona": "maintainer writing unit tests for form validation",
+      "register": "pasted-code",
+      "need": "Test whether a suite detects an exclusive lower bound implemented by mistake.",
+      "turns": [
+        {
+          "say": "The rule says 3 through 8 inclusive. I have return n > 3 && n <= 8. Tests cover 2, 5 and 9 so they're all green. What am I missing? Can you let me turn boundary cases on and off?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The current examples avoid exactly the input that distinguishes the two implementations.",
+            "layout": "Identify the faulty lower comparison. Put expected and actual values side by side with selectable boundary tests.",
+            "elements": [
+              {
+                "kind": "checkbox",
+                "purpose": "Enable tests for 3 and 8 separately."
+              },
+              {
+                "kind": "table",
+                "purpose": "Compare expected and actual booleans for enabled cases."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count failures for the currently enabled tests."
+              }
+            ],
+            "defaults": "Start with only 2, 5 and 9 enabled.",
+            "mustBeTrue": [
+              "The original test set passes despite the error.",
+              "At 3 the rule expects true but the implementation returns false.",
+              "At 8 both the spec and the implementation return true."
+            ],
+            "interactions": [
+              "Enable 8 alone and verify there are still no failures.",
+              "Enable 3 and check that one failure appears."
+            ]
+          }
+        },
+        {
+          "say": "now add a switch for the fixed expression and keep my selected tests",
+          "intent": "extend",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user wants to run an unchanged test selection against both implementations.",
+            "layout": "Give the corrected inclusive comparison, then add an implementation switch beside the existing test controls.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Toggle original and corrected predicates."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Retain independent boundary test selections."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show actual values against fixed expectations."
+              }
+            ],
+            "defaults": "Keep the supplied interior and exterior tests active. Make the failing lower edge available.",
+            "mustBeTrue": [
+              "Changing the predicate does not alter which tests are selected.",
+              "With 3 enabled the corrected expression removes the lower-edge failure.",
+              "The result for 8 is unchanged."
+            ],
+            "interactions": [
+              "Enable 3 and alternate predicates without losing the selection.",
+              "Verify all selected tests pass under the correction."
+            ]
+          }
+        },
+        {
+          "say": "just the corrected return statement now",
+          "intent": "extract",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single statement is requested.",
+            "layout": "Return the inclusive predicate as a JavaScript return statement.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Preserve the variable n and both inclusive bounds."
+              }
+            ],
+            "defaults": "Use the original 3 through 8 range.",
+            "mustBeTrue": [
+              "The statement accepts exactly numbers between 3 and 8 inclusively for finite numeric inputs."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "checkbox",
+        "table",
+        "metric",
+        "choice",
+        "code"
+      ]
+    },
+    {
+      "id": "release-summary-3",
+      "persona": "library author preparing a changelog entry",
+      "register": "copy-edit",
+      "need": "Write a concise release note about a keyboard fix without overstating scope.",
+      "turns": [
+        {
+          "say": "Can you make this a release note in 18 words or less? “If a person was using the up and down arrows on a select dropdown, the surrounding page was also scrolling. That's fixed now.”",
+          "intent": "rewrite",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The release note is intended for direct reuse.",
+            "layout": "Use one sentence with no heading, background or implementation details.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the keyboard behavior and its fix."
+              }
+            ],
+            "defaults": "Keep the scope to arrow keys in a dropdown.",
+            "mustBeTrue": [
+              "Mention arrow keys and unintended page scrolling in the dropdown context.",
+              "Avoid claims about unrelated controls."
+            ],
+            "interactions": [],
+            "maxWords": 18
+          }
+        },
+        {
+          "say": "shorter for the commit subject. imperative, lowercase, 50 characters tops",
+          "intent": "rewrite",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The deliverable is a constrained commit subject.",
+            "layout": "Write only the lowercase imperative subject.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Summarize the same keyboard fix."
+              }
+            ],
+            "defaults": "Retain the dropdown and scrolling context.",
+            "mustBeTrue": [
+              "The line begins with an imperative verb and fits within 50 characters.",
+              "It summarizes the existing fix without an unrelated change."
+            ],
+            "interactions": [],
+            "maxCharacters": 50
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "svg-viewbox-1",
+      "persona": "designer learning to read SVG coordinates",
+      "register": "casual",
+      "need": "Demonstrate default SVG scaling and letterboxing for a square viewBox.",
+      "turns": [
+        {
+          "say": "My svg is 300 by 150 with viewBox=\"0 0 100 100\". Why is there space at the sides? I'd like to change the width and see where the square goes. Height stays 150.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Uniform scaling and centering affect both the size and the unused region.",
+            "layout": "Lead with the two side gaps. Place a width input above a scaled viewport with the square and the unused space distinguished.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Change viewport width through values below, at and above 150."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Draw the scaled viewport and centered square."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Give displayed side length and per-side unused space."
+              }
+            ],
+            "defaults": "Begin at 300 by 150 using the default xMidYMid meet and a square covering the viewBox.",
+            "mustBeTrue": [
+              "The scale at the initial size is 1.5 and the displayed square is 150 by 150.",
+              "A 300 px width leaves 75 px on each side.",
+              "For widths below 150 px there is unused space above and below."
+            ],
+            "interactions": [
+              "Set width to 150 and verify all gaps vanish.",
+              "Set width to 100 and verify 25 px above and below the 100 px square."
+            ]
+          }
+        },
+        {
+          "say": "if I use preserveAspectRatio=\"none\" does that stretch the square? one sentence please",
+          "intent": "confirm",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A direct description of the attribute change suffices.",
+            "layout": "Answer in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that independent x and y scaling fills the viewport."
+              }
+            ],
+            "defaults": "Use the original rectangular viewport.",
+            "mustBeTrue": [
+              "Yes, the square fills the 300 by 150 viewport as a rectangle.",
+              "The answer should describe stretching without implying clipping."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "diagram",
+        "facts",
+        "text"
+      ]
+    },
+    {
+      "id": "merge-round-practice-12",
+      "persona": "student practicing merge operations",
+      "register": "informal",
+      "need": "Practice choosing the next value when merging two sorted lists.",
+      "turns": [
+        {
+          "say": "Can you give me just a tiny merge-sort exercise? left list is 2, 6 and right is 1, 4. I'll tap which side to take from next. tell me inside the exercise if I get one wrong",
+          "intent": "practice",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user wants a standalone exercise with integrated feedback.",
+            "layout": "Place the remaining sorted lists and left/right controls above the accumulated output. Put feedback next to the controls.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Keep the remaining input lists and growing result visible."
+              },
+              {
+                "kind": "button",
+                "purpose": "Choose a side and restart the exercise."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain an incorrect choice using the two front values."
+              }
+            ],
+            "defaults": "Start with [2,6] and [1,4] and an empty output.",
+            "mustBeTrue": [
+              "The first correct choice is right.",
+              "An incorrect move gives feedback without consuming either front value.",
+              "The final output is [1, 2, 4, 6]."
+            ],
+            "interactions": [
+              "Choose left first and verify neither list changes.",
+              "Choose right, left, right and left. Verify all four values appear in order.",
+              "Restart and check both inputs are restored."
+            ]
+          }
+        },
+        {
+          "say": "same game, but make the left 1, 3 and the right 1, 2. left wins ties. game only",
+          "intent": "revise",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The revised exercise is explicitly the complete answer.",
+            "layout": "Retain side controls and in-place feedback. Identify which side supplied each equal 1.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Show the two inputs and the stable output with origins."
+              },
+              {
+                "kind": "button",
+                "purpose": "Choose the left or right list and restart."
+              },
+              {
+                "kind": "text",
+                "purpose": "Give a brief tie rule or correction inside the exercise."
+              }
+            ],
+            "defaults": "Start with [1,3] on the left, [1,2] on the right and no output.",
+            "mustBeTrue": [
+              "The correct side sequence is left, right, right, left.",
+              "The first output 1 is from the left input. The second 1 is from the right.",
+              "The result is [1, 1, 2, 3]."
+            ],
+            "interactions": [
+              "Try right first and verify the tie rule prevents consumption.",
+              "Complete with left, right, right, left. Verify the origins of both equal elements."
+            ]
+          }
+        },
+        {
+          "say": "in one sentence why did we care which 1 came first?",
+          "intent": "explain",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the definition of a stable merge is needed.",
+            "layout": "Relate a tie to the original relative order of records in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain stability when equal keys carry different associated data."
+              }
+            ],
+            "defaults": "The left half came before the right half in the source.",
+            "mustBeTrue": [
+              "Taking the left item first on equal keys preserves their original relative order."
+            ],
+            "interactions": []
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "button",
+        "text"
+      ]
+    }
+  ]
+}

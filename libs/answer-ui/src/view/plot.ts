@@ -36,8 +36,8 @@ export interface PlotItem {
   readonly xTitle?: string;
   readonly yTitle?: string;
   /**
-   * Up to 6, of 1 to 256 points each. One point is drawn as a dot. A point
-   * whose y is null is a gap: the line stops before it and goes on after it.
+   * Up to 12 lines of 1 to 256 points each, with 1,536 points in total.
+   * One point is drawn as a dot. A null y leaves a gap in the line.
    */
   readonly lines?: readonly PlotSeries<Sample>[];
   /**
@@ -523,15 +523,37 @@ function inside([x, y]: readonly number[], corners: readonly (readonly number[])
   }
   return within;
 }
+/** The crossing test treats opposite edges differently. Name the boundary first. */
+function onBoundary([x, y]: Point, corners: readonly Point[]) {
+  // Allow for roundoff in fractions of the axes, including on a log scale.
+  const epsilon = 8 * Number.EPSILON;
+  return corners.some(([ax, ay], i) => {
+    const [bx, by] = corners[(i + 1) % corners.length];
+    // Stay on the segment, even when its two ends coincide.
+    if (x < Math.min(ax, bx) - epsilon || x > Math.max(ax, bx) + epsilon) return false;
+    if (y < Math.min(ay, by) - epsilon || y > Math.max(ay, by) + epsilon) return false;
+    const dx = bx - ax;
+    const dy = by - ay;
+    return Math.abs((x - ax) * dy - (y - ay) * dx) <= epsilon * (Math.abs(dx) + Math.abs(dy));
+  });
+}
 /** Which regions a point is in, in words. */
 function whereIs(p: PlotItem, [x, y]: Point) {
   const { areas = [] } = p;
   if (!areas.length) return '';
-  const at = [along(x, p.xMin, p.xMax, p.logX), 1 - along(y, p.yMin, p.yMax, p.logY)];
-  const names = areas.flatMap(([name, points], i) =>
-    inside(at, outline(points, p)) ? [name || 'area ' + (i + 1)] : []
-  );
-  if (names.length) return 'inside ' + names.join(' and ');
+  const at: Point = [along(x, p.xMin, p.xMax, p.logX), 1 - along(y, p.yMin, p.yMax, p.logY)];
+  const names: string[] = [];
+  const edges: string[] = [];
+  areas.forEach(([name, points], i) => {
+    const corners = outline(points, p);
+    const title = name || 'area ' + (i + 1);
+    if (onBoundary(at, corners)) edges.push(title);
+    else if (inside(at, corners)) names.push(title);
+  });
+  const places: string[] = [];
+  if (names.length) places.push('inside ' + names.join(' and '));
+  if (edges.length) places.push('on the boundary of ' + edges.join(' and '));
+  if (places.length) return places.join(', ');
   return 'outside ' + (areas.length > 1 ? 'every area' : areas[0][0] || 'the area');
 }
 const nameOf = (name: string, what: string, i: number) => name || what + ' ' + (i + 1);
@@ -593,6 +615,34 @@ function grainOf([from, to, count, step]: Way, value: number, log?: boolean) {
 const sayMark = (p: PlotItem, x: Axis) => x.full(p.mark ?? 0, p.slide && grainOf(p.slide, p.mark ?? 0, p.logX), p.scrub);
 const said = (name: string, text: string) => (name ? name + ' ' : '') + text;
 
+function tickName(p: PlotItem, at: number) {
+  const tick = p.xTicks?.find((t) => typeof t !== 'number' && t[0] === at);
+  return tick && typeof tick !== 'number' ? tick[1] : '';
+}
+
+// A small flag has room for the coordinate alone. The readout and keyboard
+// feedback can name its tick even where the plot is too narrow to draw it.
+function readMark(p: PlotItem, x: Axis) {
+  const value = sayMark(p, x);
+  const name = tickName(p, p.mark ?? 0);
+  return name && name !== value ? name + ' (' + value + ')' : value;
+}
+
+// A named tick alone does not imply an observation. Only identify a break
+// explicitly placed there, with no other piece of this line crossing it.
+function namedGaps(p: PlotItem, samples: readonly Sample[]) {
+  if (!p.xTicks?.length) return '';
+  const names = samples.flatMap(([at, y], i) => {
+    if (y !== null || !i || i === samples.length - 1) return [];
+    const name = tickName(p, at);
+    const left = samples[i - 1][0], right = samples[i + 1][0];
+    if (!name || at <= Math.min(left, right) || at >= Math.max(left, right)) return [];
+    return valueAt(samples, at, p) === undefined ? [name] : [];
+  });
+  if (!names.length) return '';
+  return names.length > 3 ? names.length + ' named gaps' : 'Gap at ' + names.join(', ');
+}
+
 /** All that the plot shows, in plain words. */
 export function describePlot(p: PlotItem): string {
   const { lines = [], areas = [], dots = [], rules = [], handle } = p;
@@ -632,6 +682,8 @@ export function describePlot(p: PlotItem): string {
             gaps.length > 3 ? `, with ${gaps.length} gaps` : gaps.length ? ', with no value between ' + gaps.join(', or ') : ''
           }.`
     );
+    const named = namedGaps(p, samples);
+    if (named) out.push(named + '.');
   });
   areas.forEach(([name, points], i) => {
     const xs = points.map((point) => point[0]);
@@ -667,7 +719,7 @@ export function describePlot(p: PlotItem): string {
     const gap = gapAt(p, y);
     if (gap) values.push(`${gap.text} from ${gap.from.name} to ${gap.to.name}`);
     out.push(
-      `Marked: ${said(x.name, sayMark(p, x))}${values.length ? ': ' + values.join(', ') : ''}.`
+      `Marked: ${said(x.name, readMark(p, x))}${values.length ? ': ' + values.join(', ') : ''}.`
     );
   }
   return out.join(' ');
@@ -712,11 +764,12 @@ function fit<E extends Element>(
   }
   return Array.from(group.children) as E[];
 }
+const palette = 6;
 /** The paint the answer chose, or the color of this place among the series. */
 function color(el: HTMLElement | SVGElement, paint: PlotPaint | undefined, series?: number) {
   const own = paint?.startsWith('#');
   attribute(el, 'data-paint', own ? 'own' : paint);
-  attribute(el, 'data-series', paint || series === undefined ? undefined : String(series));
+  attribute(el, 'data-series', paint || series === undefined ? undefined : String(series % palette));
   if (own && paint) el.style.setProperty('--own', paint);
   else el.style.removeProperty('--own');
 }
@@ -1205,8 +1258,13 @@ function paint(el: HTMLElement, s: State) {
   const widest = Math.max(0, ...named.map(([name]) => measure(name, 'xy-name')));
   // Names at the ends of the lines, where they fit beside them.
   const direct = widest <= width * 0.3 && named.length * 15 <= height * 0.6;
-  // Lines that only a key names also differ in dash, whatever their colors.
-  const dash = (i: number) => (direct || !named.length || !i ? undefined : String(i));
+  // Shift the dash pattern on the second pass through the palette. The line,
+  // its key and its value at the mark all use this same combination.
+  const dash = (i: number) => {
+    if (direct || !named.length) return undefined;
+    const pattern = i < palette ? i : (i + palette / 2) % palette;
+    return pattern ? String(pattern) : undefined;
+  };
   const drawn = lines.map(([, points]) => pieces(points).map((piece) => drawable(placed(piece, p))));
   const seen = drawn.map(lastSeen);
   // Beside the plot there is as much room as the names need that begin near
@@ -1772,6 +1830,13 @@ function paint(el: HTMLElement, s: State) {
     : named
         .filter(([, i]) => !values.some((value) => value.i === i))
         .map(([name, i]) => [name, 'line', lines[i][2], i]);
+  lines.forEach(([name, samples, tone], i) => {
+    const gaps = namedGaps(p, samples);
+    if (!gaps) return;
+    const entry = keyed.find((item) => item[3] === i);
+    if (entry) entry[0] += ' · ' + gaps;
+    else keyed.push([lines.length === 1 ? gaps : nameOf(name, 'Line', i) + ' · ' + gaps, 'line', tone, i]);
+  });
   areas.forEach(([name, , tone], i) => {
     if (!name) return;
     const key = 'area ' + i + ' ' + name;
@@ -1882,7 +1947,7 @@ function paint(el: HTMLElement, s: State) {
     input.setAttribute('aria-label', said(x.name && x.name + ',', p.label));
     input.setAttribute(
       'aria-valuetext',
-      [sayMark(p, x), ...values.map(({ name, text }) => said(name, text)), ...(gap ? [gap.text] : [])].join(', ')
+      [readMark(p, x), ...values.map(({ name, text }) => said(name, text)), ...(gap ? [gap.text] : [])].join(', ')
     );
   }
 
@@ -1908,7 +1973,7 @@ function paint(el: HTMLElement, s: State) {
       cell.children[0].textContent = name;
       cell.children[1].textContent = value;
     };
-    write(cells[0], x.name, sayMark(p, x));
+    write(cells[0], x.name, readMark(p, x));
     cells[0].className = 'xy-where';
     values.forEach(({ i, name, value, text }, k) => {
       write(cells[k + 1], name, value === undefined ? '–' : text);

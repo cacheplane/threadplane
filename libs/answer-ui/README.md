@@ -16,18 +16,18 @@ This page takes you through all three. The [reference](REFERENCE.md) has every o
 
 ## Install
 
-All `@threadplane` packages of an app have to be the same version. The first version of this one is the release after `0.5.0-rc.5`. From that release on, npm installs it with `@threadplane/react` and `@threadplane/angular`.
+Use the same version for all `@threadplane` packages in your app. npm installs `@threadplane/answer-ui` with `@threadplane/react` and `@threadplane/angular`.
 
 React:
 
 ```sh
-npm install --save-exact react react-dom @threadplane/react@0.5.0-rc.5 @threadplane/core@0.5.0-rc.5 @threadplane/content@0.5.0-rc.5
+npm install --save-exact react react-dom @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
 ```
 
 Angular:
 
 ```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.5 @threadplane/core@0.5.0-rc.5 @threadplane/content@0.5.0-rc.5
+npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
 ```
 
 `@threadplane/angular` needs `@angular/router`, which every new Angular app has. If yours does not, install the version of your other Angular packages first, or npm picks the newest one and stops.
@@ -35,7 +35,7 @@ npm install --save-exact @threadplane/angular@0.5.0-rc.5 @threadplane/core@0.5.0
 Add this package to your own dependencies only when your code imports from it:
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.5
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
 ```
 
 **If your page sends a Content Security Policy**, it needs `'wasm-unsafe-eval'` in `script-src` and `worker-src 'self' blob:`. Without them a block can say that it is unavailable. See the [whole policy](#content-security-policy).
@@ -66,6 +66,8 @@ Order ten first if you want to see a proof.
 ````
 
 A block in a message is plain JSX, with one component named `Answer`. Lines that begin with `:::` belong only to the [standalone answers](REFERENCE.md#standalone-answers) in the reference. Check a message with `npx @threadplane/answer-ui check-message public/answer.md`.
+
+For common tasks, [local tools](REFERENCE.md#local-tools-and-source-references) come with their own controls. For example, `<slice offset={1.5} />` lets readers turn a cube and move the cutting plane. `<balance>` splits a total and includes a **Solve for** menu. When another control already selects a term, bind its name with `solveFor={selectedTerm}` to use that control alone.
 
 Every other file on this page goes in `src` for React or in `src/app` for Angular. Save this one as `scripted-reply.ts`:
 
@@ -136,7 +138,13 @@ If the block says that part of the page did not load, see [when a block does not
 
 ### Instructions for the model
 
-To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. Then your server adds one text of about 34,000 characters to the model's instructions. On Node, call `messageInstructions()` from `@threadplane/answer-ui/compiler`. For any other server, write the same text to a file when you build. Run the command in the folder of your web app, so that the instructions and the engine are of one version:
+To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. On Node, call `messageInstructions(questions)` from `@threadplane/answer-ui/compiler` on each turn. Pass the user messages as strings in conversational order, including the new question. If the previous reply contained an interactive block, pass `{ previousBlock: true }` as the second argument. The [selector](REFERENCE.md) chooses instructions locally. Send the original conversation to the model as usual.
+
+To let the answering model choose the format without matching phrases or topics, use `messageInstructions(questions, { intent: 'agent' })`. This experimental path uses the existing answer call. If a planning or tool step already identified the user's goals and subjects, [pass those observations to the compiler](REFERENCE.md#pass-intent-to-the-answering-model). The host selects relevant component instructions and the model chooses how to present the answer.
+
+Start with `messageInstructions(questions)` for ordinary chat. It selects the relevant instructions locally. If your agent already has a proposal, try `{ intent: 'agent', presentation: 'rules', turnId, invocationId, proposal }` as the second argument. The compiler keeps the agent's component selection and uses the conversation to guide presentation. Neither option needs a separate model request. Omit the options to return to the default.
+
+For a fixed prompt, `messageInstructions()` returns one text of about 32,000 characters. To write the same text at build time, run the following command in your web app so that the instructions and engine share a version.
 
 ```sh
 npx @threadplane/answer-ui instructions --message > instructions.txt
@@ -503,6 +511,10 @@ Look in the console first. It names a file that did not load, once for each page
 | No block at all | The model has no instructions for them | See [instructions for the model](#instructions-for-the-model) |
 
 ## Theme and accessibility
+
+The renderer follows the same semantic colors, spacing and typography as the website. Answer UI overrides take priority over chat defaults. Standalone pages can supply the shared CSS properties directly. For example, set `--ds-surface`, `--ds-text-primary`, `--ds-accent` and `--ds-accent-contrast` on the surrounding element. Set its `color-scheme` to match. Hanken Grotesk and JetBrains Mono use system fallbacks when the host has not loaded them.
+
+Standalone controls use Threadplane navy on light pages and amber on dark pages. Diagrams use amber marks for contrast with dark text. Inside chat, Answer UI inherits the host typography, borders and corner radius. Override `--tp-answer-ui-font-family`, `--tp-answer-ui-font-mono`, `--tp-answer-ui-border` or `--tp-answer-ui-radius` on an ancestor to adapt the renderer to your design. Fonts come from the host page. The stylesheet makes no font requests.
 
 Set these custom properties on the block or any ancestor: `--tp-answer-ui-ink`, `--tp-answer-ui-paper`, `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` (text on the accent, such as on a primary button), `--tp-answer-ui-muted` and `--tp-answer-ui-tint`. Each defaults to the matching chat theme token of the page and then to Threadplane's colors. Those follow the page's `color-scheme`, so a page that sets `light dark` but always paints a light background has to set these properties itself. Buttons take the accent of the chat as it is. Charts, sliders and shapes take it too, darker or lighter only as far as they need to stand out from the paper. A paper that lets the page show through counts as very light when the ink is dark, and as very dark when the ink is light. An accent that is black, white, gray or a very dark color would look like text there, so drawings then use Threadplane's amber. Where the chat's text color for its accent would be hard to read, text on the accent is black or white. A color you set with `--tp-answer-ui-signal` is used everywhere as it is. Four more properties are the colors that say what a thing means: `--tp-answer-ui-good`, `--tp-answer-ui-warn`, `--tp-answer-ui-bad` and `--tp-answer-ui-info`. They default to a green, an amber, a red and a blue for a light and for a dark page, each at least 4.5:1 from the paper, and follow no chat token. Text on one of them is black or white, whichever reads there. Browsers without relative colors use the amber for all drawings. In forced colors the renderer uses the system colors. The model cannot name a style, a class or an attribute. The renderer sets a fixed list of them, some from the colors, numbers and text of the block, which it checks first.
 

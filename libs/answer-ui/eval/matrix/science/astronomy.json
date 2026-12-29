@@ -1,0 +1,967 @@
+{
+  "domain": "science",
+  "area": "astronomy",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "science-moon-phases",
+      "persona": "parent explaining the evening sky to a child",
+      "register": "novice",
+      "need": "Distinguish the view from Earth from the fraction of the Moon that is sunlit.",
+      "turns": [
+        {
+          "say": "My kid asked what covers the rest of the moon when it looks like a banana. Is that our shadow?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A crescent makes sense when the same Moon is seen from above and from Earth.",
+            "layout": "Answer the shadow question in child-friendly language, then pair an overhead orbit sketch with the disk we see. Keep sunlight coming from one side.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Show Earth, parallel sunlight and a Moon with its lit half facing the Sun. Link the Earth view to the selected orbital position."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Move through the eight named phases, with previous and next buttons and a readable phase name."
+              }
+            ],
+            "interactions": [
+              "Advance to first quarter and full. The Earth view grows from a crescent to a half disk to a full disk while the lit hemisphere faces the light."
+            ],
+            "defaults": "Waxing crescent, Sun off to the left, angles schematic.",
+            "mustBeTrue": [
+              "Ordinary phases come from seeing different portions of the illuminated half.",
+              "Earth’s shadow falls on the Moon during a lunar eclipse.",
+              "At new Moon the sunlit surface faces away from us."
+            ]
+          }
+        },
+        {
+          "say": "so why do we call that one a quarter if half of it is showing",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The learner needs one naming distinction.",
+            "layout": "Tie first quarter to the fraction of the phase cycle completed since new Moon, then contrast it with the visible disk.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use the prior half disk as the example."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "At first quarter about half the visible disk looks lit.",
+              "First quarter is about a quarter of the way from new Moon to the next new Moon."
+            ]
+          }
+        },
+        {
+          "say": "Could I scrub through a month of those shapes with a day counter? No extra explanation this time.",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The reader asks to move continuously between the named phases.",
+            "layout": "A single lunar disk over a day control and the nearest phase label. Put the approximation in the caption.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Shade the visible disk with a curved terminator. Keep one stated observer orientation."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Days since new Moon from 0 to about 29.5."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the illuminated percentage of the visible disk."
+              }
+            ],
+            "interactions": [
+              "At about 7.4 and 22.1 days show opposite half disks. Near day 14.8 show a nearly full disk and by day 29.5 return to new."
+            ],
+            "defaults": "Day 0, new Moon, 0% in the circular model.",
+            "mustBeTrue": [
+              "For a uniform phase cycle the visible lit fraction is (1 − cos(2π times day / 29.5)) / 2.",
+              "This is an illustrative mean cycle, not a dated lunar prediction."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "step-through",
+        "text",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-moon-spin",
+      "persona": "museum volunteer answering a visitor",
+      "register": "conversational",
+      "need": "Show how the same face can stay turned toward Earth on a rotating Moon.",
+      "turns": [
+        {
+          "say": "If the moon spins, how come I always see that same rabbit shape on it? I'm getting opposite answers from people here.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Tracking a single landmark makes rotation relative to the room different from rotation relative to Earth.",
+            "layout": "Lead with one spin per orbit. Put a visible spot on the Earth-facing edge of the Moon and a fixed reference star outside the orbit.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Draw a centered Earth, a circular orbit, a clearly marked lunar face and a fixed upward direction."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Step through four quarter turns plus a return to the beginning."
+              }
+            ],
+            "interactions": [
+              "Advance a quarter orbit. The landmark turns a quarter turn relative to the page and still faces Earth."
+            ],
+            "defaults": "Start with the Moon right of Earth and its landmark on the left.",
+            "mustBeTrue": [
+              "Synchronous rotation takes about 27.3 days relative to distant stars.",
+              "Small apparent rocking lets us see somewhat more than half the surface over time."
+            ]
+          }
+        },
+        {
+          "say": "what would I see if it didn't spin at all? let me flip between those",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One switch makes the two definitions of rotation directly comparable.",
+            "layout": "Retain the orbit and add a mode switch beside the same frame control. Show whether the spot is visible from Earth.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Compare synchronous spin with no spin relative to the stars."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Hold the spot on the left of the page-facing disk in the no-spin case while the Moon orbits."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Keep orbital position unchanged when switching modes."
+              }
+            ],
+            "interactions": [
+              "At half an orbit switch to synchronous. The hidden spot comes back into view. At one full orbit the two views agree again."
+            ],
+            "defaults": "No spin, halfway around from the original start.",
+            "mustBeTrue": [
+              "In the no-spin case the Moon presents different faces during the orbit.",
+              "The comparison changes spin only. Illumination is a separate question."
+            ]
+          }
+        },
+        {
+          "say": "is the side we don't see dark all the time then?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short counterexample resolves this misconception.",
+            "layout": "Say that the far side gets daylight too, and give the new Moon example.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the side by which way it faces."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Near new Moon much of the far side is sunlit.",
+              "Far side and night side describe different things."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "step-through",
+        "segmented-control",
+        "text"
+      ]
+    },
+    {
+      "id": "science-opposite-seasons",
+      "persona": "student with family in two hemispheres",
+      "register": "conversational",
+      "need": "Explain opposite seasons using axial tilt and daylight.",
+      "turns": [
+        {
+          "say": "My cousin's in Melbourne and I'm in Boston. How can she be at the beach for Christmas when it's winter here? We're both the same distance from the sun, right?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Latitude and tilt need a spatial comparison with both people visible at once.",
+            "layout": "Answer with the tilt of Earth. Show both cities on a schematic globe at two solstices, with parallel light rays and a marked night side.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Keep the rotation axis parallel to itself across orbital positions and mark each hemisphere."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between December and June."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "For each city pair relative day length with how high the midday Sun is."
+              }
+            ],
+            "interactions": [
+              "Switch to June and swap the daylight advantage without flipping the axis relative to space."
+            ],
+            "defaults": "December solstice. Melbourne has the longer day and higher midday Sun.",
+            "mustBeTrue": [
+              "Earth’s rotation axis tilts about 23.4° from the normal to its orbital plane.",
+              "The cities’ difference in solar distance is negligible for explaining seasons.",
+              "In December the Southern Hemisphere tilts toward the Sun."
+            ]
+          }
+        },
+        {
+          "say": "can you put actual hours on that, say just use 40 north and 40 south and let me change how far from the equator we are",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Paired bars reveal both symmetry and the size of the seasonal effect.",
+            "layout": "Give approximate December hours first and display paired day and night lengths against the same 24-hour scale.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Absolute latitude from 0° through 75°."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Keep the solstice switch."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Compare northern and southern daylight on a 0–24 hour scale with direct hour labels."
+              },
+              {
+                "kind": "callout",
+                "purpose": "Assume a level horizon, point Sun and no atmospheric refraction."
+              }
+            ],
+            "interactions": [
+              "At the equator both read 12 h. At 75° in December the north reads 0 h and south 24 h. June swaps them."
+            ],
+            "defaults": "40° at December solstice, about 9.2 hours north and 14.8 hours south.",
+            "mustBeTrue": [
+              "Daylight hours are 24/π times arccos of −tan(latitude) tan(declination) with the argument limited to [−1,1].",
+              "Use solar declination about −23.4° in December and +23.4° in June.",
+              "Complementary results sum to 24 h in this model."
+            ]
+          }
+        },
+        {
+          "say": "ok one sentence for the family chat, skip the maths",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A pasteable one-line explanation was requested.",
+            "layout": "Use the two cities and the December tilt to explain why one has longer days.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "One conversational sentence with no block."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Melbourne gets more direct sunlight and longer days in December than Boston does."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "segmented-control",
+        "comparison-table",
+        "slider",
+        "bar-chart",
+        "callout",
+        "text"
+      ]
+    },
+    {
+      "id": "science-solar-walk",
+      "persona": "teacher laying out a scale display in a school corridor",
+      "register": "pasted-data",
+      "need": "Place planets on a fixed length without misleading students about their relative sizes.",
+      "turns": [
+        {
+          "say": "I have 30 metres of hallway from the Sun to Neptune. How far apart do I tape the 8 planet labels? Could make it 24 m if we need space by the door.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The available length may change and gaps between labels differ from distances measured from the Sun.",
+            "layout": "Give Earth’s position first. Use one linear scale above a compact table of cumulative distance and gap from the previous marker.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Show eight named positions along the hallway in metres from the Sun. Offset labels for the crowded inner planets."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Hallway length in metres, including 24 and 30."
+              },
+              {
+                "kind": "table",
+                "purpose": "List all planets in order and calculate each gap from unrounded positions."
+              }
+            ],
+            "interactions": [
+              "At 24 m Neptune lands exactly at the end and Earth is about 0.80 m from the Sun."
+            ],
+            "defaults": "30 m, using approximate orbital radii in AU of 0.39, 0.72, 1, 1.52, 5.2, 9.58, 19.2 and 30.05.",
+            "mustBeTrue": [
+              "At 30 m Earth sits about 1 m from the Sun and Jupiter about 5.19 m.",
+              "Each position scales by hallway length divided by Neptune’s orbital radius.",
+              "Show representative distances, not a claim that the planets line up."
+            ]
+          }
+        },
+        {
+          "say": "Go with 24. Can I make Earth a 1 cm sticker and have it be the right size too?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A size comparison in the same units shows the mismatch more clearly than a microscopic dot.",
+            "layout": "Lead with the actual scaled Earth diameter. Compare it with 10 mm and show the hallway needed for a 10 mm Earth.",
+            "elements": [
+              {
+                "kind": "metric",
+                "purpose": "Report the Earth diameter in mm with enough precision to avoid zero."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Change desired Earth sticker diameter in mm."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Show the scale mismatch and the corresponding Sun to Neptune distance."
+              }
+            ],
+            "interactions": [
+              "Halve the sticker to 5 mm. Matching the size scale now needs about 1.76 km while the 24 m model stays fixed."
+            ],
+            "defaults": "24 m corridor, 10 mm sticker, Earth diameter about 12,742 km, Neptune distance about 4.495 billion km.",
+            "mustBeTrue": [
+              "The correct Earth diameter at 24 m is about 0.068 mm.",
+              "A 10 mm diameter needs roughly 3.53 km to Neptune.",
+              "The sticker can be used as an enlarged symbol if labelled."
+            ]
+          }
+        },
+        {
+          "say": "what should the little sign actually say? 12 words max please",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 12,
+            "why": "The only deliverable is a short label.",
+            "layout": "Provide just a caption that distinguishes the two scales.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use ordinary words a child can read."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Distances use one scale and planet markers are enlarged.",
+              "The caption must be at most twelve words."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "number-field",
+        "table",
+        "metric",
+        "key-value-list",
+        "text"
+      ]
+    },
+    {
+      "id": "science-radio-delay",
+      "persona": "science podcast listener",
+      "register": "voice",
+      "need": "Separate one-way light time from the time to receive an answer.",
+      "turns": [
+        {
+          "say": "Hey if somebody on the Moon says hi and I say hi right back how long does it take them to hear me? Ignore like the time it takes me to talk.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A two-leg exchange makes it clear whose clock measures the round trip.",
+            "layout": "State the round-trip time. Put the one-way time on each arrow between Earth and the Moon.",
+            "elements": [
+              {
+                "kind": "sequence-diagram",
+                "purpose": "Show a radio greeting traveling Moon to Earth and a reply returning immediately."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the total light time in seconds."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change Earth–Moon separation over an illustrative 360,000 to 410,000 km range."
+              }
+            ],
+            "interactions": [
+              "At 360,000 km the round trip is about 2.40 s. At 410,000 km it is about 2.74 s."
+            ],
+            "defaults": "384,400 km and radio speed about 299,792 km/s.",
+            "mustBeTrue": [
+              "One-way delay is about 1.28 s at the mean distance.",
+              "Round trip is about 2.56 s assuming no processing or speaking delay."
+            ]
+          }
+        },
+        {
+          "say": "Swap in Mars and try 60 million km and then 360 million. I'd like to compare without doing the seconds in my head.",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both fixed distances and both legs need to be visible together in minutes.",
+            "layout": "Lead with the two round trips. Use a zero-based scale and a compact minutes table.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Compare round trips for the two separations on one axis."
+              },
+              {
+                "kind": "table",
+                "purpose": "Label one-way minutes and round-trip minutes separately for each distance."
+              }
+            ],
+            "interactions": [
+              "Read across each row to distinguish the first arrival from the reply."
+            ],
+            "defaults": "60 million km and 360 million km, immediate response.",
+            "mustBeTrue": [
+              "At 60 million km, one way is about 3.34 min and round trip 6.67 min.",
+              "At 360 million km, one way is about 20.01 min and round trip 40.03 min.",
+              "The sixfold distance produces sixfold delays."
+            ]
+          }
+        },
+        {
+          "say": "so is a light minute a unit of distance or time",
+          "intent": "lookup",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "This is a vocabulary check.",
+            "layout": "Name distance first and give one useful conversion.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Relate the definition to the radio example."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "One light-minute is the distance light travels in vacuum in 60 s, about 18 million km."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "sequence-diagram",
+        "metric",
+        "slider",
+        "bar-chart",
+        "table",
+        "text"
+      ]
+    },
+    {
+      "id": "science-night-sky",
+      "persona": "new planetarium visitor",
+      "register": "terse",
+      "need": "Get a quick explanation of why many stars twinkle.",
+      "turns": [
+        {
+          "say": "why do stars twinkle more than planets? short version",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One mechanism and one qualification fit a sentence or two.",
+            "layout": "Explain how moving air along the path bends starlight differently from moment to moment. Then describe the averaging over an apparent disk.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep the wording accessible and avoid absolute rules."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Stars usually behave as point sources to the eye while a planet presents a small disk.",
+              "Planets can also twinkle, especially when low in the sky."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "science-year-mixup",
+      "persona": "adult learner reading a museum label",
+      "register": "messy",
+      "need": "Understand why the same Moon has two commonly quoted month lengths.",
+      "turns": [
+        {
+          "say": "one page says moon goes around in 27 days other one says 29 and a half. typo?? can u show where the extra days went",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Aligning the two clocks with a moving Earth reveals the different reference directions.",
+            "layout": "Explain that both are valid. Show the initial alignment, one orbit relative to the stars, then the next matching phase.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Mark 0, 27.3 and 29.5 days with separate labels for orbit and phase."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Show that Earth has advanced along its path around the Sun. Distinguish the direction to a fixed star from the new direction to the Sun."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Allow selection of each of the three alignments."
+              }
+            ],
+            "interactions": [
+              "Select 27.3 days to see the original stellar direction and a shifted Sun direction. Select 29.5 days to recover the starting phase."
+            ],
+            "defaults": "Start at new Moon. Diagram uses exaggerated sizes.",
+            "mustBeTrue": [
+              "The sidereal month is about 27.3 days and the synodic month about 29.5 days.",
+              "Earth advances roughly 27° around the Sun over one sidereal month."
+            ]
+          }
+        },
+        {
+          "say": "which one am i counting if i write down every full moon?",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Choosing the period is all that remains.",
+            "layout": "Name the synodic month and say that exact intervals vary a little.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer in one short line."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Successive full moons average roughly 29.5 days apart."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "diagram",
+        "step-through",
+        "text"
+      ]
+    },
+    {
+      "id": "science-star-flux",
+      "persona": "first-year astronomy student",
+      "register": "expert",
+      "need": "Reason about flux, luminosity and distance with quantitative checkpoints.",
+      "turns": [
+        {
+          "say": "I have two stars with the same luminosity at 5 and 15 pc. Why does the nearer one give me nine times the flux? Can you show the spreading argument?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A geometric picture and linked ratio make the exponent meaningful.",
+            "layout": "Start with the distance ratio squared. Show the same emitted power crossing larger spheres and a fixed-size detector patch.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Distinguish the collecting patch from the entire sphere, with radii labelled 5 and 15 pc."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show F = L / (4πd²) and the ratio after the common factors cancel."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the second star between 5 and 25 pc."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show first flux divided by second flux."
+              }
+            ],
+            "interactions": [
+              "At 5 pc the ratio is 1. At 10 pc it is 4 and at 25 pc it is 25."
+            ],
+            "defaults": "Equal isotropic luminosities, no absorption, 5 and 15 pc.",
+            "mustBeTrue": [
+              "A sphere of triple radius has nine times the area.",
+              "The intrinsic luminosity stays fixed as the distance changes."
+            ]
+          }
+        },
+        {
+          "say": "Now give the far star four times the luminosity. What distance makes them look equally bright?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The equality is a crossing of two quantities, with the old answer a useful reference.",
+            "layout": "Answer 10 pc first. Overlay flux of the second star divided by the first with a reference line at 1.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Use distance in pc horizontally and relative flux vertically. Mark the crossing."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Vary luminosity ratio from 1 to 9."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display the distance that gives equal flux."
+              }
+            ],
+            "interactions": [
+              "Set luminosity ratio to 9 to recover equal brightness at 15 pc, then to 1 for 5 pc."
+            ],
+            "defaults": "First star at 5 pc and second at four times its luminosity.",
+            "mustBeTrue": [
+              "The equal-flux distance is 5√(L₂/L₁) pc.",
+              "At 15 pc and four times luminosity the second star has 4/9 the first star’s flux."
+            ]
+          }
+        },
+        {
+          "say": "can you turn it into just one flashcard? put the answer below the question so i can cover it",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The student wants a single revision cue.",
+            "layout": "One question about a star four times as luminous as a star at 5 pc, then one answer line.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Preserve the numbers and ask for the equal-flux distance."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The answer is 10 pc assuming equal attenuation."
+            ]
+          }
+        },
+        {
+          "say": "Back to the original two stars at 5 and 15 pc, same luminosity. Suppose I could measure just half of the far one’s flux because of dust. How would the two signals compare now?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Reverting luminosity while adding attenuation tests which earlier assumptions still apply.",
+            "layout": "Give an eighteenfold ratio first. Show one row per star with intrinsic luminosity, distance, fraction transmitted and detected relative flux.",
+            "elements": [
+              {
+                "kind": "comparison-table",
+                "purpose": "Normalize the nearer star to 1 and preserve both the geometric and transmitted ratios."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the detected fraction of the distant star from 0 to 100%."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report near-to-far ratio or explain when the far signal vanishes."
+              }
+            ],
+            "interactions": [
+              "At full transmission recover 9. At 25% show 36. At zero state that no far flux is detected."
+            ],
+            "defaults": "Original equal luminosities at 5 and 15 pc. Transmit 100% of the near flux and 50% of the far flux.",
+            "mustBeTrue": [
+              "At half transmission the far flux is 1/18 of the nearer flux.",
+              "The fourfold luminosity change from the intervening example no longer applies.",
+              "Do not display a finite ratio when the denominator is zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "formula",
+        "slider",
+        "metric",
+        "plot",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "science-orbit-clock",
+      "persona": "teacher checking a simplified classroom model",
+      "register": "pasted-data",
+      "need": "Read the relation between mean orbital distance and period.",
+      "turns": [
+        {
+          "say": "Here are my pretend planets around a Sun-mass star\nA   1 AU\nB   4 AU\nC   9 AU\nHow long is a year on each, in our years? I want the class to spot a pattern.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The three positions line up with perfect squares and cubes.",
+            "layout": "Give 1, 8 and 27 years, then a plot with three labelled points and a table exposing the powers.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Plot period in Earth years against semimajor axis in AU with a visible curve through the given points."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show orbit size, its cube, period and period squared."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Display P² = a³ with units specified."
+              }
+            ],
+            "interactions": [
+              "Read across B to see 4³ = 8² and C to see 9³ = 27²."
+            ],
+            "defaults": "Test particles around one solar mass. Treat the given numbers as semimajor axes.",
+            "mustBeTrue": [
+              "The three periods are about 1, 8 and 27 Earth years.",
+              "The mass assumption matters for the simple unit relation."
+            ]
+          }
+        },
+        {
+          "say": "Can I slide the year length instead and have it tell me how far out? Start with 5 years.",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The direction of calculation has reversed.",
+            "layout": "Put the period input beside the inferred semimajor axis and mark that position on the curve.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Period from 1 to 27 Earth years."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Return semimajor axis in AU."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Reuse the original axes and highlight the selected pair."
+              }
+            ],
+            "interactions": [
+              "At 8 years mark 4 AU. At 27 years mark 9 AU."
+            ],
+            "defaults": "5 Earth years, about 2.92 AU.",
+            "mustBeTrue": [
+              "Take the cube root of P² to obtain the semimajor axis.",
+              "Distance here means semimajor axis, which can differ from instantaneous distance."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "table",
+        "formula",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-distant-light",
+      "persona": "library reader with a basic terminology question",
+      "register": "novice",
+      "need": "Connect lookback time with local stellar distances.",
+      "turns": [
+        {
+          "say": "If a star is 80 light years away am I seeing it 80 years ago? Don't need a diagram.",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The definition is enough and the reader explicitly declines a diagram.",
+            "layout": "Answer yes, approximately, then relate light-years to travel time at a nearby star.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use one plain sentence about when that light left."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "At an approximately fixed distance of 80 light-years in our neighborhood, the light took about 80 years to arrive."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "science-lunar-scale",
+      "persona": "parent drawing Earth and Moon on a poster",
+      "register": "conversational",
+      "need": "Fit a scale pair on paper while preserving diameters and separation.",
+      "turns": [
+        {
+          "say": "If I draw Earth 2 cm across on a 60 cm poster how big do I make the Moon and can I squeeze them both in?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Center separation and edge clearance are easy to confuse at the paper boundary.",
+            "layout": "Say that the pair will be slightly too wide. Give the Moon diameter and center separation, then compare the full width with the poster.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Show the poster length and both centers, with an explicit flag for any overrun."
+              },
+              {
+                "kind": "number-field",
+                "purpose": "Allow the Earth diameter to change in cm."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Give Moon diameter, center separation and total occupied width separately."
+              }
+            ],
+            "interactions": [
+              "Set Earth to 1.9 cm. The total width falls below 60 cm."
+            ],
+            "defaults": "Earth 2 cm, poster 60 cm, Earth diameter 12,742 km, Moon about 3,475 km, mean separation 384,400 km.",
+            "mustBeTrue": [
+              "The Moon diameter is about 0.545 cm and the centers are roughly 60.34 cm apart initially.",
+              "Including outer radii takes about 61.61 cm.",
+              "A scale based on mean distance does not show the full range of the lunar orbit."
+            ]
+          }
+        },
+        {
+          "say": "if i use 1.9 what is that moon size in millimeters again? just the number and unit",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single measurement resolves the follow-up.",
+            "layout": "Return the recalculated diameter with its unit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Keep just one rounded number and mm."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "1.9 cm times 3,475 / 12,742 is about 5.18 mm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "number-field",
+        "key-value-list",
+        "text"
+      ]
+    }
+  ]
+}

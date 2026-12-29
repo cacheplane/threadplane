@@ -88,13 +88,16 @@ const ticks = z
   .array(z.union([amount, z.tuple([amount, z.string().min(1).max(24)])]))
   .min(1)
   .max(mostTicks);
-const mostLines = 6;
+const mostLines = 12;
+const mostAreas = 6;
+// More short lines share the original budget of six full lines.
+const mostLinePoints = 1536;
 const mostRules = 8;
-const series = <P extends z.ZodType>(at: P, least: number) => {
+const series = <P extends z.ZodType>(at: P, least: number, most: number) => {
   const points = z.array(at).min(least).max(256);
   return z
     .array(z.union([z.tuple([name, points]), z.tuple([name, points, paint])]))
-    .max(mostLines);
+    .max(most);
 };
 // A place among the lines and, after the last of them, among the rules.
 const level = z.int().min(0).max(mostLines + mostRules - 1);
@@ -108,8 +111,8 @@ export const plotFields = {
   label: z.string().trim().min(1).max(120).optional(),
   xTitle: name.optional(),
   yTitle: name.optional(),
-  lines: series(sample, 1).optional(),
-  areas: series(point, 3).optional(),
+  lines: series(sample, 1, mostLines).optional(),
+  areas: series(point, 3, mostAreas).optional(),
   dots: z
     .array(z.union([z.tuple([name, amount, amount]), z.tuple([name, amount, amount, paint])]))
     .max(12)
@@ -158,6 +161,9 @@ export function checkPlot(p: PlotFields): string | undefined {
   if (!p.label) return 'plot label: a plot needs a name';
   if (!lines.length && !areas.length && !dots.length && !handle)
     return 'plot lines: there is nothing to draw';
+  const total = lines.reduce((n, [, points]) => n + points.length, 0);
+  if (total > mostLinePoints)
+    return `plot lines: takes at most ${mostLinePoints} points in total, and this has ${total}`;
   // The guest leaves a line as much as it needs: a gap is one entry, between two values.
   const empty = (point?: readonly [number, number | null]) => !point || point[1] === null;
   if (lines.some(([, points]) => points.some((point, i) => empty(point) && (empty(points[i - 1]) || empty(points[i + 1])))))
@@ -324,7 +330,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
   };
   // Too many corners for a region: keep every so many.
   const sparse=pts=>pts.length<=256?pts:Array.from({length:256},(_,i)=>pts[Math.round(i*(pts.length-1)/255)]);
-  const series=(v,prop,least)=>{
+  const series=(v,prop,least,most)=>{
     if(v==null)return [];
     let all=rows(v,prop);
     const parts=e=>Array.isArray(e)
@@ -346,7 +352,7 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
       absent=true;
       return false;
     });
-    if(all.length>${mostLines})fail(prop,"takes at most ${mostLines}, and this has "+all.length);
+    if(all.length>most)fail(prop,"takes at most "+most+", and this has "+all.length);
     return all.map((e,i)=>{
       const got=parts(e);
       if(!got)fail(prop,"each one is [name, points], and number "+(i+1)+" is not");
@@ -424,8 +430,10 @@ export const plotGuest = /* @__PURE__ */ (() => `(rest,children,handlers)=>{${gu
   if(spots===undefined&&Array.isArray(loose)&&(typeof loose[0]==="string"||Array.isArray(loose[0])&&typeof loose[0][0]==="string")){spots=loose;loose=undefined}
   const traced=take("lines","series")??loose,filled=take("areas","regions");
   const given=[traced,filled,spots].some(v=>v!==undefined);
-  const lines=series(traced,"lines",1);
-  const areas=series(filled,"areas",3);
+  const lines=series(traced,"lines",1,${mostLines});
+  const total=lines.reduce((n,[,points])=>n+points.length,0);
+  if(total>${mostLinePoints})fail("lines","takes at most ${mostLinePoints} points in total, and this has "+total);
+  const areas=series(filled,"areas",3,${mostAreas});
   const dots=dotted(spots);
   const rules=ruled(take("rules","limits"));
   // The gap finds a line or a rule by its whole name. Only what is drawn is cut, and two that differ stay two.

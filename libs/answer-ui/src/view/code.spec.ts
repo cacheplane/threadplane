@@ -95,8 +95,9 @@ test('lines that stand out say so in the margin and in words, not by color alone
     'Added line, marked: ',
   ]);
   expect(el.hasAttribute('data-diff')).toBe(true);
-  // The style sheet draws a bar and a bold number for a mark, and keeps both in forced colors.
-  expect(codeStyles).toMatch(/\.listing-line\[data-mark\] \.listing-gutter \{[^}]*border-left/);
+  expect(codeStyles).not.toMatch(/border-left|box-shadow: inset 3px 0/);
+  expect(codeStyles).toMatch(/\.listing-line \{[^}]*grid-template-columns: auto minmax\(0, 1fr\)/);
+  expect(codeStyles).toMatch(/\.listing-note \{[^}]*grid-column: 2/);
   expect(codeStyles).toMatch(/\.listing-line\[data-mark\] \.listing-gutter \{[^}]*font-weight: 700/);
   expect(codeStyles.split('forced-colors: active')[1]).toMatch(/data-mark/);
 });
@@ -200,6 +201,52 @@ test('lines left out are one gap that says how many, and every other line keeps 
   expect(all(mounted({ language: 'diff', lines: [' a', ' b', '-c', '+d', ' e'], skip: [1, 2, 3, 4, 5] }), '.listing-line:not([hidden]) .listing-text').map((text) => text.textContent)).toEqual([
     '2 lines not shown', 'c\n', 'd\n', '1 line not shown',
   ]);
+});
+
+test('a line note opens a gap at its source line and Copy still gives the complete file', () => {
+  const writeText = clipboard();
+  const source: CodeItem = {
+    lines: ['def double(n):', '    x = n', '    x *= 2', '    return x', 'print(double(4))'],
+    start: 40,
+    skip: [2, 3, 4],
+  };
+  const el = mounted(source);
+  const row = lines(el)[2];
+  expect(row.hidden).toBe(true);
+  const explained: CodeItem = { ...source, notes: [[3, '4 becomes 8']] };
+  drawCode(el, explained);
+  expect(row.hidden).toBe(false);
+  expect(seen(el)[2]).toBe('|42||    x *= 2\n');
+  expect(must(row.querySelector('.listing-note')).textContent).toBe('4 becomes 8');
+  expect(describeCode(explained).split('\n').slice(1)).toEqual([
+    'def double(n):', '(1 line not shown)', '    x *= 2', '  ↳ 4 becomes 8', '(1 line not shown)', 'print(double(4))',
+  ]);
+  must(el.querySelector('button')).click();
+  expect(writeText).toHaveBeenCalledWith(source.lines.join('\n'));
+  expect(codeStyles).toMatch(/\.listing-note \{[^}]*user-select: none/);
+  drawCode(el, source);
+  expect(row.hidden).toBe(true);
+  expect(el.querySelector('.listing-note')).toBeNull();
+  expect(all(el, '[data-gap] .listing-text').map((text) => text.textContent)).toEqual(['3 lines not shown']);
+});
+
+test('a changing note stays plain text and leaves the highlighted source in place', () => {
+  const source: CodeItem = { language: 'py', lines: python };
+  const el = mounted(source);
+  const row = lines(el)[1];
+  const keyword = must(row.querySelector('[data-token=keyword]'));
+  drawCode(el, { ...source, notes: [[2, 'n < 5 and <b>not markup</b>']] });
+  const note = must(row.querySelector<HTMLElement>('.listing-note'));
+  expect(note.childElementCount).toBe(0);
+  expect(note.textContent).toBe('n < 5 and <b>not markup</b>');
+  drawCode(el, { ...source, notes: [[2, 'النتيجة 8']] });
+  expect(row.querySelector('.listing-note')).toBe(note);
+  expect([note.dir, note.textContent]).toEqual(['auto', 'النتيجة 8']);
+  drawCode(el, { ...source, notes: [[4, 'Prints 8']] });
+  expect(row.querySelector('.listing-note')).toBeNull();
+  expect(must(lines(el)[3].querySelector('.listing-note')).textContent).toBe('Prints 8');
+  expect(row.querySelector('[data-token=keyword]')).toBe(keyword);
+  expect(all(el, '.listing-text').map((text) => text.textContent).join('')).toBe(python.join('\n') + '\n');
 });
 
 test('a terminal, a difference and no language at all', () => {
@@ -406,7 +453,9 @@ test('styles keep to the view, to the colors of the theme, and to the reader', (
   for (const [, selector] of rules.matchAll(/(?:^|[}{])\s*([^{}@]+?)\s*\{/g))
     for (const part of selector.replace(/\([^)]*\)/g, '').split(',')) expect(part.trim()).toMatch(/^\.tp-answer-ui-view /);
   const used = new Set([...codeStyles.matchAll(/var\((--tp-[\w-]+)/g)].map(([, name]) => name));
-  for (const name of used) expect(name).toMatch(/^--tp-answer-ui-(ink|paper|signal|mark|muted|tint|line|good|warn|bad|info)-used$/);
+  for (const name of used) expect(name).toMatch(/^--tp-answer-ui-(ink|paper|signal|mark|muted|tint|line|good|warn|bad|info|mono|sans|radius)-used$/);
+  expect(codeStyles).toMatch(/\.listing pre \{[^}]*font-family: var\(--tp-answer-ui-mono-used\)/);
+  expect(codeStyles).toMatch(/\.listing-note \{[^}]*font-family: var\(--tp-answer-ui-sans-used\)/);
   // The four that a host may not have set come with a color to fall back on.
   for (const [, tone, rest] of codeStyles.matchAll(/var\(--tp-answer-ui-(good|warn|bad|info)-used(.)/g)) expect([tone, rest]).toEqual([tone, ',']);
   expect(codeStyles).toContain('@media (forced-colors: active)');

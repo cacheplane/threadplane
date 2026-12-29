@@ -1,3 +1,5 @@
+import { tonePaints } from './tone-styles.js';
+
 // The paints an answer can name. The first five are the theme of the page. The
 // other four say what something means, and stand apart from the paper on a
 // light page and on a dark one until the theme has a color of its own for them.
@@ -5,17 +7,14 @@ const ink = 'var(--tp-answer-ui-ink-used)';
 const paper = 'var(--tp-answer-ui-paper-used)';
 const muted = 'var(--tp-answer-ui-muted-used)';
 const line = 'var(--tp-answer-ui-line-used)';
-const accent = 'var(--tp-answer-ui-mark-used, var(--tp-answer-ui-signal-used))';
+const accent = 'var(--tp-answer-ui-mark-used)';
 const paints = {
   ink,
   muted,
   signal: accent,
   tint: muted,
   paper,
-  good: 'var(--tp-answer-ui-good-used, #2a9d5c)',
-  warn: 'var(--tp-answer-ui-warn-used, #c77700)',
-  bad: 'var(--tp-answer-ui-bad-used, #e5484d)',
-  info: 'var(--tp-answer-ui-info-used, #3b82f6)',
+  ...tonePaints,
 };
 const m = '.tp-answer-ui-view .map';
 /** The ground of the map. Words on it have an edge of this color, so a line behind them stops short. */
@@ -26,7 +25,7 @@ export const mapStyles = `${m} { --map-ground: color-mix(in srgb, ${ink} 3%, ${p
 ${m}-title { display: block; margin-bottom: 10px; font-weight: 600; overflow-wrap: break-word; }
 ${m}-pic { position: relative; }
 ${m}-svg { display: block; width: 100%; height: auto; overflow: visible; user-select: none; -webkit-user-select: none; }
-${m}-svg text { font: 500 11px/1 system-ui, sans-serif; font-variant-numeric: tabular-nums; text-anchor: middle; fill: ${ink}; }
+${m}-svg text { font: 500 11px/1 var(--tp-answer-ui-sans-used, system-ui, sans-serif); font-variant-numeric: tabular-nums; text-anchor: middle; fill: ${ink}; }
 ${m}-frame { fill: ${ground}; stroke: ${line}; stroke-width: 1; }
 ${m}-field { overflow: hidden; }
 /* Every painted thing has one color, in --paint. */
@@ -81,7 +80,6 @@ ${m}-key b:empty { flex: none; align-self: center; width: 16px; height: 0; borde
 ${m}-key [data-look='dash'] b:empty, ${m}-key [data-look='ring'] b:empty { border-top-style: dashed; }
 ${m}-key [data-look='ghost'] b:empty { border-top-style: dotted; opacity: 0.6; }
 ${m}-key [data-look='sector'] b:empty { width: 10px; height: 10px; box-sizing: border-box; border: 1.5px solid var(--paint, ${muted}); border-radius: 3px; background: color-mix(in srgb, var(--paint, ${ink}) 16%, transparent); }
-${m}-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* The colors a person picked for all pages. A drawing keeps the ones it is given, so each is named here. */
 @media (forced-colors: active) {
   ${m} { --map-ground: Canvas; }

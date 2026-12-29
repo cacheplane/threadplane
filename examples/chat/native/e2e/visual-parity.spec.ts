@@ -249,6 +249,9 @@ for (const width of [375, 1280])
               ).getBoundingClientRect().top - headingTop
           );
           return {
+            canvas: getComputedStyle(document.documentElement).backgroundColor,
+            bubble: getComputedStyle(pick('article.message-user'))
+              .backgroundColor,
             textarea: style('textarea'),
             placeholderColor: getComputedStyle(
               pick('textarea'),
@@ -326,6 +329,12 @@ for (const width of [375, 1280])
         await page.screenshot({
           path: testInfo.outputPath(`${framework}-${width}-${theme}.png`),
         });
+        expect
+          .soft(metrics.canvas)
+          .toBe(theme === 'dark' ? 'rgb(11, 22, 34)' : 'rgb(255, 255, 255)');
+        expect
+          .soft(metrics.bubble)
+          .toBe(theme === 'dark' ? 'rgb(255, 175, 0)' : 'rgb(21, 37, 62)');
         expect.soft(metrics.textarea).toMatchObject({
           fontSize: '16px',
           lineHeight: '24px',
@@ -337,7 +346,7 @@ for (const width of [375, 1280])
         expect.soft(metrics.pill).toMatchObject({
           padding: '8px 8px 8px 16px',
           height: 56,
-          radius: '9999px',
+          radius: '999px',
           width: width === 375 ? 343 : 768,
         });
         if (width === 375) expect.soft(metrics.pill.x).toBe(16);
@@ -359,13 +368,13 @@ for (const width of [375, 1280])
           fontSize: '16px',
           lineHeight: '24px',
           padding: '8px 12px',
-          radius: '15px',
+          radius: '16px',
         });
         expect.soft(metrics.pre).toMatchObject({
           fontSize: '14px',
           lineHeight: '21px',
           padding: '12px 16px',
-          radius: '8px',
+          radius: '12px',
         });
         expect.soft(metrics.cell.padding).toBe('6px 10px');
         expect.soft(metrics.tableToCodeGap).toBe(12);

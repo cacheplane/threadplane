@@ -1,6 +1,6 @@
 import { motionIn } from './motion.js';
 import { moneyIn } from './money.js';
-import { cell, sheet } from './sheet.js';
+import { fillSheet, sheet } from './sheet.js';
 import { vast } from './vast.js';
 
 /** A chart of either kind of node: one or more series over shared categories. */
@@ -462,26 +462,14 @@ function line(host: HTMLElement, chart: ChartData, handles?: HTMLElement) {
       labels[mark] + (several ? '' : ' · ' + amount(series[0][1][mark]))
     );
   }
-  const table = element('table');
+  const table = host.querySelector('table') ?? element('table');
   table.setAttribute('aria-label', (chart.title + ' ' + unit).trim());
-  if (series.length > 1) {
-    const head = table.createTHead().insertRow();
-    for (const name of ['', ...series.map(([name]) => name)]) {
-      const el = cell('th', name);
-      el.scope = 'col';
-      head.append(el);
-    }
-  }
-  const body = table.createTBody();
-  labels.forEach((label, i) => {
-    const row = body.insertRow();
-    const heading = cell('th', label);
-    heading.scope = 'row';
-    row.append(
-      heading,
-      ...series.map(([, values]) => cell('td', say(values[i])))
-    );
-  });
+  fillSheet(
+    table,
+    series.length > 1 ? ['', ...series.map(([name]) => name)] : undefined,
+    labels.map((label, i) => [label, ...series.map(([, values]) => say(values[i]))]),
+    { rowKeys: labels }
+  );
   const axis = element('div', '', 'axis');
   axis.append(nameTag(labels[0]));
   if (labels.length > 1) axis.append(nameTag(labels[labels.length - 1]));
@@ -536,16 +524,14 @@ export function drawChart(host: HTMLElement, chart: ChartData) {
   const field = parts[1];
   const description = 'View ' + chart.labels.length + ' values';
   const summary = host.querySelector('summary');
-  if (summary && !!host.querySelector('.legend') === !!key.length) {
+  if (summary && old) {
     // Keep keyboard focus and the disclosure state through local recalculations.
-    summary.textContent = description;
-    // The same table, where the reader has scrolled it to.
-    const shown = host.querySelector('table');
-    shown?.replaceChildren(...Array.from(table.children));
-    shown?.setAttribute('aria-label', table.getAttribute('aria-label') ?? '');
+    if (summary.textContent !== description) summary.textContent = description;
     host.querySelector('figcaption')?.replaceWith(caption);
-    host.querySelector('.legend')?.replaceWith(...key);
-    if (stays && old && held?.parentElement) {
+    const legend = host.querySelector('.legend');
+    if (legend) legend.replaceWith(...key);
+    else old.before(...key);
+    if (stays && held?.parentElement) {
       const [ticks, area, axis] = Array.from(old.children);
       ticks.replaceWith(parts[0]);
       axis.replaceWith(parts[2]);
@@ -554,7 +540,7 @@ export function drawChart(host: HTMLElement, chart: ChartData) {
       return;
     }
     if (handles) field.append(handles);
-    old?.replaceWith(plot);
+    old.replaceWith(plot);
   } else {
     if (handles) field.append(handles);
     const details = element('details');

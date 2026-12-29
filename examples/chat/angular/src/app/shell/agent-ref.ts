@@ -37,6 +37,12 @@ export interface DemoState {
   gen_ui_mode?: string | null;
   /** Where the person left the controls of earlier blocks. Sent with a message, never saved. */
   answer_ui_settings?: DemoBlockSettings[];
+  /** Enabled controls in the preceding reply, including untouched examples. */
+  answer_ui_rendered?: {
+    readonly message: string;
+    readonly controls: readonly string[];
+    readonly changed: boolean;
+  };
   itinerary?: DemoStateStop[];
 }
 

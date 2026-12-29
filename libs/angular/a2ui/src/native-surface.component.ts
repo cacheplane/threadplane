@@ -232,7 +232,9 @@ class NodeView {
     a2ui-v1-surface {
       display: block;
       min-width: 0;
+      color-scheme: var(--a2ui-internal-scheme);
       color: var(--a2ui-on-surface);
+      font-family: var(--a2ui-font-family, var(--tplane-chat-font-family));
       font-size: var(--a2ui-typography-body-size);
       line-height: var(--a2ui-typography-body-line-height);
       overflow-wrap: anywhere;

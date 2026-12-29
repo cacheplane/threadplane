@@ -394,6 +394,166 @@ const dial = answer(
 );
 const cases: Case[] = [
   ...words,
+  {
+    name: 'a choice fits during resize and keeps focus when it becomes a list',
+    source: answer('const [mode, setMode] = useState("Name and date")',
+      `<choice label="Sort" options={["Recently changed", "Name and date", "Most popular"]} value={mode} onChange={setMode} />`),
+    async use({ page, settle }) {
+      const radio = page.getByRole('radio', { name: 'Name and date' });
+      await radio.focus();
+      // Check the same frame as the resize, before the observer swaps the controls.
+      const fits = await page.locator('.tp-answer-ui-view').evaluate((host) => {
+        (host as HTMLElement).style.width = '288px';
+        return host.scrollWidth <= host.clientWidth;
+      });
+      await settle();
+      const list = page.getByRole('combobox', { name: 'Sort' });
+      const selected = await list.evaluate((el) =>
+        el === document.activeElement && (el as HTMLSelectElement).selectedOptions[0].text === 'Name and date');
+      await page.locator('.tp-answer-ui-view').evaluate((host) => (host as HTMLElement).style.removeProperty('width'));
+      await settle();
+      return [fits, selected, await radio.evaluate((el) => el === document.activeElement)];
+    },
+    expected: [true, true, true],
+  },
+  {
+    name: 'the timeline handle and focus ring fit at both endpoints',
+    source: answer('const [at, setAt] = useState(150)', `<timeline label="Delay" unit="ms"
+      mark={at} step={1} onMark={setAt} spans={[["Request",0,300]]} />`),
+    async use({ page, settle }) {
+      const slider = page.getByRole('slider', { name: 'Delay' });
+      const results = [];
+      for (const width of [320, 700]) {
+        await page.setViewportSize({ width, height: 640 });
+        for (const key of ['Home', 'End']) {
+          await slider.press(key);
+          await settle();
+          results.push(await slider.inputValue(), await page.locator('.timeline-knob').evaluate((knob) => {
+            const plot = knob.closest('.timeline-plot');
+            if (!plot) throw Error('Missing timeline plot');
+            const room = plot.getBoundingClientRect();
+            const box = knob.getBoundingClientRect();
+            const style = getComputedStyle(knob);
+            const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+            return box.width > 0 && box.left - ring >= room.left && box.right + ring <= room.right &&
+              box.top - ring >= room.top && plot.scrollWidth <= plot.clientWidth;
+          }));
+        }
+      }
+      return results;
+    },
+    expected: ['0', true, '300', true, '0', true, '300', true],
+  },
+  {
+    name: 'the last timeline readout fits even while the card changes width',
+    source: answer('', `<timeline label="Requests" unit="ms" mark={300}
+      spans={[["Request",0,300],["Results written",300,300]]} />`),
+    async use({ page }) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      return page.locator('.timeline-here').evaluate(async (el) => {
+        const plot = el.closest('.timeline-plot');
+        if (!plot) throw Error('Missing timeline plot');
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        // Resizing remeasures the readout. Even the first frame must fit.
+        for (const animation of el.getAnimations()) animation.currentTime = 0;
+        const box = el.getBoundingClientRect();
+        const room = plot.getBoundingClientRect();
+        return [el.textContent?.includes('Results written'), box.left >= room.left && box.right <= room.right + 1];
+      });
+    },
+    expected: [true, true],
+  },
+  {
+    name: 'both distribution views use the raw observations on a small screen',
+    source: answer(
+      'const [width, setWidth] = useState(5)',
+      `<input type="range" label="Bin width" min={1} max={5} step={1} value={width} onChange={setWidth} />
+      <distribution label="Books" kind="histogram" values={[0,3,4,5,5,6,9,10,12,14]} width={width} start={0} />
+      <distribution label="Scores" kind="box" values={[1,2,3,4,5,6,7,20]} />`
+    ),
+    async use({ page, settle }) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const control = page.getByRole('slider', { name: 'Bin width' });
+      const counts = () => page.locator('.dist-count').allTextContents();
+      const initial = await counts();
+      await control.press('ArrowLeft');
+      await control.press('ArrowLeft');
+      await settle();
+      return [initial, await counts(), await page.locator('.dist-stat').allTextContents(),
+        await page.locator('.dist-outlier').count(), await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)];
+    },
+    expected: [['3', '4', '3'], ['1', '4', '1', '2', '2'], ['Q1 2.5', 'Median 4.5', 'Q3 6.5'], 1, true],
+  },
+  {
+    name: 'a signed scale keeps keyboard focus and updates equal wholes and line notes on a narrow RTL page',
+    rtl: true,
+    source: answer(
+      x,
+      `<numberline label="Offset" min={-3} max={2} step={1} ticks={[[0,"Zero"]]}
+        interval={[-2,1,x > 0 ? "(]" : "[)"]} mark={x} onMark={setX} />
+      <strip fractions={[["Thirds",x + 3,3],["Half",1,2]]} />
+      <code start={40} lines={["n = x + 3","print(n)"]} notes={[[41,"Prints " + (x + 3)]]} />`
+    ),
+    async use({ page, settle }) {
+      await page.setViewportSize({ width: 320, height: 640 });
+      const slider = page.getByRole('slider', { name: 'Offset' });
+      await slider.focus();
+      const inspect = () => slider.evaluate((input) => {
+        const axis = document.querySelector('.nl-track')?.getBoundingClientRect();
+        if (!axis) throw Error('The number line was not drawn');
+        const x = Number(input.getAttribute('aria-valuetext'));
+        const wholes = [...document.querySelectorAll('.strip-whole')];
+        const width = wholes[0].getBoundingClientRect().width;
+        const positions = [x, 0, x > 0 ? -2 : 1, x > 0 ? 1 : -2];
+        if (axis.width < 100 || ['.nl-cursor', '.nl-point', '.nl-open', '.nl-closed'].some((name, i) => {
+          const mark = document.querySelector(name)?.getBoundingClientRect();
+          if (!mark) throw Error('Missing ' + name);
+          return Math.abs(mark.left + mark.width / 2 - axis.left - (positions[i] + 3) * axis.width / 5) >= 2;
+        }))
+          throw Error('The cursor, tick or interval end is off its position');
+        if (width < 40 || wholes.some((el) => Math.abs(el.getBoundingClientRect().width - width) > 1))
+          throw Error('The two fractions use different scales');
+        if (document.activeElement !== input || document.documentElement.scrollWidth > innerWidth)
+          throw Error('Lost focus or overflowed the viewport');
+        return [
+          input.getAttribute('aria-valuetext'), document.querySelector('.nl-bounds')?.textContent,
+          wholes.map((el) => el.querySelectorAll('.strip-filled').length),
+          document.querySelector('.listing-note')?.textContent,
+        ];
+      });
+      const snapshots = [await inspect()];
+      for (const key of ['ArrowRight', 'End', 'Home']) {
+        await page.keyboard.press(key);
+        await settle();
+        snapshots.push(await inspect());
+      }
+      return snapshots;
+    },
+    expected: [
+      ['0', '[-2, 1)', [3, 1], 'Prints 3'],
+      ['1', '(-2, 1]', [3, 1, 1, 0], 'Prints 4'],
+      ['2', '(-2, 1]', [3, 2, 1, 0], 'Prints 5'],
+      ['-3', '[-2, 1)', [0, 1], 'Prints 0'],
+    ],
+  },
+  {
+    name: 'one arrow reaches the upper bound from an off-grid point',
+    source: answer(
+      'const [x, setX] = useState(0.98)',
+      '<numberline label="Point" min={0} max={1} step={0.1} mark={x} onMark={setX} />'
+    ),
+    async use({ page, settle }) {
+      const slider = page.getByRole('slider', { name: 'Point' });
+      const values = [await slider.getAttribute('aria-valuetext')];
+      for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+        await slider.press(key);
+        await settle();
+        values.push(await slider.getAttribute('aria-valuetext'));
+      }
+      return values;
+    },
+    expected: ['0.98', '1', '0.9', '0', '1'],
+  },
   ...(['bar', 'line'] as const).flatMap((kind) =>
     ([[], ['touch'], ['touch', 'rtl']] as string[][]).map(
       (on): Case => ({
@@ -714,7 +874,7 @@ const cases: Case[] = [
     name: `dragging a ${custom ? 'custom ' : ''}range past what the answer draws`,
     source: answer(x, `<stack>${slider}<metric label="Half" value={x / 2} /><svg width={90} height={9} label="S"><circle cx={x > 40 ? 99999 : x} cy={4} r={3} fill="ink" /></svg></stack>`),
     custom,
-    async use({ page, drag }: Use) {
+    async use({ page, drag, settle }: Use) {
       const box = () => page.evaluate(() => document.body.scrollHeight);
       const before = await box();
       await drag('X');
@@ -725,6 +885,8 @@ const cases: Case[] = [
       const said = await page.evaluate(() => (window as never as Host).said);
       // A key is another change, even while the text of the drag is there.
       await page.getByRole('slider', { name: 'X' }).press('End');
+      // As with drag(), wait for the worker reply before timing the live region.
+      await settle();
       await page.waitForTimeout(1000);
       const again = await page.evaluate(() => (window as never as Host).said);
       return [
@@ -904,7 +1066,12 @@ const cases: Case[] = [
           const back = await shown(page);
           await page.keyboard.press('End');
           await settle();
-          const wide = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+          const wide = await page.evaluate(() => {
+            // A row can hang outside the answer without reaching the page edge.
+            const bars = document.querySelector('.bars');
+            return document.documentElement.scrollWidth > innerWidth ||
+              (bars !== null && bars.scrollWidth > bars.clientWidth);
+          });
           return [slid, back, await shown(page), wide, await page.evaluate(() => scrollY)];
         },
         expected: ['3', '2', '4', false, 0],

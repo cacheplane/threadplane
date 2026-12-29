@@ -11,7 +11,7 @@
 // replays a message atomically (one `content` snapshot), so the `@for`s render
 // once and never re-evaluate — an e2e console-guard there false-passes. This
 // test drives that re-materialization directly and asserts no NG0956 from the
-// markdown `@for`s (markdown-children + markdown-table use `track $index`).
+// markdown `@for`s (children by position and table rows by parser ID).
 //
 // The first test is a NEGATIVE CONTROL proving the capture mechanism actually
 // observes NG0956 in this environment — without it, the assertions below could
@@ -60,8 +60,7 @@ class IdentityTrackHost {
   }
 }
 
-// Real subject: the streaming markdown component (markdown-children /
-// markdown-table render their `@for`s with `track $index`).
+// Real subject: the streaming markdown component.
 @Component({
   standalone: true,
   imports: [ChatStreamingMdComponent],

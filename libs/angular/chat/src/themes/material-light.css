@@ -3,7 +3,7 @@
  *
  * Material Design 3 light colour tokens (m3.material.io) mapped onto the A2UI
  * token names. Plain custom properties; there is no `@angular/material`
- * dependency. Shape and elevation keep the chat defaults.
+ * dependency. Cards retain the Material preset's shadow.
  *
  * This file sets the `--a2ui-*` colour and elevation tokens that agent-rendered
  * A2UI surfaces read. It does not change the chat's own `--tplane-chat-*`
@@ -18,6 +18,7 @@
  *   @import '@threadplane/angular/chat/themes/material-light.css';
  */
 :root {
+  --a2ui-internal-scheme: light;
   /* Colour */
   --a2ui-primary: #6750a4;
   --a2ui-on-primary: #ffffff;

@@ -126,6 +126,18 @@ export function stepPlace(min: number, max: number, step: number, n: number, ori
     ? max
     : Number((stepStart(min, step, origin) + n * step).toPrecision(12));
 }
+/** A number line may show tenths beside a twelve-digit origin. Round only
+ * arithmetic noise, keeping both a true zero and adjacent stops distinct.
+ * The guest in parts/numberline uses the same calculation. */
+export function numberlinePlace(min: number, max: number, step: number, n: number) {
+  if (n <= 0) return min;
+  if (n >= stepCount(min, max, step)) return max;
+  const delta = n * step;
+  const value = min + delta;
+  const noise = Math.min(step * 1e-9, (Math.abs(min) + delta) * Number.EPSILON);
+  const rounded = Math.abs(value) <= noise ? 0 : Number(value.toPrecision(12));
+  return Math.abs(value - rounded) <= noise ? rounded : value;
+}
 /**
  * A turn in steps: how many of them a bearing is from north, where the steps
  * go once round and stop short of north again. The bearing of step `n` is

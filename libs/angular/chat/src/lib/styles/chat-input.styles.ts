@@ -73,8 +73,8 @@ export const CHAT_INPUT_STYLES = `
 }
 
 .chat-input__send {
-  width: 36px;
-  height: 36px;
+  width: var(--ds-control-md, 36px);
+  height: var(--ds-control-md, 36px);
   border-radius: 50%;
   border: 0;
   display: flex;
@@ -83,8 +83,8 @@ export const CHAT_INPUT_STYLES = `
   cursor: pointer;
   transition: opacity var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), transform var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease), background var(--tplane-chat-motion-duration) var(--tplane-chat-motion-ease);
   padding: 0;
-  background: var(--tplane-chat-text);
-  color: var(--tplane-chat-bg);
+  background: var(--tplane-chat-primary);
+  color: var(--tplane-chat-on-primary);
 }
 .chat-input__send:disabled {
   opacity: 0.35;

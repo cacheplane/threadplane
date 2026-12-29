@@ -315,6 +315,46 @@ test('a path is filled with ink unless it is given a line and no fill', () => {
   expect(() => path('label="A"')).toThrow(/Invalid path prop label/);
   expect(() => path('points={[[0, 0]]}')).toThrow(/Invalid path prop points/);
 });
+test('a polygon may have just a stroke, with three or more points and checked paint', () => {
+  const polygon = (props: string) => draw(`<polygon points={[[0, 0], [5, 0], [5, 5]]} ${props} />`)[0];
+  const outline = { tag: 'polygon', depth: 1, points: [[0, 0], [5, 0], [5, 5]], stroke: '#ff0000' };
+  for (const fill of ['', 'fill="none"', 'fill="transparent"'])
+    expect(polygon(`${fill} stroke="#f00"`)).toEqual(outline);
+  expect(polygon('fill="tint" stroke="#f00"')).toEqual({ ...outline, fill: 'tint' });
+  expect(polygon('fill="ink" stroke="none"')).toMatchObject({ fill: 'ink' });
+  for (const props of ['', 'fill="none"', 'fill="transparent" stroke="none"', 'fill="none" stroke="purple"', 'fill="purple" stroke="ink"'])
+    expect(() => polygon(props)).toThrow();
+  expect(() => valid(outline)).not.toThrow();
+  for (const bad of [{ stroke: undefined }, { stroke: 'none' }, { fill: 'transparent' }, { points: [[0, 0], [5, 5]] }])
+    expect(() => valid({ ...outline, ...bad })).toThrow();
+});
+test.each([
+  'rect x={1} y={1} width={5} height={5}',
+  'circle cx={5} cy={5} r={4}',
+  'ellipse cx={5} cy={5} rx={4} ry={2}',
+])('an explicit empty fill on %s requires a visible stroke', (shape) => {
+  const [implicit] = draw(`<${shape} stroke="#f00" />`);
+  expect(implicit).not.toHaveProperty('outline');
+  const outline = { ...implicit, outline: true };
+  for (const fill of ['none', 'transparent'])
+    expect(draw(`<${shape} fill="${fill}" stroke="#f00" />`)).toEqual([outline]);
+  for (const props of ['', 'stroke="none"', 'stroke="purple"', 'stroke="ink" strokeWidth={0}'])
+    expect(() => draw(`<${shape} fill="none" ${props} />`)).toThrow();
+  expect(() => valid(outline)).not.toThrow();
+  for (const bad of [
+    { stroke: undefined },
+    { stroke: 'none' },
+    { strokeWidth: 0 },
+    { fill: 'ink' },
+    { tone: 'bad' },
+    { outline: false },
+  ])
+    expect(() => valid({ ...outline, ...bad })).toThrow();
+});
+test('an outline flag is invalid on a line', () => {
+  const [shape] = draw(`<line ${line} />`);
+  expect(() => valid({ ...shape, outline: true })).toThrow();
+});
 test('a shape is drawn without a color that is not there, and one that is not known is named', () => {
   const [plain] = draw('<circle cx={5} cy={5} r={3} fill="muted" stroke="none" />');
   expect(plain).toEqual({ tag: 'circle', depth: 1, cx: 5, cy: 5, r: 3, fill: 'muted' });

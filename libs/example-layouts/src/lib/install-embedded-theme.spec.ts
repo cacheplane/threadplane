@@ -12,13 +12,14 @@ describe('installEmbeddedTheme', () => {
     installEmbeddedTheme();
     expect(document.documentElement.dataset.theme).toBe('dark');
     // Verify a representative --ds-* var got set to the dark value
-    expect(document.documentElement.style.getPropertyValue('--ds-canvas').trim()).toBe('rgb(17, 17, 17)');
+    expect(document.documentElement.style.getPropertyValue('--ds-canvas').trim()).toBe('#0b1622');
+    expect(document.documentElement.style.getPropertyValue('--ds-accent').trim()).toBe('#FFAF00');
   });
 
   it('accepts a non-default initial theme', () => {
     installEmbeddedTheme('light');
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.documentElement.style.getPropertyValue('--ds-canvas').trim()).toBe('rgb(255, 255, 255)');
+    expect(document.documentElement.style.getPropertyValue('--ds-canvas').trim()).toBe('#fff');
   });
 
   it('posts tplane:theme-request to window.parent on call', () => {
@@ -33,7 +34,8 @@ describe('installEmbeddedTheme', () => {
       new MessageEvent('message', { data: { type: 'tplane:theme', theme: 'light' } })
     );
     expect(document.documentElement.dataset.theme).toBe('light');
-    expect(document.documentElement.style.getPropertyValue('--ds-canvas').trim()).toBe('rgb(255, 255, 255)');
+    expect(document.documentElement.style.getPropertyValue('--ds-canvas').trim()).toBe('#fff');
+    expect(document.documentElement.style.getPropertyValue('--ds-accent').trim()).toBe('#15253E');
   });
 
   it('ignores malformed messages', () => {

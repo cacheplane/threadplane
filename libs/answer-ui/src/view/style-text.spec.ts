@@ -1,4 +1,6 @@
-import { build } from 'esbuild';
+import { build, transform } from 'esbuild';
+import { gzipSync } from 'node:zlib';
+import { localStyles } from './tag-styles';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { smallStyles, styleText } from '../../package/minify-text.mjs';
@@ -21,7 +23,15 @@ test('the package has the same rules in the same order, without comments and spa
   const small = await styleText();
   expect(said(small)).toBe(said(answerUiStyles));
   expect(small).not.toMatch(/\/\*|\n\s*\n|\P{ASCII}/u);
-  expect(small.length).toBeLessThan(answerUiStyles.length * 0.85);
+  // Measure the shipped ASCII sheet independently of comments in the source.
+  const local = (await transform(localStyles, {
+    loader: 'css', minifyWhitespace: true, target: 'esnext', charset: 'ascii',
+  })).code.trim();
+  expect(small).toContain(local);
+  expect(small.length - local.length).toBeLessThanOrEqual(199_113);
+  // Keep the same average allowance of 1.5 KiB per renderer-owned interaction.
+  expect(local.length).toBeLessThanOrEqual(10 * 1536);
+  expect(gzipSync(small).length).toBeLessThanOrEqual(29_500);
   // A space between two selectors, and around a sign in a sum, means something.
   expect(small).toContain('.tp-answer-ui-view label');
   expect(small).toMatch(/calc\([^;}]+ [+-] /);

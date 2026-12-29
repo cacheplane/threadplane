@@ -4,7 +4,9 @@ import {
   createContext,
   createElement,
   useContext,
+  useEffect,
   useMemo,
+  useState,
   type ComponentType,
   type ReactNode,
 } from 'react';
@@ -15,6 +17,7 @@ import {
   type MarkdownNode,
   type MarkdownSnapshot,
 } from '@threadplane/content/markdown';
+import { createMarkdownTable } from '@threadplane/answer-ui/tables';
 import { MarkdownImage } from './markdown-image.js';
 import type { Citation } from '@threadplane/core';
 import { InlineCitation } from './inline-citation.js';
@@ -230,7 +233,7 @@ function NodeView({
       ? markdownUrl(node.url, 'link')
       : undefined;
   const children =
-    'children' in node
+    'children' in node && (node.type !== 'table' || components?.table)
       ? node.children.map((child) => (
           <NodeView
             key={`${child.type}:${child.id}`}
@@ -273,6 +276,29 @@ function NodeView({
     >
       {children}
     </Replacement>
+  );
+}
+
+type TableNode = Extract<MarkdownNode, { type: 'table' }>;
+
+/** Keep the table and its rich cells mounted while the row model loads. */
+function MarkdownTable({ node, ...context }: Omit<NodeViewProps, 'node'> & { node: TableNode }) {
+  const [table] = useState(createMarkdownTable<TableNode['children'][number]>);
+  useEffect(() => {
+    void table.connect();
+    return table.dispose;
+  }, [table]);
+  const { head, body } = useMemo(() => table.rows(node.children), [table, node.children]);
+  const row = (item: TableNode['children'][number]) => (
+    <NodeView key={item.id} node={item} {...context} />
+  );
+  return (
+    <div className="tp-markdown__table-scroll" role="group" aria-label="Table" tabIndex={0}>
+      <table>
+        <thead>{head.map(row)}</thead>
+        <tbody>{body.map(row)}</tbody>
+      </table>
+    </div>
   );
 }
 
@@ -387,53 +413,21 @@ function builtInView({
       return <br />;
     case 'table':
       return (
-        <div
-          className="tp-markdown__table-scroll"
-          role="group"
-          aria-label="Table"
-          tabIndex={0}
-        >
-          <table>
-            <thead>
-              {node.children
-                .filter((row) => row.isHeader)
-                .map((row) => (
-                  <NodeView
-                    key={`${row.type}:${row.id}`}
-                    node={row}
-                    citations={citations}
-                    sources={sources}
-                    citationPreview={citationPreview}
-                    math={math}
-                    components={components}
-                    insideAnchor={insideAnchor}
-                  />
-                ))}
-            </thead>
-            <tbody>
-              {node.children
-                .filter((row) => !row.isHeader)
-                .map((row) => (
-                  <NodeView
-                    key={`${row.type}:${row.id}`}
-                    node={row}
-                    citations={citations}
-                    sources={sources}
-                    citationPreview={citationPreview}
-                    math={math}
-                    components={components}
-                    insideAnchor={insideAnchor}
-                  />
-                ))}
-            </tbody>
-          </table>
-        </div>
+        <MarkdownTable
+          node={node}
+          citations={citations}
+          sources={sources}
+          citationPreview={citationPreview}
+          math={math}
+          components={components}
+          insideAnchor={insideAnchor}
+        />
       );
     case 'table-row':
       return <tr>{children}</tr>;
     case 'table-cell':
       return header ? (
-        <th style={{ textAlign: node.alignment ?? undefined }}>{children}</th>
+        <th scope="col" style={{ textAlign: node.alignment ?? undefined }}>{children}</th>
       ) : (
         <td style={{ textAlign: node.alignment ?? undefined }}>{children}</td>
       );

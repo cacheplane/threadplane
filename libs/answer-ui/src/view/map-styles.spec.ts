@@ -33,10 +33,10 @@ test('every rule is for a map inside the view, and for nothing else there', () =
 
 test('the colors are those of the theme, and the four that carry a meaning fall back to a color', () => {
   for (const [name, color] of [
-    ['good', '#2a9d5c'],
-    ['warn', '#c77700'],
-    ['bad', '#e5484d'],
-    ['info', '#3b82f6'],
+    ['good', '#15803d'],
+    ['warn', '#b45309'],
+    ['bad', '#b42318'],
+    ['info', '#1d4ed8'],
   ])
     expect(mapStyles).toContain(
       `.tp-answer-ui-view .map [data-paint='${name}'] { --paint: var(--tp-answer-ui-${name}-used, ${color}); }`
@@ -45,7 +45,7 @@ test('the colors are those of the theme, and the four that carry a meaning fall 
     expect(mapStyles).toContain(`.tp-answer-ui-view .map [data-paint='${name}'] { --paint: var(--tp-answer-ui-`);
   // No other color is written out, but one shadow.
   const literal = mapStyles.match(/#[0-9a-f]{3,8}\b|rgb\([^)]*\)/g) ?? [];
-  expect([...new Set(literal)].sort()).toEqual(['#2a9d5c', '#3b82f6', '#c77700', '#e5484d', 'rgb(0 0 0 / 0.4)']);
+  expect([...new Set(literal)].sort()).toEqual(['#15803d', '#1d4ed8', '#b42318', '#b45309', 'rgb(0 0 0 / 0.4)']);
 });
 
 test('a page of forced colors gets its own, and nothing moves for a reader who asked for that', () => {

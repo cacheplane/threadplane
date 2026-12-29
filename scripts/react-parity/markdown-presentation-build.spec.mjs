@@ -428,7 +428,7 @@ test('render-state has a separate exact mixed six-artifact profile without backe
     assert.throws(() => derivePresentationConsumer(input.root, missing, renderStateSeeds, 'render-state'), /Exactly six render-state/);
   }
   for (const seeds of [renderStateSeeds.slice(1), [...renderStateSeeds, renderStateSeeds[0]]])
-    assert.throws(() => derivePresentationConsumer(input.root, input.tarballs, seeds, 'render-state'), /Exactly twenty-two selected render-state seeds/);
+    assert.throws(() => derivePresentationConsumer(input.root, input.tarballs, seeds, 'render-state'), /Exactly 23 selected render-state seeds/);
 });
 for (const name of ['@langchain/langgraph-sdk', '@ag-ui/client', 'openai'])
   test('render-state rejects selected and installed unrelated package ' + name, (t) => {
@@ -526,6 +526,7 @@ for (const field of ['version', 'peerDependencies', 'peerDependenciesMeta']) {
 
 const reactSeeds = [
   '@json-render/core',
+  '@pretable/core',
   '@cacheplane/json-stream',
   '@cacheplane/partial-markdown',
   '@langchain/langgraph-sdk',
@@ -638,7 +639,7 @@ test('native React A2UI profile explicitly selects five locals with the unchange
           reactSeeds.filter((name) => name !== seed),
           'react-native-a2ui-langgraph'
         ),
-      /Exactly eleven selected React seeds required/
+      /Exactly 12 selected React seeds required/
     );
   assert.throws(
     () =>
@@ -648,7 +649,7 @@ test('native React A2UI profile explicitly selects five locals with the unchange
         [...reactSeeds, 'vite'],
         'react-native-a2ui-langgraph'
       ),
-    /Exactly eleven selected React seeds required/
+    /Exactly 12 selected React seeds required/
   );
   for (const name of Object.keys(input.tarballs)) {
     const missing = { ...input.tarballs };
@@ -1084,6 +1085,7 @@ const angularSeeds = [
   '@cacheplane/partial-markdown',
   '@angular/router',
   '@json-render/core',
+  '@pretable/core',
   'marked',
   'zod',
   '@angular/core',
@@ -1178,7 +1180,7 @@ for (const [profile, makeFixture, seeds] of [
   });
 }
 
-test('Angular foundation requires exactly eighteen root seeds and only core, content, Angular, a2ui and telemetry tarballs', (t) => {
+test('Angular foundation requires the exact root seeds and only core, content, Angular, a2ui and telemetry tarballs', (t) => {
   const input = angularFoundationFixture(t);
   const before = JSON.stringify(input.root);
   const derived = deriveAngularFoundation(input);
@@ -1192,8 +1194,8 @@ test('Angular foundation requires exactly eighteen root seeds and only core, con
   assert.throws(() => assertPresentationInstallation(input.consumer, missingOverride, input.tarballs));
   assert.equal(JSON.stringify(input.root), before);
   for (const name of angularFoundationSeeds)
-    assert.throws(() => deriveAngularFoundation(input, angularFoundationSeeds.filter(seed => seed !== name)), /eighteen selected Angular foundation seeds required/);
-  assert.throws(() => deriveAngularFoundation(input, [...angularFoundationSeeds, angularFoundationSeeds[0]]), /eighteen selected Angular foundation seeds required/);
+    assert.throws(() => deriveAngularFoundation(input, angularFoundationSeeds.filter(seed => seed !== name)), /19 selected Angular foundation seeds required/);
+  assert.throws(() => deriveAngularFoundation(input, [...angularFoundationSeeds, angularFoundationSeeds[0]]), /19 selected Angular foundation seeds required/);
   for (const name of Object.keys(input.tarballs)) {
     const tarballs = { ...input.tarballs };
     delete tarballs[name];
@@ -1414,9 +1416,13 @@ test('selected Angular uses the repository-locked Angular toolchain and SDK clos
     );
   assert.equal(
     Object.keys(selectPresentationLock(root, angularSeeds)).length,
-    608
+    609
   );
-  assert.equal(canonicalVendorGraph(root, angularSeeds).length, 394);
+  assert.equal(canonicalVendorGraph(root, angularSeeds).length, 395);
+  assert.deepEqual(
+    derived.lock.packages['node_modules/@pretable/core'],
+    root.packages['node_modules/@pretable/core']
+  );
   assert.ok(
     Object.keys(derived.lock.packages).some((path) =>
       path.includes('/node_modules/', 'node_modules/'.length)
@@ -1455,7 +1461,7 @@ for (const name of angularSeeds) {
           angularSeeds.filter((seed) => seed !== name),
           'angular-langgraph'
         ),
-      /Exactly nineteen selected Angular seeds required/
+      /Exactly 20 selected Angular seeds required/
     );
   });
 }
@@ -1470,7 +1476,7 @@ test('selected Angular rejects duplicate and arbitrary seeds', (t) => {
         [...angularSeeds, '@angular/build'],
         'angular-langgraph'
       ),
-    /Exactly nineteen selected Angular seeds required/
+    /Exactly 20 selected Angular seeds required/
   );
   input.root.packages['node_modules/unrelated-server-package'] = pkg();
   assert.throws(
@@ -1732,7 +1738,7 @@ for (const name of reactSeeds) {
           reactSeeds.filter((seed) => seed !== name),
           'react-langgraph'
         ),
-      /Exactly eleven selected React seeds required/
+      /Exactly 12 selected React seeds required/
     );
   });
 }
@@ -1747,7 +1753,7 @@ test('selected React rejects duplicate root seeds', (t) => {
         [...reactSeeds, 'vite'],
         'react-langgraph'
       ),
-    /Exactly eleven selected React seeds required/
+    /Exactly 12 selected React seeds required/
   );
 });
 
@@ -1822,7 +1828,7 @@ test('a selected consumer installs what React publishes as its own dependency', 
         '@threadplane/answer-ui': '0.0.1',
       },
     },
-    'answer-ui': { dependencies: {} },
+    'answer-ui': { dependencies: { '@pretable/core': '1.0.0' } },
   };
   const input = reactFixture(t, {
     projects: [...projects, 'answer-ui'],
@@ -1830,6 +1836,10 @@ test('a selected consumer installs what React publishes as its own dependency', 
   });
   const derived = deriveReact(input);
   assert.ok(derived.manifest.dependencies['@threadplane/answer-ui']);
+  assert.equal(
+    derived.graph.find(record => record.name === '@threadplane/answer-ui').dependencies['@pretable/core'],
+    '1.0.0'
+  );
   assertPresentationInstallation(input.consumer, derived, input.tarballs);
   // Without its tarball npm would ask the registry for an unpublished version.
   assert.throws(

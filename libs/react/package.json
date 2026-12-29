@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/react",
-  "version": "0.5.0-rc.5",
+  "version": "0.5.0-rc.6",
   "description": "Agent UI for React with session hooks, streaming chat, tool approvals and A2UI forms for LangGraph and AG-UI sessions.",
   "keywords": [
     "react",
@@ -34,12 +34,12 @@
   ],
   "dependencies": {
     "@json-render/core": "0.24.0",
-    "@threadplane/answer-ui": "0.5.0-rc.5"
+    "@threadplane/answer-ui": "0.5.0-rc.6"
   },
   "peerDependencies": {
-    "@threadplane/a2ui": "0.5.0-rc.5",
-    "@threadplane/content": "0.5.0-rc.5",
-    "@threadplane/core": "0.5.0-rc.5",
+    "@threadplane/a2ui": "0.5.0-rc.6",
+    "@threadplane/content": "0.5.0-rc.6",
+    "@threadplane/core": "0.5.0-rc.6",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },

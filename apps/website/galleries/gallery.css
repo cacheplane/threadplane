@@ -3,28 +3,14 @@
   font-weight: 600;
 }
 @font-face {
-  font-family: Archivo;
-  src: url(Archivo-Regular.ttf);
-}
-@font-face {
-  font-family: Archivo;
-  src: url(Archivo-SemiBold.ttf);
-  font-weight: 600 800;
-}
-@font-face {
-  font-family: 'Archivo Black';
-  src: url(ArchivoBlack-Regular.ttf);
-  font-weight: 400 900;
-}
-@font-face {
   font-family: 'JetBrains Mono';
   src: url(JetBrainsMono-Bold.ttf);
   font-weight: 400 900;
 }
 :root {
-  --bar: 64px;
+  --bar: var(--ds-space-16);
   --pad: clamp(22px, 3.6vw, 64px);
-  --gap: 20px;
+  --gap: var(--ds-space-5);
   color-scheme: light;
 }
 :root[data-theme='dark'] {
@@ -43,7 +29,7 @@ body,
 body {
   background: var(--ds-bg);
   color: var(--ds-text-primary);
-  font: 14px/1.5 var(--ds-font-sans);
+  font: var(--ds-caption-size) / var(--ds-caption-line) var(--ds-font-sans);
   -webkit-font-smoothing: antialiased;
 }
 #app > header,
@@ -65,7 +51,7 @@ button.tool,
   border: none;
   background: none;
   padding: 9px 12px;
-  border-radius: 7px;
+  border-radius: var(--ds-radius-md);
   color: var(--ds-text-secondary);
   justify-content: center;
 }
@@ -90,7 +76,7 @@ button.tool:hover,
 }
 .tabs button span {
   font: 600 11px var(--ds-font-mono);
-  border-radius: 5px;
+  border-radius: var(--ds-radius-sm);
   color: var(--ds-text-secondary);
   padding: 3px 5px;
   background: var(--ds-surface-dim);
@@ -103,8 +89,8 @@ a.expand {
   padding: 9px;
 }
 #mode {
-  width: 36px;
-  height: 36px;
+  width: var(--ds-control-md);
+  height: var(--ds-control-md);
   border: 1px solid var(--ds-border);
 }
 #app > main {
@@ -116,13 +102,13 @@ a.expand {
   justify-content: space-between;
 }
 .tabs {
-  border-radius: 10px;
-  padding: 4px;
+  border-radius: var(--ds-radius-lg);
+  padding: var(--ds-space-1);
   gap: 3px;
   background: var(--ds-surface-dim);
 }
 .tabs button {
-  height: 32px;
+  height: var(--ds-control-sm);
   gap: 7px;
   padding: 6px 11px;
   font-size: 13px;
@@ -135,13 +121,13 @@ a.expand {
 .tabs button[aria-pressed='true'] {
   background: var(--ds-surface);
   color: var(--ds-text-primary);
-  box-shadow: 0 1px 3px #0002, 0 0 0 1px #00000009;
+  box-shadow: var(--ds-shadow-sm);
 }
 .tabs button .exp {
   color: var(--ds-accent);
   font: 600 11px var(--ds-font-sans);
   padding: 3px 6px;
-  border-radius: 5px;
+  border-radius: var(--ds-radius-sm);
   background: var(--ds-accent-surface);
   border: 1px solid var(--ds-accent-border);
 }
@@ -188,9 +174,9 @@ a.expand {
   grid-template-columns: minmax(0, 1fr);
   min-height: 100px;
   border: 1px solid var(--ds-border);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
   background: var(--ds-surface);
-  padding: 24px;
+  padding: var(--ds-card-padding);
 }
 #list > section[data-name='Card'] .cell {
   background: var(--ds-surface-tinted);
@@ -216,10 +202,10 @@ a.expand {
   transform: translateX(-50%);
   z-index: 7;
   background: var(--ds-accent);
-  color: var(--ds-bg);
-  padding: 12px 20px;
+  color: var(--ds-accent-contrast);
+  padding: var(--ds-space-3) var(--ds-space-5);
   font-weight: 600;
-  border-radius: 10px;
+  border-radius: var(--ds-radius-md);
   box-shadow: 0 4px 18px #0002;
 }
 .usage {
@@ -228,7 +214,7 @@ a.expand {
 }
 .snippet {
   border: 1px solid var(--ds-border);
-  border-radius: 12px;
+  border-radius: var(--ds-radius-lg);
   overflow: hidden;
   min-width: 0;
   background: var(--ds-surface-tinted);
@@ -272,7 +258,7 @@ a.expand {
   margin-left: auto;
   padding: 7px 10px;
   border: 1px solid var(--ds-border);
-  border-radius: 7px;
+  border-radius: var(--ds-radius-md);
   box-shadow: var(--ds-shadow-sm);
 }
 .copy-code:hover {
@@ -492,14 +478,14 @@ a.expand {
 }
 .preview-header .tool {
   padding: 0;
-  width: 32px;
-  height: 32px;
+  width: var(--ds-control-sm);
+  height: var(--ds-control-sm);
   border: none;
 }
 .preview-header #mode {
   border: none;
-  width: 32px;
-  height: 32px;
+  width: var(--ds-control-sm);
+  height: var(--ds-control-sm);
 }
 .rowtitle h2 a {
   color: inherit;
@@ -555,7 +541,7 @@ a.expand {
 }
 .preview-frame {
   border: 1px solid var(--ds-border);
-  border-radius: 13px;
+  border-radius: var(--ds-radius-lg);
   background: var(--ds-surface);
 }
 .preview-frame .preview-header {
@@ -564,7 +550,7 @@ a.expand {
 }
 .preview-frame .cell {
   border: 0;
-  border-radius: 0 0 12px 12px;
+  border-radius: 0 0 var(--ds-radius-lg) var(--ds-radius-lg);
   min-height: 220px;
   padding: clamp(16px, 4vw, 34px);
   background: radial-gradient(
@@ -592,7 +578,7 @@ a.expand {
   flex-wrap: wrap;
 }
 .component-links a {
-  min-height: 44px;
+  min-height: var(--ds-control-lg);
   overflow-wrap: anywhere;
 }
 .component-links svg {
@@ -617,7 +603,7 @@ a.expand {
 @media (pointer: coarse) {
   .preview-header button.tool,
   .preview-header #mode {
-    width: 44px;
-    height: 44px;
+    width: var(--ds-control-lg);
+    height: var(--ds-control-lg);
   }
 }

@@ -1,0 +1,1210 @@
+{
+  "domain": "programming",
+  "area": "data-shaping",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "data-shaping-01",
+      "persona": "analyst moving a book club spreadsheet into pandas",
+      "register": "novice",
+      "need": "Convert a wide worksheet to one row per month without losing zeros.",
+      "turns": [
+        {
+          "say": "How do I turn these monthly counts into tidy data? I use pandas. Can I see where the 7 goes?\nclub,Jan,Feb\nFern,4,7\nIvy,0,2",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The new location of a single value explains the reshape.",
+            "layout": "Name melt, then show the source and the long result. Match each selected cell by club and month.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Keep identifiers visible in the wide table and in the club, month, count result."
+              },
+              {
+                "kind": "select",
+                "purpose": "Choose a source observation to follow."
+              },
+              {
+                "kind": "code",
+                "purpose": "Use melt with club as id_vars and explicit month and count names."
+              }
+            ],
+            "interactions": [
+              "Select Ivy in Jan and see a zero in both tables."
+            ],
+            "defaults": "Follow Fern in Feb.",
+            "mustBeTrue": [
+              "The output contains four rows.",
+              "Fern in Feb retains 7 and Ivy in Jan retains 0."
+            ]
+          }
+        },
+        {
+          "say": "actually there’s a city column after club. keep it too. just update that line",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single corrected expression meets the request.",
+            "layout": "Return only the revised pandas expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "df.melt(id_vars=[\"club\", \"city\"], value_vars=[\"Jan\", \"Feb\"], var_name=\"month\", value_name=\"count\")"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Both club and city survive as identifier columns.",
+              "Only Jan and Feb become rows."
+            ]
+          }
+        },
+        {
+          "say": "and if the Feb number for Fern is blank does melt drop it?",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A missing observation is a narrow follow-up.",
+            "layout": "Answer directly and distinguish keeping a missing value from explicitly dropping it.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe the retained Fern row assuming the blank was parsed as missing."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "melt alone retains all four observations.",
+              "An absent measurement does not imply zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "select",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-02",
+      "persona": "notebook author reconciling duplicate rows",
+      "register": "pasted-data",
+      "need": "Choose an explicit reducer when several records share a destination cell.",
+      "turns": [
+        {
+          "say": "df.pivot(index=\"desk\",columns=\"day\",values=\"books\")\nValueError: Index contains duplicate entries, cannot reshape\n\ndesk day books\nA Mon 3\nA Mon 5\nB Tue 2\nWhat counts as a duplicate?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Pointing both records at one cell resolves the apparent contradiction of different counts.",
+            "layout": "Identify the repeated key. Show which records contribute to the selected cell, leaving unobserved pairs blank.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Pair the original rows with a two-by-two destination and flag the collision."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Inspect A Mon or B Tue."
+              },
+              {
+                "kind": "note",
+                "purpose": "Explain the need to decide what multiple observations mean."
+              }
+            ],
+            "interactions": [
+              "Choose B Tue and see one contributor worth 2."
+            ],
+            "defaults": "A Mon selected.",
+            "mustBeTrue": [
+              "The key is desk and day together.",
+              "A Mon receives 3 and 5 despite each full row being unique.",
+              "pivot cannot choose a single value here."
+            ]
+          }
+        },
+        {
+          "say": "They’re separate shifts. let me compare total books to average per shift, and keep missing days blank",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the aggregation should affect only cells with multiple contributions in this sample.",
+            "layout": "Render the pivot for each choice with the pandas expression underneath.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Total or mean per shift."
+              },
+              {
+                "kind": "table",
+                "purpose": "Use desks down the side and weekdays across."
+              },
+              {
+                "kind": "code",
+                "purpose": "Use pivot_table with explicit aggfunc and no zero fill."
+              }
+            ],
+            "interactions": [
+              "Choose mean to see A Mon change to 4."
+            ],
+            "defaults": "Total books.",
+            "mustBeTrue": [
+              "A Mon is 8 by sum and 4 by mean.",
+              "B Tue is 2 in both views.",
+              "The other two combinations stay missing."
+            ]
+          }
+        },
+        {
+          "say": "could you put the assumption behind the total in a notebook comment?",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A code comment should fit beside the notebook cell.",
+            "layout": "One Python comment stating why summing is valid.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "# Each row represents a separate shift, so sum the counts for each desk and day."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "It does not call the shifts accidental duplicate records."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "choice",
+        "note",
+        "code"
+      ]
+    },
+    {
+      "id": "data-shaping-03",
+      "persona": "data engineer comparing a dataframe with a SQL result",
+      "register": "expert",
+      "need": "Explain why missing join keys match in pandas and preserve unmatched rows.",
+      "turns": [
+        {
+          "say": "Inner join on k only. Left has (A,1) (B,null) (C,null), right (X,1) (Y,null). k is the second column, null means missing. Why do I get three pairs in pandas but one in Postgres?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Showing both sets of links distinguishes key equality from the number of input rows.",
+            "layout": "Explain missing-key semantics. Hold the inputs fixed while changing the join engine.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "pandas merge or SQL with =."
+              },
+              {
+                "kind": "graph",
+                "purpose": "Connect left labels to matching right labels and retain isolated nodes."
+              },
+              {
+                "kind": "table",
+                "purpose": "List the output pairs."
+              }
+            ],
+            "interactions": [
+              "Switch to SQL and both links to Y disappear."
+            ],
+            "defaults": "pandas inner merge.",
+            "mustBeTrue": [
+              "Both engines match A to X.",
+              "pandas also matches B and C to Y.",
+              "SQL equality with a null key does not evaluate true."
+            ]
+          }
+        },
+        {
+          "say": "Need SQL left join behavior in pandas, so B and C should stay, just with no right match. Can you give the code and result?",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The important change is on the right side of the merge.",
+            "layout": "Show one merge expression, then three short result rows with missing right labels.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Merge left with right.dropna(subset=[\"k\"]) using on=\"k\", how=\"left\" and optionally indicator=True."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show A with X, B and C with no right label."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Filtering only the right key preserves missing-key rows on the left.",
+              "No output row contains Y."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "graph",
+        "table",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-04",
+      "persona": "developer tracing missing category totals",
+      "register": "messy",
+      "need": "Separate missing keys from missing values in a grouped total.",
+      "turns": [
+        {
+          "say": "pandas groupby(\"team\").points.sum() lost 5 pts?? team/points go blue 4, blue 0, NA 5, gold 2. NA is missing.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A reconciliation between grouped totals and the raw total makes the missing row explicit.",
+            "layout": "Show the excluded row and the total before revealing the groupby option.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Drop missing keys or keep them."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show each team and its contribution, with an excluded label when appropriate."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compare the grouped total to all 11 points."
+              },
+              {
+                "kind": "code",
+                "purpose": "Use groupby(\"team\", dropna=False).points.sum()."
+              }
+            ],
+            "interactions": [
+              "Keep missing keys and see the difference fall from 5 to 0."
+            ],
+            "defaults": "Default missing-key behavior.",
+            "mustBeTrue": [
+              "The default gives blue 4 plus gold 2 for 6.",
+              "Keeping the missing key adds a group with 5."
+            ]
+          }
+        },
+        {
+          "say": "what if blue has a third entry and its points are missing? how many rows did blue get now vs how many scores?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Two annotated counts answer the question directly.",
+            "layout": "Put the row count and nonmissing count first. Give the pandas method beside each.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report size as 3 and count on points as 2."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Zero counts as a recorded score.",
+              "The new missing value is in points, so its row still belongs to blue."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "metric",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-05",
+      "persona": "developer working with book tags",
+      "register": "conversational",
+      "need": "Expand nested lists while retaining titles with no tags.",
+      "turns": [
+        {
+          "say": "I have a pandas row per book. Moss has [\"art\", \"maps\"], Moon has [], Dust has [\"art\"]. What exactly comes out if I explode the tags column?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The surprising output is the row for the empty list.",
+            "layout": "Show the original lists above a row-level preview and let the reader keep or remove missing tags.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Include the original row index, title and one tag per output row."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Keep all or drop missing tags."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show explode(\"tags\") and the optional dropna on tags."
+              }
+            ],
+            "interactions": [
+              "Drop missing tags to get three rows and no Moon."
+            ],
+            "defaults": "Keep all four rows and original indices.",
+            "mustBeTrue": [
+              "Moss contributes two rows with the same original index.",
+              "Moon has a missing tag after explode. Dust contributes one art row.",
+              "The initial result has four rows."
+            ]
+          }
+        },
+        {
+          "say": "does ignore_index=True drop the missing values too or only fix the numbers on the left?",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A short distinction prevents accidental row loss.",
+            "layout": "State what happens to Moon and spell out the new index.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that ignore_index only relabels the result here."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Using explode with ignore_index=True still gives four rows, indexed 0 to 3."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "choice",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-06",
+      "persona": "developer debugging reordered scores",
+      "register": "pasted-data",
+      "need": "See why assignment from a Series uses labels.",
+      "turns": [
+        {
+          "say": "df.index is [30, 10, 20]. s = pd.Series([8, 9, 7], index=[10, 20, 30]). I did df[\"score\"] = s and got 7 first. Can you draw the matching?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Links between the two index orders explain the apparent reorder.",
+            "layout": "Start with the mapping for label 30. Link the Series entries to target rows and let the reader compare positional assignment.",
+            "elements": [
+              {
+                "kind": "graph",
+                "purpose": "Connect source and destination using distinct node names for the two sides."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Align labels or use position."
+              },
+              {
+                "kind": "table",
+                "purpose": "Hold destination order at 30, 10, 20 and show scores."
+              },
+              {
+                "kind": "code",
+                "purpose": "Compare assigning s with assigning s.to_numpy() for equal lengths."
+              }
+            ],
+            "interactions": [
+              "Switch to position and see 8 move to row 30."
+            ],
+            "defaults": "Align labels.",
+            "mustBeTrue": [
+              "Label assignment yields 7, 8, 9 in target order.",
+              "Positional assignment yields 8, 9, 7."
+            ]
+          }
+        },
+        {
+          "say": "what if that last label on s was 40 instead of 30? keep using labels",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user has already fixed the assignment mode.",
+            "layout": "Give the new sequence and identify the unused label.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report missing, 8, 9 with label 40 unused."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "No new row for label 40 is created by assigning the Series to the column.",
+              "Row 30 has no source value."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "graph",
+        "choice",
+        "table",
+        "code",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-07",
+      "persona": "PostgreSQL learner building a leaderboard",
+      "register": "novice",
+      "need": "Understand tied scores and deterministic ordering.",
+      "turns": [
+        {
+          "say": "I’m ranking a coding quiz in SQL. Scores are Ada 9, Bo 7, Cam 7 and Dee 3. Why is Dee in fourth place if there are only three different scores?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Ranking functions differ only after a tie in this data.",
+            "layout": "Keep participants aligned while comparing rank and dense_rank in descending score order.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Display names, scores and both rank columns."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change Cam’s score from 0 to 10 in whole points."
+              },
+              {
+                "kind": "code",
+                "purpose": "Use two window functions ordered by score DESC."
+              }
+            ],
+            "interactions": [
+              "Change Cam to 8 and the rankings agree at 1, 2, 3, 4 in score order."
+            ],
+            "defaults": "Cam scores 7.",
+            "mustBeTrue": [
+              "rank gives 1, 2, 2, 4.",
+              "dense_rank gives 1, 2, 2, 3."
+            ]
+          }
+        },
+        {
+          "say": "we only have room for two names though. let me compare including ties vs picking alphabetically",
+          "intent": "decide",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A cutoff can select a different number of rows under each policy.",
+            "layout": "Show the consequence of each rule first. Keep the score ties visible in either case.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Keep ties or cap at two by name."
+              },
+              {
+                "kind": "table",
+                "purpose": "List all four results with an explicit included or excluded status."
+              },
+              {
+                "kind": "code",
+                "purpose": "Filter a subquery by rank over scores or row_number over scores then names."
+              }
+            ],
+            "interactions": [
+              "Cap at two and Cam leaves the selection."
+            ],
+            "defaults": "Keep ties at the original scores.",
+            "mustBeTrue": [
+              "Including everyone tied for second yields Ada, Bo and Cam.",
+              "Alphabetically breaking the tie selects Ada and Bo."
+            ]
+          }
+        },
+        {
+          "say": "draft a sentence for the tooltip if we go alphabetically",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The tooltip must explain the cutoff without SQL terminology.",
+            "layout": "One short sentence about score order, ties and the two slots.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe alphabetical order as the rule for equal scores."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "It preserves the two-name cap and does not imply Bo scored higher than Cam."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "input",
+        "code",
+        "choice",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-08",
+      "persona": "SQL developer tracing a running sum",
+      "register": "pasted-data",
+      "need": "Choose an ordered frame for duplicate timestamps.",
+      "turns": [
+        {
+          "say": "Postgres: sum(pages) over (order by day) gives 7,7,8 instead of 3,7,8. Input (id,day,pages) is (1,Mon,3) (2,Mon,4) (3,Tue,1). Why did Monday jump?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The first two rows share the same frame even at the first step.",
+            "layout": "Show the running sum above the included rows and step through by displayed id. Explain how ordering by day groups peers.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Inspect ids 1, 2 and 3 in turn."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the source values, current row and every contributor."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Compute the sum for the active frame."
+              }
+            ],
+            "interactions": [
+              "Move to id 2 and both Monday rows stay included.",
+              "Move to id 3 and see 8."
+            ],
+            "defaults": "Inspect id 1 with total 7.",
+            "mustBeTrue": [
+              "Both Monday rows include ids 1 and 2 under the default ordered frame.",
+              "The Tuesday row includes all three."
+            ]
+          }
+        },
+        {
+          "say": "Show the exact query I should use for one row at a time. table is reading_log, day is a date, id is unique.",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A deterministic ORDER BY and explicit frame fit in a short query.",
+            "layout": "Return a SQL snippet with the same order in the window and final output.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Select id, day, pages and a sum over ORDER BY day, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW from reading_log."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The result is 3, 7, 8.",
+              "id breaks the tie consistently and final rows are explicitly ordered."
+            ]
+          }
+        },
+        {
+          "say": "can we scroll a 2 row window across that instead?",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The outgoing row is as important as the incoming one.",
+            "layout": "Step through the same order and mark the trailing frame in the table.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use ROWS BETWEEN 1 PRECEDING AND CURRENT ROW."
+              },
+              {
+                "kind": "player",
+                "purpose": "Move the current row."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show included entries and running two-row totals."
+              }
+            ],
+            "interactions": [
+              "At id 3 the first 3 pages have fallen out and 4 + 1 remain."
+            ],
+            "defaults": "At id 1.",
+            "mustBeTrue": [
+              "The three totals are 3, 7 and 5.",
+              "The first frame includes only id 1."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "player",
+        "table",
+        "metric",
+        "code"
+      ]
+    },
+    {
+      "id": "data-shaping-09",
+      "persona": "developer checking a data import",
+      "register": "terse",
+      "need": "Check how an aggregate counts a missing observation.",
+      "turns": [
+        {
+          "say": "SQL. values 4, NULL, 0. count(*) / count(value) / avg(value) in that order please",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Three requested numbers fit on one line.",
+            "layout": "Return the three results in order.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "3 / 2 / 2"
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "There are three rows and two recorded values.",
+              "The average includes zero and excludes NULL."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-10",
+      "persona": "report author combining lists of topics",
+      "register": "conversational",
+      "need": "Separate row identity from the text in one field.",
+      "turns": [
+        {
+          "say": "Two SELECTs for tags. First gives css, css, js. Second gives css, sql. Can you show me UNION vs UNION ALL with the duplicates left visible somehow?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A count by tag exposes repeats without relying on result order.",
+            "layout": "Use the two source counts beside the counts returned by the selected operator.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "UNION or UNION ALL."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show count for css, js and sql in each input and the result."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Count total output rows."
+              }
+            ],
+            "interactions": [
+              "Switch to UNION and the css count changes from 3 to 1."
+            ],
+            "defaults": "UNION ALL.",
+            "mustBeTrue": [
+              "UNION returns three distinct values.",
+              "UNION ALL returns five rows, including three css rows.",
+              "No output order is implied."
+            ]
+          }
+        },
+        {
+          "say": "I added a source column, A or B, and now UNION still has css twice. Bug?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The surviving records can be written on a single line.",
+            "layout": "List the two distinct css pairs and explain which duplicate disappears.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Show (css, A) and (css, B) and mention full-row equality."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The repeated (css, A) collapses to one.",
+              "There are four distinct source-tag pairs."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "data-shaping-11",
+      "persona": "developer designing a daily reading report",
+      "register": "conversational",
+      "need": "Distinguish a previous observation from a previous calendar date.",
+      "turns": [
+        {
+          "say": "Daily pages in Postgres for Apr 1, 2 and 5 are 3, 5 and 9. My lag(pages) over (order by day) makes it look like I read 5 pages on Apr 4. Can you show the gap?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A calendar row with explicit blanks exposes the missing dates.",
+            "layout": "Show five consecutive dates with missing labels and compare the predecessor of April 5 under two definitions.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "One cell per day with counts or an explicit missing label."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Previous record or previous calendar day."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Date and count found for April 5."
+              }
+            ],
+            "interactions": [
+              "Select previous day and see April 4 marked missing."
+            ],
+            "defaults": "Previous record for April 5.",
+            "mustBeTrue": [
+              "lag refers to the previous row, April 2.",
+              "There is no reading for April 4. Zero is unsupported."
+            ]
+          }
+        },
+        {
+          "say": "give me the SQL for previous calendar day, keeping just the dates I actually have. pages_by_day has one row per day and day is DATE",
+          "intent": "procedure",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A self join is shorter than generating a calendar for this output.",
+            "layout": "Show a query with distinct current and prior aliases.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Select current day and pages with prior pages from pages_by_day c left joined to pages_by_day p on p.day = c.day - 1, ordered by c.day."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The previous values for April 1, 2 and 5 are NULL, 3 and NULL.",
+              "The query retains all current rows and inserts no missing dates."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "cells",
+        "choice",
+        "facts",
+        "code"
+      ]
+    },
+    {
+      "id": "data-shaping-12",
+      "persona": "Python learner switching from lists to NumPy",
+      "register": "pasted-data",
+      "need": "Predict which axis receives an offset and how to fix a shape mismatch.",
+      "turns": [
+        {
+          "say": "a = np.array([[1,2,3],[4,5,6]])\nb = np.array([10,20])\na + b\nValueError: operands could not be broadcast together with shapes (2,3) (2,)\nI want 10 on the first row and 20 on the second. How do I picture this?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The mismatched trailing axes and the corrected column are spatial.",
+            "layout": "Place the two shapes right aligned, then show the result beside a column of offsets.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Original vector or column."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show a two-by-three input and the output only when compatible."
+              },
+              {
+                "kind": "code",
+                "purpose": "Annotate a + b[:, None] with the new shape (2, 1)."
+              }
+            ],
+            "interactions": [
+              "Switch to vector and replace the result with the 3 versus 2 mismatch."
+            ],
+            "defaults": "Corrected column offsets.",
+            "mustBeTrue": [
+              "The original trailing axes have lengths 3 and 2.",
+              "The fixed result is [[11,12,13],[24,25,26]]."
+            ]
+          }
+        },
+        {
+          "say": "What if the matrix was square, say [[1,2],[3,4]]? would my first try have done what I meant?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both expressions now run but disagree in two places.",
+            "layout": "Compare both output grids, holding the same b fixed. Mark the off-diagonal differences.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Show the two 2 by 2 grids with row and column labels."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Focus on original expression or explicit column."
+              },
+              {
+                "kind": "code",
+                "purpose": "Highlight the shape used for b in each case."
+              }
+            ],
+            "interactions": [
+              "Switch to b[:, None] and see 22 become 12 and 13 become 23."
+            ],
+            "defaults": "Original vector.",
+            "mustBeTrue": [
+              "The original yields [[11,22],[13,24]].",
+              "The explicit column yields [[11,12],[23,24]]."
+            ]
+          }
+        },
+        {
+          "say": "write a tiny shape comment for future me, general m rows n cols",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One shape equation belongs beside the operation.",
+            "layout": "Give a Python comment with the two operand shapes and the result.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "# (m, n) + (m, 1) -> (m, n), adding one offset per row."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The expanded dimension is the second axis."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "cells",
+        "code"
+      ]
+    },
+    {
+      "id": "data-shaping-13",
+      "persona": "frontend developer preparing data for a chart",
+      "register": "messy",
+      "need": "Turn a ragged set of data points into aligned series without fabricating observations.",
+      "turns": [
+        {
+          "say": "js chart got weird. red = [[\"Mon\", 2], [\"Wed\", 6]], blue = [[\"Mon\", 4], [\"Tue\", 0], [\"Wed\", 8]]. I zipped by index. Can you show the mistake?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Alignment by position places a real observation under the wrong day.",
+            "layout": "Show each original pair before comparing the misaligned row to the day-based result. Flag the missing point explicitly.",
+            "elements": [
+              {
+                "kind": "choice",
+                "purpose": "Match by position or by day."
+              },
+              {
+                "kind": "table",
+                "purpose": "Display day labels from both inputs and values side by side."
+              },
+              {
+                "kind": "code",
+                "purpose": "Build Maps from the pairs and look up each day on a fixed Mon to Wed axis."
+              }
+            ],
+            "interactions": [
+              "Switch to day and the second red value appears on Wednesday while Tuesday stays missing."
+            ],
+            "defaults": "Position match.",
+            "mustBeTrue": [
+              "Index 1 pairs Wednesday red 6 with Tuesday blue 0.",
+              "By day the red series is [2, null, 6] and blue is [4, 0, 8]."
+            ]
+          }
+        },
+        {
+          "say": "just show the corrected plot. leave a gap where data is missing",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested figure should stand on its own.",
+            "layout": "Only the corrected two-series plot with labeled days and an accessible indication of missing values.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Show isolated red points on Monday and Wednesday and a blue line through the observed zero on Tuesday."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use Mon, Tue and Wed as ticks with red Tuesday missing.",
+            "mustBeTrue": [
+              "No red segment connects across Tuesday.",
+              "The two series retain their original five measurements."
+            ]
+          }
+        },
+        {
+          "say": "now the TS snippet for that lookup. I used || null and lost a point somehow",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The fix is an operator change best shown as copyable code.",
+            "layout": "Show a Map lookup with nullish fallback and identify the lost point.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use days.map(day => values.get(day) ?? null) for a Map of day to number."
+              },
+              {
+                "kind": "text",
+                "purpose": "Explain that zero is falsy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Tuesday blue is 0 and must remain 0.",
+              "Missing Tuesday red maps to null."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "choice",
+        "table",
+        "code",
+        "plot",
+        "text"
+      ]
+    },
+    {
+      "id": "classroom-normalizer",
+      "persona": "Developer checking a name field",
+      "register": "debugging a form",
+      "need": "Find which string operation removes spaces and how its position affects a length limit.",
+      "turns": [
+        {
+          "say": "Why are we losing spaces around names? I'd like to type a sample and switch `.trim()` and `.toLowerCase()` on and off independently. Start with \"  McKay  \" and both on, and make spaces easy to spot.",
+          "intent": "trace-operations",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The developer wants to isolate the effects of trimming and lowercasing on a sample they can edit.",
+            "layout": "Explain the two operations, then show the original and resulting strings with visible space markers.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish removing boundary whitespace from changing case."
+              },
+              {
+                "kind": "input",
+                "purpose": "Edit the name without losing its spaces."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Enable trimming and lowercasing independently."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Make the position of every space visible."
+              }
+            ],
+            "interactions": [
+              "Turn off trimming and then turn off lowercasing. Try a name with a space in the middle."
+            ],
+            "defaults": "Start with two spaces on each side of McKay. Enable both operations.",
+            "mustBeTrue": [
+              "With both operations enabled, the result is mckay.",
+              "Lowercasing alone leaves all four boundary spaces in place.",
+              "Trimming preserves spaces between words."
+            ]
+          }
+        },
+        {
+          "say": "I've turned off the trim step and left lowercase on. How many characters are in the result for that original sample?",
+          "intent": "read-length",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The existing example already shows the result. The reader wants its length.",
+            "layout": "Give the count and account for all four spaces.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count letters and spaces in the transformed name."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original sample with trimming off and lowercasing on.",
+            "mustBeTrue": [
+              "The five letters and four spaces give nine characters."
+            ]
+          }
+        },
+        {
+          "say": "Could the order matter if we also chop it to six characters? Keep those two switches and let me try cutting before or after the other steps. Tell me what to watch for.",
+          "intent": "compare-order",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The existing controls cannot test where the six-character cut falls.",
+            "layout": "Explain the effect of leading spaces on the limit, then let the reader move the cut and compare results.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why trimming before cutting can preserve more letters."
+              },
+              {
+                "kind": "input",
+                "purpose": "Keep the original name editable."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Retain both previous settings."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Choose whether the cut comes first or last."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the surviving characters, including spaces."
+              }
+            ],
+            "interactions": [
+              "Enable trimming and move the cut from before to after the two operations. Switch trimming off again."
+            ],
+            "defaults": "Keep the sample, leave trimming off and lowercasing on, and limit the result to six characters.",
+            "mustBeTrue": [
+              "With both switches on, cutting first produces mcka, while cutting last produces mckay.",
+              "With trimming off, the first two spaces count toward the six-character limit in either order."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "input",
+        "checkbox",
+        "cells",
+        "choice"
+      ]
+    }
+  ]
+}

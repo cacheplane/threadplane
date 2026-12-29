@@ -1,0 +1,360 @@
+{
+  "domain": "math",
+  "area": "math-transfer",
+  "suite": "transfer",
+  "threads": [
+    {
+      "id": "round2-math-studio-time-1",
+      "persona": "Student organizing an art club session",
+      "register": "conversational",
+      "need": "Calculate elapsed time through a break and adjust the schedule.",
+      "turns": [
+        {
+          "say": "We start drawing at 3:40 pm, sketch for 35 minutes, take a 15-minute break and paint for 50 minutes. When are we done? I'd like a timeline with the answer so I can check my sums.",
+          "intent": "add-durations",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The organizer needs a direct finish time and a visual check.",
+            "layout": "Give the finish time and place the three named intervals on one clock axis.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "State the final clock time."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Proportionally display drawing, break and painting."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use a 3:40 pm start with contiguous intervals.",
+            "mustBeTrue": [
+              "Sketching ends at 4:15 pm.",
+              "Painting runs from 4:30 pm to 5:20 pm.",
+              "The full session takes 100 minutes."
+            ]
+          }
+        },
+        {
+          "say": "Can you give me just the timeline with an adjustable break, anywhere from 5 to 30 minutes? Keep the finish time visible.",
+          "intent": "vary-break",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The revised schedule is a self-contained visual aid.",
+            "layout": "Link a break control to the timeline and a clock readout.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Shift the painting interval after each break change."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Select break duration in minutes."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the end time."
+              }
+            ],
+            "interactions": [
+              "Select both break limits and verify the painting interval keeps its length."
+            ],
+            "defaults": "Keep the start and activity lengths fixed, initially using 15 minutes for the break.",
+            "mustBeTrue": [
+              "A five-minute break ends the session at 5:10 pm.",
+              "A 30-minute break ends it at 5:35 pm.",
+              "The sketch interval ends at 4:15 pm in every case."
+            ]
+          }
+        },
+        {
+          "say": "We have to finish by 5:25 pm. What's the longest break we can take? Just the number of minutes.",
+          "intent": "solve-time-limit",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The group needs one value to enter.",
+            "layout": "Return the maximum whole-minute duration.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the maximum whole-minute duration."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original 85 minutes of activity and the fixed starting time.",
+            "mustBeTrue": [
+              "The available interval is 105 minutes.",
+              "The maximum break is 20 minutes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "timeline",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-math-festival-seats-7",
+      "persona": "Volunteer comparing two screenings",
+      "register": "plainspoken",
+      "need": "Distinguish the larger audience from the higher occupancy rate.",
+      "turns": [
+        {
+          "say": "Friday had 40 people in 64 seats, Saturday had 48 in 80 seats. Which screening was fuller by percentage? A sentence is enough.",
+          "intent": "compare-percentages",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "One sentence can settle the comparison.",
+            "layout": "Name the higher rate with the two percentages.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the higher rate with the two percentages."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use each room’s own capacity.",
+            "mustBeTrue": [
+              "Friday reached 62.5 percent.",
+              "Saturday reached 60 percent.",
+              "Friday was proportionally fuller."
+            ]
+          }
+        },
+        {
+          "say": "How can the smaller audience win? Explain, then show me two fill bars where I can change Saturday's headcount.",
+          "intent": "model-proportions",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The denominator matters and a live display makes the crossover visible.",
+            "layout": "Explain the denominator, then keep both proportions on a common zero-to-100 scale.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Connect occupancy to capacity."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Display the percentage of seats filled in each room."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Edit the Saturday count in whole people."
+              }
+            ],
+            "interactions": [
+              "Increase Saturday from 48 through 50 to 51 and verify the comparison."
+            ],
+            "defaults": "Keep Friday at 40 of 64 and start Saturday at 48 of 80.",
+            "mustBeTrue": [
+              "Friday remains at 62.5 percent.",
+              "A Saturday audience of 50 ties Friday.",
+              "At 51 Saturday reaches 63.75 percent and passes Friday."
+            ]
+          }
+        },
+        {
+          "say": "Same display, but let me change both audience sizes. Just give me the two controls and bars.",
+          "intent": "edit-both",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Only the linked controls and bars are requested.",
+            "layout": "Pair each headcount with its own proportional bar and percentage.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Edit Friday and Saturday independently."
+              },
+              {
+                "kind": "meter",
+                "purpose": "Represent each occupied fraction with a fixed full-scale value."
+              }
+            ],
+            "interactions": [
+              "Set both rooms to half capacity, then fill only one."
+            ],
+            "defaults": "Use the original 40 and 48 guests and capacities of 64 and 80.",
+            "mustBeTrue": [
+              "The counts cannot exceed room capacity.",
+              "At 32 and 40 guests the two bars are both half full.",
+              "Changing either count leaves the other unchanged."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "meter",
+        "slider"
+      ]
+    },
+    {
+      "id": "round2-math-parabola-window-5",
+      "persona": "Algebra student studying horizontal shifts",
+      "register": "direct",
+      "need": "Connect a parameter in a squared expression to the location of the minimum.",
+      "turns": [
+        {
+          "say": "Plot y = (x − h)² + 1 with h adjustable from −3 to 3. Start h at 2 and put a dot on the lowest point.",
+          "intent": "explore-translation",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The adjustable graph is the full request.",
+            "layout": "Show a single coordinate plot with a labeled vertex and an h control.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Draw the upward parabola and current vertex."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change h on the stated interval."
+              }
+            ],
+            "interactions": [
+              "Move through h = 0 and compare the two endpoints."
+            ],
+            "defaults": "Start at h = 2 with vertex (2, 1).",
+            "mustBeTrue": [
+              "The minimum always has height 1.",
+              "The vertex shifts between (−3, 1) and (3, 1).",
+              "The shape of the curve stays constant."
+            ]
+          }
+        },
+        {
+          "say": "I keep getting the sign backwards. Why does minus h move it right when h is positive? Can you explain and add the h = 0 curve as a reference?",
+          "intent": "explain-direction",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner asks for the reasoning and a comparison curve.",
+            "layout": "Explain when the square vanishes and overlay a fixed reference on the adjustable plot.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that x − h equals zero when x equals h."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Distinguish the moving parabola from the fixed y = x² + 1 curve."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Keep the original h control."
+              }
+            ],
+            "interactions": [
+              "Compare positive, zero and negative shifts without moving the reference."
+            ],
+            "defaults": "Start at h = 2 with both curves on the same axes.",
+            "mustBeTrue": [
+              "The reference vertex remains (0, 1).",
+              "Positive h moves the vertex to the right.",
+              "At h = 0 the two curves coincide."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "slider",
+        "text"
+      ]
+    },
+    {
+      "id": "round2-math-tile-layouts-5",
+      "persona": "Math club helper arranging a mosaic",
+      "register": "casual",
+      "need": "Find rectangular arrangements of a fixed number of unit tiles.",
+      "turns": [
+        {
+          "say": "I have 24 unit square tiles. Make a layout picker where I can flip through the rectangles they make and see the outside perimeter. Skip rotated duplicates.",
+          "intent": "explore-factors",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A layout selector with a changing tiled rectangle meets the request.",
+            "layout": "Show each factor pair as one option, a tiled rectangle and the perimeter in unit lengths.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose one of four distinct dimension pairs."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show a complete rectangle of 24 unit cells."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read the perimeter for the selected arrangement."
+              }
+            ],
+            "interactions": [
+              "Change the factor pair and check that only the perimeter and dimensions vary."
+            ],
+            "defaults": "Assume unit square tiles and show one valid layout initially.",
+            "mustBeTrue": [
+              "The possibilities are 1 by 24, 2 by 12, 3 by 8 and 4 by 6.",
+              "Their perimeters are 50, 28, 22 and 20 respectively.",
+              "Every layout uses exactly 24 tiles."
+            ]
+          }
+        },
+        {
+          "say": "Which one uses the least edging? I need a label in eight words or fewer.",
+          "intent": "select-smallest",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxWords": 8,
+            "why": "The mosaic needs a compact printable label.",
+            "layout": "Give the winning dimensions and perimeter.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the winning dimensions and perimeter."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Compare the four unrotated rectangles.",
+            "mustBeTrue": [
+              "The 4 by 6 rectangle minimizes perimeter.",
+              "Its edging is 20 unit lengths."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "cells",
+        "metric",
+        "text"
+      ]
+    }
+  ]
+}

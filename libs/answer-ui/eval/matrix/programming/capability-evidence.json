@@ -1,0 +1,284 @@
+{
+  "domain": "programming",
+  "area": "capability-evidence",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "album-accent",
+      "persona": "A developer testing an album importer",
+      "register": "bug report",
+      "need": "Understand why a short album title can exceed a byte limit.",
+      "turns": [
+        {
+          "say": "My importer gives album titles five bytes in UTF-8. I typed Café and it fit. I pasted Café and it failed. They look identical here. How can one be longer?",
+          "intent": "explain-encoding",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The visible letters hide different code points that change the size of the title.",
+            "layout": "Explain the accent first, then show the pasted text with normalization and byte counts.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the separate combining mark."
+              },
+              {
+                "kind": "unicode",
+                "purpose": "Compare the code points and encoded size."
+              }
+            ],
+            "interactions": [
+              "Switch the pasted title to NFC and back."
+            ],
+            "defaults": "Use the second title with a five-byte limit.",
+            "mustBeTrue": [
+              "The first title ends in U+00E9 and uses five bytes.",
+              "The pasted title ends in U+0065 U+0301 and uses six bytes.",
+              "Each title has four grapheme clusters."
+            ]
+          }
+        },
+        {
+          "say": "Could I have just the field to try a few other names? Start with the pasted one and let me see whether each edit fits.",
+          "intent": "test-title",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Trying a fresh name should update the byte count against the same import limit.",
+            "layout": "One editable title with the limit and a live count.",
+            "elements": [
+              {
+                "kind": "unicode",
+                "purpose": "Recompute UTF-8 usage after each edit."
+              }
+            ],
+            "interactions": [
+              "Remove the accent and then add an exclamation mark."
+            ],
+            "defaults": "Keep the decomposed accent initially.",
+            "mustBeTrue": [
+              "Cafe and Cafe! both fit.",
+              "The initial six-byte input is over the limit."
+            ]
+          }
+        },
+        {
+          "say": "For the test case, how many UTF-8 bytes does the pasted title take after NFC normalization? Reply with the digit alone.",
+          "intent": "count-normalized",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "5",
+            "maxCharacters": 1,
+            "why": "A unit test needs a literal expected value.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the normalized byte length."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the originally pasted title.",
+            "mustBeTrue": [
+              "NFC combines the last two code points, giving five bytes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "unicode"
+      ]
+    },
+    {
+      "id": "library-tags",
+      "persona": "A volunteer maintaining a library database",
+      "register": "report review",
+      "need": "Find the source of a changed catalog total after adding tags.",
+      "turns": [
+        {
+          "say": "In my library database, book A has 80 pages, B has 80 and C has 40. What's the total page count before I join in the tags? Just the digits.",
+          "intent": "count-pages",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "exactText": "200",
+            "maxCharacters": 3,
+            "why": "The report needs a baseline before the join.",
+            "layout": "A single integer.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Total all three page counts."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep both books with 80 pages.",
+            "mustBeTrue": [
+              "The books contain 200 pages in all."
+            ]
+          }
+        },
+        {
+          "say": "The tag rows are A poetry, A nature, B nature and C history. After an inner join on book ID my SQL sum jumped to 280. Why? SUM(DISTINCT pages) seems to go too far the other way.",
+          "intent": "diagnose-page-sum",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The join duplicates a book while distinct page counts merge two different books.",
+            "layout": "Explain the key distinction and trace the page counts to matching tags.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish unique books from unique page counts."
+              },
+              {
+                "kind": "lineage",
+                "purpose": "Show which book contributes twice."
+              }
+            ],
+            "interactions": [
+              "Select A and B to compare their matches."
+            ],
+            "defaults": "Join the four supplied tags to the original books.",
+            "mustBeTrue": [
+              "Book A adds 160, B adds 80 and C adds 40.",
+              "Distinct page counts sum to 120.",
+              "Counting each matched book once gives 200."
+            ]
+          }
+        },
+        {
+          "say": "Remove the only tag on C. Give me just the report with a switch between counting every match and counting each matched book once.",
+          "intent": "remove-tag",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Dropping the last match removes C from both joined totals.",
+            "layout": "Show both counting modes and the unmatched book.",
+            "elements": [
+              {
+                "kind": "lineage",
+                "purpose": "Toggle the counting rule while retaining the original books."
+              }
+            ],
+            "interactions": [
+              "Switch to counting each matched book once."
+            ],
+            "defaults": "Remove only the C history tag.",
+            "mustBeTrue": [
+              "The original total stays 200.",
+              "Counting every match gives 240 and counting each matched book once gives 160."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "lineage"
+      ]
+    },
+    {
+      "id": "archived-pins",
+      "persona": "A developer testing a pin list",
+      "register": "pair programming",
+      "need": "Check when paging and removing archived pins commute.",
+      "turns": [
+        {
+          "say": "I'm testing a feed of visible and archived pins. Could I get just a little tester that compares taking the first two pins then hiding archived ones with hiding them first then taking two? Let me set the longest list it checks. Start at four.",
+          "intent": "test-prefix",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "A bounded comparison can show exactly where the two orders disagree.",
+            "layout": "A search bound and a witness with both results.",
+            "elements": [
+              {
+                "kind": "counterexample",
+                "purpose": "Search pin lists up to the selected length."
+              }
+            ],
+            "interactions": [
+              "Lower the maximum length to two, then raise it to three."
+            ],
+            "defaults": "Take two pins and search through length four.",
+            "mustBeTrue": [
+              "Lengths up to two always agree.",
+              "A list of two archived pins followed by a visible pin demonstrates failure."
+            ]
+          }
+        },
+        {
+          "say": "For a fixture with archived, visible, visible in that order, how many pins survive if I take two first? Give just the digit.",
+          "intent": "read-pin-count",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "exactText": "1",
+            "maxCharacters": 1,
+            "why": "This fixture needs one expected count.",
+            "layout": "One digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count visible pins in the prefix."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the stated three-pin order.",
+            "mustBeTrue": [
+              "Only the second pin survives."
+            ]
+          }
+        },
+        {
+          "say": "Now suppose I skip the first two instead of keeping them. How could skipping before I hide archived pins end up showing extra pins? Does that same fixture still catch it?",
+          "intent": "compare-skip",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the operation reverses which order can leave extra pins.",
+            "layout": "Explain the result and compare both orders on the supplied fixture.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify which pin survives the early skip."
+              },
+              {
+                "kind": "counterexample",
+                "purpose": "Test skipping two against the same list and nearby examples."
+              }
+            ],
+            "interactions": [
+              "Change the skip count to one and check which original positions remain."
+            ],
+            "defaults": "Start with archived, visible, visible and skip two.",
+            "mustBeTrue": [
+              "Skipping first leaves the third pin visible.",
+              "Hiding archived pins first leaves two pins, both removed by the skip."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "counterexample",
+        "text"
+      ]
+    }
+  ]
+}

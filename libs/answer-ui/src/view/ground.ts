@@ -1,7 +1,7 @@
 import type { Paint, ViewItem } from '../api.js';
 import { paintName, usedColor, usedOn, wordsOn } from './color.js';
 import { groupsOf, grown, inGroup, outOf, type Group } from './group.js';
-import { onNames } from './names.js';
+import { labelOffsets, onNames } from './names.js';
 import { arcPoints, readPath, stepPoints, type Step } from './path.js';
 
 // What the words in a drawing lie on. Inside one filled shape they take the
@@ -14,6 +14,8 @@ interface Shape {
   readonly at: number;
   /** Its outline in the drawing: one loop, or several with holes the other way round. */
   readonly loops: readonly (readonly Point[])[];
+  /** Include the closing side even when only the outline is drawn. */
+  readonly closed: boolean;
   /** What it is filled with. A line has none. */
   readonly fill?: Paint;
   /** How far its line reaches to either side, in the drawing. */
@@ -91,17 +93,24 @@ export function dashOf(p: ViewItem) {
   return dash + ' ' + dash * 0.75;
 }
 
+/** The paint inside a shape, shared by the SVG renderer and its text contrast check. */
+export function shapeFill(p: ViewItem): Paint | undefined {
+  if (p.outline || p.tag === 'polygon' || p.tag === 'polyline' || p.tag === 'arc' || (p.tag === 'path' && p.stroke))
+    return p.fill;
+  return p.fill ?? p.tone ?? 'ink';
+}
+
 function shapeOf(p: ViewItem, at: number, group: Group): Shape {
   const loops = loopsOf(p).map((loop) => loop.map(([x, y]) => inGroup(group, x, y)));
-  // As the page draws it: a path with a line around it has a fill only if it says so.
   const line = ['line', 'arc', 'polyline'].includes(p.tag);
-  const fill = line ? undefined : p.tag === 'path' && p.stroke ? p.fill : p.fill ?? p.tone ?? 'ink';
+  const fill = line ? undefined : shapeFill(p);
   const half = p.stroke || line ? ((p.strokeWidth ?? 1) / 2) * grown(group) : 0;
   const all = loops.flat();
   const [xs, ys] = [all.map(([x]) => x), all.map(([, y]) => y)];
   return {
     at,
     loops,
+    closed: !!p.outline || p.tag === 'polygon' || !!fill,
     fill,
     half,
     box: [Math.min(...xs) - half, Math.min(...ys) - half, Math.max(...xs) + half, Math.max(...ys) + half],
@@ -175,8 +184,7 @@ function groundOf(p: ViewItem, group: Group, wide: number, font: number, below: 
     const about: Box = [box[0] - half, box[1] - half, box[2] + half, box[3] + half];
     const crossed = shape.loops.some((loop) =>
       loop.some((to, i) => {
-        // Only what is filled goes back to where it began.
-        if (!i && !shape.fill) return false;
+        if (!i && !shape.closed) return false;
         const from = loop[(i || loop.length) - 1];
         // A path can have thousands of corners, and a drawing hundreds of words. Nearly all are far from each other.
         for (const k of [0, 1] as const)
@@ -231,16 +239,55 @@ function looksOf(p: ViewItem, { on, line, edge }: Ground): Look {
   return { words: quiet && !pale && !own(tone) ? usedColor(tone) : usedOn(on), halo };
 }
 
+// A caption can have its centre inside the viewBox and still lose its first
+// or last letters. Use a local dx so the original geometry survives resizing.
+function edgeOffset(drawing: readonly ViewItem[], index: number, group: Group, span: number) {
+  const p = drawing[index];
+  const width = drawing[0].width ?? 0;
+  const [scale, turn] = group;
+  if (turn || scale <= 0 || p.rotate || (p.anchor && p.anchor !== 'middle')) return undefined;
+  const [x, y] = inGroup(group, p.x ?? 0, p.y ?? 0);
+  const half = span * scale / 2;
+  if (x < 0 || x > width || half + 2 > width / 2) return undefined;
+  // A later fill can hide the beginning of a dimension written beside it.
+  // Stay in the available margin, leaving labels inside shapes in place.
+  if (p.depth === drawing[0].depth + 1) {
+    let left = 0, right = width;
+    for (let i = index + 1; i < drawing.length; i++) {
+      const r = drawing[i];
+      if (r.tag !== 'rect' || r.depth !== p.depth || !shapeFill(r) || (r.opacity ?? 1) < 0.85) continue;
+      if (!r.width || !r.height || y < (r.y ?? 0) || y > (r.y ?? 0) + r.height) continue;
+      const start = r.x ?? 0;
+      const end = start + r.width;
+      const stroke = r.stroke ? (r.strokeWidth ?? 1) / 2 : 0;
+      if (x > end) left = Math.max(left, end + stroke);
+      else if (x < start) right = Math.min(right, start - stroke);
+      else return undefined;
+    }
+    if (right - left >= 2 * half + 4) {
+      if (x - half < left) return (left + half + 2 - x) / scale;
+      if (x + half > right) return (right - half - 2 - x) / scale;
+    }
+  }
+  if (x < half) return (half + 2 - x) / scale;
+  if (x > width - half) return (width - half - 2 - x) / scale;
+  return undefined;
+}
+
 /** Color the words of one drawing, whose items begin at `start` and end before `end`. */
 function lay(items: readonly ViewItem[], elements: readonly Element[], start: number, end: number) {
-  const groups = groupsOf(items.slice(start, end));
+  const drawing = items.slice(start, end);
+  const groups = groupsOf(drawing);
   const svg = elements[start] as SVGSVGElement;
   const name = parseFloat(svg.style.getPropertyValue('--name')) || 12;
+  const offsets = labelOffsets(drawing, groups, name);
+  // Leave hit targets and their captions together, even at a drag limit.
+  const passive = !drawing.some(p => p.press || p.drag || p.pointer);
   /** The groups around each item, from the outermost. */
   const around: number[][] = [];
   const open: number[] = [];
   const shapes: Shape[] = [];
-  const looks: [Element, Look][] = [];
+  const looks: [Element, Look, number | undefined][] = [];
   for (let i = start; i < end; i++) {
     const p = items[i];
     const group = groups[i - start];
@@ -255,7 +302,7 @@ function lay(items: readonly ViewItem[], elements: readonly Element[], start: nu
     const el = elements[i] as SVGTextElement;
     const font = (name * (p.size === 'large' ? 1.35 : p.size === 'small' ? 0.875 : 1)) / grown(group);
     // Only the page knows how long they are. Without one it is about this.
-    const wide = () =>
+    const wide =
       el.getComputedTextLength?.() || (p.text ?? '').length * font * (p.code ? 0.602 : p.weight ? 0.59 : 0.56);
     const seen = (at: number) =>
       around[at]
@@ -263,10 +310,16 @@ function lay(items: readonly ViewItem[], elements: readonly Element[], start: nu
         .reduce((alpha, g) => alpha * (items[g].opacity ?? 1), items[at].opacity ?? 1);
     // From the one right under them down.
     const below = shapes.map((shape) => [shape, seen(shape.at)] as const).filter(([, alpha]) => alpha > 0.05);
-    looks.push([el, looksOf(p, below.length ? groundOf(p, group, wide(), font, below.reverse()) : { line: false, edge: false })]);
+    const dx = offsets?.get(i - start) ??
+      (passive ? edgeOffset(drawing, i - start, group, wide) : undefined);
+    const placed = dx ? { ...p, x: (p.x ?? 0) + dx } : p;
+    const ground = below.length ? groundOf(placed, group, wide, font, below.reverse()) : { line: false, edge: false };
+    looks.push([el, looksOf(p, ground), dx]);
   }
   // All is measured by now, so the page works out its layout once.
-  for (const [el, { words, halo, asked, behind }] of looks) {
+  for (const [el, { words, halo, asked, behind }, dx] of looks) {
+    if (dx) el.setAttribute('dx', String(dx));
+    else el.removeAttribute('dx');
     const { style } = el as SVGElement;
     el.toggleAttribute('data-on', !!words);
     el.toggleAttribute('data-asked', !!asked);

@@ -1,0 +1,1074 @@
+{
+  "domain": "programming",
+  "area": "programming-transfer",
+  "suite": "transfer",
+  "threads": [
+    {
+      "id": "round2-dev-counts-5",
+      "persona": "Developer cleaning optional item counts",
+      "register": "casual",
+      "need": "Keep zero counts when removing missing JavaScript values.",
+      "turns": [
+        {
+          "say": "Why did `[2, 0, null, 5].filter(Boolean)` eat the zero? I'm looking for a quick explanation.",
+          "intent": "diagnose-filter",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer needs the cause of a familiar one-line surprise.",
+            "layout": "Explain the truthiness test and show the returned values inline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the truthiness test and show the returned values inline."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the four JavaScript values in their original order.",
+            "mustBeTrue": [
+              "The predicate treats 0 and null as false.",
+              "The resulting array is [2, 5]."
+            ]
+          }
+        },
+        {
+          "say": "What would you change to keep zero? Explain the fix and give me a way to flip between the two results.",
+          "intent": "compare-filters",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A reasoned fix and a working comparison are both requested.",
+            "layout": "Describe the narrower predicate above a two-mode view of the same input.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what the corrected predicate excludes."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between the old and revised predicates."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the resulting array in order."
+              }
+            ],
+            "interactions": [
+              "Switch to the revised predicate and back."
+            ],
+            "defaults": "Start with the original Boolean filter applied to [2, 0, null, 5].",
+            "mustBeTrue": [
+              "The old result is [2, 5].",
+              "A null check retains 0 and produces [2, 0, 5].",
+              "The original array remains unchanged."
+            ]
+          }
+        },
+        {
+          "say": "Keep that switch, add an empty string after the 5, and make the second option remove only null. Just the updated preview.",
+          "intent": "extend-filter",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The revised comparison is the whole deliverable.",
+            "layout": "Keep both modes and make the empty string visible as a distinct value.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Select Boolean or null-only filtering."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Represent every retained element, including a quoted empty string."
+              }
+            ],
+            "interactions": [
+              "Switch predicates and verify the empty string and zero appear together."
+            ],
+            "defaults": "Use [2, 0, null, 5, \"\"] in that order.",
+            "mustBeTrue": [
+              "Boolean filtering gives [2, 5].",
+              "The null-only option returns [2, 0, 5, \"\"].",
+              "An empty string must be distinguishable from a missing slot."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "segmented-control",
+        "cells"
+      ]
+    },
+    {
+      "id": "round2-dev-paint-stack-7",
+      "persona": "Python beginner using a stack of color names",
+      "register": "curious",
+      "need": "Follow the order in which pop removes list entries.",
+      "turns": [
+        {
+          "say": "Make me a step-through for this Python loop. I'd like to see the list and what's been printed after each trip round it.\n\ncolors = ['red', 'mint', 'blue']\nwhile colors:\n    print(colors.pop())",
+          "intent": "trace-stack",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The learner asks to operate a trace.",
+            "layout": "Show the loop, remaining entries and accumulated output at the current iteration.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Display the source with the current operation marked."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Advance or retreat one iteration."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the remaining colors from index zero."
+              },
+              {
+                "kind": "text",
+                "purpose": "Show printed names in sequence."
+              }
+            ],
+            "interactions": [
+              "Advance three times, then step back and check that red returns to the list."
+            ],
+            "defaults": "Begin with all three entries and no printed output.",
+            "mustBeTrue": [
+              "The first item printed is blue.",
+              "The next two are mint and red.",
+              "The loop finishes with an empty list."
+            ]
+          }
+        },
+        {
+          "say": "Wait, why blue first? One sentence, please.",
+          "intent": "explain-removal",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single sentence can identify the default index.",
+            "layout": "Name the end of the list and the initial last item.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Name the end of the list and the initial last item."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original three colors.",
+            "mustBeTrue": [
+              "With no argument, pop removes the last element.",
+              "The last element before the first iteration is blue."
+            ]
+          }
+        },
+        {
+          "say": "What would pop(0) do differently? Tell me, then let me run both versions a step at a time.",
+          "intent": "contrast-removals",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The explanation should accompany a trace that distinguishes two behaviors.",
+            "layout": "State which end each operation removes from and give a shared iteration control.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain index zero versus the default."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Keep both runs at the same iteration."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Show the remaining lists and printed names for each version."
+              }
+            ],
+            "interactions": [
+              "Advance both traces together and rewind without accumulating output twice."
+            ],
+            "defaults": "Initialize both runs from the same ordered list.",
+            "mustBeTrue": [
+              "pop(0) prints red, mint, blue.",
+              "pop() prints blue, mint, red.",
+              "After two iterations the remaining entries are blue and red respectively."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "step-through",
+        "cells",
+        "text",
+        "comparison-table"
+      ]
+    },
+    {
+      "id": "round2-dev-gallery-columns-11",
+      "persona": "Frontend developer building a gallery",
+      "register": "direct",
+      "need": "Find grid breakpoints when tile width and spacing both count.",
+      "turns": [
+        {
+          "say": "Five thumbnails, 160px minimum per column, 12px gaps. Why won't three fit in my 500px CSS Grid? Can you explain it and let me resize a little mockup from 320 to 750px?",
+          "intent": "explain-wrap",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The width calculation answers why and the mockup reveals the breakpoint.",
+            "layout": "Give the minimum width for three columns, then a width control and five reflowing tiles.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count the two interior gaps."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the available width in pixels."
+              },
+              {
+                "kind": "grid",
+                "purpose": "Show five numbered tiles wrapping into rows."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the column count."
+              }
+            ],
+            "interactions": [
+              "Move from 503 to 504 px and check that a column is gained."
+            ],
+            "defaults": "Start at 500 px of usable width, excluding any outer padding.",
+            "mustBeTrue": [
+              "Three columns require 504 px.",
+              "At 500 px the rows contain two, two and one tiles.",
+              "320 px fits one column and 750 px fits four."
+            ]
+          }
+        },
+        {
+          "say": "Give me the mockup by itself now. Keep the width control and let me try gaps from 0 to 24px too.",
+          "intent": "vary-gap",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The developer needs a revised interactive mockup.",
+            "layout": "Place width and gap controls above the reflowing thumbnail grid.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set width and gap independently."
+              },
+              {
+                "kind": "grid",
+                "purpose": "Reflow the same five tiles."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Display how many fit across."
+              }
+            ],
+            "interactions": [
+              "Set the gap to zero and back to 12 at fixed width.",
+              "Hold a gap constant and adjust the available width."
+            ],
+            "defaults": "Use a 500 px width, 12 px gap and 160 px minimum.",
+            "mustBeTrue": [
+              "At 500 px three tiles fit with a 10 px gap.",
+              "At 500 px an 11 px gap allows only two columns.",
+              "No gap is counted after the last column."
+            ]
+          }
+        },
+        {
+          "say": "At 24px gaps, how wide do I need for four columns? Just the width in px.",
+          "intent": "compute-threshold",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 6,
+            "why": "The layout specification needs one number and its unit.",
+            "layout": "Return the pixel width alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the pixel width alone."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use four 160 px columns and three 24 px gaps.",
+            "mustBeTrue": [
+              "The required width is 712 px.",
+              "The calculation excludes exterior spacing."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "grid",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-dev-survey-counts-3",
+      "persona": "Analyst working with a local SQLite survey",
+      "register": "practical",
+      "need": "Understand which survey rows contribute to each SQL count.",
+      "turns": [
+        {
+          "say": "In SQLite I have a survey table with a nullable score. Can I get one query that returns total rows and rows with a score? Just pasteable SQL.",
+          "intent": "write-query",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested output is source text for a local editor.",
+            "layout": "Supply a single SELECT with two clearly aliased counts.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Supply a single SELECT with two clearly aliased counts."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use survey and score exactly as supplied.",
+            "mustBeTrue": [
+              "COUNT(*) counts all rows.",
+              "COUNT(score) counts non-null scores including zero.",
+              "No WHERE condition removes missing rows from the first count."
+            ]
+          }
+        },
+        {
+          "say": "Now let me switch between those two counts on the scores 4, NULL, 0, NULL, 5. Highlight which rows count and show the total.",
+          "intent": "inspect-aggregate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A selectable row display and count are the complete task.",
+            "layout": "Tie a count selector to the marked source rows and the total.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose COUNT(*) or COUNT(score)."
+              },
+              {
+                "kind": "table",
+                "purpose": "Keep five distinct rows and mark those included."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the selected count."
+              }
+            ],
+            "interactions": [
+              "Change the expression and check the marks and total."
+            ],
+            "defaults": "Begin with all five rows and their original ordering.",
+            "mustBeTrue": [
+              "COUNT(*) includes all five rows.",
+              "COUNT(score) includes positions 1, 3 and 5 for a count of three.",
+              "Zero remains present and counted."
+            ]
+          }
+        },
+        {
+          "say": "Is a missing score the same thing as a zero here? Explain that, then give me a checkbox that fills the blanks with zeros so I can see both counts together.",
+          "intent": "inspect-missingness",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The distinction needs an explanation and a reversible treatment of the missing values.",
+            "layout": "Explain the meaning of NULL first, then pair both counts with one fill option.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Distinguish unknown scores from measured zeros."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Toggle filling the two missing scores with zero."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Present both counts under their SQL names."
+              }
+            ],
+            "interactions": [
+              "Enable and disable replacement and check both counts."
+            ],
+            "defaults": "Use the five original scores with replacement off.",
+            "mustBeTrue": [
+              "COUNT(*) stays at five.",
+              "COUNT(score) rises from three to five when filled.",
+              "Restoring NULL affects only the two originally missing entries."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "code",
+        "segmented-control",
+        "table",
+        "metric",
+        "text",
+        "checkbox"
+      ]
+    },
+    {
+      "id": "round2-dev-editing-history-2",
+      "persona": "Developer prototyping an undo stack",
+      "register": "conversational",
+      "need": "Distinguish undo history from redo history when a user edits an older version.",
+      "turns": [
+        {
+          "say": "I'm prototyping a tiny editor. Build a working history demo here with Append A, Append B, Undo and Redo. Start with an empty document and show me what's in each stack.",
+          "intent": "simulate-history",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user wants to try the controls directly.",
+            "layout": "Keep the current document separate from the undo and redo stacks.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Append letters or move through history."
+              },
+              {
+                "kind": "text",
+                "purpose": "Display the current document including its empty state."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Label the two history stacks and make the next entry clear."
+              }
+            ],
+            "interactions": [
+              "Append A and B, undo, then redo.",
+              "Undo again, append A and check that redo is unavailable."
+            ],
+            "defaults": "Start empty with no steps available to undo or redo.",
+            "mustBeTrue": [
+              "Append A then B produces AB.",
+              "Undo returns A and the next redo restores AB.",
+              "A new edit after undo discards the abandoned future."
+            ]
+          }
+        },
+        {
+          "say": "Why can't I redo B after I've undone it and typed A instead? Explain, then walk me through that exact sequence with Next and Back.",
+          "intent": "trace-new-branch",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A branching-history explanation is useful alongside a replayable example.",
+            "layout": "Explain how a new edit clears redo, then trace A, B, Undo, A from the start.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what happened to the abandoned edit."
+              },
+              {
+                "kind": "step-through",
+                "purpose": "Move through the four operations."
+              },
+              {
+                "kind": "key-value-list",
+                "purpose": "Show the current document and redo availability at each step."
+              }
+            ],
+            "interactions": [
+              "Advance through the last two states and step back to recover redo availability."
+            ],
+            "defaults": "Start from the empty editor before either append.",
+            "mustBeTrue": [
+              "The document progresses through A, AB, A and AA.",
+              "Redo can restore AB immediately after Undo.",
+              "Appending A leaves AA and no redo entry."
+            ]
+          }
+        },
+        {
+          "say": "Can you turn that into a tooltip for disabled Redo? 48 characters max.",
+          "intent": "write-tooltip",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 48,
+            "why": "The interface needs a short line of copy.",
+            "layout": "Give one reason for the unavailable action.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give one reason for the unavailable action."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Describe the situation immediately after editing the earlier version.",
+            "mustBeTrue": [
+              "The tooltip ties the unavailable redo to a new edit.",
+              "It does not imply undo is disabled."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "button",
+        "text",
+        "cells",
+        "step-through",
+        "key-value-list"
+      ]
+    },
+    {
+      "id": "round2-dev-tile-rows-1",
+      "persona": "New Python programmer building a tile map",
+      "register": "informal",
+      "need": "See how repeating a nested list shares the inner row.",
+      "turns": [
+        {
+          "say": "Why does `board = [[0] * 3] * 2` change two squares when I set `board[0][1] = 7`? Explain it and show me a before-and-after grid.",
+          "intent": "explain-sharing",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner requests the cause and a visual comparison.",
+            "layout": "Explain the shared row reference followed by two labeled 2 by 3 grids.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain what list repetition copies."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show the two boards with changed cells distinguished."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use zero-based coordinates and the supplied assignment.",
+            "mustBeTrue": [
+              "Every starting cell is zero.",
+              "Both rows become [0, 7, 0].",
+              "The outer list contains the same mutable row reference twice."
+            ]
+          }
+        },
+        {
+          "say": "What's the corrected initialization? Only the Python line, please.",
+          "intent": "supply-fix",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The replacement belongs in a Python file.",
+            "layout": "Give one assignment creating a fresh list per row.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Give one assignment creating a fresh list per row."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the board name, dimensions and zero values.",
+            "mustBeTrue": [
+              "There are two independent rows with three zeros each.",
+              "Editing one row leaves the other unchanged."
+            ]
+          }
+        },
+        {
+          "say": "Can I have both boards side by side where picking a square writes a 7 in that spot? Reset them before each pick so I can compare.",
+          "intent": "compare-writes",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The working side-by-side illustration is the requested deliverable.",
+            "layout": "Make a coordinate selection update the shared and independent grids together.",
+            "elements": [
+              {
+                "kind": "cells",
+                "purpose": "Show both labeled 2 by 3 boards and support direct selection."
+              }
+            ],
+            "interactions": [
+              "Pick opposite corners in sequence and compare both grids after each pick."
+            ],
+            "defaults": "Start with both boards filled with zeros.",
+            "mustBeTrue": [
+              "Only the picked column changes.",
+              "Both rows light up in the shared board and only the picked row changes in the fixed board.",
+              "A new pick clears every earlier write."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "cells",
+        "code"
+      ]
+    },
+    {
+      "id": "round2-dev-file-labels-2",
+      "persona": "Developer formatting filenames in a list",
+      "register": "short",
+      "need": "Handle filenames with multiple dots and no extension.",
+      "turns": [
+        {
+          "say": "My JS file list shows “final” as the extension of poster.final.svg. The code is `name.split('.')[1]`. What did I overlook?",
+          "intent": "diagnose-position",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A short explanation and example are sufficient.",
+            "layout": "Identify the fixed segment and the intended final suffix.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the fixed segment and the intended final suffix."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the exact filename supplied.",
+            "mustBeTrue": [
+              "Index 1 selects final.",
+              "The requested extension is svg after the last dot."
+            ]
+          }
+        },
+        {
+          "say": "How would you fix it? Explain your rule and give me a filename box to try it in. Treat `.notes` and names ending in a dot as having no extension.",
+          "intent": "test-filename-rule",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The developer wants both a defined rule and a test field.",
+            "layout": "Explain when the final dot is usable, then let the user edit the name and see the resulting extension.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the final-dot rule including empty suffixes."
+              },
+              {
+                "kind": "text-field",
+                "purpose": "Edit the example filename."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the extension or a clear none state."
+              }
+            ],
+            "interactions": [
+              "Replace the example with a plain name, a dotfile and a multi-dot name."
+            ],
+            "defaults": "Start with poster.final.svg and show svg.",
+            "mustBeTrue": [
+              "A final dot needs characters before and after it.",
+              ".notes, README and poster. have no extension.",
+              "A name such as .notes.md has extension md."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "text-field",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-dev-trailing-line-5",
+      "persona": "Python maintainer importing local notes",
+      "register": "informal",
+      "need": "Explain how two Python line splitters treat a final newline.",
+      "turns": [
+        {
+          "say": "In Python, why do `splitlines()` and `split('\\n')` disagree on `'oak\\nelm\\n'`? Explain it, and let me toggle the newline at the end to compare.",
+          "intent": "contrast-splitters",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The extra entry needs an explanation and a live comparison.",
+            "layout": "Describe the terminal delimiter rule above paired representations of both lists.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the trailing empty field."
+              },
+              {
+                "kind": "checkbox",
+                "purpose": "Include or omit the last newline."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Show both ordered outputs with empty strings visible."
+              }
+            ],
+            "interactions": [
+              "Toggle the final newline without removing the internal separator."
+            ],
+            "defaults": "Begin with both newlines present.",
+            "mustBeTrue": [
+              "splitlines() yields oak and elm.",
+              "Splitting on the newline also yields a third empty string when the text ends in a newline.",
+              "Removing only the last newline makes the two results equal."
+            ]
+          }
+        },
+        {
+          "say": "Give me one pytest assertion for the splitlines result with that final newline still there.",
+          "intent": "write-assertion",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The deliverable is a pasteable test assertion.",
+            "layout": "Use one Python assert statement with an expected list literal.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Use one Python assert statement with an expected list literal."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the original two-line string and trailing newline.",
+            "mustBeTrue": [
+              "The assertion calls splitlines() on the supplied string.",
+              "It expects exactly oak and elm in that order."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "checkbox",
+        "cells",
+        "code"
+      ]
+    },
+    {
+      "id": "round2-dev-motion-units-2",
+      "persona": "Developer implementing a transition spec",
+      "register": "terse",
+      "need": "Convert a design duration into matching CSS and script units.",
+      "turns": [
+        {
+          "say": "The design says 0.18s. What number goes into my JavaScript delay in milliseconds? Digits only.",
+          "intent": "convert-time",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 3,
+            "why": "The user wants a single numeric literal.",
+            "layout": "Return the digits alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the digits alone."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Convert seconds to milliseconds.",
+            "mustBeTrue": [
+              "The result is 180."
+            ]
+          }
+        },
+        {
+          "say": "Make a little converter I can reuse. Change the milliseconds from 0 to 500 in tens and show me the matching CSS transition-duration declaration.",
+          "intent": "build-converter",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested converter should supply its own output.",
+            "layout": "Put the duration control next to a copyable CSS declaration.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Select a multiple of ten milliseconds."
+              },
+              {
+                "kind": "code",
+                "purpose": "Show the equivalent CSS declaration expressed in seconds."
+              }
+            ],
+            "interactions": [
+              "Move through zero, 10 and 500 milliseconds and confirm the declaration follows."
+            ],
+            "defaults": "Start at 180 ms with a duration of 0.18s.",
+            "mustBeTrue": [
+              "The property is transition-duration.",
+              "Ten milliseconds equals 0.01s.",
+              "The maximum is 0.5s and the minimum is zero."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "code"
+      ]
+    },
+    {
+      "id": "round2-dev-rank-ties-3",
+      "persona": "JavaScript developer ordering a scoreboard",
+      "register": "matter-of-fact",
+      "need": "Sort descending by points while preserving the input order for ties.",
+      "turns": [
+        {
+          "say": "Can I get a scoreboard where I can flip between arrival order and highest points first? The entries came in as Liv 7, Bo 9, Ada 7, Jo 4. Leave ties in arrival order.",
+          "intent": "preview-sort",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The scoreboard itself provides the interaction and result.",
+            "layout": "Place an order toggle above the four names and scores.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Select arrival order or descending score."
+              },
+              {
+                "kind": "table",
+                "purpose": "Keep names paired with their points and preserve tie order."
+              }
+            ],
+            "interactions": [
+              "Sort by score and switch back twice."
+            ],
+            "defaults": "Begin in arrival order.",
+            "mustBeTrue": [
+              "Sorted names are Bo, Liv, Ada, Jo.",
+              "Liv remains ahead of Ada.",
+              "Arrival order can be restored exactly."
+            ]
+          }
+        },
+        {
+          "say": "Now just the JavaScript expression for that points sort. My array is `entries` and each object has `points`. Please leave the original array alone.",
+          "intent": "supply-comparator",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer needs an expression for source code.",
+            "layout": "Provide the nonmutating descending sort expression.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Provide the nonmutating descending sort expression."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the given array and property names.",
+            "mustBeTrue": [
+              "The comparator orders larger numeric points first.",
+              "The sort preserves ties and does not mutate entries."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "segmented-control",
+        "table",
+        "code"
+      ]
+    },
+    {
+      "id": "round2-dev-label-width-1",
+      "persona": "Developer writing a label printer preview",
+      "register": "casual",
+      "need": "Check whether padding a product number also shortens long values.",
+      "turns": [
+        {
+          "say": "Does `String(id).padStart(4, '0')` cut off long IDs? Explain and make a little table for 8, 42, 501 and 12345 where I can pick a row to see how many zeros it added.",
+          "intent": "explain-padding",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The minimum width needs explaining and row selection reveals the padding for each case.",
+            "layout": "State the minimum-width rule and show four selectable rows with a count for the selected ID.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that padding preserves longer strings."
+              },
+              {
+                "kind": "table",
+                "purpose": "Match each number to its padded text, keeping leading zeros."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report how many zeros were inserted for the selected ID."
+              }
+            ],
+            "interactions": [
+              "Select an ID shorter than the target width and then the five-digit ID."
+            ],
+            "defaults": "Use width four and the supplied four numbers. Select the first row initially.",
+            "mustBeTrue": [
+              "The outputs are 0008, 0042, 0501 and 12345.",
+              "The five-digit value is unchanged.",
+              "The four counts of added zeros are 3, 2, 1 and 0."
+            ]
+          }
+        },
+        {
+          "say": "Drop the row selection and give me just the table and a width picker from 2 to 6.",
+          "intent": "adjust-width",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The table and width picker are the complete revision.",
+            "layout": "Keep the original inputs in a fixed column beside the recalculated strings.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the minimum width in integer steps."
+              },
+              {
+                "kind": "table",
+                "purpose": "Show the four formatted strings without numeric coercion."
+              }
+            ],
+            "interactions": [
+              "Select both endpoint widths and return to four."
+            ],
+            "defaults": "Start at the previous width of four.",
+            "mustBeTrue": [
+              "At width two, 8 becomes 08 and 501 remains 501.",
+              "At width six, 12345 becomes 012345.",
+              "Changing width never discards a digit."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "table",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "round2-dev-quiet-window-2",
+      "persona": "Frontend developer testing a search box",
+      "register": "conversational",
+      "need": "Read trailing debounce timing from a deterministic keypress sequence.",
+      "turns": [
+        {
+          "say": "Draw a timeline for keystrokes at 0, 115 and 475 ms and a trailing debounce of 200 ms. I want to vary the delay from 50 to 350 ms in steps of 50 and see when searches fire.",
+          "intent": "inspect-debounce",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The user asks for a timing visualization with a live delay.",
+            "layout": "Keep fixed keystroke marks above computed search times on the same axis.",
+            "elements": [
+              {
+                "kind": "timeline",
+                "purpose": "Show each keypress and each emitted search in milliseconds."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Select the trailing delay."
+              }
+            ],
+            "interactions": [
+              "Vary the delay across the 115 ms separation and verify the first search disappears."
+            ],
+            "defaults": "Begin at 200 ms with no leading call.",
+            "mustBeTrue": [
+              "At 200 ms the searches occur at 315 and 675 ms.",
+              "At 50 ms they occur at 50, 165 and 525 ms.",
+              "At 350 ms they occur at 465 and 825 ms."
+            ]
+          }
+        },
+        {
+          "say": "Why do I still get two searches at the longest delay? Tell me why, then extend that slider to 500 ms so I can find where it drops to one.",
+          "intent": "extend-timing",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The timing threshold calls for an explanation and a revised control.",
+            "layout": "Explain the longer pause and keep the original event markers on an extended timeline.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the interval between the last two keys."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Extend the upper limit while keeping the step size."
+              },
+              {
+                "kind": "timeline",
+                "purpose": "Recalculate the emitted events."
+              }
+            ],
+            "interactions": [
+              "Compare 350 and 400 ms, then return to 350."
+            ],
+            "defaults": "Show the earlier maximum of 350 ms with the same three keystrokes.",
+            "mustBeTrue": [
+              "The final pause lasts 360 ms.",
+              "A 350 ms wait expires at 465 ms before the final key.",
+              "At 400 ms only the 875 ms search fires.",
+              "At 500 ms the final search is at 975 ms."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "timeline",
+        "slider",
+        "text"
+      ]
+    }
+  ]
+}

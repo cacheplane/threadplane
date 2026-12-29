@@ -26,6 +26,7 @@ import {
 } from './preload.js';
 import type { AnswerUiSettings } from './settings.js';
 
+export type { AnswerUiSources, TraceField } from './api.js';
 export type { AnswerUiBindingOptions, WorkerPolicy } from './binding.js';
 export type { AnswerUiPart } from './part-feed.js';
 export type { AnswerUiComponents, AnswerUiRange } from './view/angular.js';
@@ -35,12 +36,16 @@ export {
   createAnswerUiSettings,
   type AnswerUiBlockSettings,
   type AnswerUiControl,
+  type AnswerUiControlKind,
+  type AnswerUiRendered,
   type AnswerUiSettings,
   type AnswerUiTurn,
 } from './settings.js';
 
 interface Registration {
-  readonly components?: AnswerUiComponents;
+  readonly components?: Omit<AnswerUiComponents, 'sources'>;
+  /** Return only evidence this particular message and block may show. */
+  readonly sources?: (messageId: string, block: number) => import('./api.js').AnswerUiSources | undefined;
   readonly labels?: Partial<AnswerUiLabels>;
   readonly notices?: boolean;
   readonly options?: AnswerUiBindingOptions;
@@ -65,7 +70,7 @@ const LOADING = 'Loading interactive block';
       <tp-answer-ui-block
         [part]="partIn()"
         [rowId]="rowIn()"
-        [components]="registration().components"
+        [components]="resolved()"
         [labels]="text()"
         [notices]="registration().notices"
         [options]="registration().options"
@@ -128,6 +133,14 @@ class DeferredAnswerUiBlockComponent {
   @Input() set labels(value: Partial<AnswerUiLabels> | undefined) {
     this.labelsIn.set(value);
   }
+  protected readonly resolved = computed(() => {
+    const { components, sources } = this.registration();
+    const id = this.rowIn();
+    const part = this.partIn();
+    const allowed = id && part ? sources?.(id, part.index) : undefined;
+    return allowed || (components && 'sources' in components)
+      ? { ...components, sources: allowed || undefined } : components;
+  });
   // The chat's strings, then the registration's own. The renderer fills in
   // the rest.
   protected readonly text = computed(() => {
@@ -153,7 +166,9 @@ export interface AnswerUiOptions<M> {
    */
   readonly accepts?: (message: M) => boolean;
   /** Replace selected controls of the default renderer. */
-  readonly components?: AnswerUiComponents;
+  readonly components?: Omit<AnswerUiComponents, 'sources'>;
+  /** Return only evidence this particular message and block may show. */
+  readonly sources?: (messageId: string, block: number) => import('./api.js').AnswerUiSources | undefined;
   /** Replaces the chat's strings for these blocks. */
   readonly labels?: Partial<AnswerUiLabels>;
   /**
@@ -215,6 +230,7 @@ export function answerUi<M extends { readonly id: string }>(
   const { accepts, components, labels, notices, settings } = options;
   const binding = chatOptions(options.options);
   const registration: Registration = {
+    sources: options.sources,
     components,
     labels,
     notices,

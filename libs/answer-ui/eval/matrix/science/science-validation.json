@@ -1,0 +1,476 @@
+{
+  "domain": "science",
+  "area": "science-validation",
+  "suite": "validation",
+  "threads": [
+    {
+      "id": "science-study-7-2",
+      "persona": "stargazer making a museum poster",
+      "register": "novice",
+      "need": "Distinguish apparent angular size from physical diameter.",
+      "turns": [
+        {
+          "say": "Can a moon twice as wide as another moon look exactly the same size in the sky? Draw the view from the observer so I can see how.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Equal apparent widths follow from equal angles at the eye.",
+            "layout": "Explain the equal ratios. Draw two unobstructed example sight lines or overlaid outlines with clear labels.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Show equal angular spans from a common observer. Use radius r at distance d and radius 2r at distance 2d, with distances to the centers."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Spherical moons seen at twice the size and twice the distance.",
+            "mustBeTrue": [
+              "The angular diameters match.",
+              "The larger moon is farther away.",
+              "The drawing is schematic and avoids implying both disks must occupy the same position in the sky."
+            ]
+          }
+        },
+        {
+          "say": "what if that big one is three times as far instead? just roughly how wide would it look compared to the small one",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested approximate ratio needs only a small-angle explanation.",
+            "layout": "Give the fraction and mention the small-angle assumption.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Compare the diameter-to-distance ratios."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Both disks are small in the sky.",
+            "mustBeTrue": [
+              "The larger moon appears about two thirds as wide as the smaller one.",
+              "This is an angular width comparison."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "text"
+      ]
+    },
+    {
+      "id": "science-study-8-4",
+      "persona": "reader comparing two fictional weather logs",
+      "register": "pasted-data",
+      "need": "Compare identical rainfall totals with different timing.",
+      "turns": [
+        {
+          "say": "Site A rain in mm Mon–Fri 0 0 0 0 20\nSite B 4 4 4 4 4\nBoth reports give 4 mm a day. How can that be? Show the days next to each other.",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Equal means conceal very different day-to-day patterns.",
+            "layout": "Explain the common total and average. Align both series by weekday on the same scale.",
+            "elements": [
+              {
+                "kind": "bar-chart",
+                "purpose": "Use grouped daily rainfall bars with a shared zero and millimetre scale, labeled A and B."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Monday through Friday in order with recorded zeros.",
+            "mustBeTrue": [
+              "Each site received 20 mm over the five days.",
+              "The five-day mean is 4 mm per day at both sites.",
+              "A has one wet day and B has five."
+            ]
+          }
+        },
+        {
+          "say": "could i switch between that and how much had fallen so far each day?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A mode switch connects the daily readings and the running total.",
+            "layout": "Explain what the running total means, then show one switchable chart with clear units.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Choose daily or cumulative rainfall."
+              },
+              {
+                "kind": "bar-chart",
+                "purpose": "Compare A and B at each day, switching the values and title together."
+              }
+            ],
+            "interactions": [
+              "Switch to daily to restore five 4s for B.",
+              "Return to cumulative and check Thursday at 0 and 16 mm."
+            ],
+            "defaults": "Cumulative mode showing 20 mm for both on Friday.",
+            "mustBeTrue": [
+              "Cumulative A is 0, 0, 0, 0, 20.",
+              "Cumulative B is 4, 8, 12, 16, 20.",
+              "Each total includes the selected day."
+            ]
+          }
+        },
+        {
+          "say": "Do we know which site is wetter in a typical year then? one sentence",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The point is the limit of inference from a short interval.",
+            "layout": "Answer in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Say a five-day sample cannot establish typical annual rainfall."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use only the supplied records.",
+            "mustBeTrue": [
+              "Neither site can be ranked for usual yearly rainfall from these records."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "bar-chart",
+        "segmented-control",
+        "text"
+      ]
+    },
+    {
+      "id": "science-study-9-6",
+      "persona": "learner comparing waves in a simulation",
+      "register": "conversational",
+      "need": "Relate the frequency and wavelength of a wave at fixed speed.",
+      "turns": [
+        {
+          "say": "In my wave sim the speed stays 12 m/s. I changed 2 Hz to 3 Hz and the crests crowded together. Can you show the two waves over the same 12 metres and explain?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A common distance scale links the visual count of cycles to the physical length of one cycle.",
+            "layout": "Explain the inverse relation. Align two snapshots on a distance axis and label their wavelengths.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Show two complete cycles and three complete cycles over 0–12 m using equal amplitudes and an indicated common phase at zero."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Use wavelength = speed / frequency with lengths 6 m and 4 m."
+              }
+            ],
+            "interactions": [],
+            "defaults": "12 m/s at 2 Hz and 3 Hz.",
+            "mustBeTrue": [
+              "The horizontal axis measures distance.",
+              "Higher frequency at this speed gives shorter wavelength.",
+              "Both wavelengths have units of metres."
+            ]
+          }
+        },
+        {
+          "say": "let me dial in my own Hz and keep the original 2 as a reference. can the picture change too?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A reference trace and editable trace let the reader compare wavelengths directly.",
+            "layout": "One live comparison containing the fixed speed, frequency control, waveform and wavelength.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Adjust frequency across at least 1 to 6 Hz in whole steps."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Keep the 2 Hz trace fixed over 12 metres and redraw the selected frequency."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the selected wavelength in metres."
+              }
+            ],
+            "interactions": [
+              "At 6 Hz see six cycles and 2 m.",
+              "At 2 Hz see matching traces with 6 m wavelength."
+            ],
+            "defaults": "3 Hz against the 2 Hz reference, wavelength 4 m.",
+            "mustBeTrue": [
+              "The reference stays at two cycles.",
+              "The selected wavelength equals 12 divided by frequency.",
+              "Both waves share the same distance scale."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "formula",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-study-10-7",
+      "persona": "craft student checking a diagram",
+      "register": "messy",
+      "need": "Read length from a ruler when the start is offset.",
+      "turns": [
+        {
+          "say": "the little paper strip in this drawing goes from the 2.4 cm mark to 8.1 cm. I said 8.1 but the answer key has something else. could you mark what's being measured on a ruler",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Both endpoint readings need to be visible to distinguish a position from a length.",
+            "layout": "Give the length, mark both endpoints and bracket the interval.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Show the ruler in centimetres including zero and label both ends of the measured segment."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show 8.1 cm − 2.4 cm = 5.7 cm."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Start 2.4 cm and finish 8.1 cm.",
+            "mustBeTrue": [
+              "The strip measures 5.7 cm.",
+              "The end reading alone gives the wrong length when the start is offset."
+            ]
+          }
+        },
+        {
+          "say": "if I slide the paper so the left edge is at 1.6 where should the other edge land? just the reading",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A single endpoint is requested.",
+            "layout": "Give one measurement with units.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return 7.3 cm."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The strip keeps its 5.7 cm length.",
+            "mustBeTrue": [
+              "The new right edge is at 1.6 + 5.7 = 7.3 cm."
+            ]
+          }
+        },
+        {
+          "say": "actually can I drag the start along a 10 cm ruler and see both ends? keep the paper entirely on it.",
+          "intent": "visualize",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "A constrained starting position preserves a rigid length at both limits.",
+            "layout": "One ruler with a movable start and a linked end, numeric endpoint labels and the unchanged length.",
+            "elements": [
+              {
+                "kind": "number-line",
+                "purpose": "Mark both positions and the span on a fixed 0 to 10 cm scale."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the start from 0 to 4.3 cm in tenths."
+              }
+            ],
+            "interactions": [
+              "Move to 0 and see the far edge at 5.7.",
+              "Move to 4.3 and see the far edge at 10."
+            ],
+            "defaults": "Start 1.6 and end 7.3 cm.",
+            "mustBeTrue": [
+              "The length stays 5.7 cm.",
+              "The right end never goes beyond 10 cm."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "number-line",
+        "formula",
+        "text",
+        "slider"
+      ]
+    },
+    {
+      "id": "science-study-11-1",
+      "persona": "student sketching relative motion",
+      "register": "voice",
+      "need": "Understand the velocities of the same object in two frames.",
+      "turns": [
+        {
+          "say": "Say a toy train moves right at 3 metres a second and a little figure walks left on it at 1 metre a second relative to the carriage. Is it going left or right to someone on the floor? Draw the arrows for me.",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Opposite arrows distinguish relative velocity and the resulting floor velocity.",
+            "layout": "Answer in the floor frame. Use aligned arrows on one scale, each labeled with its reference frame.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Represent train relative to floor as 3 right, figure relative to train as 1 left and figure relative to floor as 2 right."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Take right as positive and add 3 + (−1) = 2 m/s."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Uniform motion along one direction.",
+            "mustBeTrue": [
+              "The figure travels right at 2 m/s relative to the floor.",
+              "The figure still moves left relative to the train."
+            ]
+          }
+        },
+        {
+          "say": "give me a way to change how fast it walks left. I want to find the point where it looks still.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A speed control lets the observed direction reverse at the cancellation point.",
+            "layout": "Name the matching speed and show the linked motion arrows and floor readout.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose a leftward walking speed from zero to at least 4 m/s, including 3."
+              },
+              {
+                "kind": "diagram",
+                "purpose": "Retain the rightward train arrow and update both other arrows."
+              },
+              {
+                "kind": "metric",
+                "purpose": "State the direction and speed as seen from the floor, including a stationary state."
+              }
+            ],
+            "interactions": [
+              "At 3 m/s the figure is still in the floor frame.",
+              "At 4 m/s the figure moves left at 1 m/s relative to the floor."
+            ],
+            "defaults": "Walking left at 1 m/s on a train moving right at 3 m/s.",
+            "mustBeTrue": [
+              "The signed floor velocity equals 3 minus the selected speed.",
+              "Zero has no direction."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "diagram",
+        "formula",
+        "slider",
+        "metric"
+      ]
+    },
+    {
+      "id": "science-study-12-3",
+      "persona": "visitor reading a planetarium exhibit",
+      "register": "terse",
+      "need": "Connect one full spin to fractions of a turn.",
+      "turns": [
+        {
+          "say": "fictional planet spins once in 30 hours relative to the stars. How long for a quarter turn?",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A short calculation resolves the question.",
+            "layout": "State the elapsed time in hours and minutes.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Divide 30 hours by four."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Uniform rotation.",
+            "mustBeTrue": [
+              "A quarter turn takes 7 hours and 30 minutes."
+            ]
+          }
+        },
+        {
+          "say": "can you give me just a little dial I can move through those 30 hours with a landmark going round?",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "An overhead dial links elapsed time and orientation while preserving the fixed stars.",
+            "layout": "One labeled schematic with a time control, a fixed direction to a distant star and a rotating surface mark.",
+            "elements": [
+              {
+                "kind": "diagram",
+                "purpose": "Keep a reference direction fixed. Rotate a surface landmark uniformly about the center."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move elapsed time from 0 to 30 hours including half-hours."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Read elapsed time and degrees turned."
+              }
+            ],
+            "interactions": [
+              "At 15 hours the landmark is opposite its start.",
+              "At 30 hours show one full revolution."
+            ],
+            "defaults": "At 7.5 hours the landmark is 90° from its starting direction.",
+            "mustBeTrue": [
+              "The landmark completes 12° per hour.",
+              "The chosen rotation direction stays consistent.",
+              "A complete turn returns the landmark to the starting direction."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "diagram",
+        "slider",
+        "metric"
+      ]
+    }
+  ]
+}

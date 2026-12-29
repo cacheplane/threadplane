@@ -492,7 +492,8 @@ test('the mobile gallery opens a component from the landing page in the full bro
   await expect(browser.locator('#Slider')).toBeInViewport();
   await browser.getByRole('button', { name: 'Dark mode' }).click();
   await expect(browser.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(browser.locator('body')).toHaveCSS('background-color', 'rgb(17, 17, 17)');
+  await expect(browser.locator('body')).toHaveCSS('background-color', 'rgb(11, 22, 34)');
+  await expect(browser.locator('body')).toHaveCSS('color', 'rgb(245, 245, 245)');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   );

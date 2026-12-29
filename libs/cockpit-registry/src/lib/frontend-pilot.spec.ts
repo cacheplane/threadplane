@@ -440,6 +440,7 @@ describe('registered React public previews', () => {
     );
     expect(react?.backendAssetPaths).toEqual([
       'cockpit/langgraph/subgraphs/python/src/graph.py',
+      'cockpit/langgraph/subgraphs/python/src/delegation.py',
     ]);
     expect(react?.promptAssetPaths).toEqual([
       'cockpit/langgraph/subgraphs/python/prompts/subgraphs.md',

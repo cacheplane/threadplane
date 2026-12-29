@@ -745,7 +745,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   // The data model supplies the card text; the stylesheet supplies the card surface.
   await expect(card).toHaveText('Two nights in Lyon');
   const cardStyle = await card.evaluate((node) => { const style = getComputedStyle(node); return { border: style.borderTopWidth, padding: style.paddingTop, radius: style.borderTopLeftRadius, background: style.backgroundColor }; });
-  assert.deepEqual({ border: cardStyle.border, padding: cardStyle.padding, radius: cardStyle.radius }, { border: '1px', padding: '16px', radius: '8px' });
+  assert.deepEqual({ border: cardStyle.border, padding: cardStyle.padding, radius: cardStyle.radius }, { border: '1px', padding: '16px', radius: '12px' });
   assert.equal(await title.evaluate((node) => getComputedStyle(node).fontSize), '24px');
   // Column stacks in document order; the row lays its items out inline and spreads them.
   const layout = async () => ({ surface: await rect(surface), title: await rect(title), card: await rect(card), rule: await rect(rule), row: await rect(row), depart: await rect(depart), bar: await rect(bar), time: await rect(time) });
@@ -905,7 +905,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   await bookTrip.click();
   assert.equal((await formActions()).length, 2);
   const primary = await bookTrip.evaluate((node) => { const style = getComputedStyle(node); return { background: style.backgroundColor, radius: style.borderTopLeftRadius }; });
-  assert.equal(primary.radius, '28px');
+  assert.equal(primary.radius, '999px');
   assert.notEqual(primary.background, 'rgba(0, 0, 0, 0)');
   // The field reports the failed check immediately. The Button's own check disables it.
   const formErrors = async () => JSON.parse(await page.getByTestId('form-errors').textContent());
@@ -1059,7 +1059,7 @@ export async function runA2uiSurfaceScenarios(page, url) {
   await expect(chip('Meal')).toBeEnabled();
   // The field takes the surface tokens and fits a narrow viewport.
   const fieldStyle = await guest.evaluate((node) => { const style = getComputedStyle(node); return { border: style.borderTopWidth, radius: style.borderTopLeftRadius, padding: style.paddingLeft }; });
-  assert.deepEqual(fieldStyle, { border: '1px', radius: '6px', padding: '12px' });
+  assert.deepEqual(fieldStyle, { border: '1px', radius: '8px', padding: '12px' });
   const formBox = await rect(form), guestBox = await rect(guest);
   assert.ok(Math.abs(guestBox.width - formBox.width) < 1, `field fills the surface ${JSON.stringify({ formBox, guestBox })}`);
   // A new snapshot replaces the bound text without remounting the card.

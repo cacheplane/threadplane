@@ -330,7 +330,7 @@ test('the styles use theme colors, and answer forced colors and reduced motion',
   expect(sequenceStyles).toContain('@media (forced-colors: active)');
   expect(sequenceStyles).toContain('@media (prefers-reduced-motion: no-preference)');
   for (const [, token] of sequenceStyles.matchAll(/--tp-answer-ui-([a-z-]+)-used/g))
-    expect(['ink', 'paper', 'signal', 'muted', 'tint', 'line', 'good', 'warn', 'bad', 'info', 'mark', 'on-mark']).toContain(token);
+    expect(['ink', 'paper', 'signal', 'muted', 'tint', 'line', 'good', 'warn', 'bad', 'info', 'mark', 'on-mark', 'radius']).toContain(token);
   // Lanes that cannot share the column get room, one rule for each count.
   expect(sequenceStyles.match(/@container/g)).toHaveLength(5);
 });

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { Frame, InputValue, ViewItem } from '../api';
+import { cardStyles } from './card-styles';
 import { viewChange } from './codes';
 import { cssColor, linear, tones } from './color';
 import { createAnswerUiView } from './dom';
@@ -235,6 +236,19 @@ describe('a choice', () => {
   const radios = (host: Element) => [...host.querySelectorAll<HTMLButtonElement>('[role=radio]')];
   const state = (host: Element) =>
     radios(host).map((radio) => [radio.textContent, radio.getAttribute('aria-checked'), radio.tabIndex]);
+  test('a grid fills its own button without widening the individual options of a choice', () => {
+    const style = document.createElement('style');
+    style.textContent = cardStyles;
+    document.body.append(style);
+    const { draw, one } = mount();
+    draw([
+      { tag: 'grid', depth: 0, columns: 2 },
+      { tag: 'button', depth: 1, text: 'Reset', press: true },
+      choice()[1],
+    ]);
+    expect(getComputedStyle(one('[data-primitive="button"]')).width).toBe('100%');
+    expect(getComputedStyle(one('[role="radio"]')).width).not.toBe('100%');
+  });
   test('is a group of radio buttons with the label as its name and one tab stop', () => {
     const { host, one, draw } = mount();
     draw(choice());
@@ -468,8 +482,8 @@ describe('the colors that say what a thing means', () => {
       .join('');
   // The paper, the tint and the ink of each scheme, and the canvas of its pages.
   const schemes = [
-    { paper: '#ffffff', tint: '#e6ebf2', ink: '#15253e', words: '#ffffff', pages: ['#ffffff'] },
-    { paper: '#1c1c1c', tint: '#2c2c2c', ink: '#f5f5f5', words: '#0a0a0a', pages: ['#121212', '#1e1e1e'] },
+    { paper: '#ffffff', tint: cssColor('tint'), ink: cssColor('ink'), words: '#ffffff', pages: ['#ffffff'] },
+    { paper: '#15253e', tint: '#1b2e4d', ink: '#f5f5f5', words: '#0a0a0a', pages: ['#121212', '#1e1e1e'] },
   ];
   test('each is a theme token with a light and a dark color', () => {
     const [base, later] = answerUiStyles.split('@supports (color: light-dark(#000, #fff)) {');
@@ -493,24 +507,37 @@ describe('the colors that say what a thing means', () => {
         // Words in it are mixed with the ink, as the style sheet does.
         const said = mix(color, ink, 0.6);
         for (const back of [...pages, paper, tint]) expect(contrast(said, back), name + back).toBeGreaterThan(4.5);
-        // A pill and a card in it, and the words on them.
+        // A filled card and the words on it.
         expect(contrast(words, color), name).toBeGreaterThan(4.5);
-        // A callout: its edge and sign on its own pale back, and the ink of its words.
-        const pale = mix(color, paper, 0.12);
+        // A badge keeps its own tint and letters even on a colored card.
+        expect(contrast(mix(color, ink, 0.35), mix(color, paper, 0.1)), name).toBeGreaterThan(4.5);
+        // A callout has its own pale background behind the sign and text.
+        const pale = mix(color, paper, 0.08);
         expect(contrast(color, pale), name).toBeGreaterThan(3);
         expect(contrast(ink, pale), name).toBeGreaterThan(4.5);
       }
   });
-  test('the style sheet paints shapes, words, cards, callouts and pills in them', () => {
+  test('badges and callouts use readable pairs even inside a card with its own color', () => {
+    const rule = (tag: string) =>
+      answerUiStyles.split(`[data-primitive='${tag}'] {`)[1].split('}')[0];
+    expect(rule('badge')).toContain('color: color-mix(in srgb, var(--paint) 35%, var(--tp-answer-ui-ink-used))');
+    expect(rule('badge')).toContain('background: color-mix(in srgb, var(--paint) 10%, var(--tp-answer-ui-paper-used))');
+    expect(rule('note')).toContain('color: var(--tp-answer-ui-ink-used)');
+    expect(rule('note')).toContain('background: color-mix(in srgb, var(--paint) 8%, var(--tp-answer-ui-paper-used))');
+    expect(rule('note')).not.toContain('border-inline-start');
+    expect(rule('note')).toContain('grid-template-columns: 16px minmax(0, 1fr)');
+    expect(answerUiStyles).toContain("[data-primitive='badge'] { color: CanvasText; background: Canvas; border-color: CanvasText; }");
+  });
+  test('the style sheet paints shapes, words, cards, callouts and badges in them', () => {
     for (const name of names) {
       const color = `var(--tp-answer-ui-${name}-used)`;
-      expect(answerUiStyles).toContain(`[data-fill='${name}'] { fill: ${color}; }`);
+      expect(answerUiStyles).toContain(`:is([data-fill='${name}'], [data-head='${name}']) { fill: ${color}; }`);
       expect(answerUiStyles).toContain(`[data-stroke='${name}'] { stroke: ${color}; }`);
       expect(answerUiStyles).toContain(
         `[data-tone='${name}'] { color: color-mix(in srgb, ${color} 60%, var(--tp-answer-ui-ink-used)); }`
       );
       expect(answerUiStyles).toContain(
-        `[data-primitive='box'][data-card='${name}'] { background-color: ${color}; color: var(--tp-answer-ui-on-${name}-used); }`
+        `[data-card='${name}'] { background-color: ${color}; color: var(--tp-answer-ui-on-${name}-used); }`
       );
       expect(answerUiStyles).toContain(
         `[data-paint='${name}'] { --paint: ${color}; --on-paint: var(--tp-answer-ui-on-${name}-used); }`

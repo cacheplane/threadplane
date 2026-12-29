@@ -2,6 +2,7 @@
 import { expect, test, vi } from 'vitest';
 import { arrange, describeTimeline, drawTimeline, timelineTicks, type TimelineItem } from './timeline';
 import { daysOf } from './timeline-dates';
+import { answerUiStyles } from './styles';
 import { timelineStyles } from './timeline-styles';
 
 function mount(p: TimelineItem, act?: Parameters<typeof drawTimeline>[2], options?: Parameters<typeof drawTimeline>[3]) {
@@ -631,7 +632,7 @@ const captioned = (p: TimelineItem) => {
 test('a unit that no number of the drawing is in stays out of sight', () => {
   // The words give places without a name as numbers, so there it is.
   expect(captioned(forecast)).toEqual(['min after 251800Z', false]);
-  expect(timelineStyles).toMatch(/\.timeline-unit\[data-off\] \{ position: absolute; width: 1px;/);
+  expect(answerUiStyles).toMatch(/\.timeline-unit\[data-off\] \{\s+position: absolute; width: 1px; height: 1px;/);
   expect(describeTimeline(forecast)).toBe('Forecast (min after 251800Z): BKN040 from 1800Z to 2100Z; ETA window from 145 to 265.');
   expect(captioned({ ...forecast, mark: 180 })[1]).toBe(false);
   expect(captioned({ ...forecast, format: 'duration', unit: 'min' })).toEqual(['h:min', false]);

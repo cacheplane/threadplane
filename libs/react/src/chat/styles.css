@@ -7,13 +7,14 @@
    after each name. These are private: override the tokens below. */
 @supports (color: light-dark(#000, #fff)) {
   :where(:root, :host) {
-    --tp-auto-text: light-dark(#1c1c1c, #f5f5f5);
-    --tp-auto-muted: light-dark(#737373, #a0a0a0);
-    --tp-auto-border: light-dark(#e5e5e5, #2d2d2d);
-    --tp-auto-bg: light-dark(#ffffff, #111111);
-    --tp-auto-surface: light-dark(#ffffff, #1c1c1c);
-    --tp-auto-surface-alt: light-dark(#fbfbfb, #2c2c2c);
-    --tp-auto-user-bg: light-dark(#1c1c1c, #ffffff);
+    --tp-auto-text: light-dark(#0a0a0a, #f5f5f5);
+    --tp-auto-muted: light-dark(#5b626d, #a0a0a0);
+    --tp-auto-border: light-dark(#e7e9ed, #ffffff1f);
+    --tp-auto-bg: light-dark(#ffffff, #0b1622);
+    --tp-auto-surface: light-dark(#ffffff, #15253e);
+    --tp-auto-surface-alt: light-dark(#f6f7f9, #1b2e4d);
+    --tp-auto-accent: light-dark(#15253e, #ffaf00);
+    --tp-auto-on-accent: light-dark(#ffffff, #0a0a0a);
     --tp-auto-danger: light-dark(#b42318, #ff8a80);
     --tp-auto-shadow-near: light-dark(#0000000a, #0006);
     --tp-auto-shadow-far: light-dark(#00000014, #00000080);
@@ -42,6 +43,19 @@
 :where([data-theme="dark"], [data-threadplane-chat-theme="dark"]) {
   --tp-chat-theme-scheme: dark;
 }
+/* A forced scheme must not pick up fixed colors from an opposite-themed
+   page. Keep the choice of light/dark local to the chat's color-scheme. */
+:where([data-theme="light"], [data-theme="dark"],
+       [data-threadplane-chat-theme="light"], [data-threadplane-chat-theme="dark"]) {
+  --tp-forced-text: var(--tp-auto-text, #0a0a0a);
+  --tp-forced-muted: var(--tp-auto-muted, #5b626d);
+  --tp-forced-border: var(--tp-auto-border, #e7e9ed);
+  --tp-forced-bg: var(--tp-auto-bg, #ffffff);
+  --tp-forced-surface: var(--tp-auto-surface, #ffffff);
+  --tp-forced-surface-alt: var(--tp-auto-surface-alt, #f6f7f9);
+  --tp-forced-accent: var(--tp-auto-accent, #15253e);
+  --tp-forced-on-accent: var(--tp-auto-on-accent, #ffffff);
+}
 :where(
     .tp-chat,
     :is(
@@ -67,54 +81,54 @@
      on a chat root still wins, and the last fallback is the React default. */
   --tp-chat-text: var(
     --tplane-chat-text,
-    var(--ds-text-primary, var(--tp-auto-text, #1c1c1c))
+    var(--tp-forced-text, var(--ds-text-primary, var(--tp-auto-text, #0a0a0a)))
   );
   --tp-chat-muted: var(
     --tplane-chat-text-muted,
-    var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373)))
+    var(--tp-forced-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #5b626d))))
   );
   --tp-chat-border: var(
     --tplane-chat-separator,
-    var(--ds-border, var(--tp-auto-border, #e5e5e5))
+    var(--tp-forced-border, var(--ds-border, var(--tp-auto-border, #e7e9ed)))
   );
-  --tp-chat-bg: var(--tplane-chat-bg, var(--ds-bg, var(--tp-auto-bg, #ffffff)));
+  --tp-chat-bg: var(
+    --tplane-chat-bg,
+    var(--tp-forced-bg, var(--ds-canvas, var(--ds-bg, var(--tp-auto-bg, #ffffff))))
+  );
   --tp-chat-surface: var(
     --tplane-chat-surface,
-    var(--ds-surface, var(--tp-auto-surface, #ffffff))
+    var(--tp-forced-surface, var(--ds-surface, var(--tp-auto-surface, #ffffff)))
   );
   --tp-chat-surface-alt: var(
     --tplane-chat-surface-alt,
-    var(--ds-surface-tinted, var(--tp-auto-surface-alt, #fbfbfb))
+    var(--tp-forced-surface-alt, var(--ds-surface-tinted, var(--tp-auto-surface-alt, #f6f7f9)))
   );
-  --tp-chat-accent: var(--tplane-chat-primary, var(--ds-accent, CanvasText));
-  --tp-chat-on-accent: var(--tplane-chat-on-primary, var(--ds-surface, Canvas));
-  /* Bubbles invert neutral foreground/surface, independently of brand accent.
-     Design-system palettes and explicit --tp-chat-user-* overrides still win. */
-  --tp-chat-user-bg: var(
+  --tp-chat-accent: var(
     --tplane-chat-primary,
-    var(--ds-text-primary, var(--tp-auto-user-bg, #1c1c1c))
+    var(--tp-forced-accent, var(--ds-accent, var(--tp-auto-accent, #15253e)))
   );
-  --tp-chat-user-text: var(
+  --tp-chat-on-accent: var(
     --tplane-chat-on-primary,
-    var(--ds-surface, var(--tp-auto-surface, #ffffff))
+    var(--tp-forced-on-accent, var(--ds-accent-contrast, var(--ds-text-inverted, var(--tp-auto-on-accent, #ffffff))))
   );
+  --tp-chat-user-bg: var(--tp-chat-accent);
+  --tp-chat-user-text: var(--tp-chat-on-accent);
   /* No danger token exists in design-tokens; override --tp-chat-danger or
      --tplane-chat-error-text to theme. */
   --tp-chat-danger: var(--tplane-chat-error-text, var(--tp-auto-danger, #b42318));
   --tp-chat-font-family: var(
     --tplane-chat-font-family,
-    ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    Roboto, 'Helvetica Neue', Arial, sans-serif
+    var(--ds-font-sans, "Hanken Grotesk", system-ui, -apple-system, sans-serif)
   );
   --tp-chat-font-size-xs: var(--tplane-chat-font-size-xs, 0.75rem);
   --tp-chat-font-size-sm: var(--tplane-chat-font-size-sm, 0.875rem);
   --tp-chat-font-size-base: var(--tplane-chat-font-size, 1rem);
   --tp-chat-line-height: var(--tplane-chat-line-height, 1.6);
   --tp-chat-line-height-tight: var(--tplane-chat-line-height-tight, 1.5);
-  --tp-chat-radius-sm: var(--tplane-chat-radius-sm, 0.25rem);
-  --tp-chat-radius-card: var(--tplane-chat-radius-card, 0.5rem);
-  --tp-chat-radius-message: var(--tplane-chat-radius-bubble, 0.9375rem);
-  --tp-chat-radius-input: var(--tplane-chat-radius-input, 20px);
+  --tp-chat-radius-sm: var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px));
+  --tp-chat-radius-card: var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px));
+  --tp-chat-radius-message: var(--tplane-chat-radius-bubble, var(--ds-radius-xl, 16px));
+  --tp-chat-radius-input: var(--tplane-chat-radius-input, var(--ds-radius-xl, 16px));
   --tp-chat-reading-width: var(--tplane-chat-max-width, 48rem);
   color-scheme: var(--tp-chat-color-scheme, var(--tp-chat-theme-scheme, light dark));
   color: var(--tp-chat-text);
@@ -136,7 +150,7 @@
   max-inline-size: 100%;
   padding: 0.5rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, currentColor));
-  border-radius: var(--tplane-chat-radius-launcher, 9999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
   box-shadow: var(--tplane-chat-elevation-float, 0 4px 12px #0002);
   color: var(--tp-chat-text, var(--tplane-chat-text, CanvasText));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, Canvas));
@@ -283,7 +297,7 @@
   overscroll-behavior: contain;
   padding: 0.25rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-menu, 12px);
+  border-radius: var(--tplane-chat-radius-menu, var(--ds-radius-lg, 12px));
   /* A portaled menu keeps its trigger's surface override. */
   background: var(
     --tp-chat-surface,
@@ -304,7 +318,7 @@
   min-height: 44px;
   padding: 0.5rem 0.75rem;
   border: 0;
-  border-radius: var(--tplane-chat-radius-button, 0.5rem);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   font: inherit;
   text-align: start;
   white-space: normal;
@@ -377,7 +391,7 @@
   overscroll-behavior: contain;
   padding: 0.25rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-menu, 12px);
+  border-radius: var(--tplane-chat-radius-menu, var(--ds-radius-lg, 12px));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   box-shadow: var(--tplane-chat-elevation-float, 0 0.25rem 1rem #0003);
@@ -393,7 +407,7 @@
   min-height: 44px;
   padding: 0.5rem 0.625rem;
   border: 0;
-  border-radius: var(--tplane-chat-radius-button, 0.5rem);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   font: inherit;
   text-align: start;
   white-space: normal;
@@ -481,7 +495,7 @@
 .tp-thread-list {
   list-style: none;
   margin: 0;
-  padding: var(--tplane-chat-space-2, 8px);
+  padding: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -561,9 +575,9 @@
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
-  padding: var(--tplane-chat-space-2, 8px) var(--tplane-chat-space-3, 12px);
+  padding: var(--tplane-chat-space-2, var(--ds-space-2, 8px)) var(--tplane-chat-space-3, var(--ds-space-3, 12px));
   border: 0;
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: transparent;
   color: var(--tp-chat-text);
   font: inherit;
@@ -631,7 +645,7 @@
   overflow-wrap: anywhere;
   padding: 1rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.75rem));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
@@ -651,7 +665,7 @@
   min-height: 36px;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 0.25rem));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   font: inherit;
@@ -682,7 +696,7 @@
   color: var(--tp-chat-on-accent);
 }
 .tp-approval-card .tp-approval-card__action {
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
 }
 section.tp-approval-card:where(:not(:has(> .tp-approval-card__title))) .tp-approval-card__action {
   font-weight: 500;
@@ -720,7 +734,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   gap: 0;
   padding: 0;
   border: 0;
-  border-radius: var(--tplane-chat-radius-sheet, 16px);
+  border-radius: var(--tplane-chat-radius-sheet, var(--ds-radius-xl, 16px));
   width: 440px;
   max-width: calc(100vw - 32px);
   max-height: calc(100dvh - 32px);
@@ -857,15 +871,15 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 }
 .tp-chat > .tp-chat-list::-webkit-scrollbar-thumb {
   background: var(--tp-chat-border);
-  border-radius: var(--tplane-chat-radius-launcher, 999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
 }
 .tp-chat-list > div {
   box-sizing: border-box;
   width: 100%;
   max-width: var(--tp-chat-reading-width);
   margin-inline: auto;
-  padding-block: var(--tplane-chat-space-4, 1rem);
-  padding-inline: var(--tplane-chat-space-6, 1.5rem);
+  padding-block: var(--tplane-chat-space-4, var(--ds-space-4, 1rem));
+  padding-inline: var(--tplane-chat-space-6, var(--ds-space-6, 1.5rem));
   font-size: var(--tp-chat-font-size-base);
   line-height: var(--tp-chat-line-height);
 }
@@ -898,7 +912,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   gap: 0.5rem;
 }
 .tp-message-actions + .tp-message-actions {
-  margin-inline-start: var(--tplane-chat-space-2, 8px);
+  margin-inline-start: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
 }
 .tp-message-actions__action {
   display: inline-flex;
@@ -922,7 +936,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-block-size: 36px;
   padding: 0;
   border: 0;
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: transparent;
   color: var(--tp-chat-muted);
 }
@@ -943,10 +957,10 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 }
 .tp-message-actions--built-in {
   align-items: center;
-  margin-block-start: var(--tplane-chat-space-1, 4px);
+  margin-block-start: var(--tplane-chat-space-1, var(--ds-space-1, 4px));
 }
 .tp-chat-message--assistant[data-current='true'] > .tp-message-actions--built-in {
-  margin-block: var(--tplane-chat-space-4, 16px) var(--tplane-chat-space-3, 12px);
+  margin-block: var(--tplane-chat-space-4, var(--ds-space-4, 16px)) var(--tplane-chat-space-3, var(--ds-space-3, 12px));
 }
 @media (hover: hover) and (min-width: 769px) {
   .tp-chat-message--assistant:where(:not([data-current='true'], :hover, :focus-within)) > .tp-message-actions--built-in {
@@ -1011,7 +1025,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   block-size: 24px;
   padding: 0;
   border: 0;
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -1203,7 +1217,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   }
 }
 .tp-chat-message--assistant {
-  margin-block-start: var(--tplane-chat-space-6, 1.5rem);
+  margin-block-start: var(--tplane-chat-space-6, var(--ds-space-6, 1.5rem));
   padding-left: 0.25rem;
   padding-right: 0.75rem;
 }
@@ -1364,10 +1378,10 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   text-decoration-thickness: 2px;
 }
 .tp-markdown code {
-  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, ui-monospace, monospace));
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace));
   font-size: 0.875em;
   padding: 1px 4px;
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 4px));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
   background: var(--tp-markdown-code-fill);
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
 }
@@ -1384,9 +1398,9 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-markdown pre {
   padding: 0.75rem 1rem;
   border: 0;
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, Canvas));
-  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, ui-monospace, monospace));
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace));
   font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
   overflow-x: auto;
   line-height: var(--tp-chat-line-height-tight, var(--tplane-chat-line-height-tight, 1.5));
@@ -1403,7 +1417,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-markdown__code {
   position: relative;
   margin-block: 0 0.75rem;
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   overflow: hidden;
 }
 .tp-markdown__code::after {
@@ -1411,7 +1425,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   position: absolute;
   inset: 0;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   pointer-events: none;
 }
 .tp-markdown .tp-markdown__code > pre {
@@ -1436,7 +1450,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   /* The separator token disappears on surface-alt in dark themes; a muted tint shows in both. */
   border-block-end: 1px solid color-mix(in srgb, var(--tp-chat-muted, GrayText) 22%, transparent);
   color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
-  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, ui-monospace, monospace));
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace));
   font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
   line-height: 1.5rem;
   white-space: nowrap;
@@ -1464,9 +1478,9 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   block-size: 2rem;
   padding: 0;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 0.25rem));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
-  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373)))));
+  color: var(--tp-chat-muted, var(--tplane-chat-text-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #5b626d)))));
   cursor: pointer;
   opacity: 0;
   transition: opacity var(--tplane-chat-motion-duration, 120ms) var(--tplane-chat-motion-ease, ease);
@@ -1524,7 +1538,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   width: 0.875rem;
   height: 0.875rem;
   border: 1.5px solid var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 4px));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
 }
 .tp-markdown__task-box svg {
   width: 0.625rem;
@@ -1594,7 +1608,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   }
 }
 .tp-reasoning {
-  margin-block-end: var(--tplane-chat-space-2, 8px);
+  margin-block-end: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
 }
 .tp-tool-observation {
   margin-block: 1rem;
@@ -1610,7 +1624,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   font-weight: 600;
 }
 .tp-tool-observation pre {
-  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, ui-monospace, monospace));
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace));
   font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
 }
 .tp-markdown sup {
@@ -1627,7 +1641,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   line-height: 1;
   min-block-size: 20px;
   vertical-align: 1px;
-  padding: 2px var(--tplane-chat-space-1, 4px);
+  padding: 2px var(--tplane-chat-space-1, var(--ds-space-1, 4px));
   margin-inline: 1px;
   border-radius: var(--tplane-chat-citation-radius, 6px);
   border: 1px solid var(--tplane-chat-citation-marker-border, var(--tp-chat-border, GrayText));
@@ -1656,7 +1670,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-block-size: 26px;
   padding: 4px 10px;
   border: 1px solid var(--tp-chat-border);
-  border-radius: var(--tplane-chat-radius-launcher, 9999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
   background: var(--tp-chat-surface-alt);
   color: var(--tp-chat-muted);
   font: 400 var(--tp-chat-font-size-xs)/calc(4 / 3) var(--tp-chat-font-family);
@@ -1691,7 +1705,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   inline-size: 14px;
   block-size: 14px;
   border-radius: 50%;
-  color: var(--tplane-chat-activity-signal, #ffaf00);
+  color: var(--tplane-chat-activity-signal, var(--ds-signal, #ffaf00));
   background: currentColor padding-box;
   border: 3px solid color-mix(in srgb, currentColor 16%, transparent);
 }
@@ -1761,7 +1775,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-inline-size: 0;
   max-inline-size: 100%;
   box-sizing: border-box;
-  padding: var(--tplane-chat-space-2, 8px) var(--tplane-chat-space-3, 12px);
+  padding: var(--tplane-chat-space-2, var(--ds-space-2, 8px)) var(--tplane-chat-space-3, var(--ds-space-3, 12px));
   margin-inline: var(--tplane-chat-edge-pad, 1rem);
   font-size: var(--tp-chat-font-size-sm);
   border-radius: var(--tp-chat-radius-card);
@@ -1784,7 +1798,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-chat-error__message {
   display: flex;
   align-items: center;
-  gap: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   flex: 1 1 10rem;
 }
 .tp-chat-error__message svg { flex: none; }
@@ -1794,9 +1808,9 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-chat-error button {
   max-inline-size: 100%;
   min-block-size: 24px;
-  padding: 0 var(--tplane-chat-space-3, 12px);
+  padding: 0 var(--tplane-chat-space-3, var(--ds-space-3, 12px));
   border: 1px solid var(--tplane-chat-error-border, currentColor);
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1831,7 +1845,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   line-height: var(--tp-chat-line-height-tight);
 }
 .tp-citations__heading + .tp-citations__list:not([hidden]) {
-  margin-block-start: var(--tplane-chat-space-2, 8px);
+  margin-block-start: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
 }
 .tp-citations__list {
   display: grid;
@@ -1864,7 +1878,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.5rem));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   /* The title link covers the card, so the whole card opens the source. */
   position: relative;
 }
@@ -1890,7 +1904,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   margin-block-start: 0.0625rem;
   padding-inline: 0.1875rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 0.25rem));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
   font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
   font-weight: 600;
   line-height: var(--tp-chat-line-height-tight);
@@ -1902,7 +1916,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   flex: 0 0 0.875rem;
   inline-size: 0.875rem;
   block-size: 0.875rem;
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 0.25rem));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
   font-size: 0.5rem;
   font-weight: 700;
   line-height: var(--tp-chat-line-height-tight);
@@ -2023,10 +2037,10 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-citation-preview {
   inline-size: min(20rem, 100%);
   box-shadow: var(--tplane-chat-elevation-float, 0 4px 16px #0002);
-  border-radius: var(--tplane-chat-radius-menu, 12px);
+  border-radius: var(--tplane-chat-radius-menu, var(--ds-radius-lg, 12px));
 }
 .tp-citation-preview .tp-citation-card__body {
-  gap: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
 }
 .tp-citation-preview .tp-citation-card__visual {
   flex-basis: 1rem;
@@ -2042,7 +2056,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   align-items: center;
   gap: 5px;
   border-block-start: 1px solid var(--tp-chat-border);
-  padding-block-start: var(--tplane-chat-space-2, 8px);
+  padding-block-start: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   font-size: var(--tp-chat-font-size-xs);
   font-weight: 600;
   color: var(--tplane-chat-citation-accent, var(--tp-chat-accent));
@@ -2073,7 +2087,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding-block: 0.5rem;
   padding-inline: 1rem 0.5rem;
   border: 1px solid var(--tp-chat-border);
-  border-radius: var(--tplane-chat-radius-launcher, 9999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
   background: var(--tp-chat-surface);
 }
 .tp-chat-input__pill:focus-within {
@@ -2141,13 +2155,13 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: var(--ds-control-md, 36px);
+  height: var(--ds-control-md, 36px);
   padding: 0;
   border-radius: 50%;
   border: 0;
-  background: var(--tp-chat-text);
-  color: var(--tp-chat-bg);
+  background: var(--tp-chat-accent);
+  color: var(--tp-chat-on-accent);
   font: inherit;
   cursor: pointer;
 }
@@ -2236,7 +2250,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   overflow: hidden;
   min-height: 0;
   border: 1px solid var(--tp-chat-border);
-  border-radius: var(--tplane-chat-radius-sheet, 16px);
+  border-radius: var(--tplane-chat-radius-sheet, var(--ds-radius-xl, 16px));
   background: var(--tp-chat-bg);
   color: var(--tp-chat-text);
   box-shadow: var(
@@ -2256,7 +2270,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   box-sizing: border-box;
   min-block-size: 56px;
   padding-block: 5px;
-  padding-inline: var(--tplane-chat-space-6, 24px) 4px;
+  padding-inline: var(--tplane-chat-space-6, var(--ds-space-6, 24px)) 4px;
   border-bottom: 1px solid var(--tp-chat-border);
 }
 .tp-chat-popup .tp-chat-popup__title {
@@ -2333,7 +2347,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   border: 0;
   border-radius: 50%;
   background: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText)));
-  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-surface, Canvas)));
+  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-accent-contrast, var(--ds-text-inverted, Canvas))));
   box-shadow: var(--tplane-chat-elevation-float, 0 8px 24px rgb(0 0 0 / 0.18));
   cursor: pointer;
   transition: transform var(--tplane-chat-motion-duration, 0.2s) var(--tplane-chat-motion-ease, ease);
@@ -2392,7 +2406,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   overflow: hidden;
 }
 .tp-chat-window__body:first-child {
-  padding-block-start: var(--tp-chat-gap, var(--tplane-chat-space-4, 1rem));
+  padding-block-start: var(--tp-chat-gap, var(--tplane-chat-space-4, var(--ds-space-4, 1rem)));
 }
 .tp-chat-window__footer {
   position: relative;
@@ -2536,7 +2550,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   font-weight: 400;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373))));
+  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #5b626d))));
 }
 .tp-chat-sidenav-sections__archived-heading {
   margin: 0;
@@ -2568,7 +2582,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-block-size: 40px;
   padding: 12px 18px;
   overflow-wrap: anywhere;
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: var(--tp-chat-text);
   color: var(--tp-chat-bg);
   font-size: var(--tp-chat-font-size-sm);
@@ -2612,7 +2626,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   margin: 0;
   padding: 0.5rem 0.75rem;
   font-size: var(--tp-chat-font-size-sm, 0.875rem);
-  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #737373))));
+  color: var(--tp-chat-muted, var(--ds-text-muted, var(--ds-text-secondary, var(--tp-auto-muted, #5b626d))));
 }
 @media (prefers-reduced-motion: reduce) {
   .tp-chat-sidenav-sections__chevron {
@@ -2640,7 +2654,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-width: 40px;
   padding: 8px 12px;
   border: 0;
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: transparent;
   color: var(--tp-chat-text);
   font: inherit;
@@ -2696,9 +2710,9 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   align-self: flex-start;
   min-width: 44px;
   min-height: 44px;
-  padding: 0.5rem calc(var(--tplane-chat-space-4, 1rem) - 1px);
+  padding: 0.5rem calc(var(--tplane-chat-space-4, var(--ds-space-4, 1rem)) - 1px);
   border: 1px solid var(--tp-chat-border);
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   background: var(--tp-chat-surface);
   color: var(--tp-chat-accent);
   font: inherit;
@@ -2793,7 +2807,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   overscroll-behavior: contain;
   padding: 20px;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-sheet, 16px);
+  border-radius: var(--tplane-chat-radius-sheet, var(--ds-radius-xl, 16px));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   font: inherit;
@@ -2833,7 +2847,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   max-width: 100%;
   padding: 8px 16px;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
   font: inherit;
   font-size: var(--tplane-chat-font-size-sm, 0.875rem);
   line-height: var(--tplane-chat-line-height-tight, 1.5);
@@ -2849,7 +2863,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-confirm-dialog .tp-confirm-dialog__confirm {
   border-color: transparent;
   background: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, CanvasText)));
-  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-surface, Canvas)));
+  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-accent-contrast, var(--ds-text-inverted, Canvas))));
 }
 .tp-confirm-dialog .tp-confirm-dialog__confirm--destructive {
   background: var(
@@ -2877,7 +2891,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-project-list {
   list-style: none;
   margin: 0;
-  padding: var(--tplane-chat-space-2, 8px);
+  padding: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -2944,7 +2958,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 }
 
 .tp-history-search-palette {
-  --search-accent: var(--tplane-chat-search-accent, #ffaf00);
+  --search-accent: var(--tplane-chat-search-accent, var(--ds-signal, #ffaf00));
   --search-active: color-mix(in srgb, var(--search-ink) 7%, var(--search-bg));
   --search-ink: var(--tplane-chat-text, var(--tp-chat-text, CanvasText));
   --search-bg: var(--tp-chat-bg, var(--tplane-chat-bg, var(--tp-chat-surface, Canvas)));
@@ -2963,7 +2977,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   background: var(--search-bg);
   color: var(--search-ink);
   border: 1px solid var(--search-edge);
-  border-radius: var(--tplane-chat-radius-sheet, 16px);
+  border-radius: var(--tplane-chat-radius-sheet, var(--ds-radius-xl, 16px));
   box-shadow: var(--tplane-chat-elevation-float,
     0 1px 2px var(--tp-auto-shadow-near, #0000000a),
     0 6px 16px var(--tp-auto-shadow-far, #00000014));
@@ -3015,7 +3029,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-history-search-palette__input-row input::placeholder { color: var(--search-muted); }
 .tp-history-search-palette button {
   border: 0;
-  border-radius: var(--tplane-chat-radius-card, 8px);
+  border-radius: var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px));
   display: grid;
   place-items: center;
   min-width: 44px;
@@ -3055,7 +3069,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   display: block;
   margin-bottom: 6px;
   height: 36px;
-  border-radius: var(--tplane-chat-radius-card, 8px);
+  border-radius: var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px));
   background: var(--search-active);
 }
 .tp-history-search-palette [role="listbox"] {
@@ -3079,7 +3093,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding: 9px 14px;
   box-sizing: border-box;
   min-height: 60px;
-  border-radius: var(--tplane-chat-radius-menu, 12px);
+  border-radius: var(--tplane-chat-radius-menu, var(--ds-radius-lg, 12px));
 }
 .tp-history-search-palette [role="option"][aria-disabled="true"] { cursor: wait; opacity: 0.65; }
 .tp-history-search-palette [aria-selected="true"] { background: var(--search-active); }
@@ -3090,7 +3104,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   top: 16px;
   bottom: 16px;
   width: 3px;
-  border-radius: var(--tplane-chat-radius-sm, 4px);
+  border-radius: var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px));
   background: var(--search-accent);
 }
 .tp-history-search-palette__text { min-width: 0; flex: 1; font-size: 0.9375rem; }
@@ -3098,7 +3112,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-history-search-palette mark {
   color: inherit;
   background: color-mix(in srgb, var(--search-accent) 27%, transparent);
-  border-radius: var(--tplane-chat-radius-sm, 4px);
+  border-radius: var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px));
 }
 .tp-history-search-palette__subtitle, .tp-history-search-palette__date, .tp-history-search-palette__footer {
   display: block;
@@ -3122,7 +3136,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   font: inherit;
   padding: 0 5px;
   border: 1px solid var(--search-edge);
-  border-radius: var(--tplane-chat-radius-sm, 4px);
+  border-radius: var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px));
   color: var(--search-ink);
 }
 @container (max-width: 450px) {
@@ -3143,18 +3157,18 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 }
 
 .tp-timeline-panel {
-  padding: var(--tplane-chat-space-2, 8px);
+  padding: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   min-inline-size: 0;
   line-height: var(--tp-chat-line-height-tight);
 }
 .tp-timeline-panel__header {
-  padding-inline: var(--tplane-chat-space-1, 4px);
+  padding-inline: var(--tplane-chat-space-1, var(--ds-space-1, 4px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--tplane-chat-space-2, 8px);
-  margin-block-end: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
+  margin-block-end: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   color: var(--tp-chat-muted);
   font-size: var(--tp-chat-font-size-xs);
 }
@@ -3167,27 +3181,27 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 }
 .tp-timeline-panel .tp-timeline {
   border-inline-start: 1px solid var(--tp-chat-border);
-  padding-inline-start: var(--tplane-chat-space-3, 12px);
+  padding-inline-start: var(--tplane-chat-space-3, var(--ds-space-3, 12px));
   gap: 2px;
   font-size: var(--tp-chat-font-size-sm);
   line-height: var(--tp-chat-line-height-tight);
 }
 .tp-timeline-panel .tp-timeline .tp-timeline__row {
   align-items: center;
-  gap: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   padding-block: 6px;
-  padding-inline-end: var(--tplane-chat-space-2, 8px);
+  padding-inline-end: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
 }
 .tp-timeline-panel .tp-timeline .tp-timeline__row > .tp-timeline__button {
   /* Reserve 8rem for text plus the leading inset, marker and gap. */
-  flex-basis: calc(8rem + 9px + 22px + var(--tplane-chat-space-2, 8px));
+  flex-basis: calc(8rem + 9px + 22px + var(--tplane-chat-space-2, var(--ds-space-2, 8px)));
   /* Preserve the padded hit area without pushing wrapped actions down. */
   margin-block: -6px;
 }
 .tp-timeline-panel .tp-timeline__label { font-weight: 500; }
 .tp-timeline-panel .tp-timeline .tp-timeline__button {
   align-items: center;
-  gap: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   padding: 5px 8px;
 }
 .tp-timeline-panel .tp-timeline__button:not([aria-current]) {
@@ -3201,7 +3215,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   margin: 0;
   color: var(--tp-chat-muted);
   font-size: var(--tp-chat-font-size-xs);
-  font-family: var(--tplane-chat-font-mono, ui-monospace, monospace);
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace));
 }
 .tp-timeline-panel .tp-timeline__button[aria-current] .tp-timeline__description {
   color: inherit;
@@ -3211,7 +3225,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding: 4px 12px;
   font-size: var(--tp-chat-font-size-xs);
   background: var(--tp-chat-surface-alt);
-  border-radius: var(--tplane-chat-radius-button, 8px);
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
 }
 .tp-timeline-panel .tp-timeline__action:enabled:hover {
   background: color-mix(in srgb, var(--tp-chat-text) 8%, transparent);
@@ -3225,7 +3239,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-timeline-panel .tp-timeline__row .tp-timeline__actions {
   margin-inline-start: auto;
   flex-wrap: wrap;
-  gap: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   max-inline-size: 100%;
 }
 .tp-timeline-panel .tp-timeline__button .tp-timeline__marker {
@@ -3234,7 +3248,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-inline-size: 22px;
   min-block-size: 22px;
   border: 0;
-  border-radius: var(--tplane-chat-radius-launcher, 9999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
   color: var(--tp-chat-muted);
   background: var(--tp-chat-surface-alt);
   font-size: var(--tp-chat-font-size-xs);
@@ -3335,7 +3349,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-timeline .tp-timeline__button[aria-current='true'] {
   border-color: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, Highlight)));
   background: var(--tp-chat-accent, var(--tplane-chat-primary, var(--ds-accent, Highlight)));
-  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-surface, HighlightText)));
+  color: var(--tp-chat-on-accent, var(--tplane-chat-on-primary, var(--ds-accent-contrast, var(--ds-text-inverted, HighlightText))));
 }
 .tp-timeline .tp-timeline__button:disabled {
   cursor: default;
@@ -3382,7 +3396,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   display: block;
   inline-size: 14px;
   block-size: 14px;
-  margin: 0 auto calc(var(--tp-welcome-gap, 1.25rem) + var(--tplane-chat-space-2, 8px));
+  margin: 0 auto calc(var(--tp-welcome-gap, 1.25rem) + var(--tplane-chat-space-2, var(--ds-space-2, 8px)));
   border-radius: 50%;
   background: radial-gradient(circle at 30% 30%, var(--tp-chat-text), var(--tp-chat-muted) 70%, transparent);
 }
@@ -3402,7 +3416,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 }
 .tp-chat__welcome-title + .tp-chat-list + .tp-chat-input,
 .tp-welcome__title:not(:empty) + .tp-welcome__content {
-  margin-block-start: var(--tplane-chat-space-2, 8px);
+  margin-block-start: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
 }
 .tp-chat__welcome-suggestions {
   display: flex;
@@ -3475,7 +3489,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding-block: 0.625rem;
   padding-inline: 1rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-launcher, 9999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   font: inherit;
@@ -3607,7 +3621,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding: 1rem;
   overflow: auto;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-sheet, 16px);
+  border-radius: var(--tplane-chat-radius-sheet, var(--ds-radius-xl, 16px));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, var(--ds-surface, Canvas)));
   color: var(--tp-chat-text, var(--tplane-chat-text, var(--ds-text-primary, CanvasText)));
   text-align: start;
@@ -3661,7 +3675,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   display: flex;
   white-space: normal;
   align-items: center;
-  gap: var(--tplane-chat-space-2, 8px);
+  gap: var(--tplane-chat-space-2, var(--ds-space-2, 8px));
   min-inline-size: 0;
   overflow-wrap: anywhere;
   font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
@@ -3673,7 +3687,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   background: var(--tp-chat-surface-alt);
   padding: 0.0625rem 0.5rem;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tplane-chat-radius-launcher, 999px);
+  border-radius: var(--tplane-chat-radius-launcher, var(--ds-radius-full, 999px));
   font-size: var(--tp-chat-font-size-xs, var(--tplane-chat-font-size-xs, 0.75rem));
   font-weight: 600;
   line-height: var(--tp-chat-line-height-tight);
@@ -3740,7 +3754,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-tool-activity,
 .tp-tool-activity-group { line-height: var(--tp-chat-line-height-tight); }
 .tp-tool-activity:where(:not(:last-child)),
-.tp-tool-activity-group:where(:not(:last-child)) { margin-block-end: var(--tplane-chat-space-2, 8px); }
+.tp-tool-activity-group:where(:not(:last-child)) { margin-block-end: var(--tplane-chat-space-2, var(--ds-space-2, 8px)); }
 .tp-tool-activity[data-presentation='compact']:where(:not(:last-child)) { margin-block-end: 4px; }
 .tp-tool-activity__indicator {
   flex: none;
@@ -3916,12 +3930,12 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   overflow-wrap: anywhere;
   color: var(--tp-chat-text, var(--tplane-chat-text, CanvasText));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, Canvas));
-  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e5e5e5)));
-  border-radius: var(--tplane-chat-radius-bubble, 1rem);
+  border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e7e9ed)));
+  border-radius: var(--tplane-chat-radius-bubble, var(--ds-radius-xl, 16px));
   font: inherit;
 }
 .tp-subagent-card + .tp-subagent-card {
-  margin-block-start: var(--tplane-chat-space-4, 16px);
+  margin-block-start: var(--tplane-chat-space-4, var(--ds-space-4, 16px));
 }
 .tp-subagent-card__empty {
   margin: 0;
@@ -3938,10 +3952,10 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding: 14px 16px;
   cursor: pointer;
   list-style: none;
-  border-radius: var(--tplane-chat-radius-bubble, 1rem);
+  border-radius: var(--tplane-chat-radius-bubble, var(--ds-radius-xl, 16px));
 }
 .tp-subagent-card__details > summary:hover {
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #fbfbfb)));
+  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #f6f7f9)));
 }
 .tp-subagent-card__details > summary::-webkit-details-marker { display: none; }
 .tp-subagent-card__details:where(:not([open])) > summary:where(:not(:hover)) > .tp-activity-chevron {
@@ -3956,8 +3970,8 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   height: 36px;
   box-sizing: border-box;
   padding: 9px;
-  border-radius: var(--tplane-chat-radius-button, 0.5rem);
-  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #fbfbfb)));
+  border-radius: var(--tplane-chat-radius-button, var(--ds-radius-md, 8px));
+  background: var(--tp-chat-surface-alt, var(--tplane-chat-surface-alt, var(--tp-auto-surface-alt, #f6f7f9)));
 }
 .tp-subagent-card__heading {
   font-size: var(--tp-chat-font-size-sm, var(--tplane-chat-font-size-sm, 0.875rem));
@@ -3998,7 +4012,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
 .tp-subagent-card__body {
   margin: 0 16px;
   padding: 10px 0;
-  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e5e5e5)));
+  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e7e9ed)));
 }
 .tp-subagent-card__reasoning {
   margin: 0 0 4px;
@@ -4012,7 +4026,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding: 6px 0;
 }
 .tp-subagent-card__message + .tp-subagent-card__message {
-  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e5e5e5)));
+  border-top: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, var(--tp-auto-border, #e7e9ed)));
 }
 .tp-subagent-card__text {
   margin: 0;
@@ -4056,7 +4070,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   overflow: auto;
   white-space: inherit;
   font: inherit;
-  font-family: var(--tplane-chat-font-mono, ui-monospace, monospace);
+  font-family: var(--tplane-chat-font-mono, var(--ds-font-mono, "JetBrains Mono", ui-monospace, monospace));
 }
 @container (max-width: 30rem) {
   :is(.tp-tool-activity-group__items, .tp-trace__content) > .tp-tool-activity > details > summary {
@@ -4089,7 +4103,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   padding: 8px 12px;
   border: 1px solid
     var(--tp-status-border, color-mix(in srgb, var(--tp-status-tone) 40%, transparent));
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 8px));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   background: var(--tp-status-bg, color-mix(in srgb, var(--tp-status-tone) 8%, transparent));
   color: var(--tp-chat-text, var(--tplane-chat-text, inherit));
   font-size: 13px;
@@ -4128,7 +4142,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   min-height: 32px;
   padding: 4px 12px;
   border: 1px solid var(--tp-chat-border, var(--tplane-chat-separator, currentColor));
-  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, 6px));
+  border-radius: var(--tp-chat-radius-sm, var(--tplane-chat-radius-sm, var(--ds-radius-sm, 6px)));
   background: var(--tp-chat-surface, var(--tplane-chat-surface, transparent));
   color: var(--tp-chat-text, var(--tplane-chat-text, inherit));
   font: inherit;
@@ -4167,12 +4181,12 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   border: 0;
 }
 .tp-tool-outcomes {
-  margin-block: var(--tplane-chat-space-2, 8px) var(--tplane-chat-space-4, 16px);
+  margin-block: var(--tplane-chat-space-2, var(--ds-space-2, 8px)) var(--tplane-chat-space-4, var(--ds-space-4, 16px));
   overflow-wrap: anywhere;
 }
 /* Keep the outcomes' trailing space when a failure panel follows them. */
 .tp-tool-activity-group > .tp-tool-outcomes + .tp-status-panel:last-child {
-  margin-block-end: var(--tplane-chat-space-4, 16px);
+  margin-block-end: var(--tplane-chat-space-4, var(--ds-space-4, 16px));
 }
 .tp-tool-outcomes p { margin:4px 0; }
 .tp-tool-outcomes ul { display:flex; flex-wrap:wrap; gap:8px 16px; padding:0; list-style:none; margin:8px 0; }
@@ -4188,7 +4202,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   gap: 0.5rem;
   min-inline-size: 0;
   max-inline-size: var(--tp-chat-reading-width);
-  padding: var(--tplane-chat-space-2, 8px) var(--tplane-chat-space-6, 24px);
+  padding: var(--tplane-chat-space-2, var(--ds-space-2, 8px)) var(--tplane-chat-space-6, var(--ds-space-6, 24px));
   color: var(--tp-chat-muted, var(--tplane-chat-text-muted, GrayText));
   font: inherit;
 }
@@ -4271,7 +4285,7 @@ section.tp-approval-card .tp-approval-card__action:where(:not(.tp-approval-card_
   margin-block: 12px;
   padding: 0 12px;
   border: 1px dashed var(--tp-chat-border, var(--tplane-chat-separator, var(--ds-border, GrayText)));
-  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, 0.75rem));
+  border-radius: var(--tp-chat-radius-card, var(--tplane-chat-radius-card, var(--ds-radius-lg, 12px)));
   color: var(--tp-chat-muted, var(--ds-text-secondary, GrayText));
   font-size: 13px;
 }

@@ -76,6 +76,23 @@ export default [
       '@nx/enforce-module-boundaries': ['error', boundaries],
     },
   },
+  // Nx sees the lazy Answer UI chat runtime at project scope. The separate
+  // Markdown adapter loads Pretable only when its table connects.
+  {
+    files: [
+      'libs/angular/chat/src/lib/markdown/views/markdown-table.component.ts',
+      'libs/angular/markdown/src/markdown.component.ts',
+    ],
+    rules: {
+      '@nx/enforce-module-boundaries': [
+        'error',
+        {
+          ...boundaries,
+          checkDynamicDependenciesExceptions: ['^@threadplane/answer-ui/tables$'],
+        },
+      ],
+    },
+  },
   // The standalone builds copy shared/projection.ts beside the two apps.
   // This private source file has no package entry point in the installed examples.
   ...['angular', 'react'].map((framework) => ({

@@ -62,6 +62,16 @@ test('the worker has it, so the check above can find it', async () => {
 });
 
 const drawn: Record<string, string> = {
+  lineage: '<lineage records={[["A",12],["B",8]]} matches={[["A","red"],["A","blue"],["B","red"]]} />',
+  equation: '<equation original="2(x+3)=10" attempt="2x+3=10" />',
+  traces: '<traces before="a@1" after="b@1" />',
+  edits: '<edits original="Hello world" changes={[["Hello","Hi"]]} />',
+  regions: '<regions before="old@1" after="new@1" boxes={[["Save",10,20,30,40]]} />',
+  slice: '<slice offset={1.5} />',
+  unicode: '<unicode original="café" limit={8} />',
+  motion: '<motion mode="velocity" points={[[0,6],[4,-2]]} />',
+  counterexample: '<counterexample limit={2} length={3} />',
+  balance: '<balance total={90} terms={[["Talks",6,12],["Breaks",5,3],["Questions",1,3]]} />',
   code: '<code language="js" lines={["const a = " + n, "go(a) // now", "done()"]} mark={2} />',
   tokens: '<tokens parts={[["https", "Scheme", "info"], ["://", ""], ["a.b", "Host " + n]]} mark={2} onMark={setN} />',
   plot: '<plot label="Lift" x="Speed (kt)" y="Lift (N)" lines={[["A", Array.from({ length: 12 }, (_, i) => [i, i * i * n]), "signal"]]} dots={[["Here", 10, 100 * n]]} rules={[["Limit", "y", 500, "bad"]]} mark={n} step={1} onMark={setN} />',
@@ -77,6 +87,9 @@ const drawn: Record<string, string> = {
   vectors: '<vectors label="Wind" unit="kt" arrows={[["Air", 60, 80 + n, "signal"], ["Wind", 270, 20, "muted", "from"]]} sum="Ground" angle />',
   runway: '<runway label="Landing" name="24" length={6000} unit="ft" spans={[[1000, 3000 + n * 100, "Roll", "signal"]]} marks={[[1000, "Aim"]]} remaining displaced={300} />',
   player: '<player label="Steps" step={n % 3} count={3} captions={["a", "b", "c"]} play={400} onChange={setN} />',
+  numberline: '<numberline min={-2} max={12} ticks={[[0,"Zero"]]} mark={n} step={1} onMark={setN} />',
+  strip: '<strip fractions={[["Now", n, 6],["Half",1,2]]} />',
+  distribution: '<distribution label="Scores" values={[0, n, 2, 3, 4]} width={2} />',
   drawing: '<svg label="Shapes" viewBox="0 0 100 60"><g transform="translate(5 5) rotate(10)"><rect x={n / 3} y={1} width={10} height={5} fill="red" stroke="#ABC" strokeDasharray="3 2" /></g><path d="M0,0L10 10h5" markerEnd="url(#a)" /><arc cx={20} cy={20} r={8} from={0} to={n * 30} cap="round" /><text x={5} y={9} fontSize={9} textAnchor="end">{n}</text></svg>',
   words: '<table columns={["Day", "Cost"]} rows={[[addDays("2026-02-27", n), [(n * 1234.5).toLocaleString("en-US", { style: "currency", currency: "USD" }), "success"]], ["Sum", n.toFixed(2)]]} mark={0} />',
   chart: '<chart kind="bar" label="Share" labels={["a", "b", "c"]} values={[n, 5, 15 - n]} total={20} onChange={(at, value) => setN(at === 0 ? value : n)} />',

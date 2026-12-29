@@ -10,6 +10,7 @@ import {
 } from './compiler-api';
 import { viewChart } from './primitives';
 import { createRuntime } from './runtime';
+import { capabilityCatalog } from '../server/capabilities';
 import { messageProfile, profile } from '../server/profile';
 
 const root = resolve(import.meta.dirname, '..');
@@ -25,6 +26,27 @@ function cli(...args: string[]) {
   );
 }
 
+test('both profiles explain what runs locally and restrict references to supplied evidence', () => {
+  for (const text of [instructions(), messageInstructions()]) {
+    for (const tag of [
+      'lineage',
+      'traces',
+      'edits',
+      'regions',
+      'slice',
+      'counterexample',
+      'equation',
+      'balance',
+    ])
+      expect(text).toContain(tag + ': {');
+    expect(text).toContain('name@revision');
+    expect(text).toContain('rowKeys');
+    expect(text).toContain('Local controls built in');
+    expect(text).toContain('limit archived then one visible');
+    expect(text).toMatch(/counterexample: .*built-in.*sample.*fit length/);
+  }
+});
+
 test('the compiler entry returns exactly what the CLI prints', () => {
   expect(cli('instructions', '--message')).toBe(messageInstructions() + '\n');
   expect(cli('instructions')).toBe(instructions() + '\n');
@@ -32,6 +54,21 @@ test('the compiler entry returns exactly what the CLI prints', () => {
   expect(instructions()).toBe(profile);
   expect(messageInstructions()).not.toBe(instructions());
 }, 30000);
+
+test('portable catalog and CLI selection match the compiler API', () => {
+  const turns = ['Show a cube.', 'Let me change its section.'];
+  expect(JSON.parse(cli('instructions', '--catalog'))).toEqual(capabilityCatalog);
+  const selected = execFileSync(process.execPath,
+    ['--import', 'tsx', 'package/cli.ts', 'instructions', '--turns', '-'],
+    { cwd: root, input: JSON.stringify(turns), encoding: 'utf8' });
+  expect(selected).toBe(messageInstructions(turns) + '\n');
+  const edit = ['Give me a calculator on its own.', 'Make it 16 instead.'];
+  const previous = execFileSync(process.execPath,
+    ['--import', 'tsx', 'package/cli.ts', 'instructions', '--turns', '-', '--previous-block'],
+    { cwd: root, input: JSON.stringify(edit), encoding: 'utf8' });
+  expect(previous).toBe(messageInstructions(edit, { previousBlock: true }) + '\n');
+  expect(previous).not.toBe(messageInstructions(edit) + '\n');
+}, 60000);
 
 test('the message instructions name the shared tag and block limit and forbid quoting a block', () => {
   const { language, blocks } = answerUiLimits();
@@ -73,6 +110,38 @@ test('the chart handler the instructions show moves a value', async () => {
     guest.dispose();
   }
 });
+test('the trace in the instructions follows repeated visits to a line in either direction', async () => {
+  const player = '<player count={trace.length} step={i} onChange={setI} />';
+  const listing = '<code language="js" lines={source} mark={line} notes={[[line,state]]} />';
+  const setup = 'const [i,setI]=useState(0)';
+  const read = 'const [line,state]=trace[i]';
+  for (const text of [instructions(), messageInstructions()]) {
+    for (const fragment of [setup, read, player, listing]) expect(text).toContain(fragment);
+  }
+  const source = ['const nums = [3, 1, 4]', 'const answer = nums.reduce((acc, n) => {',
+    '  return acc * 10 + n', '}, 0)'];
+  const guest = (await createRuntime()).open();
+  try {
+    const body = wrap([
+      setup, 'const source=' + JSON.stringify(source),
+      'const trace=[[4,"acc = 0"],[3,"acc = 3"],[3,"acc = 31"],[3,"acc = 314"]]', read,
+    ].join('\n'), player + '\n' + listing);
+    let frame = compileAnswerUi(body).map((p) => guest.install(p)).at(-1);
+    if (!frame) throw Error('Missing trace');
+    for (const i of [1, 2, 3, 2, 0]) {
+      frame = guest.input(frame.revision, 0, viewChart(0, 0, i));
+      const n = [3, 1, 4].slice(0, i).reduce((acc, digit) => acc * 10 + digit, 0);
+      const line = i ? 3 : 4;
+      expect(frame.nodes).toMatchObject([
+        { items: [{ tag: 'player', step: i }] },
+        { items: [{ tag: 'code', lines: source, mark: [line], notes: [[line, 'acc = ' + n]] }] },
+      ]);
+    }
+  } finally {
+    guest.dispose();
+  }
+});
+
 test('the instructions ask for names on several markers and no colors in captions', () => {
   for (const text of [instructions(), messageInstructions()]) {
     expect(text).toContain('Write a name beside each of several markers.');
@@ -81,7 +150,7 @@ test('the instructions ask for names on several markers and no colors in caption
   }
   // The length with the tags for words, tables and drawings. Each new piece
   // of advice has to pay for itself here.
-  expect(messageInstructions().length).toBeLessThanOrEqual(33700);
+  expect(messageInstructions().length).toBeLessThanOrEqual(32000);
 });
 test('the instructions state the state seeds and text tones the compiler and guest accept', async () => {
   for (const text of [instructions(), messageInstructions()]) {
@@ -182,6 +251,8 @@ test('the instructions keep every control alive and math readable', () => {
       'Every control reads a useState value that its handler sets. A fixed value is text, never a control.'
     );
     expect(text).toContain('String, Number, Boolean,');
+    expect(text).toContain('at most 12 dots');
+    expect(text).toContain('positions within ±1e12');
     expect(text).toContain('ellipse: Fill & {cx:N,cy:N,rx:N,ry:N}');
   }
   expect(messageInstructions()).toContain('Write math as plain text, not LaTeX.');
@@ -210,6 +281,28 @@ test('every advertised example compiles, opens and says what its formula gives',
       guest.dispose();
     }
   }
+});
+
+test('the requested deliverable determines the message before the JSX rules apply', () => {
+  const [message, jsx] = messageInstructions().split('These rules apply only INSIDE each interactive block.');
+  expect(message).toContain('Prose only');
+  expect(message).toContain('Block only');
+  expect(message).toContain('Prose and block');
+  expect(message).toContain('Count words or characters');
+  expect(message).not.toContain('always include a working block');
+  expect(jsx).not.toContain('never at an end of the range');
+  expect(jsx).not.toContain('make those the controls');
+  expect(jsx).not.toContain('never one behind a switch');
+  expect(jsx).toMatch(/cells: \{[^\n]*\bcolumns\?:N/);
+  expect(message).toContain('every named case');
+  expect(message).toContain('signed inputs');
+  expect(message).toContain('teaching a result');
+  expect(message).toContain('order or state');
+  expect(message).toContain('visible result beyond the control');
+  expect(message).toContain('Do not label sections that already have a name');
+  expect(messageInstructions()).toContain('Check the first line before sending');
+  expect(message).toContain('use a player to reveal summands');
+  expect(jsx).toContain('step of at least 0.001');
 });
 
 test('the instructions keep words and example in agreement and follow-ups short', () => {

@@ -184,6 +184,17 @@ describe('React chat theme tokens', () => {
     );
   });
 
+  it.each(['text', 'muted', 'border', 'bg', 'surface', 'surface-alt', 'accent', 'on-accent'])(
+    'takes %s from a shared chat override, a forced scheme or the page, in order',
+    (role) => {
+      const first = (name: string) => ALL.find(
+        ({ file, property }) => file === 'chat/styles.css' && property === name
+      )?.value;
+      expect(first(`--tp-chat-${role}`)).toContain(`, var(--tp-forced-${role}, var(--ds-`);
+      expect(first(`--tp-forced-${role}`)).toContain(`var(--tp-auto-${role},`);
+    }
+  );
+
   it('keeps A2UI text typography and color through Markdown wrappers', () => {
     const css = stripComments(STYLESHEETS['chat/styles.css']);
     const rule = css.match(/\.a2ui-surface \.tp-markdown,\s*\.a2ui-surface \.tp-markdown :is\(p,[^)]+\)\s*\{([^}]+)\}/);
@@ -219,12 +230,12 @@ describe('React chat theme tokens', () => {
     const css = stripComments(STYLESHEETS['a2ui/styles.css']);
     for (const scheme of ['light', 'dark']) {
       const sel = `[data-theme="${scheme}"], [data-threadplane-chat-theme="${scheme}"]`;
-      expect(css).toContain(`:where(${sel}) .a2ui-surface`);
-      expect(css).toContain(`.a2ui-surface:where(${sel})`);
+      expect(css).toContain(`:where(${sel}) {\n  --tp-a2ui-scheme: ${scheme};`);
+      expect(css).toContain(`color-scheme: var(--tp-a2ui-scheme, ${scheme});`);
     }
-    // The attribute rules sit after the media query so they beat it.
-    expect(css.indexOf('[data-theme="dark"]')).toBeGreaterThan(
-      css.indexOf('@media (prefers-color-scheme: dark)'),
+    // As with chat, dark wins when both attributes sit on the same node.
+    expect(css.indexOf('--tp-a2ui-scheme: dark')).toBeGreaterThan(
+      css.indexOf('--tp-a2ui-scheme: light'),
     );
   });
 

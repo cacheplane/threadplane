@@ -223,5 +223,6 @@ def test_generate_reads_a_submitted_turn_and_a_regenerated_one(monkeypatch):
 
 
 def test_the_settings_are_neither_saved_nor_streamed():
-    assert "answer_ui_settings" not in graph.stream_channels
-    assert type(graph.channels["answer_ui_settings"]).__name__ == "UntrackedValue"
+    for key in ("answer_ui_settings", "answer_ui_rendered"):
+        assert key not in graph.stream_channels
+        assert type(graph.channels[key]).__name__ == "UntrackedValue"

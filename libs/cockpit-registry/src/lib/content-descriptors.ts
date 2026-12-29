@@ -164,7 +164,10 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
       'cockpit/langgraph/subgraphs/angular/src/app/agent-ref.ts',
       'cockpit/langgraph/subgraphs/angular/src/app/subgraphs.component.ts',
     ],
-    backendAssetPaths: ['cockpit/langgraph/subgraphs/python/src/graph.py'],
+    backendAssetPaths: [
+      'cockpit/langgraph/subgraphs/python/src/graph.py',
+      'cockpit/langgraph/subgraphs/python/src/delegation.py',
+    ],
     runtimeUrl: 'langgraph/subgraphs',
     devPort: 4305,
   },

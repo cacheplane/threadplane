@@ -1,8 +1,9 @@
 import type { AnswerUiNode, Frame, ViewItem } from './api';
 import { linear } from './view/color';
+import { box, histogram, type DistributionItem } from './view/distribution';
 import { boxIn, drawnHigh, groupsOf, inGroup, outOf } from './view/group';
 import { makeup } from './view/motion';
-import { markOf, rowMarks, rowsOf, startOf } from './view/part';
+import { emptyBoxLabel, markOf, rowMarks, rowsOf, startOf } from './view/part';
 import { timeText } from './view/text';
 import { arcPoints, pathPoints } from './view/path';
 
@@ -89,7 +90,7 @@ const cornered = (p: ViewItem): ViewItem =>
     : p;
 /** A path has a fill unless it is given a line around it and none. */
 const filled = (p: ViewItem) =>
-  p.tag === 'polygon' || (p.tag === 'path' && !!(p.fill || !p.stroke));
+  (p.tag === 'polygon' && !!p.fill) || (p.tag === 'path' && !!(p.fill || !p.stroke));
 /** How far a point is inside of a shape, or outside where it is negative. */
 function inside(p: ViewItem, x: number, y: number) {
   const { cx = 0, cy = 0, r = 0, rx = 0, ry = 0, points = [] } = p;
@@ -112,7 +113,8 @@ function inside(p: ViewItem, x: number, y: number) {
   const ends = p.tag === 'line' ? [[x1, y1], [x2, y2]] : points;
   let near = Infinity;
   let turns = 0;
-  for (let i = filled(p) ? 0 : 1; i < ends.length; i++) {
+  // A polygon's stroke includes the last side even with an empty interior.
+  for (let i = p.tag === 'polygon' || filled(p) ? 0 : 1; i < ends.length; i++) {
     const [ax, ay] = ends[(i || ends.length) - 1];
     const [bx, by] = ends[i];
     const [dx, dy] = [bx - ax, by - ay];
@@ -165,7 +167,7 @@ function draw(areas: Area[], items: ViewItem[], x: number, y: number, w: number)
     const stroke =
       p.stroke ?? (p.tag === 'line' || p.tag === 'arc' ? 'ink' : undefined);
     const half = stroke ? (p.strokeWidth ?? 1) / 2 : 0;
-    const open = p.tag === 'line' || (!!p.points && !filled(p));
+    const unfilled = p.outline || p.tag === 'line' || (!!p.points && !filled(p));
     const [l, t, r, b] = reach(p);
     const [left, top, right, bottom] = boxIn(group, [
       l - half,
@@ -186,7 +188,7 @@ function draw(areas: Area[], items: ViewItem[], x: number, y: number, w: number)
           ...outOf(group, (from + px - start) / scale, (above + py - y) / scale)
         );
         if (stroke && Math.abs(deep) <= half) return stroke;
-        return deep > 0 && !open ? fill : undefined;
+        return deep > 0 && !unfilled ? fill : undefined;
       },
     });
   }
@@ -298,6 +300,9 @@ const drawn = [
   'vectors',
   'runway',
   'player',
+  'numberline',
+  'strip',
+  'distribution',
 ];
 /**
  * One of those, about as the page has it: its name, its words, and a color
@@ -327,9 +332,10 @@ function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
   switch (p.tag) {
     case 'code': {
       const marks = Array.isArray(p.mark) ? p.mark : [];
+      const notes = new Map(p.notes);
       rows(
         (p.lines as string[]).map((line, i) => [
-          line,
+          notes.has(i + 1) ? line + '\n' + notes.get(i + 1) : line,
           p.add?.includes(i + 1)
             ? 'good note'
             : p.remove?.includes(i + 1)
@@ -487,6 +493,52 @@ function part(areas: Area[], p: ViewItem, x: number, y: number, w: number) {
       down += 28 + gap;
       break;
     }
+    case 'numberline': {
+      band('ink', 2);
+      if (p.interval) {
+        const { min = 0, max = 1 } = p;
+        const [lo, hi] = p.interval;
+        const left = share(lo, min, max);
+        band('signal', 6, x + left * w, (share(hi, min, max) - left) * w);
+      }
+      down += 32;
+      rows((p.ticks ?? []).map(([at, name]) => [at + ' ' + (name ?? '')]));
+      if (p.scrub) down += 40;
+      break;
+    }
+    case 'distribution': {
+      // Use the same bins and quartiles as the drawing. A sample can move
+      // inside one bin without changing the amount of paint on the page.
+      const item = p as DistributionItem;
+      if (item.kind === 'box') {
+        const { min, max, q1, q3 } = box(item);
+        const left = share(q1, min, max);
+        band('signal', 32, x + left * w, (share(q3, min, max) - left) * w);
+        down += 104;
+      } else {
+        const bins = histogram(item);
+        const peak = Math.max(...bins.map(({ count }) => count));
+        // Ranges at the left, counts at the right, adjacent bars between.
+        const chars = Math.max(...bins.map(({ low, high }) => low.length + high.length + 7));
+        const left = Math.min(w * 0.46, chars * 7) + 24;
+        down += 36;
+        for (const { count } of bins) {
+          band('signal', 26, x + left, ((w - left - 48) * count) / peak);
+          down += 26;
+        }
+      }
+      break;
+    }
+    case 'strip': {
+      const fractions = p.fractions ?? [];
+      const wholes = Math.max(1, ...fractions.map(([, n, d]) => Math.ceil(n / d)));
+      for (const [name, n, d] of fractions) {
+        rows([[name + ' ' + n + '/' + d]]);
+        band('signal', 26, x, (w * n) / (d * wholes));
+        down += 26 + gap;
+      }
+      break;
+    }
     case 'player':
       // Its buttons and its track, and what the step says.
       band('tint', 40);
@@ -502,7 +554,8 @@ const boxed = ['box', 'input', 'select', 'choice', 'note', 'badge', 'details'];
 function asks(items: ViewItem[], i: number, whole: boolean): number {
   const p = items[i];
   const { tag, columns = 1 } = p;
-  const long = wordsOf(p).map((text, n) => {
+  const caption = emptyBoxLabel(items, i);
+  const long = (caption ? [caption] : wordsOf(p)).map((text, n) => {
     const each =
       (solid.test(text) ? 16 : 8) * (p.size === 'large' || n ? 1.7 : 1);
     const parts = whole ? [text] : text.split(/\s/);
@@ -669,6 +722,9 @@ function lay(
     case 'compass':
     case 'vectors':
     case 'runway':
+    case 'numberline':
+    case 'strip':
+    case 'distribution':
     case 'player':
       return part(areas, p, x, y, w);
     case 'svg': {
@@ -680,8 +736,9 @@ function lay(
   const room = pad ? inner : w;
   const inside = within(items, i);
   let down = pad;
-  // Open, which is the most of it there is to see.
-  if (tag === 'details') down += write(areas, label, x + pad, y + down, room) + gap;
+  // Count details as open, and the label of a card only when it is visible.
+  if (tag === 'details' || emptyBoxLabel(items, i))
+    down += write(areas, label, x + pad, y + down, room) + gap;
   if (tag !== 'row' && tag !== 'grid') {
     for (const j of inside)
       down += lay(areas, items, j, x + pad, y + down, room) + gap;

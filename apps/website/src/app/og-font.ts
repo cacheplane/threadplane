@@ -29,10 +29,9 @@ export function satoriFonts(candidates: (OgFont | null)[]): OgFont[] | undefined
 }
 
 /**
- * Loads the shared card font set, which is the site's own: Archivo Black for
- * display type, Archivo for body, and JetBrains Mono for the eyebrow and
- * pills. Archivo Black is a single-weight family — there is no bold of it, so
- * nothing on a card should ask for one.
+ * Satori requires bundled static faces. Cards use Archivo Black for display,
+ * Archivo for body, and JetBrains Mono for the eyebrow and pills. The website
+ * loads its own variable Hanken Grotesk face through next/font.
  *
  * All four are bundled (see `./card/fonts`). They used to be fetched from
  * Google Fonts on every render, which is a network round trip inside an image

@@ -1,0 +1,191 @@
+{
+  "domain": "programming",
+  "area": "intent-continuity",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "callback-order",
+      "persona": "A developer reading a browser log",
+      "register": "console trace",
+      "need": "Follow a callback across task and microtask queues.",
+      "turns": [
+        {
+          "say": "I log A, call setTimeout(() => console.log(\"B\"), 0), queueMicrotask(() => console.log(\"C\")), then log D. What prints in a browser? Just the letters in order, no separators.",
+          "intent": "read-log",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 4,
+            "why": "A literal log makes the callback order easy to check.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use the original scheduling order.",
+            "mustBeTrue": [
+              "A and D run synchronously, then the microtask C and the timer B."
+            ],
+            "exactText": "ADCB"
+          }
+        },
+        {
+          "say": "Why is B last? Let me step through the log and see what’s still waiting.",
+          "intent": "trace-order",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Stepping separates registration from execution.",
+            "layout": "A sentence explaining the timer, then the trace.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step through the callbacks."
+              },
+              {
+                "kind": "code",
+                "purpose": "Mark the statement being executed."
+              }
+            ],
+            "interactions": [
+              "Step through the callbacks."
+            ],
+            "defaults": "Begin before the first log.",
+            "mustBeTrue": [
+              "C runs before the timer callback."
+            ]
+          }
+        },
+        {
+          "say": "Keep just the stepper, but put the microtask line before the timer line. No explanation this time.",
+          "intent": "change-mode",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "Moving the registration line changes what is waiting at each step.",
+            "layout": "One standalone interactive block.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Advance through the reordered code."
+              }
+            ],
+            "interactions": [
+              "Advance through the reordered code."
+            ],
+            "defaults": "Queue C before scheduling B.",
+            "mustBeTrue": [
+              "The log still ends in CB."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "player",
+        "code"
+      ]
+    },
+    {
+      "id": "utf-count",
+      "persona": "An engineer debugging a text counter",
+      "register": "bug report",
+      "need": "Distinguish UTF-8 byte counts from JavaScript length.",
+      "turns": [
+        {
+          "say": "Our input says 2 for \"ñ\" in one place and 1 in another. Explain that and give me a field where I can try other characters.",
+          "intent": "inspect-count",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Different units explain the two counters.",
+            "layout": "An explanation above an editable counter.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Answer the question before the example."
+              },
+              {
+                "kind": "unicode",
+                "purpose": "Type a different character and inspect the counts."
+              }
+            ],
+            "interactions": [
+              "Type a different character and inspect the counts."
+            ],
+            "defaults": "Start with precomposed ñ.",
+            "mustBeTrue": [
+              "Precomposed ñ takes two UTF-8 bytes and one UTF-16 code unit."
+            ]
+          }
+        },
+        {
+          "say": "Just the JavaScript expression for the byte count of a string called title, please.",
+          "intent": "copy-code",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The expression will be pasted into code.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Supply one pasteable expression."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Read the existing variable title.",
+            "mustBeTrue": [
+              "Use TextEncoder on title."
+            ]
+          }
+        },
+        {
+          "say": "I changed title to \"piñata\". What does that expression return? One digit.",
+          "intent": "read-count",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The question asks for one evaluated result.",
+            "layout": "A direct answer in Markdown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return only the requested value or copy."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Encode the six letters of piñata.",
+            "mustBeTrue": [
+              "The non-ASCII character adds one byte."
+            ],
+            "exactText": "7"
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "unicode",
+        "code"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,565 @@
+{
+  "domain": "programming",
+  "area": "conversation-routing",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "conversation-routing-01",
+      "persona": "Frontend developer filling in expected CSS values",
+      "register": "test fixture",
+      "need": "Record exact values of a clamped gap at two viewport widths.",
+      "turns": [
+        {
+          "say": "Our CSS grid gap is clamp(3px, 1vw, 6px). For each viewport I give you, reply with just the number of CSS pixels, no units. First width is 400px.",
+          "intent": "read-one-value",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The test needs one numeric expectation at the given width.",
+            "layout": "A single digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the gap in CSS pixels."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The viewport is 400 CSS pixels wide.",
+            "mustBeTrue": [
+              "One percent of 400 is 4, within the limits.",
+              "The entire response is 4."
+            ]
+          }
+        },
+        {
+          "say": "Use 240px instead.",
+          "intent": "correct-width",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "Only the width changes. The fixture still takes a bare number.",
+            "layout": "A single digit.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Return the clamped gap."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The viewport is 240 CSS pixels wide. Keep both limits.",
+            "mustBeTrue": [
+              "The preferred gap of 2.4px falls below the 3px minimum.",
+              "The entire response is 3."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "conversation-routing-02",
+      "persona": "Design system maintainer preparing a typography review",
+      "register": "prototype request",
+      "need": "Inspect how a CSS gap stops growing or shrinking as viewport width varies.",
+      "turns": [
+        {
+          "say": "I need a standalone preview for a design review, just the working controls and values. Our gap is clamp(3px, 1vw, 6px). Put the simulated viewport width on a slider from 200 to 800px in steps of 20. Show 1vw and the final gap in pixels. Start at 400px.",
+          "intent": "preview-gap",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "The designer needs a working preview without accompanying instructions.",
+            "layout": "A width slider above two labeled values.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the simulated viewport width in CSS pixels."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Display the preferred gap and the gap after clamping."
+              }
+            ],
+            "interactions": [
+              "Move to 200, 500 and 800px, then back to 400px. Read both values at every stop."
+            ],
+            "defaults": "Start the simulated viewport at 400px.",
+            "mustBeTrue": [
+              "Both values begin at 4px.",
+              "At 200px the values are 2px and 3px. At 500px both are 5px.",
+              "At 800px the values are 8px and 6px."
+            ]
+          }
+        },
+        {
+          "say": "Use 240px instead.",
+          "intent": "correct-width",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The correction changes the initial width of the requested standalone preview.",
+            "layout": "Keep the width slider and the paired readouts.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Set the simulated viewport width in CSS pixels."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Display the preferred gap and the gap after clamping."
+              }
+            ],
+            "interactions": [
+              "Increase the width to 400px and 800px, then restore 240px. Both readouts follow the slider."
+            ],
+            "defaults": "Start at 240px and retain the 200 to 800px range and 20px step.",
+            "mustBeTrue": [
+              "The opening readouts are 2.4px for 1vw and 3px for the gap.",
+              "At 400px both become 4px. At 800px they become 8px and 6px.",
+              "The preview still uses a 3px minimum and a 6px maximum."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slider",
+        "facts"
+      ]
+    },
+    {
+      "id": "conversation-routing-03",
+      "persona": "JavaScript developer testing a CSV writer",
+      "register": "test handoff",
+      "need": "Move from inspecting escaped values to writing individual test cases.",
+      "turns": [
+        {
+          "say": "Our CSV writer only wraps fields that contain commas or double quotes. It doubles any double quotes inside. Why do some labels get extra quotes? Let me switch between `Oak`, `Oak, Elm` and `Elm \"A\"` and see the exact exported field. Start with `Elm \"A\"`.",
+          "intent": "explain-escaping",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The reason for escaping is clearer when each exported value can be compared with its input.",
+            "layout": "Explain field boundaries and literal quotes, then show a label picker with the input and output.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain when a CSV field needs quotes and how embedded quotes survive."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Pick one of the three labels."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the raw label beside its exact CSV field."
+              }
+            ],
+            "interactions": [
+              "Select each label and return to the one containing double quotes. The two displayed strings must agree with the selection."
+            ],
+            "defaults": "Start with the label Elm \"A\". Use the stated rules for all three fields.",
+            "mustBeTrue": [
+              "Oak stays Oak.",
+              "Oak, Elm becomes \"Oak, Elm\" with one pair of surrounding quotes.",
+              "Elm \"A\" becomes \"Elm \"\"A\"\"\" with doubled interior quotes."
+            ]
+          }
+        },
+        {
+          "say": "Now I’m writing the tests. For each label I send, give me just one JavaScript assertion using assert.equal and encodeField. Start with `Oak`.",
+          "intent": "write-assertion",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The developer has switched to collecting source lines.",
+            "layout": "One assertion with no commentary.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Provide one copyable JavaScript assertion."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use Oak as the input label.",
+            "mustBeTrue": [
+              "The assertion is equivalent to assert.equal(encodeField('Oak'), 'Oak').",
+              "The expected string contains no literal quote characters."
+            ]
+          }
+        },
+        {
+          "say": "Try `Oak, Elm` instead.",
+          "intent": "change-input",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The second input belongs to the same set of test assertions.",
+            "layout": "One JavaScript assertion only.",
+            "elements": [
+              {
+                "kind": "code",
+                "purpose": "Provide one copyable JavaScript assertion."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The comma and space are part of one label.",
+            "mustBeTrue": [
+              "The assertion is equivalent to assert.equal(encodeField('Oak, Elm'), '\"Oak, Elm\"').",
+              "The expected field includes two literal double quotes and no record terminator."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "facts",
+        "code"
+      ]
+    },
+    {
+      "id": "conversation-routing-05",
+      "persona": "Maintainer teaching a teammate about CSV exports",
+      "register": "pair programming",
+      "need": "Demonstrate how a single label stays in one CSV field as its punctuation changes.",
+      "turns": [
+        {
+          "say": "We enclose CSV fields in double quotes only when they contain a comma or a double quote, doubling any literal double quotes. What exact field do we write for `Elm \"A\"`? Just the raw field, please.",
+          "intent": "read-field",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 11,
+            "why": "The maintainer asks for the literal characters of one field.",
+            "layout": "One raw CSV field without formatting.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Preserve the spaces and all six double quotes."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The input label contains two literal double quotes.",
+            "mustBeTrue": [
+              "The complete answer is \"Elm \"\"A\"\"\" including the outer quotes."
+            ]
+          }
+        },
+        {
+          "say": "I’m walking a teammate through this now. For each example explain why the field looks that way, then let us switch among `Oak`, `Oak, Elm` and `Elm \"A\"` to compare raw and exported values. Open on `Oak`.",
+          "intent": "teach-escaping",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The teaching example now calls for an explanation and a working comparison.",
+            "layout": "Describe the absence of special characters in Oak, followed by a selector and paired strings.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain when a CSV field needs quotes and how embedded quotes survive."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Pick one of the three labels."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the raw label beside its exact CSV field."
+              }
+            ],
+            "interactions": [
+              "Choose each punctuated label, then return to Oak. Check the raw and encoded values together."
+            ],
+            "defaults": "Open with Oak selected.",
+            "mustBeTrue": [
+              "Oak stays Oak.",
+              "Oak, Elm becomes \"Oak, Elm\" with one pair of surrounding quotes.",
+              "Elm \"A\" becomes \"Elm \"\"A\"\"\" with doubled interior quotes."
+            ]
+          }
+        },
+        {
+          "say": "Try `Oak, Elm` instead.",
+          "intent": "change-input",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The new example needs the explanation and comparison established for the lesson.",
+            "layout": "Explain why the comma must stay inside the field. Open the comparison on the new label.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain when a CSV field needs quotes and how embedded quotes survive."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Pick one of the three labels."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the raw label beside its exact CSV field."
+              }
+            ],
+            "interactions": [
+              "Switch to Oak, then to the quoted label and back to the one with a comma."
+            ],
+            "defaults": "Select the single label Oak, Elm and show its surrounding CSV quotes immediately.",
+            "mustBeTrue": [
+              "An unquoted comma would separate two fields.",
+              "Oak stays Oak.",
+              "Oak, Elm becomes \"Oak, Elm\" with one pair of surrounding quotes.",
+              "Elm \"A\" becomes \"Elm \"\"A\"\"\" with doubled interior quotes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "choice",
+        "facts"
+      ]
+    },
+    {
+      "id": "conversation-routing-06",
+      "persona": "Developer mentoring a new hire on work scheduling",
+      "register": "tutorial",
+      "need": "Explain how the order of removal changes which job waits through two removals.",
+      "turns": [
+        {
+          "say": "I have an empty FIFO queue. I add A, add B, remove one job, add C, then remove one job. Which job is left? Give me just its letter.",
+          "intent": "read-remaining",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 1,
+            "why": "The five operations determine one remaining job.",
+            "layout": "One capital letter.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the job still waiting."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Start empty before adding A. Add A, add B, remove one, add C, remove one.",
+            "mustBeTrue": [
+              "The complete answer is C."
+            ]
+          }
+        },
+        {
+          "say": "For each data structure we cover, explain why those jobs come out in that order and give me a replay I can step through both ways. Show the waiting jobs and removal history after every operation. Start with that queue.",
+          "intent": "teach-removals",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner needs the reason for the order and a replay showing the intermediate states.",
+            "layout": "Explain oldest first, then put a step control beside the waiting jobs and removal history.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how the removal rule determines which item leaves next."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step backward or forward by one operation."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display all waiting items in order."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the most recent operation and what has been removed."
+              }
+            ],
+            "interactions": [
+              "Step through all five operations, then back across both removals. Return to the empty start. The waiting items and removal history must both rewind."
+            ],
+            "defaults": "Start empty before adding A. Add A, add B, remove one, add C, remove one.",
+            "mustBeTrue": [
+              "The queue removes the longest waiting job each time.",
+              "The first removal returns A, leaving B.",
+              "Adding C leaves B and C waiting.",
+              "The second removal returns B, leaving only C."
+            ]
+          }
+        },
+        {
+          "say": "Use a stack instead.",
+          "intent": "change-discipline",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The next lesson changes only the removal rule. Keep the explanation and replay.",
+            "layout": "Explain newest first, followed by the same operations with the stack top identified.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain how the removal rule determines which item leaves next."
+              },
+              {
+                "kind": "player",
+                "purpose": "Step backward or forward by one operation."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display all waiting items in order."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the most recent operation and what has been removed."
+              }
+            ],
+            "interactions": [
+              "Step through all five operations, then back across both removals. Return to the empty start. The waiting items and removal history must both rewind."
+            ],
+            "defaults": "Start empty before adding A. Add A, add B, remove one, add C, remove one.",
+            "mustBeTrue": [
+              "Each removal takes the most recently added job still present.",
+              "The first removal returns B, leaving A.",
+              "Adding C leaves A and C with C on top.",
+              "The second removal returns C, leaving only A."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "player",
+        "cells",
+        "facts"
+      ]
+    },
+    {
+      "id": "conversation-routing-07",
+      "persona": "Frontend developer building a self-service demo",
+      "register": "component request",
+      "need": "Provide a standalone stepper for comparing queue and stack behavior one run at a time.",
+      "turns": [
+        {
+          "say": "A FIFO queue starts empty. My test adds A, adds B, removes one, adds C, then removes one. Which two items come out in order? Just the letters separated by a comma.",
+          "intent": "read-removals",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "maxCharacters": 3,
+            "why": "The test only needs the short output sequence.",
+            "layout": "Two letters with a comma between them.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the two removed items in order."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Start empty before adding A. Add A, add B, remove one, add C, remove one.",
+            "mustBeTrue": [
+              "The complete answer is A,B."
+            ]
+          }
+        },
+        {
+          "say": "I want a standalone demo for the team page. Just the working replay, no write-up. Let me step forward and back through those five operations and see the waiting items and the removal history. Begin with the empty queue.",
+          "intent": "build-replay",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The replay itself is the deliverable.",
+            "layout": "Show the step control, waiting items and removed items together.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Step backward or forward by one operation."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display all waiting items in order."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the most recent operation and what has been removed."
+              }
+            ],
+            "interactions": [
+              "Step through all five operations, then back across both removals. Return to the empty start. The waiting items and removal history must both rewind."
+            ],
+            "defaults": "Start empty before adding A. Add A, add B, remove one, add C, remove one.",
+            "mustBeTrue": [
+              "The first removal returns A, leaving B.",
+              "Adding C leaves B and C waiting.",
+              "The second removal returns B, leaving only C."
+            ]
+          }
+        },
+        {
+          "say": "Use a stack instead.",
+          "intent": "change-discipline",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The team page still needs the working replay on its own.",
+            "layout": "Keep the step control and removal history. Label the top of the stack.",
+            "elements": [
+              {
+                "kind": "player",
+                "purpose": "Step backward or forward by one operation."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display all waiting items in order."
+              },
+              {
+                "kind": "facts",
+                "purpose": "Show the most recent operation and what has been removed."
+              }
+            ],
+            "interactions": [
+              "Step through all five operations, then back across both removals. Return to the empty start. The waiting items and removal history must both rewind."
+            ],
+            "defaults": "Start empty before adding A. Add A, add B, remove one, add C, remove one.",
+            "mustBeTrue": [
+              "The first removal returns B, leaving A.",
+              "Adding C leaves A and C with C on top.",
+              "The second removal returns C, leaving only A."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "player",
+        "cells",
+        "facts"
+      ]
+    }
+  ]
+}

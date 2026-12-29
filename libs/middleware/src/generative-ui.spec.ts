@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  AIMessageChunk,
+  ChatMessage,
+  HumanMessage,
+  SystemMessage,
+  ToolMessage,
+  type BaseMessage,
+} from '@langchain/core/messages';
 import { FakeListChatModel } from '@langchain/core/utils/testing';
 import { END, MessagesAnnotation, START, StateGraph } from '@langchain/langgraph';
 import { describe, expect, it, vi } from 'vitest';
@@ -126,6 +134,149 @@ describe('answerUiNode', () => {
   it('rejects blank instructions', () => {
     const model = modelReturning(new AIMessage({ id: 'run-1', content: 'Answer' }));
     expect(() => answerUiNode(model, ' \n')).toThrow('Missing interactive answer instructions');
+  });
+
+  it('resolves instructions anew from only the last three human turns, in order', async () => {
+    const result = new AIMessage({ id: 'run-1', content: 'Answer' });
+    const sent: BaseMessage[][] = [];
+    const model = {
+      async invoke(messages: BaseMessage[]) {
+        sent.push(messages);
+        return result;
+      },
+    };
+    const resolve = vi.fn((questions: readonly string[] = []) =>
+      questions.at(-1) ? 'Text rules' : 'Default rules'
+    );
+    const node = answerUiNode(model, resolve);
+    const image = { type: 'image_url', image_url: { url: 'https://example.org/img' } } as const;
+    const messages = [
+      new HumanMessage('Older'),
+      new HumanMessage('First'),
+      new SystemMessage('System'),
+      new ChatMessage('Second', 'user'),
+      new ChatMessage('Other', 'assistant'),
+      new AIMessage('Assistant'),
+      new ToolMessage({ content: 'Tool', tool_call_id: 'call-1' }),
+      new HumanMessage({
+        content: [{ type: 'text', text: 'Third ' }, image, { type: 'text', text: 'turn' }],
+      }),
+    ];
+    const update = await node({ messages }, {});
+    const next = [...messages, result, new HumanMessage({ content: [image] })];
+    await node({ messages: next }, {});
+    await node({ messages: [] }, {});
+    expect(resolve.mock.calls).toEqual([
+      [['First', 'Second', 'Third turn']],
+      [['Second', 'Third turn', '']],
+      [[]],
+    ]);
+    expect(sent.map(([first]) => first.text)).toEqual([
+      'Text rules',
+      'Default rules',
+      'Default rules',
+    ]);
+    expect(sent[0].slice(1)).toEqual(messages);
+    expect(sent[1].slice(1)).toEqual(next);
+    expect(update.messages).toEqual([result]);
+  });
+
+  it('bounds each question by Unicode code points without shortening the model input', async () => {
+    const tail = '🍏'.repeat(8191) + '?';
+    const question = new HumanMessage('Discard' + tail);
+    const model = modelReturning(new AIMessage({ id: 'run-1', content: 'Answer' }));
+    const resolve = vi.fn(() => 'Format rules');
+    await answerUiNode(model, resolve)({ messages: [question] }, {});
+    expect(resolve).toHaveBeenCalledWith([tail]);
+    expect(question.text).toBe('Discard' + tail);
+  });
+
+  const block = '```answer-ui-v1\nprivate source\n```';
+  async function callsFor(...messages: BaseMessage[]) {
+    const resolve = vi.fn(() => 'Format rules');
+    const model = modelReturning(new AIMessage({ id: 'run-1', content: 'Answer' }));
+    await answerUiNode(model, resolve)({ messages }, {});
+    return resolve.mock.calls;
+  }
+  const first = new HumanMessage('First');
+  const last = new HumanMessage('Last');
+
+  it('reports just a flag for the final AI reply of the preceding user turn', async () => {
+    const calls = await callsFor(
+      new ChatMessage('First', 'user'),
+      new AIMessage({ content: '', tool_calls: [{ name: 'read', args: {}, id: '1' }] }),
+      new ToolMessage({ content: 'Tool', tool_call_id: '1' }),
+      new AIMessage({
+        content: [
+          { type: 'text', text: 'Explanation\r\n~~~ threadplane-' },
+          { type: 'text', text: 'ui-v1\rprivate source\r  ~~~~\t' },
+        ],
+      }),
+      new SystemMessage('Instructions'),
+      last
+    );
+    expect(calls).toEqual([[['First', 'Last'], { previousBlock: true }]]);
+  });
+
+  it('ignores examples inside other fences and requires an explicit top-level close', async () => {
+    for (const text of [
+      '~~~md\n' + block + '\n~~~', ' ' + block, '> ' + block,
+      block.replace('v1', 'v1 example'), block.replace('v1', 'v2'),
+      block.slice(0, -3), block.slice(0, -3) + '~~~', block + ' tail',
+      block.replace('private source', ' '),
+    ]) {
+      expect(await callsFor(first, new AIMessage(text), last)).toEqual([[['First', 'Last']]]);
+    }
+    expect(await callsFor(first, new AIMessage('~~~js\ncode\n~~~\n' + block), last))
+      .toEqual([[['First', 'Last'], { previousBlock: true }]]);
+  });
+
+  it('never reaches back past a missing, nonfinal or ineligible reply', async () => {
+    const tool = new ToolMessage({ content: block, tool_call_id: '1' });
+    const interrupted = [
+      { finish_reason: 'stop', stopReason: 'LENGTH' },
+      { status: 'incomplete' },
+      { incomplete_details: {} },
+    ];
+    for (const messages of [
+      [],
+      [new AIMessage('Words')],
+      [new ChatMessage(block, 'assistant')],
+      [tool],
+      [new AIMessage(block), new AIMessage('Words')],
+      [new AIMessage(block), tool],
+      [new AIMessageChunk(block)],
+      [new AIMessage({ content: [{ type: 'reasoning', text: block }] })],
+      [new AIMessage({ content: block, tool_calls: [{ name: 'read', args: {}, id: '1' }] })],
+      [new AIMessage({ content: block, invalid_tool_calls: [{ name: 'bad', args: '{' }] })],
+      ...interrupted.map((response_metadata) => [new AIMessage({ content: block, response_metadata })]),
+    ]) {
+      expect(await callsFor(new HumanMessage('Older'), new AIMessage(block), first, ...messages, last))
+        .toEqual([[['Older', 'First', 'Last']]]);
+    }
+    expect(await callsFor(new AIMessage(block), last)).toEqual([[['Last']]]);
+    expect(await callsFor(first, last, new AIMessage(block), tool)).toEqual([[['First', 'Last']]]);
+  });
+
+  it('bounds all prior response text together in UTF-16 units before scanning', async () => {
+    const prefix = block + '\n🍏';
+    const reply = (extra: number) =>
+      new AIMessage({
+        content: [
+          { type: 'text', text: prefix },
+          { type: 'text', text: 'a'.repeat(65_536 - prefix.length + extra) },
+        ],
+      });
+    expect(await callsFor(first, reply(0), last))
+      .toEqual([[['First', 'Last'], { previousBlock: true }]]);
+    expect(await callsFor(first, reply(1), last)).toEqual([[['First', 'Last']]]);
+  });
+
+  it('rejects blank per-turn instructions before invoking the model', async () => {
+    const model = modelReturning(new AIMessage({ id: 'run-1', content: 'Answer' }));
+    const node = answerUiNode(model, () => ' \n');
+    await expect(node(state, {})).rejects.toThrow('Missing interactive answer instructions');
+    expect(model.invoke).not.toHaveBeenCalled();
   });
 
   it('prepends the instructions for the model and returns only the original message', async () => {

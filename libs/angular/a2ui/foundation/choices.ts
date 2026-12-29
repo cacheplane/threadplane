@@ -215,7 +215,7 @@ export class RadioButton extends Options {
 const pillStyles = `
 @layer tplane-a2ui {
  [role=group] {display:flex; flex-wrap:wrap; gap:var(--a2ui-spacing-2)}
- button {display:inline-flex;align-items:center;justify-content:center;gap:var(--a2ui-spacing-2);min-height:34px;font-weight:600;color:var(--accent);border:1px solid var(--a2ui-control-border,var(--a2ui-outline));padding:var(--a2ui-spacing-1) clamp(var(--a2ui-spacing-2),4%,var(--a2ui-spacing-4));border-radius:var(--a2ui-button-radius,999px)}
+ button {display:inline-flex;align-items:center;justify-content:center;gap:var(--a2ui-spacing-2);min-height:34px;font-weight:600;color:var(--accent);border:1px solid var(--a2ui-control-border,var(--a2ui-outline));padding:var(--a2ui-spacing-1) clamp(var(--a2ui-spacing-2),3%,var(--a2ui-spacing-4));border-radius:var(--a2ui-button-radius,999px)}
  button[aria-pressed=true] {background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
  button[aria-pressed=true]:hover {background:color-mix(in srgb,var(--accent) 80%,black)}
 }
@@ -240,6 +240,9 @@ const pillStyles = `
       button {
         border-radius: var(--a2ui-shape-extra-small);
         min-height: var(--a2ui-control-height, 40px);
+        min-width: var(--a2ui-control-height, 40px);
+        padding-inline: clamp(var(--a2ui-spacing-1), 2%, var(--a2ui-spacing-4));
+        gap: var(--a2ui-spacing-1);
         color: var(--accent);
       }
       button:first-child {

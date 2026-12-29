@@ -1,34 +1,36 @@
 /* A2UI surface tokens and the static basic-catalog components. Opt in by importing this file. */
 @layer tplane-a2ui {
 .a2ui-surface {
-  color-scheme: light;
-  --a2ui-surface: #ffffff;
-  --a2ui-on-surface: #0a0a0a;
-  --a2ui-on-surface-variant: #464646;
-  --a2ui-outline: #e5e5e5;
-  --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --a2ui-elevation-4: 0 8px 24px rgba(0, 0, 0, 0.16);
-  --a2ui-primary: #15253e;
-  --a2ui-error: #b91c1c;
+  color-scheme: var(--tp-a2ui-scheme, light);
+  --a2ui-surface: var(--tp-a2ui-surface, var(--ds-surface, #ffffff));
+  --a2ui-on-surface: var(--tp-a2ui-on-surface, var(--ds-text-primary, #0a0a0a));
+  --a2ui-on-surface-variant: var(--tp-a2ui-on-surface-variant, var(--ds-text-secondary, #464646));
+  --a2ui-outline: var(--tp-a2ui-outline, var(--ds-border, #e7e9ed));
+  --a2ui-elevation-1: none;
+  --a2ui-elevation-4: var(--tp-a2ui-elevation-4, 0 8px 16px rgba(0, 0, 0, 0.14));
+  --a2ui-primary: var(--tp-a2ui-primary, var(--ds-accent, #15253e));
+  --a2ui-error: var(--tp-a2ui-error, #b91c1c);
+  --a2ui-scrim: var(--tp-a2ui-scrim, rgba(0, 0, 0, 0.4));
+  --a2ui-input-bg: var(--tp-a2ui-input-bg, var(--ds-surface, #ffffff));
+  --a2ui-on-primary: var(--tp-a2ui-on-primary, var(--ds-accent-contrast, var(--ds-text-inverted, #ffffff)));
+  --a2ui-primary-hover: var(--tp-a2ui-primary-hover, var(--ds-accent-hover, #0e1b2e));
+  --a2ui-surface-variant: var(--tp-a2ui-surface-variant, var(--ds-surface-tinted, #f6f7f9));
   --a2ui-label: var(--a2ui-on-surface-variant);
-  --a2ui-scrim: rgba(0, 0, 0, 0.4);
-  --a2ui-input-bg: #ffffff;
-  --a2ui-on-primary: #ffffff;
-  --a2ui-primary-hover: #0e1b2e;
-  --a2ui-surface-variant: #f5f5f5;
   --a2ui-typography-label-size: 14px;
   --a2ui-typography-label-weight: 600;
   --a2ui-caption: var(--a2ui-on-surface-variant);
-  --a2ui-spacing-1: 4px;
-  --a2ui-spacing-2: 8px;
-  --a2ui-spacing-3: 12px;
-  --a2ui-spacing-4: 16px;
-  --a2ui-spacing-5: 24px;
-  --a2ui-shape-extra-small: 4px;
-  --a2ui-shape-small: 6px;
-  --a2ui-shape-medium: 8px;
-  --a2ui-shape-large: 16px;
-  --a2ui-shape-extra-large: 28px;
+  --a2ui-spacing-1: var(--ds-space-1, 4px);
+  --a2ui-spacing-2: var(--ds-space-2, 8px);
+  --a2ui-spacing-3: var(--ds-space-3, 12px);
+  --a2ui-spacing-4: var(--ds-space-4, 16px);
+  --a2ui-spacing-5: var(--ds-space-6, 24px);
+  --a2ui-spacing-6: var(--ds-space-8, 32px);
+  --a2ui-spacing-7: var(--ds-space-10, 40px);
+  --a2ui-shape-extra-small: var(--ds-radius-sm, 6px);
+  --a2ui-shape-small: var(--ds-radius-md, 8px);
+  --a2ui-shape-medium: var(--ds-radius-lg, 12px);
+  --a2ui-shape-large: var(--ds-radius-xl, 16px);
+  --a2ui-shape-extra-large: var(--ds-radius-full, 999px);
   --a2ui-typography-h1-size: 32px;
   --a2ui-typography-h1-weight: 700;
   --a2ui-typography-h1-line-height: 1.2;
@@ -52,64 +54,60 @@
   --a2ui-typography-caption-line-height: 1.4;
   min-width: 0;
   color: var(--a2ui-on-surface);
+  font-family: var(--a2ui-font-family, var(--tplane-chat-font-family, var(--ds-font-sans, "Hanken Grotesk", system-ui, -apple-system, sans-serif)));
   font-size: var(--a2ui-typography-body-size);
   line-height: var(--a2ui-typography-body-line-height);
   overflow-wrap: anywhere;
 }
 @media (prefers-color-scheme: dark) {
   .a2ui-surface {
-    color-scheme: dark;
-    --a2ui-surface: #1c1c1c;
-    --a2ui-on-surface: #f5f5f5;
-    --a2ui-on-surface-variant: #c8c8c8;
-    --a2ui-outline: #2d2d2d;
-    --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --a2ui-elevation-4: 0 8px 24px rgba(0, 0, 0, 0.5);
-    --a2ui-primary: #ffaf00;
-    --a2ui-error: #fca5a5;
-    --a2ui-scrim: rgba(0, 0, 0, 0.6);
-    --a2ui-input-bg: #1c1c1c;
-    --a2ui-on-primary: #0a0a0a;
-    --a2ui-primary-hover: #ffc233;
-    --a2ui-surface-variant: #2c2c2c;
+    color-scheme: var(--tp-a2ui-scheme, dark);
+    --a2ui-surface: var(--tp-a2ui-surface, var(--ds-surface, #15253e));
+    --a2ui-on-surface: var(--tp-a2ui-on-surface, var(--ds-text-primary, #f5f5f5));
+    --a2ui-on-surface-variant: var(--tp-a2ui-on-surface-variant, var(--ds-text-secondary, #c8c8c8));
+    --a2ui-outline: var(--tp-a2ui-outline, var(--ds-border, #ffffff1f));
+    --a2ui-elevation-1: none;
+    --a2ui-elevation-4: var(--tp-a2ui-elevation-4, 0 8px 16px rgba(0, 0, 0, 0.45));
+    --a2ui-primary: var(--tp-a2ui-primary, var(--ds-accent, #ffaf00));
+    --a2ui-error: var(--tp-a2ui-error, #fca5a5);
+    --a2ui-scrim: var(--tp-a2ui-scrim, rgba(0, 0, 0, 0.6));
+    --a2ui-input-bg: var(--tp-a2ui-input-bg, var(--ds-surface, #15253e));
+    --a2ui-on-primary: var(--tp-a2ui-on-primary, var(--ds-accent-contrast, var(--ds-text-inverted, #0a0a0a)));
+    --a2ui-primary-hover: var(--tp-a2ui-primary-hover, var(--ds-accent-hover, #ffc233));
+    --a2ui-surface-variant: var(--tp-a2ui-surface-variant, var(--ds-surface-tinted, #1b2e4d));
   }
 }
-/* Theme attribute, as in Angular chat: data-theme or data-threadplane-chat-theme
-   on an ancestor forces a scheme over prefers-color-scheme. A theme file
-   (:root .a2ui-surface) still outranks these. */
-:where([data-theme="light"], [data-threadplane-chat-theme="light"]) .a2ui-surface,
-.a2ui-surface:where([data-theme="light"], [data-threadplane-chat-theme="light"]) {
-  color-scheme: light;
-  --a2ui-surface: #ffffff;
-  --a2ui-on-surface: #0a0a0a;
-  --a2ui-on-surface-variant: #464646;
-  --a2ui-outline: #e5e5e5;
-  --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.06);
-  --a2ui-elevation-4: 0 8px 24px rgba(0, 0, 0, 0.16);
-  --a2ui-primary: #15253e;
-  --a2ui-error: #b91c1c;
-  --a2ui-scrim: rgba(0, 0, 0, 0.4);
-  --a2ui-input-bg: #ffffff;
-  --a2ui-on-primary: #ffffff;
-  --a2ui-primary-hover: #0e1b2e;
-  --a2ui-surface-variant: #f5f5f5;
+/* Inherit the closest explicit theme, including a theme on the surface itself.
+   A preset or an app override still wins via the public --a2ui-* properties. */
+:where([data-theme="light"], [data-threadplane-chat-theme="light"]) {
+  --tp-a2ui-scheme: light;
+  --tp-a2ui-surface: #ffffff;
+  --tp-a2ui-on-surface: #0a0a0a;
+  --tp-a2ui-on-surface-variant: #464646;
+  --tp-a2ui-outline: #e7e9ed;
+  --tp-a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.14);
+  --tp-a2ui-primary: #15253e;
+  --tp-a2ui-error: #b91c1c;
+  --tp-a2ui-scrim: rgba(0, 0, 0, 0.4);
+  --tp-a2ui-input-bg: #ffffff;
+  --tp-a2ui-on-primary: #ffffff;
+  --tp-a2ui-primary-hover: #0e1b2e;
+  --tp-a2ui-surface-variant: #f6f7f9;
 }
-:where([data-theme="dark"], [data-threadplane-chat-theme="dark"]) .a2ui-surface,
-.a2ui-surface:where([data-theme="dark"], [data-threadplane-chat-theme="dark"]) {
-  color-scheme: dark;
-  --a2ui-surface: #1c1c1c;
-  --a2ui-on-surface: #f5f5f5;
-  --a2ui-on-surface-variant: #c8c8c8;
-  --a2ui-outline: #2d2d2d;
-  --a2ui-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --a2ui-elevation-4: 0 8px 24px rgba(0, 0, 0, 0.5);
-  --a2ui-primary: #ffaf00;
-  --a2ui-error: #fca5a5;
-  --a2ui-scrim: rgba(0, 0, 0, 0.6);
-  --a2ui-input-bg: #1c1c1c;
-  --a2ui-on-primary: #0a0a0a;
-  --a2ui-primary-hover: #ffc233;
-  --a2ui-surface-variant: #2c2c2c;
+:where([data-theme="dark"], [data-threadplane-chat-theme="dark"]) {
+  --tp-a2ui-scheme: dark;
+  --tp-a2ui-surface: #15253e;
+  --tp-a2ui-on-surface: #f5f5f5;
+  --tp-a2ui-on-surface-variant: #c8c8c8;
+  --tp-a2ui-outline: #ffffff1f;
+  --tp-a2ui-elevation-4: 0 8px 16px rgba(0, 0, 0, 0.45);
+  --tp-a2ui-primary: #ffaf00;
+  --tp-a2ui-error: #fca5a5;
+  --tp-a2ui-scrim: rgba(0, 0, 0, 0.6);
+  --tp-a2ui-input-bg: #15253e;
+  --tp-a2ui-on-primary: #0a0a0a;
+  --tp-a2ui-primary-hover: #ffc233;
+  --tp-a2ui-surface-variant: #1b2e4d;
 }
 .a2ui-surface .tp-markdown > :is(p, h1, h2, h3, h4, h5, h6) {
   margin-block: 0;

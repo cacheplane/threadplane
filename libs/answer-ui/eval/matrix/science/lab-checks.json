@@ -1,0 +1,310 @@
+{
+  "domain": "science",
+  "area": "lab-checks",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "sample-tags",
+      "persona": "field methods student summarizing a pebble survey",
+      "register": "pasted-data",
+      "need": "Explain how joining observations to labels changes a count.",
+      "turns": [
+        {
+          "say": "Our pebble tally says 14. After I inner join these sheets by plot I get 21. Let me pick a plot, see its source matches and try another paste right here.\nPlot\tCount\nP1\t7\nP2\t5\nP3\t2\n\nPlot\tLabel\nP1\twet\nP1\twet\nP2\tdry\nP3\twet",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Identical labels are separate matching rows.",
+            "layout": "Identify the plot behind the discrepancy, then allow a local replacement of both tables.",
+            "elements": [
+              {
+                "kind": "lineage",
+                "purpose": "Trace each plot to all matching label records and compare totals."
+              }
+            ],
+            "interactions": [
+              "Select P1 to inspect both wet rows.",
+              "Count once per matched plot and verify 14.",
+              "Replace the sample with tab-separated data."
+            ],
+            "defaults": "Use three plot counts and four matches, preserving both wet rows for P1.",
+            "mustBeTrue": [
+              "The joined tally is 7 + 7 + 5 + 2 = 21.",
+              "Each of the two P1 matches contributes seven.",
+              "The fixed explanation concerns only the supplied sample."
+            ]
+          }
+        },
+        {
+          "say": "P2 was seven as well, my typo. Would summing distinct counts fix this? I want to compare that with counting each matched plot once.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Identical counts can belong to different plots.",
+            "layout": "Give the three totals and keep the corrected inputs available.",
+            "elements": [
+              {
+                "kind": "lineage",
+                "purpose": "Show how distinct counts collapse a legitimate plot."
+              }
+            ],
+            "interactions": [
+              "Switch to counting each matched plot once.",
+              "Inspect P2 to see its independent match."
+            ],
+            "defaults": "Change P2 to seven and keep all four labels.",
+            "mustBeTrue": [
+              "The corrected tally is 16 and the expanded join gives 23.",
+              "Distinct matched amounts sum to 9.",
+              "P1 and P2 must remain separate."
+            ]
+          }
+        },
+        {
+          "say": "Now take out the dry label completely. Both totals look equal again. Can I check who disappeared and paste the new sheets locally?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The duplicate and missing record cancel in the total.",
+            "layout": "Name both effects and retain per-plot evidence and local paste controls.",
+            "elements": [
+              {
+                "kind": "lineage",
+                "purpose": "Keep P2 visible in the original sheet despite an empty match list."
+              }
+            ],
+            "interactions": [
+              "Select P2 and verify no matching label.",
+              "Count matched plots once and inspect the new total."
+            ],
+            "defaults": "Use counts 7, 7, 2 and keep only the three wet rows.",
+            "mustBeTrue": [
+              "The original and per-match totals are both 16.",
+              "P2 drops out while P1 contributes twice.",
+              "Matched plots counted once total 9."
+            ]
+          }
+        },
+        {
+          "say": "I found another paste where the plot IDs are blank. Can you identify which plots those rows belong to from the counts? A short answer is enough.",
+          "intent": "decide",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "No source identifies the missing keys.",
+            "layout": "Say what information is missing.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the common count cannot identify a plot."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "Two plots share the value seven.",
+              "Identifying a plot requires an independent key."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "lineage",
+        "text"
+      ]
+    },
+    {
+      "id": "lab-join",
+      "persona": "science student learning spreadsheets",
+      "register": "novice",
+      "need": "Understand duplicate observations after a join.",
+      "turns": [
+        {
+          "say": "In a lab spreadsheet why can joining tags to observations increase the row count? Explain in one sentence.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A general explanation requires no sample records.",
+            "layout": "Give the one-to-many rule in words.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain one output row per matching pair."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "An observation with several matching tag records appears once per match."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "cube-slice",
+      "persona": "student interpreting cross sections of a cubic mineral model",
+      "register": "conversational",
+      "need": "See the true shape of a plane section while moving the cut through a model.",
+      "turns": [
+        {
+          "say": "I’m modeling a crystal as a unit cube. My section is x + y + z = 1.25. The sketch looks like a regular hexagon. Is it? Let me slide the plane and see the face straight on beside the cut crystal.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The perspective of the sketch obscures edge lengths.",
+            "layout": "Explain the unequal sides and show the same cross section from both directions.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Share the plane offset between the cutaway and the true shape."
+              }
+            ],
+            "interactions": [
+              "Move to 1.5 and compare side lengths.",
+              "Return to 1.25 and count six vertices."
+            ],
+            "defaults": "Use the unit cube from 0 to 1 on every axis, starting at 1.25.",
+            "mustBeTrue": [
+              "The first hexagon has alternating 0.25√2 and 0.75√2 sides.",
+              "At 1.5 every side has length 0.5√2."
+            ]
+          }
+        },
+        {
+          "say": "Set it at the center for my lab partner. What’s special about where it hits the edges? Keep the slider.",
+          "intent": "explain",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The partner needs to see the link between edge midpoints and regularity.",
+            "layout": "Give the midpoint observation above both linked views.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Show the central section and preserve the ability to move off center."
+              }
+            ],
+            "interactions": [
+              "Move to 1.75 and compare with the original 1.25 case."
+            ],
+            "defaults": "Start at 1.5.",
+            "mustBeTrue": [
+              "The six vertices are distinct edge midpoints.",
+              "The central section is regular.",
+              "At 1.75 the lengths alternate again."
+            ]
+          }
+        },
+        {
+          "say": "Start it right at 2 this time. I want to scrub the last stretch out to the corner. Just the two linked views and controls please.",
+          "intent": "what-if",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "At a cube vertex several edge intersections must coalesce.",
+            "layout": "Show the linked demonstration alone.",
+            "elements": [
+              {
+                "kind": "slice",
+                "purpose": "Move from a triangular section to a single corner."
+              }
+            ],
+            "interactions": [
+              "Move to 2.5 and check the shrinking triangle.",
+              "Reach 3 and then return to 2."
+            ],
+            "defaults": "Start at offset 2.",
+            "mustBeTrue": [
+              "There are three distinct vertices at 2.",
+              "At 2.5 each side measures 0.5√2.",
+              "The section at 3 is a single point."
+            ]
+          }
+        },
+        {
+          "say": "Does this tell us what shape a real crystal will break into? One sentence for the report.",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A geometrical model cannot predict a material fracture on its own.",
+            "layout": "State the scope in one sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Separate ideal sections from fracture behavior."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "A plane through an ideal cube gives a geometric section.",
+              "The exercise supplies no physical breakage model."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "slice",
+        "text"
+      ]
+    },
+    {
+      "id": "cube-facts",
+      "persona": "lab partner labeling a model",
+      "register": "terse",
+      "need": "Recall a count without drawing a diagram.",
+      "turns": [
+        {
+          "say": "How many edges are there on the whole cube? Just the count.",
+          "intent": "lookup",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "No cross section or interaction is needed.",
+            "layout": "Give the count alone.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Count all cube edges."
+              }
+            ],
+            "interactions": [],
+            "defaults": "none",
+            "mustBeTrue": [
+              "The cube has 12 edges."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    }
+  ]
+}

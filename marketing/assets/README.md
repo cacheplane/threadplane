@@ -52,21 +52,12 @@ trust pills (or an author byline) opposite the plane + "Threadplane" wordmark.
   Read by `src/photos.ts` and embedded as a data URI.
 - `fonts/` and `authors/` are the directories copied into `dist/` by the Nx build assets array.
 
-### Keeping the palette honest
+### Card colours
 
-`src/brand.ts` duplicates the card kit's palette, because this package does not depend
-on apps/website and satori needs literals either way. `src/brand.spec.ts` reads
-`apps/website/src/app/card/tokens.ts` off disk and fails if a value drifts — a comment
-alone was the mechanism once, and the file went through an entire re-theme still
-claiming to match a palette that had changed underneath it, shipping retired colour
-into the media of live X posts. `marketing/assets/src/brand.ts` is also in the
-retired-hex scan in `apps/website/src/lib/brand-assets.spec.ts`.
-
-The same spec sweeps `brand`'s own keys, so a colour added here has to be either
-compared against a `CARD` token or exempted by name with a reason — a guard that
-only checks a hand-written list stops covering whatever the list forgot. The
-inlined plane is pinned the same way: its path data is asserted to match
-`apps/website/public/brand/mark.svg`, rather than a comment claiming they agree.
+The standalone renderer keeps literal colours in `src/brand.ts`. The palette check in
+`src/brand.spec.ts` compares every colour to the shared tokens used by the website
+card kit. When adding a colour, include its corresponding design token in the check.
+The same spec compares the inline plane path to `apps/website/public/brand/mark.svg`.
 
 ## Adding a template
 

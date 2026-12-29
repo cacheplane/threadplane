@@ -77,7 +77,7 @@ abstract class Container extends FoundationView {
         gap: 2px;
       }
       .connected > render-element {
-        --connected-padding: var(--a2ui-spacing-3);
+        --connected-padding: var(--a2ui-spacing-2);
         --button-shape: var(--a2ui-shape-extra-small);
       }
       .connected > render-element:focus-within {

@@ -1,0 +1,1202 @@
+{
+  "domain": "math",
+  "area": "geometry-measurement",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "geometry-measurement-01",
+      "persona": "craft teacher planning a tile activity",
+      "register": "conversational",
+      "need": "Compare area and perimeter for rectangles made with the same number of tiles.",
+      "turns": [
+        {
+          "say": "I have 24 little square tiles. Can you show the different rectangles I can make using all of them, and which has the shortest border?",
+          "intent": "compare",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Equal areas can hide different border lengths. The arrangement should correspond directly to the factor pairs.",
+            "layout": "Name the 4 by 6 rectangle and show a tiled preview linked to a short table.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "List dimensions 1 × 24, 2 × 12, 3 × 8 and 4 × 6 alongside their perimeter and fixed area. Selecting a row changes the preview."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Arrange all 24 tiles in the selected number of rows."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the perimeter in tile-edge units."
+              }
+            ],
+            "interactions": [
+              "Select 3 × 8 to see 22 edge units.",
+              "Select 1 × 24 to see 50 edge units."
+            ],
+            "defaults": "4 × 6 selected, perimeter 20.",
+            "mustBeTrue": [
+              "Every rectangle has 24 square units of area.",
+              "Distinct perimeters are 50, 28, 22 and 20.",
+              "A rotation does not create a different shape."
+            ]
+          }
+        },
+        {
+          "say": "What if I flip the problem round? Keep the border at 20 and let them see what happens to the area.",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The constraint reverses and the second dimension must now depend on the first.",
+            "layout": "Place the fixed perimeter above a whole-number width control and a changing rectangle.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose width from 1 to 9 tile lengths."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Draw width by (10 − width) square tiles."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show width, height and area, keeping the border at 20 edge units."
+              }
+            ],
+            "interactions": [
+              "At width 5, the square encloses 25 tiles.",
+              "At width 9, height is 1 and area is 9."
+            ],
+            "defaults": "Width 4, height 6, area 24.",
+            "mustBeTrue": [
+              "2(w + h) = 20 for every setting.",
+              "5 × 5 gives the greatest area of 25 square units."
+            ]
+          }
+        },
+        {
+          "say": "one question I can put on the board before I show either demo?",
+          "intent": "reformat",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The class needs a prediction to discuss before seeing the results.",
+            "layout": "Write one open question without the answer.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Ask whether two rectangles with equal borders must cover the same number of tiles and how to test the idea."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The question relates perimeter to area.",
+              "It leaves the answer for the class to discover."
+            ]
+          }
+        },
+        {
+          "say": "Turn that into a guessing game where they have to find the largest area with the border rule. Don't show the best one at the start.",
+          "intent": "procedure",
+          "dependsOn": [
+            1,
+            2
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The exercise needs a controlled search and feedback without revealing the optimum.",
+            "layout": "Start with a nonoptimal rectangle. Keep a best-so-far score and offer a way to test a guess and start over.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Choose a whole width from 1 to 9 with height determined by the border."
+              },
+              {
+                "kind": "cells",
+                "purpose": "Display the guessed rectangle with a total border of 20 edge units."
+              },
+              {
+                "kind": "button",
+                "purpose": "Check a guess and reset the round with separate actions."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Update the best area reached by a checked guess."
+              }
+            ],
+            "interactions": [
+              "Check 2 × 8 to record 16. Check 3 × 7 to raise it to 21.",
+              "Check 5 × 5 to reach 25 and see success.",
+              "Reset to clear the score and success message."
+            ],
+            "defaults": "Width 2, height 8, no guesses recorded and the target hidden.",
+            "mustBeTrue": [
+              "Every candidate has a perimeter of 20.",
+              "Only the square reaches the maximum of 25.",
+              "There is no requirement to use all 24 tiles in this game."
+            ]
+          }
+        },
+        {
+          "say": "I just realized we still have only those original tiles. Is the winning one possible?",
+          "intent": "decide",
+          "dependsOn": [
+            0,
+            1,
+            3
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The original material limit changes which rectangle is feasible.",
+            "layout": "Explain the shortfall and name the best arrangement the class can actually make.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Contrast the 25 tiles needed by the square with the 24 available, then give the 4 by 6 alternative."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The square requires one extra tile.",
+              "With at most 24 tiles and perimeter 20, the maximum attainable area is 24."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "cells",
+        "metric",
+        "slider",
+        "text",
+        "button"
+      ]
+    },
+    {
+      "id": "geometry-measurement-02",
+      "persona": "learner revising triangle area",
+      "register": "messy",
+      "need": "Distinguish perpendicular height from side length, including a height outside the base.",
+      "turns": [
+        {
+          "say": "base is 8cm and the top point is 5cm above it. why's the area still 20 when the triangle leans over??",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Moving a vertex parallel to the base tests the invariant directly.",
+            "layout": "Give the area, then draw an 8 cm horizontal base with a movable top point and a dashed height.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Keep the top point on a line 5 cm above the base. Mark the perpendicular with a right angle."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move the horizontal coordinate of the apex from 0 to 8."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Keep ½ × 8 × 5 = 20 cm² visible."
+              }
+            ],
+            "interactions": [
+              "Move the apex to the left end. The triangle becomes right-angled while the area remains 20 cm².",
+              "Return to the midpoint to recover the original shape."
+            ],
+            "defaults": "Apex over the midpoint of the base.",
+            "mustBeTrue": [
+              "The base and perpendicular height remain constant.",
+              "The slanted side length is irrelevant to this area formula."
+            ]
+          }
+        },
+        {
+          "say": "go further, like 2 cm past the right end. where does the height go then?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "For an obtuse triangle the perpendicular can land beyond the visible side.",
+            "layout": "Extend the baseline with dashes and drop a perpendicular from the new apex to that extension.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Place the apex at (10, 5) above a base from (0, 0) to (8, 0). Label the extra 2 cm separately."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Calculate area using the original base 8 cm and height 5 cm."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Foot of the height 2 cm past the right endpoint.",
+            "mustBeTrue": [
+              "The height is still 5 cm.",
+              "The extension adds nothing to the base length and the area remains 20 cm²."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "slider",
+        "formula"
+      ]
+    },
+    {
+      "id": "geometry-measurement-03",
+      "persona": "student reviewing the Pythagorean theorem",
+      "register": "novice",
+      "need": "Understand the square terms in the theorem and find a missing leg.",
+      "turns": [
+        {
+          "say": "Why do they keep drawing squares on that 3 4 5 triangle? What's that got to do with the long side?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The side lengths and their squares have different units, so the areas should be visible.",
+            "layout": "Connect the areas to the equation. Draw a right triangle and one outward-facing square attached to each side.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Label the triangle sides 3, 4 and 5, the right angle, and the square areas 9, 16 and 25."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Write 3² + 4² = 5² with 9 + 16 = 25 directly below."
+              }
+            ],
+            "interactions": [],
+            "defaults": "A 3 by 4 right triangle with hypotenuse 5.",
+            "mustBeTrue": [
+              "The squares on the two legs have a combined area of 25 square units.",
+              "The side opposite the right angle has length 5 units."
+            ]
+          }
+        },
+        {
+          "say": "mine has the 13 on the slant and a 5 on the bottom. can you walk me through that version?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The known long side changes which square is subtracted.",
+            "layout": "Assuming the same right-angle placement, mark the missing leg and connect each step of the calculation to the diagram.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Mark the right angle, base 5, hypotenuse 13 and unknown height."
+              },
+              {
+                "kind": "steps",
+                "purpose": "Start with 5² + h² = 13². Subtract 25 and take the positive square root."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the missing height in length units."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Hypotenuse 13 opposite the right angle.",
+            "mustBeTrue": [
+              "h² = 169 − 25 = 144.",
+              "The missing leg has length 12."
+            ]
+          }
+        },
+        {
+          "say": "and if there's no right angle marked can i still assume that?",
+          "intent": "decide",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A missing condition prevents a unique length from being inferred.",
+            "layout": "Say what would justify using the theorem and what remains unknown.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Mention a stated or otherwise established right angle as the needed information."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "Side lengths 5 and 13 alone do not determine the third side.",
+              "A slanted drawing alone does not prove a right angle."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "formula",
+        "steps",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-04",
+      "persona": "design student making a round sticker",
+      "register": "terse",
+      "need": "Correct a radius and diameter mix-up and explore how scaling affects circumference and area.",
+      "turns": [
+        {
+          "say": "Round sticker 8 cm across. I used π×8² and got 201. Why does the template say 50?",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A diameter labeled all the way across makes the factor of four clear.",
+            "layout": "Correct the radius before the calculation. Show the diameter and a distinct radial segment.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Draw a circle labeled 8 cm across and a center-to-rim radius labeled 4 cm."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Compare π × 4² = 16π cm² with the mistaken π × 8²."
+              }
+            ],
+            "interactions": [],
+            "defaults": "8 cm diameter, 4 cm radius.",
+            "mustBeTrue": [
+              "The correct area is about 50.27 cm².",
+              "Treating the diameter as the radius multiplies the area by four."
+            ]
+          }
+        },
+        {
+          "say": "I might double the size. Can I drag the diameter and compare the edge length as well as the area?",
+          "intent": "what-if",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The edge and the interior scale differently, so the same control should update both.",
+            "layout": "Keep a reference outline for the original and compare both results in the same units across sizes.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Vary diameter from 4 to 20 cm."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Show the selected circle and the original 8 cm outline at one scale."
+              },
+              {
+                "kind": "comparison-table",
+                "purpose": "Report diameter, circumference and area for the original and new circles."
+              }
+            ],
+            "interactions": [
+              "At 16 cm, the edge doubles to 16π cm and area quadruples to 64π cm².",
+              "At 4 cm, edge is 4π cm and area is 4π cm²."
+            ],
+            "defaults": "New diameter 16 cm, reference diameter 8 cm.",
+            "mustBeTrue": [
+              "Circumference is πd and area is πd²/4.",
+              "The reference circumference is 8π cm."
+            ]
+          }
+        },
+        {
+          "say": "For the larger one, edge length in mm to the nearest whole mm, nothing else",
+          "intent": "convert",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The deliverable is one rounded length with a unit.",
+            "layout": "Return 503 mm only.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Convert the doubled diameter of 16 cm to 160 mm before multiplying by π."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The circumference is 160π mm, rounded to 503 mm.",
+              "Use length units."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "formula",
+        "slider",
+        "comparison-table",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-05",
+      "persona": "student comparing two coordinate transformations",
+      "register": "pasted-data",
+      "need": "See how reflections move points and why the order of transformations can matter.",
+      "turns": [
+        {
+          "say": "A(1,1), B(4,1), C(2,3)\nCan you draw the reflection over the y-axis with the original still there?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The equal distances from the mirror line are the evidence for the coordinate rule.",
+            "layout": "Plot both triangles to a common scale, label corresponding vertices and mark the vertical mirror line.",
+            "elements": [
+              {
+                "kind": "plot",
+                "purpose": "Show ABC and its reflection with matching labels on each side of x = 0."
+              },
+              {
+                "kind": "table",
+                "purpose": "Pair each original coordinate with its reflected coordinate."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The y-axis is the mirror. The origin is visible.",
+            "mustBeTrue": [
+              "A′ = (−1, 1), B′ = (−4, 1), C′ = (−2, 3).",
+              "The y-coordinates are unchanged."
+            ]
+          }
+        },
+        {
+          "say": "Now slide the reflected one 2 right. Is that the same as sliding first then flipping?",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "One figure with an order selector can hold the original still and separate the two results.",
+            "layout": "Give the verdict. Display the start, the intermediate triangle and the result for the selected order.",
+            "elements": [
+              {
+                "kind": "segmented-control",
+                "purpose": "Switch between reflect then translate and translate then reflect."
+              },
+              {
+                "kind": "plot",
+                "purpose": "Use the same axes and scale in both orders. Keep x = 0 as the mirror."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show x ↦ −x + 2 or x ↦ −(x + 2)."
+              }
+            ],
+            "interactions": [
+              "Switch order. A finishes at (−3, 1) instead of (1, 1).",
+              "Switch back. B finishes at (−2, 1) and C at (0, 3)."
+            ],
+            "defaults": "Reflect first, then move 2 right.",
+            "mustBeTrue": [
+              "The two final triangles are four horizontal units apart.",
+              "All y-coordinates are preserved throughout."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "plot",
+        "table",
+        "segmented-control",
+        "formula"
+      ]
+    },
+    {
+      "id": "geometry-measurement-06",
+      "persona": "learner exploring radians",
+      "register": "conversational",
+      "need": "Connect angle in radians with the length of a circular arc and the unit circle.",
+      "turns": [
+        {
+          "say": "What does one radian actually look like? I can picture 90 degrees but radians feel made up.",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A radius and an arc of the same length give a visual definition.",
+            "layout": "Give the approximate degree value and identify equal lengths on a circle.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Start on the positive horizontal ray. Mark a one-radian counterclockwise arc and label it with the same length as the radius."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show θ = arc length / radius and 1 rad ≈ 57.3°."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Unit circle, one-radian arc.",
+            "mustBeTrue": [
+              "One radian subtends an arc equal in length to the radius.",
+              "1 radian is 180/π degrees."
+            ]
+          }
+        },
+        {
+          "say": "can I move it to pi over two and pi and watch what sine and cosine do?",
+          "intent": "visualize",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "A point moving around the unit circle connects an angle to two signed coordinates.",
+            "layout": "Keep the angle and projections visible together and label x as cosine and y as sine.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Move from 0 to 2π with quarter turns exactly reachable."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Mark the point on a unit circle with perpendicular projections onto both axes."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show cosine and sine with their signs and the current angle in radians."
+              }
+            ],
+            "interactions": [
+              "At π the point is (−1, 0).",
+              "At 3π/2 show (0, −1).",
+              "At 2π return to (1, 0)."
+            ],
+            "defaults": "π/2, point (0, 1).",
+            "mustBeTrue": [
+              "The coordinates are (cos θ, sin θ).",
+              "Quarter-turn values of zero display as zero."
+            ]
+          }
+        },
+        {
+          "say": "is that why sine never gets past 1?",
+          "intent": "explain",
+          "dependsOn": [
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The previous diagram already contains the reason.",
+            "layout": "Answer by naming the top and bottom of the unit circle.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that a point on a radius-one circle centered at zero has a y-coordinate between −1 and 1."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The maximum sine is 1.",
+              "The minimum sine is −1."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "formula",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-07",
+      "persona": "beginning geometry student working with vectors",
+      "register": "terse",
+      "need": "See why head-to-tail vector addition and coordinate addition agree.",
+      "turns": [
+        {
+          "say": "draw (3, 1) + (-1, 2) for me. Which arrow is the sum?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The start and finish explain why adding components works.",
+            "layout": "Identify the resultant by name and coordinates. Draw both vectors head to tail and the direct arrow from the origin.",
+            "elements": [
+              {
+                "kind": "vectors",
+                "purpose": "Draw a move right 3 and up 1, then left 1 and up 2. Include the resultant arrow labeled (2, 3)."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Add x and y separately as (3 − 1, 1 + 2)."
+              }
+            ],
+            "interactions": [],
+            "defaults": "First vector anchored at (0, 0).",
+            "mustBeTrue": [
+              "The second arrow starts at (3, 1).",
+              "The sum runs from (0, 0) to (2, 3)."
+            ]
+          }
+        },
+        {
+          "say": "can you swap the order with a button so I can see if it lands in the same place",
+          "intent": "compare",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Changing the path while holding the endpoint fixed demonstrates commutativity.",
+            "layout": "Keep the origin and same-scale resultant visible as the intermediate point changes.",
+            "elements": [
+              {
+                "kind": "button",
+                "purpose": "Swap the order of the two vectors and indicate which goes first."
+              },
+              {
+                "kind": "vectors",
+                "purpose": "Display both head-to-tail legs and the same resultant in either order."
+              }
+            ],
+            "interactions": [
+              "Swap once for the intermediate point (−1, 2).",
+              "Swap again to recover the original path."
+            ],
+            "defaults": "Original order with intermediate point (3, 1).",
+            "mustBeTrue": [
+              "The endpoint is (2, 3) in both orders.",
+              "The intermediate point changes."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "vectors",
+        "formula",
+        "button"
+      ]
+    },
+    {
+      "id": "geometry-measurement-08",
+      "persona": "parent drawing a scale model on graph paper",
+      "register": "voice",
+      "need": "Convert scaled lengths and distinguish the scaling factor for area.",
+      "turns": [
+        {
+          "say": "the model is one to fifty and the rectangle on the page is six centimetres by four, how big would that be for real",
+          "intent": "convert",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The two dimensions and the unit change are easier to check side by side.",
+            "layout": "Give the dimensions in metres, then pair each model length with its real length.",
+            "elements": [
+              {
+                "kind": "table",
+                "purpose": "Show 6 cm → 300 cm → 3 m and 4 cm → 200 cm → 2 m."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Label the same rectangle with model dimensions and corresponding actual dimensions."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Scale 1 to 50.",
+            "mustBeTrue": [
+              "The real dimensions are 3 m by 2 m.",
+              "Each length is multiplied by 50 before converting units."
+            ]
+          }
+        },
+        {
+          "say": "I multiplied the little area by 50 and got 1200 square cm. where did I go wrong?",
+          "intent": "diagnose",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "Each direction contributes its own scale factor.",
+            "layout": "State the corrected area. Use a one-centimetre square to show how scaling both dimensions affects area.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Map 1 cm by 1 cm on the page to 50 cm by 50 cm in reality."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show 24 × 50² = 60,000 cm² = 6 m²."
+              }
+            ],
+            "interactions": [],
+            "defaults": "The same 6 cm by 4 cm model rectangle.",
+            "mustBeTrue": [
+              "The area multiplier is 2,500.",
+              "3 m × 2 m independently gives 6 m²."
+            ]
+          }
+        },
+        {
+          "say": "if I redraw it at 1:100 how long should I draw the two sides?",
+          "intent": "convert",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The requested scale has a direct conversion from metres to centimetres on paper.",
+            "layout": "Give the two drawing dimensions and one brief check.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Translate the actual 3 m and 2 m lengths to 3 cm and 2 cm at the new scale."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The new model measures 3 cm by 2 cm.",
+              "Each drawn length is half its previous size."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "table",
+        "svg",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-09",
+      "persona": "teacher showing volume as stacked layers",
+      "register": "conversational",
+      "need": "Build a rectangular prism one layer at a time and relate layers to volume.",
+      "turns": [
+        {
+          "say": "I want to show a 4 by 3 by 5 box made of unit cubes. Let me add one layer at a time so the class can count along.",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "block",
+            "why": "Layering exposes the repeated twelve cubes that are hidden inside a solid view.",
+            "layout": "Show a labeled base, the current stack and two counts for layers and cubes.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Present clearly separated layers with four columns and three rows per layer."
+              },
+              {
+                "kind": "stepper",
+                "purpose": "Change the number of layers from zero to five by one."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Give the number of unit cubes and the corresponding volume."
+              }
+            ],
+            "interactions": [
+              "At three layers show 36 cubes.",
+              "At the fifth layer show 60 and stop adding.",
+              "At zero retain the empty base and show zero volume."
+            ],
+            "defaults": "One layer with 12 unit cubes.",
+            "mustBeTrue": [
+              "Each complete layer contains 12 unit cubes.",
+              "The full volume is 60 cubic units."
+            ]
+          }
+        },
+        {
+          "say": "could another box have the same volume but no side that's 4? one example will do",
+          "intent": "lookup",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "One counterexample proves the requested possibility.",
+            "layout": "Give a single factorization of 60.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Use 2 × 5 × 6 and label the volume in cubic units."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "2 × 5 × 6 = 60.",
+              "All three dimensions differ from 4."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "stepper",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-10",
+      "persona": "student learning how an analog clock works",
+      "register": "novice",
+      "need": "Measure the smaller angle between clock hands when both hands move.",
+      "turns": [
+        {
+          "say": "Why isn't the angle at 3:30 exactly 90 degrees? Can I move the minute hand around and see?",
+          "intent": "explain",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The unexpected motion is in the hour hand, so it must move at the same time as the minute hand.",
+            "layout": "State the smaller angle first. Put a marked arc on the clock face and a time control below.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Draw an analog clock with a short hour hand, long minute hand and labeled smaller angle."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Move in whole minutes from 3:00 through 4:00."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the smaller angle in degrees."
+              }
+            ],
+            "interactions": [
+              "At 3:00 show 90°.",
+              "At 3:15 show 7.5°.",
+              "At 4:00 show 120°."
+            ],
+            "defaults": "3:30 with the hour hand halfway from 3 to 4.",
+            "mustBeTrue": [
+              "At 3:30 the minute hand is at 180° clockwise from 12 and the hour hand at 105°.",
+              "The smaller angle is 75°."
+            ]
+          }
+        },
+        {
+          "say": "how much does the short one turn in one minute?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "A rate and a single division answer this follow-up.",
+            "layout": "Give the rate and its derivation from one hour.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain that 30 degrees in 60 minutes means half a degree per minute."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The short hand rotates 0.5° per minute.",
+              "During half an hour it turns 15°."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "slider",
+        "metric",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-11",
+      "persona": "reader preparing a geometry study card",
+      "register": "terse",
+      "need": "Recall the triangle angle sum without an explanation.",
+      "turns": [
+        {
+          "say": "angles are 37° and 68° in a flat triangle. third angle only",
+          "intent": "calculate",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "Only a single result is requested.",
+            "layout": "Return 75° by itself.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the difference from 180°."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "37 + 68 = 105.",
+              "The remaining angle is 75°."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-12",
+      "persona": "student learning which triangle side is opposite",
+      "register": "conversational",
+      "need": "Understand how changing the reference angle changes a trigonometric ratio.",
+      "turns": [
+        {
+          "say": "I keep labeling the wrong side 'opposite'. Can I click either small angle on a 3-4-5 triangle and see which sides are which?",
+          "intent": "visualize",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The same leg has a different role when the chosen angle changes.",
+            "layout": "Show a right triangle with two selectable acute corners. Label each side by length and role.",
+            "elements": [
+              {
+                "kind": "svg",
+                "purpose": "Keep the right angle marked and emphasize the chosen acute angle."
+              },
+              {
+                "kind": "segmented-control",
+                "purpose": "Select the angle across from 3 or the one across from 4, with the same effect as selecting a corner."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Display sine and cosine for the active angle."
+              }
+            ],
+            "interactions": [
+              "Switch to the other angle. The opposite leg becomes 4 and the adjacent leg becomes 3.",
+              "Switch back to see sine 3/5 and cosine 4/5."
+            ],
+            "defaults": "Select the angle opposite side 3.",
+            "mustBeTrue": [
+              "The hypotenuse remains length 5.",
+              "The two acute angles exchange opposite and adjacent legs."
+            ]
+          }
+        },
+        {
+          "say": "and tangent for the one across from the 4?",
+          "intent": "calculate",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The side choice fixes a single ratio.",
+            "layout": "State the exact ratio using the named legs.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Divide the opposite leg of 4 by the adjacent leg of 3."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "The tangent is 4/3.",
+              "The hypotenuse does not enter this ratio."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "svg",
+        "segmented-control",
+        "formula",
+        "text"
+      ]
+    },
+    {
+      "id": "geometry-measurement-13",
+      "persona": "student converting square units",
+      "register": "messy",
+      "need": "Catch a factor-of-ten mistake in an area conversion.",
+      "turns": [
+        {
+          "say": "1 m² is 100 cm² yeah? just sanity checking",
+          "intent": "diagnose",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A concise correction can show the missing dimension without opening a calculator.",
+            "layout": "Give the correct number and the product of side lengths.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Describe a square with sides of 100 cm and multiply the sides."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Plain text with no controls.",
+            "mustBeTrue": [
+              "1 m² equals 10,000 cm².",
+              "Each side contributes one factor of 100."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text"
+      ]
+    },
+    {
+      "id": "followup-patch-sizes",
+      "persona": "Quilter planning a rectangular design",
+      "register": "casual measurement question",
+      "need": "Find square tile sizes that cover a rectangle without a partial tile.",
+      "turns": [
+        {
+          "say": "18 by 24 squares on my quilt pattern. largest square patch i can repeat to cover it, no cuts or overlaps? whole units, straight rows.",
+          "intent": "find-largest-square",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single maximum side length solves the stated layout.",
+            "layout": "Name the largest patch and give a short divisibility check.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the side length in grid units."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use an 18 by 24 rectangle and whole square patches in straight rows.",
+            "mustBeTrue": [
+              "The largest possible side is 6, the greatest common divisor of 18 and 24.",
+              "Patches of side 6 fit three by four."
+            ]
+          }
+        },
+        {
+          "say": "why won't 8 work? i'd rather see where the leftovers are when i try different patch sizes.",
+          "intent": "inspect-leftovers",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The learner wants to see where full squares stop covering the rectangle.",
+            "layout": "Explain the remainder, then show an adjustable patch size and a scaled outline with uncovered strips distinguished.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why the side must divide both dimensions."
+              },
+              {
+                "kind": "slider",
+                "purpose": "Change the whole-number patch size."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Show complete square patches and uncovered space."
+              }
+            ],
+            "interactions": [
+              "Try sides 8, 6 and 4. Check that the rectangle stays fixed while the gaps change."
+            ],
+            "defaults": "Use the original 18 by 24 quilt. Show the failed size 8.",
+            "mustBeTrue": [
+              "Side 8 divides 24 but leaves 2 of the 18 units uncovered.",
+              "At size 8 there are six full patches and a 2 by 24 strip. Size 4 leaves the same strip.",
+              "Side 6 covers the whole rectangle."
+            ]
+          }
+        },
+        {
+          "say": "i'll use the patch preview by itself. make the quilt 20 by 24 and open on size 8.",
+          "intent": "resize-preview",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The new request is for a standalone preview using a revised rectangle.",
+            "layout": "A single adjustable preview with the new dimensions and clear uncovered space.",
+            "elements": [
+              {
+                "kind": "slider",
+                "purpose": "Change patch size in whole units."
+              },
+              {
+                "kind": "svg",
+                "purpose": "Show the revised rectangle, complete patches and leftovers."
+              }
+            ],
+            "interactions": [
+              "Try 4 and 6, then restore 8. The quilt remains 20 by 24 throughout."
+            ],
+            "defaults": "Open on side 8 in a 20 by 24 rectangle.",
+            "mustBeTrue": [
+              "At side 8 the quilt fits two by three full patches and leaves a 4 by 24 strip.",
+              "At side 4 all 30 patches fit with no leftover space.",
+              "At side 6 a 2 by 24 strip remains. Keep each patch square."
+            ]
+          }
+        },
+        {
+          "say": "on that second quilt, how many of the biggest no-cut patches would i need?",
+          "intent": "count-patches",
+          "dependsOn": [
+            0,
+            2
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The question asks for the purchase count using the new dimensions.",
+            "layout": "Give the count with the largest matching patch size.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Report the number of patches needed for the second quilt."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use 20 by 24 with the original no-cut requirement.",
+            "mustBeTrue": [
+              "The greatest common divisor of 20 and 24 is 4.",
+              "Five by six patches of side 4 give 30 patches."
+            ]
+          }
+        }
+      ],
+      "primitives": [
+        "text",
+        "slider",
+        "svg"
+      ]
+    }
+  ]
+}

@@ -1,10 +1,11 @@
 import importlib.util
 from pathlib import Path
+import runpy
 import unittest
 from unittest.mock import patch
 
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
-from langchain_core.messages import AIMessage, HumanMessage
+from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
 from langchain_core.runnables import RunnableLambda
 from langgraph.checkpoint.memory import MemorySaver
 
@@ -69,6 +70,28 @@ def graph_for_test(answer_id=None):
 
 
 class SubgraphsStreamTests(unittest.IsolatedAsyncioTestCase):
+    async def test_router_can_return_an_extended_decision_in_the_same_call(self):
+        module = runpy.run_path(str(Path(__file__).resolve().parents[1] / 'src/delegation.py'))
+
+        class ExtendedDecision(module['DelegationDecision']):
+            language: str
+
+        received = []
+
+        class RecordingRouter(Router):
+            async def ainvoke(self, messages, config=None, **kwargs):
+                received.append(messages)
+                return await super().ainvoke(messages, config, **kwargs)
+
+        router = RecordingRouter(responses=['{"needs_research":false,"language":"fr"}'])
+        transcript = [HumanMessage(content='Hello'), AIMessage(content='Hi'), HumanMessage(content='Bonjour')]
+        with patch('langchain_openai.ChatOpenAI', return_value=router) as model:
+            decide = module['build_router'](ExtendedDecision, instructions='Choose a language.')
+            decision = await decide(transcript)
+        model.assert_called_once_with(model='gpt-6.1-terra', tags=['nostream'], reasoning_effort='none')
+        self.assertEqual(received, [[SystemMessage(content=module['ROUTER_PROMPT'] + '\n\nChoose a language.'), *transcript]])
+        self.assertEqual(decision, ExtendedDecision(needs_research=False, language='fr'))
+
     async def test_router_output_stays_internal_and_child_stream_has_a_boundary(self):
         graph, researcher = graph_for_test()
         config = {'configurable': {'thread_id': 'subgraphs-boundary'}}

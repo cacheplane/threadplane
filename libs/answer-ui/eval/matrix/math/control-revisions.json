@@ -1,0 +1,308 @@
+{
+  "domain": "math",
+  "area": "control-revisions",
+  "suite": "everyday",
+  "threads": [
+    {
+      "id": "negative-factor",
+      "persona": "Student checking a sign",
+      "register": "direct",
+      "need": "Check one term of an expansion.",
+      "primitives": [
+        "text"
+      ],
+      "turns": [
+        {
+          "say": "Quick sign check on −4(y − 3). What’s the constant term after expanding? One sentence, please.",
+          "intent": "Identify the sign of the constant.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A single term can be checked directly.",
+            "layout": "One short sentence.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the sign of the constant."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Multiply negative four by negative three.",
+            "mustBeTrue": [
+              "The constant term is positive 12."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-06",
+      "persona": "Volunteer tracking puzzle times",
+      "register": "conversational",
+      "need": "Combine timings for two unequal groups.",
+      "primitives": [
+        "text",
+        "input",
+        "metric"
+      ],
+      "turns": [
+        {
+          "say": "Two people in the first group averaged 12 minutes on a puzzle. Six in the other group averaged 20. Why isn't the overall average 16? I'd like to see what happens as more people join that second group at the same pace.",
+          "intent": "Explain unequal weighting and let the learner vary one group size.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user wants an explanation they can test with different counts.",
+            "layout": "Brief explanation followed by group counts and a live overall mean.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain why group sizes matter."
+              },
+              {
+                "kind": "input",
+                "purpose": "Vary the second group size."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Report the combined mean."
+              }
+            ],
+            "interactions": [
+              "Set the second size to 2 and then increase it beyond 6."
+            ],
+            "defaults": "Use group sizes 2 and 6 with fixed means 12 and 20 minutes.",
+            "mustBeTrue": [
+              "The original overall mean is 18 minutes.",
+              "Equal group sizes give 16 minutes.",
+              "More people in the second group move the result toward 20."
+            ]
+          }
+        },
+        {
+          "say": "Can you give me just that calculator with both group sizes adjustable? Leave the times as they are.",
+          "intent": "Generalize the calculator to editable counts.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The requested deliverable is the calculator alone.",
+            "layout": "Use two labeled count inputs above the overall mean.",
+            "elements": [
+              {
+                "kind": "input",
+                "purpose": "Edit the two sizes independently."
+              },
+              {
+                "kind": "metric",
+                "purpose": "Show the recomputed weighted average."
+              }
+            ],
+            "interactions": [
+              "Increase either group size and verify the mean moves toward that group's time."
+            ],
+            "defaults": "Open at 2 and 6 people without changing the times.",
+            "mustBeTrue": [
+              "The mean is (12a + 20b) / (a + b).",
+              "Prevent an undefined result if both sizes can be zero."
+            ]
+          }
+        },
+        {
+          "say": "I've got four in the first one and six in the second now. What should it say, in minutes? Number only.",
+          "intent": "Calculate the current weighted mean.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "The user requests a number for stated controls.",
+            "layout": "One decimal number.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Supply the numeric readout."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use counts four and six.",
+            "mustBeTrue": [
+              "The answer is 16.8 without units.",
+              "The ten people take 168 minutes in total."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-07",
+      "persona": "Student doing an algebra worksheet",
+      "register": "casual",
+      "need": "Test distribution of a negative multiplier.",
+      "primitives": [
+        "text",
+        "equation",
+        "choice",
+        "formula"
+      ],
+      "turns": [
+        {
+          "say": "I went from -3(x - 2) = 12 to -3x - 6 = 12. Which sign did I get wrong?",
+          "intent": "Identify the exact distribution error.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose",
+            "why": "A correction to a specific step suffices.",
+            "layout": "A short correction with the distributed left side.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Identify the sign on the constant."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Keep the coefficient and original equation.",
+            "mustBeTrue": [
+              "Negative three times negative two is positive six.",
+              "The correct equation is -3x + 6 = 12."
+            ]
+          }
+        },
+        {
+          "say": "Give me just a way to try replacement lines against the original. Start with my mistake.",
+          "intent": "Compare candidate algebraic steps with a reference equation.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "block",
+            "why": "The user asks for a tester alone.",
+            "layout": "An editable attempted line beside the original and a verdict.",
+            "elements": [
+              {
+                "kind": "equation",
+                "purpose": "Test whether each attempted line preserves the solution."
+              }
+            ],
+            "interactions": [
+              "Replace minus six with plus six and check that the verdict changes."
+            ],
+            "defaults": "Use -3(x - 2) = 12 and the attempted -3x - 6 = 12.",
+            "mustBeTrue": [
+              "The original has solution -2.",
+              "The attempted equation has solution -6.",
+              "The corrected equation is equivalent."
+            ]
+          }
+        },
+        {
+          "say": "Could you explain what happens if the outside number is positive, and let me flip it back and forth?",
+          "intent": "Explain and compare the two sign patterns.",
+          "dependsOn": [
+            0,
+            1
+          ],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The question requests both the reasoning and a switchable demonstration.",
+            "layout": "Use a sign choice above the expanded equation.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain sign changes on both terms."
+              },
+              {
+                "kind": "choice",
+                "purpose": "Switch between -3 and 3."
+              },
+              {
+                "kind": "formula",
+                "purpose": "Show the corresponding expansion."
+              }
+            ],
+            "interactions": [
+              "Flip the sign twice and compare the two coefficients."
+            ],
+            "defaults": "Keep x - 2 inside parentheses and 12 on the right.",
+            "mustBeTrue": [
+              "With positive three the expansion is 3x - 6.",
+              "With negative three the expansion is -3x + 6."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "harbor-08",
+      "persona": "Quilter adapting a border pattern",
+      "register": "informal",
+      "need": "Understand how fractions combine on the same scale.",
+      "primitives": [
+        "text",
+        "strip",
+        "input"
+      ],
+      "turns": [
+        {
+          "say": "I used 3/8 of a strip on one side and 1/4 on the other. How much is left? I'd like to try taking a few more eighths out for the first side and see how it looks.",
+          "intent": "Show a common denominator and vary the first share.",
+          "dependsOn": [],
+          "ideal": {
+            "format": "prose+block",
+            "why": "The user wants a result and a visual experiment.",
+            "layout": "A short calculation and a strip showing allocations with a control for eighths.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Explain the starting remainder."
+              },
+              {
+                "kind": "strip",
+                "purpose": "Draw equal eighths."
+              },
+              {
+                "kind": "input",
+                "purpose": "Change the first allocation."
+              }
+            ],
+            "interactions": [
+              "Slide the first allocation from three to six eighths."
+            ],
+            "defaults": "Start at 3/8 and 2/8 of one whole.",
+            "mustBeTrue": [
+              "The initial remainder is 3/8.",
+              "The second side always uses two eighths.",
+              "Six eighths on the first side leaves nothing."
+            ]
+          }
+        },
+        {
+          "say": "Mine is at five eighths now. What's left? Just the fraction.",
+          "intent": "Compute the remaining fraction for the reported setting.",
+          "dependsOn": [
+            0
+          ],
+          "ideal": {
+            "format": "prose",
+            "why": "Only the fraction is wanted.",
+            "layout": "One fraction without commentary.",
+            "elements": [
+              {
+                "kind": "text",
+                "purpose": "Give the remainder."
+              }
+            ],
+            "interactions": [],
+            "defaults": "Use five eighths and a quarter.",
+            "mustBeTrue": [
+              "The answer is 1/8.",
+              "Seven eighths have been allocated."
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

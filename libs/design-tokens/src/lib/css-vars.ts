@@ -8,6 +8,11 @@ const overridesByTheme = {
   dark: darkOverrides,
 } as const;
 
+const { steps } = baseTokens.space;
+const stepVars = Object.fromEntries(
+  Object.entries(steps).map(([step, size]) => [`--ds-space-${step}`, size]),
+) as { [K in keyof typeof steps as `--ds-space-${K}`]: (typeof steps)[K] };
+
 /**
  * Resolve design tokens to a flat map of `--ds-*` CSS custom properties
  * for the given theme. Apply to `<html>` (or any container) via inline
@@ -39,6 +44,7 @@ export function cssVars(theme: Theme) {
 
     // Accent family (theme-variant — the interactive ink: scope navy in light, aviation yellow in dark)
     '--ds-accent': t.accent,
+    '--ds-accent-contrast': t.accentContrast,
     '--ds-accent-hover': t.accentHover,
     '--ds-accent-glow': t.accentGlow,
     '--ds-accent-border': t.accentBorder,
@@ -61,6 +67,25 @@ export function cssVars(theme: Theme) {
     '--ds-font-sans': typography.fontSans,
     '--ds-font-diagram': typography.fontDiagram,
     '--ds-font-mono': typography.fontMono,
+    '--ds-h1-size': typography.h1.size,
+    '--ds-h1-line': String(typography.h1.line),
+    '--ds-h1-weight': String(typography.h1.weight),
+    '--ds-h2-size': typography.h2.size,
+    '--ds-h2-line': String(typography.h2.line),
+    '--ds-h2-weight': String(typography.h2.weight),
+    '--ds-h3-size': typography.h3.size,
+    '--ds-h3-line': String(typography.h3.line),
+    '--ds-h3-weight': String(typography.h3.weight),
+    '--ds-eyebrow-size': typography.eyebrow.size,
+    '--ds-eyebrow-line': String(typography.eyebrow.line),
+    '--ds-eyebrow-weight': String(typography.eyebrow.weight),
+    '--ds-eyebrow-spacing': typography.eyebrow.letterSpacing,
+    '--ds-body-lg-size': typography.bodyLg.size,
+    '--ds-body-lg-line': String(typography.bodyLg.line),
+    '--ds-body-size': typography.body.size,
+    '--ds-body-line': String(typography.body.line),
+    '--ds-caption-size': typography.caption.size,
+    '--ds-caption-line': String(typography.caption.line),
 
     // Shadows (invariant)
     '--ds-shadow-sm': shadows.sm,
@@ -76,6 +101,12 @@ export function cssVars(theme: Theme) {
     '--ds-radius-full': radius.full,
 
     // Spacing (invariant)
+    ...stepVars,
+    '--ds-page-top': space.pageTop,
+    '--ds-card-padding': space.cardPadding,
+    '--ds-control-sm': space.controlSm,
+    '--ds-control-md': space.controlMd,
+    '--ds-control-lg': space.controlLg,
     '--ds-section-y': space.sectionY,
     '--ds-section-y-tight': space.sectionYTight,
     '--ds-container-x': space.containerX,

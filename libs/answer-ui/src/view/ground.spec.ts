@@ -150,6 +150,35 @@ describe('words in a color of the answer', () => {
 
 describe('words that something crosses', () => {
   const line: Shape = { tag: 'line', x1: 0, y1: 50, x2: 300, y2: 50, stroke: 'muted' };
+  test('a rectangle outline keeps its closing side and lets the background through', () => {
+    const { host, look } = mounted();
+    const shape = card({ fill: undefined, stroke: 'ink', dash: 0.001 });
+    const outline = { ...shape, outline: true as const };
+    expect(look(shape, words())).toEqual(plain(paper));
+    expect(look(outline, words())).toEqual(plain(ink));
+    const rect = host.querySelector('rect');
+    expect(rect?.getAttribute('fill')).toBe('none');
+    expect(rect?.hasAttribute('data-fill')).toBe(false);
+    expect(rect?.getAttribute('data-stroke')).toBe('ink');
+    const dash = Number(rect?.getAttribute('stroke-dasharray')?.split(' ')[0]);
+    expect(dash).toBeCloseTo((160 + 60) * 2 / 2000 / 1.75, 6);
+    expect(look(outline, words({ x: 20 }))).toEqual(look(line, words()));
+    expect(look(shape, words())).toEqual(plain(paper));
+    expect(host.querySelector('rect')?.getAttribute('data-fill')).toBe('ink');
+  });
+  test('a polygon outline lets the background through and its closing side crosses words', () => {
+    const { host, look } = mounted();
+    const outline: Shape = { tag: 'polygon', points: [[20, 20], [180, 20], [180, 80], [20, 80]], stroke: 'ink' };
+    expect(look({ ...outline, fill: 'ink' }, words())).toEqual(plain(paper));
+    expect(look(outline, words())).toEqual(plain(ink));
+    const el = host.querySelector('polygon');
+    expect(el?.getAttribute('fill')).toBe('none');
+    expect(el?.hasAttribute('data-fill')).toBe(false);
+    expect(el?.getAttribute('data-stroke')).toBe('ink');
+    const edge = words({ x: 20 });
+    expect(look(outline, edge)).toEqual(look(line, words()));
+    expect(look({ ...outline, tag: 'polyline' }, edge)).toEqual(plain(ink));
+  });
   test('have an outline of what is behind both', () => {
     const { look } = mounted();
     // The style sheet has the outline of the page.
