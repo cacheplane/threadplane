@@ -80,7 +80,7 @@
 }
 @media (max-width: 1050px) {
   .home-generative .about {
-    column-gap: 18px;
+    column-gap: 20px;
   }
   .home-generative .about p {
     grid-column: 1/-1;
@@ -101,7 +101,7 @@
   .home-generative .about h2 {
     font-size: clamp(24px, 7.3vw, 37px);
     letter-spacing: -0.048em;
-    gap: 9px;
+    gap: 8px;
   }
   .home-generative .about p {
     font-size: 17px;
@@ -137,19 +137,19 @@
       20px,
     #14253e;
   --wire: #6983a4;
-  margin-top: clamp(24px, 3vw, 38px);
+  margin-top: round(nearest, clamp(24px, 3vw, 40px), 4px);
 }
 .home-generative .origin {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 11px;
+  gap: 12px;
   font-weight: 600;
   letter-spacing: -0.02em;
   font-size: 18px;
   line-height: 1.35;
   text-wrap: pretty;
-  padding: 18px 24px;
+  padding: 20px 24px;
   border-radius: 18px;
   background: #ffc242;
   color: #11243d;
@@ -185,8 +185,8 @@
   display: grid;
   grid-template-columns: 46px minmax(220px, 1fr) minmax(256px, 1fr);
   align-items: center;
-  gap: 18px;
-  padding: 14px 0;
+  gap: 20px;
+  padding: 16px 0;
 }
 .home-generative .branch h3 {
   margin: 0;
@@ -195,7 +195,7 @@
   color: #fff;
 }
 .home-generative .branch p {
-  margin: 5px 0 0;
+  margin: 4px 0 0;
   line-height: 1.42;
   font-size: 15px;
   text-wrap: pretty;
@@ -224,7 +224,7 @@
 .home-generative .exits {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 .home-generative .exits a {
@@ -233,7 +233,7 @@
   font-weight: 500;
   line-height: 1.22;
   min-height: 36px;
-  padding: 6px 7px;
+  padding: 8px;
   border-radius: 10px;
   display: inline-flex;
   align-items: center;
@@ -250,8 +250,8 @@
 }
 .home-generative .exits a.local {
   border: 1px solid #cad6e6;
-  padding-inline: 11px;
-  gap: 7px;
+  padding-inline: 12px;
+  gap: 8px;
   min-height: 38px;
   color: white;
   background: #243c5b;
@@ -324,7 +324,7 @@
     padding: 0;
   }
   .home-generative .branch .desc {
-    padding-left: 18px;
+    padding-left: 16px;
   }
   .home-generative .branch .desc h3 {
     font-size: 20px;
@@ -345,7 +345,7 @@
     background: #14253e;
     border: 1px solid #48617f;
     border-radius: 12px;
-    padding-inline: 14px;
+    padding-inline: 12px;
     gap: 8px;
     min-height: 42px;
     position: relative;
@@ -387,7 +387,7 @@
       );
   }
   .home-generative .branch .desc {
-    padding-left: 14px;
+    padding-left: 12px;
   }
   .home-generative .exits a {
     font-size: 14px;
@@ -402,7 +402,7 @@
     flex-direction: column;
     padding: 16px;
     font-size: 16px;
-    gap: 5px;
+    gap: 4px;
   }
   .home-generative .branch .desc h3 {
     font-size: 18px;
@@ -424,7 +424,7 @@
     flex-direction: row;
     font-size: 15px;
     padding: 12px 16px;
-    gap: 10px;
+    gap: 8px;
     border-radius: 14px;
   }
   .home-generative .landscape .fork {
@@ -434,7 +434,7 @@
     display: flex;
     flex-direction: column;
     position: relative;
-    margin-left: 17px;
+    margin-left: 16px;
   }
   .home-generative .landscape .branch {
     display: grid;
@@ -442,7 +442,7 @@
     grid-template-columns: 36px minmax(0, 1fr);
     grid-template-rows: auto auto;
     gap: 8px 12px;
-    padding: 25px 0 4px 25px;
+    padding: 24px 0 4px 24px;
     align-items: start;
     position: relative;
     justify-items: start;
@@ -454,14 +454,14 @@
     left: 0;
     border-left: 1.5px solid var(--wire);
     border-bottom: 1.5px solid var(--wire);
-    width: 25px;
-    height: 43px;
+    width: 24px;
+    height: 42px;
     border-bottom-left-radius: 13px;
   }
   .home-generative .landscape .branch:not(:last-child):after {
     content: '';
     position: absolute;
-    top: 26px;
+    top: 24px;
     left: 0;
     bottom: 0;
     border-left: 1.5px solid var(--wire);
@@ -488,10 +488,10 @@
     flex-direction: row;
     justify-content: start;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
   }
   .home-generative .landscape .exits a {
-    padding-inline: 3px;
+    padding-inline: 4px;
   }
   .home-generative .landscape .exits a.local {
     font-size: 13.5px;
@@ -514,14 +514,14 @@
 }
 @media (max-width: 590px) {
   .home-generative .landscape .mapboard {
-    padding: 18px 14px;
+    padding: 20px 16px;
   }
   .home-generative .landscape .branches {
-    margin-left: 10px;
+    margin-left: 8px;
   }
   .home-generative .landscape .branch {
     padding-left: 16px;
-    gap: 8px 10px;
+    gap: 8px;
   }
   .home-generative .landscape .branch:before {
     width: 16px;
@@ -549,7 +549,7 @@
 }
 .home-generative .platform {
   display: inline-flex;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
   border-radius: 14px;
   background: #eff2f6;
@@ -561,11 +561,11 @@
   font: 600 14px/1.25 var(--font-sans);
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   background: transparent;
   color: #475972;
   border-radius: 11px;
-  padding: 8px 13px;
+  padding: 8px 12px;
   min-height: 37px;
 }
 .home-generative .platform svg {
@@ -596,7 +596,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
+  gap: 8px;
   height: 40px;
   line-height: 1;
   font-family: inherit;
@@ -649,7 +649,7 @@
 .home-generative .panel,
 .home-generative .conversation {
   background: #f1f4f8;
-  padding: clamp(24px, 2.5vw, 36px);
+  padding: round(nearest, clamp(24px, 2.5vw, 36px), 4px);
   color: #15253e;
 }
 .home-generative .hold {
@@ -669,7 +669,7 @@
 .home-generative .exchange {
   display: flex;
   flex-direction: column;
-  gap: 23px;
+  gap: 24px;
   align-items: stretch;
   width: 100%;
   min-width: 0;
@@ -687,7 +687,7 @@
   align-self: end;
   font: 500 16px/1.48 var(--font-sans), sans-serif;
   letter-spacing: -0.005em;
-  padding: 12px 18px;
+  padding: 12px 16px;
   color: white;
   background: #15253e;
   border-radius: 19px 19px 5px 19px;
@@ -716,7 +716,7 @@
   text-wrap: pretty;
 }
 .home-generative .exchange :is(.demo, .reply) {
-  margin: 14px 0 0 38px;
+  margin: 16px 0 0 40px;
   border-radius: 18px;
   border: 1px solid #dce3ec;
   box-shadow: 0 1px 3px #15253e08, 0 8px 24px #15253e06;
@@ -748,7 +748,7 @@
   border: 0;
   border-radius: 20px;
   overflow: hidden;
-  padding: 26px;
+  padding: 24px;
 }
 .home-generative .demo .native.react {
   color: var(--ink);
@@ -760,12 +760,12 @@
 }
 .home-generative .source {
   min-width: 0;
-  padding: 22px 32px 24px;
+  padding: 24px 32px;
   background: var(--navy);
   color: #dce6f5;
   display: flex;
   flex-direction: column;
-  padding-inline: clamp(20px, 2.5vw, 32px);
+  padding-inline: round(nearest, clamp(20px, 2.5vw, 32px), 4px);
 }
 .home-generative .codebar {
   display: flex;
@@ -773,17 +773,17 @@
   justify-content: space-between;
   min-height: 36px;
   gap: 12px;
-  margin: 0 -8px 18px;
+  margin: 0 -8px 20px;
 }
 .home-generative .codebar .sources {
   display: flex;
-  gap: 3px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 .home-generative .codebar button {
   font: 500 14px/1.3 var(--font-sans);
   height: 38px;
-  padding: 0 10px;
+  padding: 0 8px;
   border-radius: 9px;
   color: #d3deec;
 }
@@ -802,7 +802,7 @@
 .home-generative .clip span {
   position: absolute;
   right: 100%;
-  padding: 5px 8px;
+  padding: 4px 8px;
   border-radius: 8px;
   white-space: nowrap;
   background: var(--navy);
@@ -850,7 +850,7 @@
 .home-generative .signal {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   font: 400 13px/1.45 var(--mono);
@@ -900,7 +900,7 @@
     max-width: 93%;
   }
   .home-generative .hold .speaker {
-    gap: 9px;
+    gap: 8px;
   }
   .home-generative .hold .speaker img {
     width: 24px;
@@ -918,7 +918,7 @@
 @media (max-width: 1050px) {
   .home-generative .panel,
   .home-generative .conversation {
-    padding: 22px;
+    padding: 24px;
   }
   .home-generative .conversation .reply {
     margin-left: 0;
@@ -933,21 +933,21 @@
     padding: 20px;
   }
   .home-generative .reply {
-    padding: 18px;
+    padding: 16px;
   }
 }
 @media (max-width: 1030px) {
   .home-generative .source .codebar button:not(.clip) {
-    padding-inline: 7px;
+    padding-inline: 8px;
   }
 }
 @media (max-width: 960px) {
   .home-generative .source .codebar .sources button {
     font-size: 12px;
-    padding-inline: 6px;
+    padding-inline: 4px;
   }
   .home-generative .picker button {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   .home-generative .source .codebar {
     gap: 4px;
@@ -956,17 +956,17 @@
 @media (max-width: 900px) {
   .home-generative .panel,
   .home-generative .conversation {
-    padding: 18px;
+    padding: 16px;
   }
   .home-generative .exchange .question,
   .home-generative .exchange .speaker p {
     font-size: 15.5px;
   }
   .home-generative .demo {
-    padding: 17px;
+    padding: 16px;
   }
   .home-generative .reply {
-    padding: 14px;
+    padding: 12px;
   }
 }
 @media (max-width: 900px) and (min-width: 761px), (max-width: 425px) {
@@ -975,7 +975,7 @@
     .codebar
     .sources:has(> button:nth-child(4))
     button:not(.clip) {
-    padding: 0 5px;
+    padding: 0 4px;
     font-size: 12px;
   }
 }
@@ -986,7 +986,7 @@
     gap: 4px;
   }
   .home-generative .picker button {
-    gap: 6px;
+    gap: 4px;
     font-size: 14px;
     padding-inline: 8px;
   }
@@ -1006,7 +1006,7 @@
     line-height: 1.6;
   }
   .home-generative .demo {
-    padding: 18px;
+    padding: 16px;
   }
   .home-generative .demo .a2ui-card,
   .home-generative .demo .trip-card {
@@ -1104,13 +1104,13 @@
 @media (max-width: 410px) {
   .home-generative .panel,
   .home-generative .conversation {
-    padding: 18px 12px;
+    padding: 16px 12px;
   }
   .home-generative .exchange {
-    gap: 18px;
+    gap: 20px;
   }
   .home-generative .exchange .question {
-    padding: 12px 15px;
+    padding: 12px 16px;
     font-size: 15px;
   }
   .home-generative .exchange .speaker p {
@@ -1120,7 +1120,7 @@
     margin-top: 12px;
   }
   .home-generative .picker button {
-    padding-inline: 6px;
+    padding-inline: 4px;
     font-size: 13px;
   }
   .home-generative .demo .trip-card h3 {
@@ -1133,7 +1133,7 @@
   }
   .home-generative .picker button {
     font-size: 12px;
-    padding-inline: 5px;
+    padding-inline: 4px;
   }
   .home-generative .codebar .sources button {
     padding-inline: 4px !important;
@@ -1158,13 +1158,13 @@
     font-size: 15px;
   }
   .home-generative .platform button {
-    padding-block: 6px;
+    padding-block: 8px;
   }
   .home-generative .source .codebar .sources button {
     font-size: 12px;
   }
   .home-generative .source .codebar {
-    margin: 0 -6px 16px;
+    margin: 0 -4px 16px;
   }
 }
 @media (max-width: 350px) {
@@ -1179,7 +1179,7 @@
 .home-generative .trace-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(32px, 6vw, 80px);
+  gap: round(nearest, clamp(32px, 6vw, 80px), 4px);
 }
 .home-generative :is(.mechanics, .pipeline, .how-answer) {
   margin-top: 64px;
@@ -1216,7 +1216,7 @@
 .home-generative .notes h4 {
   font: 600 19px/1.25 var(--font-sans), sans-serif;
   letter-spacing: -0.026em;
-  margin: 2px 0 6px;
+  margin: 0 0 8px;
   line-height: 1.3;
 }
 .home-generative .notes p {
@@ -1231,8 +1231,8 @@
 .home-generative .notes output {
   display: inline-block;
   max-width: 100%;
-  margin-top: 9px;
-  padding: 5px 10px;
+  margin-top: 8px;
+  padding: 4px 8px;
   border-radius: 8px;
   background: #f2f5f9;
   color: #1b3555;
@@ -1266,7 +1266,7 @@
   box-shadow: 0 2px 5px #15253e08;
   display: flex;
   align-items: center;
-  gap: 13px;
+  gap: 12px;
   padding: 12px 16px;
   position: relative;
   z-index: 1;
@@ -1373,7 +1373,7 @@
   top: 50%;
   transform: translate(50%, -50%);
   background: #f4f6f9;
-  padding: 6px;
+  padding: 4px;
   white-space: nowrap;
   writing-mode: vertical-rl;
   color: #435976;
@@ -1399,9 +1399,9 @@
 }
 .home-generative .route .node {
   justify-content: center;
-  padding: 18px 10px;
+  padding: 16px 8px;
   min-height: 88px;
-  gap: 10px;
+  gap: 8px;
 }
 .home-generative .across {
   height: 1.5px;
@@ -1476,7 +1476,7 @@
     gap: 36px;
   }
   .home-generative .route {
-    padding: 32px 24px 86px;
+    padding: 32px 24px 88px;
   }
   .home-generative .route .node {
     display: grid;
@@ -1500,7 +1500,7 @@
     font-size: 15px;
   }
   .home-generative .node {
-    gap: 9px;
+    gap: 8px;
     padding: 12px;
   }
   .home-generative .mini-diagram .node {
@@ -1526,10 +1526,10 @@
     gap: 36px;
   }
   .home-generative .trace-grid {
-    gap: 30px;
+    gap: 32px;
   }
   .home-generative .notes li {
-    gap: 14px;
+    gap: 16px;
   }
   .home-generative .notes h4 {
     font-size: 18px;
@@ -1563,7 +1563,7 @@
     justify-content: start;
     text-align: left;
     width: min(248px, 100%);
-    padding: 10px 14px;
+    padding: 12px;
   }
   .home-generative .route .across {
     height: 40px;
@@ -1603,10 +1603,10 @@
     right: 0;
     transform: translate(50%, -50%);
     writing-mode: vertical-rl;
-    padding: 6px 0;
+    padding: 4px 0;
   }
   .home-generative .node {
-    padding: 10px 13px;
+    padding: 12px;
   }
   .home-generative .mini-diagram .node {
     height: 65px;
@@ -1617,7 +1617,7 @@
     font-size: 15px;
   }
   .home-generative .notes output {
-    padding-inline: 7px;
+    padding-inline: 8px;
     font-size: 12px;
   }
   .home-generative .node > svg {
@@ -1625,11 +1625,11 @@
     height: 16px;
   }
   .home-generative .node {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
   .home-generative .mini-diagram,
   .home-generative .route {
-    padding-inline: 14px 66px;
+    padding-inline: 12px 64px;
     --mid: calc(50% - 26px);
   }
 }
@@ -1657,7 +1657,7 @@
   padding-bottom: 12px;
 }
 .home-generative #example-budget .a2ui-col {
-  gap: 18px;
+  gap: 20px;
 }
 .home-generative #example-budget .a2ui-img {
   width: 100%;
@@ -1690,13 +1690,13 @@
   font: 600 15px/1.25 var(--font-sans);
   border-radius: 28px;
   gap: 8px;
-  padding: 13px;
+  padding: 12px;
   margin-top: 20px;
   cursor: pointer;
   border: 0;
 }
 .home-generative .demo .a2ui-tf {
-  gap: 7px;
+  gap: 8px;
 }
 .home-generative .demo .a2ui-col:has(.a2ui-tf) {
   gap: 16px;
@@ -1722,7 +1722,7 @@
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   border: 0;
   width: 100%;
   font-weight: 600;
@@ -1754,7 +1754,7 @@
   color: #15253e;
 }
 .home-generative #example-flight .demo .a2ui-card {
-  padding: 22px;
+  padding: 24px;
 }
 .home-generative #example-flight .a2ui-col {
   gap: 12px;
@@ -1826,7 +1826,7 @@
   }
   .home-generative .a2ui-row,
   .home-generative #example-budget .a2ui-slider {
-    margin: 0 18px;
+    margin: 0 16px;
   }
 }
 @media (max-width: 560px) {
@@ -1840,13 +1840,13 @@
 }
 @media (max-width: 370px) {
   .home-generative .exchange .demo .native .a2ui-row {
-    margin: 0 10px;
+    margin: 0 8px;
   }
   .home-generative .exchange .demo .native .a2ui-row :is(p, strong) {
     font-size: 13px;
   }
   .home-generative .exchange .demo .native .a2ui-col {
-    gap: 14px;
+    gap: 16px;
   }
   .home-generative .source pre {
     font-size: 12px;
@@ -1883,10 +1883,11 @@
 }
 .home-generative .tp-answer-ui-view .bar-row {
   font-size: 15px;
+  gap: 12px;
   grid-template-columns: 24% minmax(0, 1fr) max(12%, var(--amount, 0ch));
 }
 .home-generative .tp-answer-ui-view .bars:has(.grip) {
-  gap: 22px;
+  gap: 24px;
 }
 .home-generative .tp-answer-ui-view .track[data-at]::after {
   inset: -14px -8px;
@@ -1957,6 +1958,7 @@
 @container (max-width:380px) {
   .home-generative .tp-answer-ui-view .bar-row {
     grid-template-columns: subgrid;
+    row-gap: 4px;
   }
 }
 .home-generative .conversation {
@@ -1973,7 +1975,7 @@
   }
 }
 .home-generative .trace-grid .notes {
-  gap: 22px;
+  gap: 24px;
   align-content: start;
 }
 .home-generative .trace-title {
@@ -1981,7 +1983,7 @@
   justify-content: space-between;
   align-items: center;
   min-height: 42px;
-  gap: 10px;
+  gap: 12px;
   margin-bottom: 24px;
 }
 .home-generative .trace-title .sub {
@@ -2004,8 +2006,8 @@
   position: relative;
   min-height: 40px;
   flex-wrap: wrap;
-  padding-left: 38px;
-  margin: -6px 0;
+  padding-left: 40px;
+  margin: -8px 0;
   justify-content: start;
 }
 .home-generative .replay-row :is(button, summary) {
@@ -2026,7 +2028,7 @@
 .home-generative .replay-row .source {
   border-radius: 16px;
   margin-top: 12px;
-  padding: 18px;
+  padding: 20px;
 }
 .home-generative .replay-row summary svg {
   width: 17px;
@@ -2080,8 +2082,8 @@
   }
   .home-generative .trace-title button {
     font-size: 14px;
-    padding: 0 10px;
-    gap: 6px;
+    padding: 0 8px;
+    gap: 4px;
   }
   .home-generative .meter-view {
     min-height: 345px;
@@ -2108,7 +2110,7 @@
     font-size: 14px;
   }
   .home-generative .tp-answer-ui-view label.amount {
-    padding-inline: 10px;
+    padding-inline: 8px;
   }
 }
 .home-generative #answer-ui .answer-turn .tp-markdown {
@@ -2127,7 +2129,7 @@
   color: #12243e;
 }
 .home-generative #answer-ui .answer-turn .after-block {
-  margin: 15px 0 0 38px;
+  margin: 16px 0 0 40px;
 }
 .home-generative #answer-ui .answer-turn .tp-markdown:not(.after-block) p {
   max-width: none;
@@ -2183,6 +2185,9 @@
 .home-generative .trip-card {
   gap: 24px;
 }
+.home-generative #render .native .line {
+  gap: 12px;
+}
 .home-generative #render .demo .native .stepper {
   border: 1px solid #8293aa;
   background: #fff;
@@ -2227,14 +2232,14 @@
   color: #536379;
 }
 .home-generative #render .demo .task + .task {
-  margin-top: -6px;
+  margin-top: -4px;
 }
 .home-generative #render .demo .native .trip-card p,
 .home-generative #render .demo .chart .line span {
   color: #425673;
 }
 .home-generative #render .demo .bars {
-  gap: 9px;
+  gap: 8px;
 }
 .home-generative #render .demo .bars button {
   font-size: 14px;
@@ -2257,7 +2262,7 @@
 }
 @container (max-width:315px) {
   .home-generative #render .demo .bars {
-    gap: 5px;
+    gap: 4px;
   }
   .home-generative #render .demo .bars button {
     font-size: 12px;
