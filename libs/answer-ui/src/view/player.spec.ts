@@ -40,6 +40,7 @@ function mount(first: PlayerItem, options?: Parameters<typeof drawPlayer>[3]) {
 }
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
+  document.querySelectorAll<HTMLElement>('.player').forEach(stopPlayer);
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
