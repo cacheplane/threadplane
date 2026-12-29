@@ -1,9 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-test.beforeEach(async ({ page }) => {
-  await page.goto('/');
-});
-
 async function chapter(page: Page, id: string) {
   const section = page.locator('#' + id);
   await section.scrollIntoViewIfNeeded();
@@ -11,11 +7,10 @@ async function chapter(page: Page, id: string) {
   return section;
 }
 
-test('map links keep the library heading visible and support back navigation', async ({
+test('a direct link to Answer UI loads its demos and supports back navigation', async ({
   page,
 }) => {
-  await expect(page.locator('script[src$="-gallery/home.js"]')).toHaveCount(0);
-  await page.locator('#landscape a[href="#answer-ui"]').click();
+  await page.goto('/#answer-ui');
   const section = page.locator('#answer-ui');
   await expect(section.locator('h2')).toBeInViewport();
   await expect(section.locator('.picker button')).toHaveCount(3);
@@ -26,10 +21,9 @@ test('map links keep the library heading visible and support back navigation', a
   await expect(section.locator('.picker button')).toHaveCount(3);
 });
 
-test('the map and all nine conversation previews fit a phone', async ({
-  page,
-}) => {
+test('all nine conversation previews fit a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto('/');
   for (const id of ['a2ui', 'answer-ui', 'render']) {
     const section = await chapter(page, id);
     const choices = section.locator('.picker button');
@@ -49,29 +43,29 @@ test('the map and all nine conversation previews fit a phone', async ({
   }
 });
 
-test('the landscape links to the three libraries and follows the shared framework', async ({
+test('the three libraries follow the source section and share the code framework', async ({
   page,
 }) => {
-  const map = page.locator('#landscape');
-  await map.scrollIntoViewIfNeeded();
-  const libraries = ['a2ui', 'answer-ui', 'render'];
-  const ids = ['open-source', 'landscape', ...libraries, 'teams'];
-  const sections = page.locator(ids.map((id) => '#' + id).join(', '));
-  const order = await sections.evaluateAll((nodes) => nodes.map((n) => n.id));
-  expect(order).toEqual(ids);
-  for (const id of libraries) {
-    await expect(map.locator(`a[href="#${id}"]`)).toBeVisible();
+  await page.goto('/');
+  await expect(page.locator('script[src$="-gallery/home.js"]')).toHaveCount(0);
+  await expect(page.locator('#open-source + .home-generative h2')).toHaveText([
+    'Google A2UI',
+    'Intelligent Answer UI',
+    'Vercel json-render',
+  ]);
+  await expect(page.locator('.home-generative + #teams')).toBeAttached();
+  for (const id of ['a2ui', 'answer-ui', 'render']) {
+    await expect(page.locator(`#${id} .home-text-link`)).toHaveAttribute(
+      'href',
+      '/' + id
+    );
   }
 
-  const apps = map.locator('.branch').filter({ hasText: /App components/i });
-  const links = apps.locator('.exits a');
-  await expect(links).toHaveText([/Threadplane Tool Views/i]);
-  const guide = (fw: string) => `/docs/${fw}/ag-ui/guides/tool-views`;
-  await expect(links).toHaveAttribute('href', guide('angular'));
-
   const a2ui = await chapter(page, 'a2ui');
+  await expect(a2ui.locator('.source pre')).toContainText(
+    '@threadplane/angular'
+  );
   await a2ui.locator('.platform button').filter({ hasText: /React/ }).click();
-  await expect(links).toHaveAttribute('href', guide('react'));
   await expect(a2ui.locator('.source pre')).toContainText('@threadplane/react');
   const render = await chapter(page, 'render');
   await expect(render.locator('.source pre')).toContainText(
@@ -81,12 +75,15 @@ test('the landscape links to the three libraries and follows the shared framewor
     .locator('.platform button')
     .filter({ hasText: /Angular/ })
     .click();
-  await expect(links).toHaveAttribute('href', guide('angular'));
+  await expect(a2ui.locator('.source pre')).toContainText(
+    '@threadplane/angular'
+  );
 });
 
 test('A2UI binds the budget, patches one guest and sends a flight selection', async ({
   page,
 }) => {
+  await page.goto('/');
   const section = await chapter(page, 'a2ui');
   const picker = section.locator('.picker');
   const budget = section.locator('#example-budget');
@@ -114,6 +111,7 @@ test('A2UI binds the budget, patches one guest and sends a flight selection', as
 test('Answer UI opens on Markdown and renders interactive answers between paragraphs', async ({
   page,
 }) => {
+  await page.goto('/');
   const section = await chapter(page, 'answer-ui');
   const picker = section.locator('.picker');
   const chart = section.locator('#example-chart');
@@ -145,6 +143,7 @@ test('Answer UI opens on Markdown and renders interactive answers between paragr
 test('Answer UI replay keeps edits made before the rest of the message arrives', async ({
   page,
 }) => {
+  await page.goto('/');
   const section = await chapter(page, 'answer-ui');
   const stream = section.locator('#answer-pipeline');
   await stream.scrollIntoViewIfNeeded();
@@ -165,6 +164,7 @@ test('Answer UI replay keeps edits made before the rest of the message arrives',
 test('json-render updates computed prices, selected bars and repeated tasks', async ({
   page,
 }) => {
+  await page.goto('/');
   const section = await chapter(page, 'render');
   const picker = section.locator('.picker');
   const stay = section.locator('#example-stay');

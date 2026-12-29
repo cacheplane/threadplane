@@ -14,6 +14,10 @@ import {
 import { resolveWebsiteDir } from './website-dir';
 
 const a2uiQuickstart = join('a2ui', 'getting-started', 'quickstart.mdx');
+const quickstart = join('getting-started', 'quickstart.mdx');
+function answerChatInstall(framework: 'angular' | 'react') {
+  return `${UI_CANDIDATE_COMMANDS[framework]['answer-ui']} @threadplane/ag-ui@${UI_CANDIDATE_VERSION}`;
+}
 const answerUiGuide = join('render', 'guides', 'answer-ui.mdx');
 
 it('pins Answer UI and A2UI to the verified release candidate', () => {
@@ -24,6 +28,7 @@ it.each(['angular', 'react'] as const)('matches the %s UI guides to the candidat
   const docs = join(resolveWebsiteDir(), 'content/docs', framework);
   const lines = (file: string) => readFileSync(join(docs, file), 'utf8').split(/\r?\n/);
   expect(lines(a2uiQuickstart)).toContain(UI_CANDIDATE_COMMANDS[framework].a2ui);
+  expect(lines(quickstart)).toContain(answerChatInstall(framework));
   const answerUi = lines(answerUiGuide);
   expect(answerUi).toContain(UI_CANDIDATE_COMMANDS[framework]['answer-ui']);
   expect(answerUi).toContain(`npm install --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
@@ -39,7 +44,7 @@ it.each(['angular', 'react'])('keeps the %s Strands adapter aligned with the A2U
 it.each([
   ['angular', ANGULAR_SDK_VERSION],
   ['react', REACT_SDK_VERSION],
-])('pins %s docs install commands to the version verified on npm', (framework, version) => {
+] as const)('pins %s docs install commands to the version verified on npm', (framework, version) => {
   const docs = join(resolveWebsiteDir(), 'content/docs', framework);
   const files = readdirSync(docs, { recursive: true, encoding: 'utf8' });
   for (const file of files.filter(name => name.endsWith('.mdx'))) {
@@ -53,7 +58,9 @@ it.each([
         line === 'npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7'
       ) continue;
       for (const [spec, name] of line.matchAll(/(@threadplane\/[\w-]+)(?:@\S+)?/g)) {
-        const expected = file === a2uiQuickstart || file === answerUiGuide ? UI_CANDIDATE_VERSION : version;
+        const candidate = file === a2uiQuickstart || file === answerUiGuide ||
+          (file === quickstart && line === answerChatInstall(framework));
+        const expected = candidate ? UI_CANDIDATE_VERSION : version;
         expect(spec, `${file}: ${line}`).toBe(`${name}@${expected}`);
       }
     }

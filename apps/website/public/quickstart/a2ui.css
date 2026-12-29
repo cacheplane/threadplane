@@ -1,0 +1,19 @@
+.a2ui-surface[data-surface-id="visit"] {
+  --a2ui-spacing-1: 8px;
+  --a2ui-spacing-2: 8px;
+  --a2ui-spacing-3: 16px;
+  --a2ui-shape-large: 24px;
+  --a2ui-label: #15253e;
+  --a2ui-typography-label-size: 16px;
+  --a2ui-typography-label-weight: 600;
+  --a2ui-typography-body-size: 15px;
+  --a2ui-primary: #15253e;
+  --a2ui-on-primary: white;
+  --a2ui-surface-variant: #f5f7fa;
+  --a2ui-on-surface: #15253e;
+  --a2ui-outline: #e1e5ea;
+}
+.a2ui-surface[data-surface-id="visit"] button {
+  font-family: inherit;
+  line-height: 1.5;
+}

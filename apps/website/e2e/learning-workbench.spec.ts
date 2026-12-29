@@ -5,19 +5,26 @@ import { test, expect, type Page, type FrameLocator } from '@playwright/test';
 import { selectFramework } from './fixtures/framework-controls';
 
 test.describe.configure({ mode: 'serial' });
-test.skip(
-  Boolean(process.env['BASE_URL']),
-  'Uses local deterministic HTTP/SSE fixtures, not live model inference.'
-);
+function requireLocalRuntimes() {
+  test.skip(
+    Boolean(process.env['BASE_URL']),
+    'Submits messages to local deterministic HTTP/SSE fixtures.'
+  );
+}
 
-async function openWorkbench(page: Page, framework: 'angular' | 'react') {
-  await page.goto(`/docs/${framework}/getting-started/workbench`);
+async function launch(page: Page) {
   // The persistent workspace replaces the server-rendered article when it
   // registers. A click on that earlier copy can be discarded with its state.
   // Use the same readiness contract as the other docs control-plane tests.
   const workspace = page.locator('[data-workspace-shell]');
   await expect(workspace).toHaveAttribute('data-hydrated', 'true');
+  await workspace.getByRole('button', { name: 'Open workbench', exact: true }).click();
   return workspace.locator('.tp-learn-host');
+}
+
+async function openWorkbench(page: Page, framework: 'angular' | 'react') {
+  await page.goto(`/docs/${framework}/getting-started/workbench`);
+  return launch(page);
 }
 
 async function customTarget(page: Page, caseId: string) {
@@ -65,14 +72,13 @@ test('Angular navigation resize persists and expanded workbench uses the full wo
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  const host = await openWorkbench(page, 'angular');
-  const shell = page.locator('[data-workspace-shell]');
+  await page.goto('/docs/angular/getting-started/workbench');
+  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
   const navigation = page.locator('[data-workspace-desktop-navigation]');
   const resize = page.getByRole('separator', {
     name: 'Resize navigation',
     exact: true,
   });
-  const surface = page.locator('[data-workspace-surface]');
   const navigationWidth = () =>
     navigation.evaluate((element) => element.getBoundingClientRect().width);
   await expect(resize).toHaveAttribute('aria-valuenow', '264');
@@ -85,35 +91,20 @@ test('Angular navigation resize persists and expanded workbench uses the full wo
   await expect(resize).toHaveAttribute('aria-valuenow', '274');
   await expect.poll(navigationWidth).toBe(274);
 
+  const host = await launch(page);
   await host
     .getByRole('button', { name: 'Expand workbench', exact: true })
     .click();
   await expect(host).toHaveAttribute('data-expanded', 'true');
-  await expect(navigation).toBeHidden();
-  await expect
-    .poll(async () => {
-      const frame = await shell.boundingBox();
-      const content = await surface.boundingBox();
-      return frame && content
-        ? { left: content.x - frame.x, width: content.width - frame.width }
-        : null;
-    })
-    .toEqual({ left: 0, width: 0 });
-  const canvas = await host.evaluate((element) => {
-    const article = element.closest('article')!;
-    const style = getComputedStyle(article);
-    return {
-      actual: element.getBoundingClientRect().width,
-      available:
-        article.clientWidth -
-        parseFloat(style.paddingLeft) -
-        parseFloat(style.paddingRight),
-    };
+  const canvas = await host.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return { left: bounds.x, right: innerWidth - bounds.right };
   });
-  expect(canvas.actual).toBeCloseTo(canvas.available, 1);
+  expect(canvas).toEqual({ left: 24, right: 24 });
   await host
     .getByRole('button', { name: 'Restore workbench width', exact: true })
     .click();
+  await page.getByRole('button', { name: 'Close workbench' }).click();
   await expect(navigation).toBeVisible();
   await expect.poll(navigationWidth).toBe(274);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -202,6 +193,7 @@ for (const framework of ['react', 'angular'] as const) {
     page,
     request,
   }, testInfo) => {
+    requireLocalRuntimes();
     test.setTimeout(120_000);
     const errors: string[] = [];
     const submittedRuns: string[] = [];
@@ -393,6 +385,7 @@ for (const framework of ['react', 'angular'] as const) {
     await expect(height).toHaveAttribute('aria-valuenow', '420');
     const savedSplit = await split.getAttribute('aria-valuenow');
     await page.reload();
+    await launch(page);
     await expect(split).toHaveAttribute('aria-valuenow', savedSplit!);
     await expect(height).toHaveAttribute('aria-valuenow', '420');
     await host.getByRole('button', { name: 'Expand workbench' }).click();
@@ -423,6 +416,7 @@ test('React stop and failure remain distinct from application call settlement', 
   page,
   request,
 }) => {
+  requireLocalRuntimes();
   await request.post('http://127.0.0.1:4600/__reset');
   await request.post('http://127.0.0.1:4600/__ready', { timeout: 180000 });
   await request.post('http://127.0.0.1:4600/__hold/stream', { data: { afterText: 'Live partial' } });
@@ -466,6 +460,7 @@ test('framework changes dispose an active React stream and restore opt-in replay
   page,
   request,
 }) => {
+  requireLocalRuntimes();
   await request.post('http://127.0.0.1:4600/__reset');
   await request.post('http://127.0.0.1:4600/__ready', { timeout: 180000 });
   await request.post('http://127.0.0.1:4600/__hold/stream', { data: { afterText: 'Live partial' } });
@@ -485,6 +480,7 @@ test('framework changes dispose an active React stream and restore opt-in replay
         ).activeStream
     )
     .toBe(true);
+  await page.getByRole('button', { name: 'Close workbench' }).click();
   await selectFramework(page, 'angular');
   await expect(host.locator('iframe')).toHaveCount(0);
   await expect

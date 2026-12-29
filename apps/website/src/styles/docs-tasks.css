@@ -1,0 +1,412 @@
+/* The docs navigation changes the available width independently of the viewport. */
+.docs-hub > [data-ui='container'] {
+  container: docs-hub / inline-size;
+}
+.docs-hub #docs-heading {
+  margin: 56px 0 36px;
+  color: var(--color-accent);
+  font: 600 clamp(36px, 5.5cqi, 56px) / 1.06 var(--font-sans);
+  letter-spacing: -0.045em;
+}
+.docs-task-board {
+  display: grid;
+  grid-template-columns: minmax(292px, 34%) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  color: var(--color-accent);
+}
+.docs-task-board :is(p, ol, li, pre, figure, input) {
+  margin: 0;
+}
+.docs-task-board button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 16px;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: 600 15px/1.3 var(--font-sans);
+  color: inherit;
+  cursor: pointer;
+}
+.docs-task-board button:hover {
+  background: #e9edf2;
+}
+.docs-task-board :is(button, input, .blog-chat-after):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 4px;
+}
+.docs-task-list {
+  display: grid;
+  gap: 4px;
+}
+.docs-task-list button {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  gap: 12px;
+  padding: 12px 16px;
+  min-height: 60px;
+  font-size: 17px;
+  text-align: left;
+  border-radius: 16px;
+}
+.docs-task-list button[aria-checked='true'] {
+  background: var(--color-signal);
+}
+.docs-task-list button[aria-checked='false']:not(:hover) svg:last-child {
+  opacity: 0;
+}
+.docs-task-board .docs-task-example {
+  min-width: 0;
+  border: 1px solid #dfe4ec;
+  border-radius: 20px;
+  background: #fff;
+}
+.docs-task-scene {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+  padding: 24px 32px;
+  min-height: 216px;
+  font: 500 17px/1.45 var(--font-sans);
+}
+.docs-task-scene > * {
+  min-width: 0;
+}
+.docs-task-example figcaption {
+  display: grid;
+  gap: 12px;
+  padding: 20px 32px;
+  border-radius: 0 0 20px 20px;
+  background: #f5f7fa;
+}
+.docs-task-example figcaption p {
+  color: var(--color-text-secondary);
+  max-width: 58ch;
+  font: 400 16px/1.5 var(--font-sans);
+  text-wrap: pretty;
+}
+.docs-task-example figcaption a {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 20px;
+  min-height: 44px;
+  background: var(--color-accent);
+  color: white;
+  border-radius: 999px;
+  font: 600 15px/1.35 var(--font-sans);
+  text-decoration: none;
+}
+.docs-task-example figcaption a:hover {
+  background: #304769;
+}
+
+/* ChatRows and ChatReplay share their transcript markup with the blog. */
+.docs-task-scene .blog-chat-log {
+  list-style: none;
+  display: grid;
+  gap: 20px;
+  padding: 0;
+}
+.docs-task-scene .blog-chat-turn {
+  display: flex;
+  flex-direction: row;
+  align-items: start;
+  gap: 12px;
+  max-width: 92%;
+  padding: 0;
+  font-size: 17px;
+}
+.docs-task-scene .blog-chat-speaker {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.docs-task-scene .blog-chat-turn[data-role='user'] {
+  justify-self: end;
+}
+.docs-task-scene .blog-chat-turn[data-role='user'] .blog-chat-text {
+  padding: 12px 16px;
+  border-radius: 20px 20px 4px 20px;
+  background: var(--color-accent);
+  color: white;
+}
+.docs-task-scene .blog-chat-turn[data-role='assistant']::before {
+  content: '';
+  flex: 0 0 28px;
+  height: 28px;
+  background: center / contain no-repeat url('/brand/logo-180.png');
+}
+.docs-task-scene .docs-task-replay {
+  justify-self: start;
+  padding: 0 12px;
+  background: #f2f4f7;
+  font-size: 14px;
+}
+.docs-task-scene .docs-task-replay:hover {
+  background: #e4e8ee;
+}
+@media (prefers-reduced-motion: reduce) {
+  .docs-task-scene [aria-busy] + .docs-task-replay {
+    display: none;
+  }
+}
+.docs-task-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-self: start;
+}
+.docs-task-toggle button {
+  border: 1px solid #dfe4ec;
+}
+.docs-task-toggle button[aria-checked='true'],
+.docs-task-scene .blog-chat-decision button[data-primary] {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #fff;
+}
+.docs-task-scene pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 16px;
+  border-radius: 12px;
+  background: #15253e;
+  color: #edf0f5;
+  font: 400 13px/1.5 var(--font-mono);
+}
+.docs-task-scene pre strong {
+  color: #ffd166;
+  font-weight: 500;
+}
+.docs-task-quote {
+  display: grid;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.docs-task-quote :is(label, p) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.docs-task-quote input {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
+}
+.docs-task-quote output {
+  font: 600 36px/1 var(--font-sans);
+  letter-spacing: -0.04em;
+}
+.docs-task-scene .blog-chat {
+  display: block;
+  padding: 0;
+  box-shadow: none;
+  font-size: inherit;
+}
+.docs-task-scene :is(.blog-chat-decision, .blog-chat-after:not(:empty)) {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.docs-task-scene :is(.blog-chat-decision-title, .blog-chat-after p) {
+  font: 600 22px/1.3 var(--font-sans);
+  letter-spacing: -0.02em;
+}
+.docs-task-scene .blog-chat-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.docs-task-scene .blog-chat-decision button {
+  border: 1px solid #dfe4ec;
+}
+.docs-task-scene :is(.blog-chat-decision-note, .blog-chat-after code) {
+  color: var(--color-text-secondary);
+  font-size: 15px;
+}
+
+/* A directory of direct links below the task picker. */
+.docs-guide-index {
+  margin-top: 64px;
+  display: grid;
+  gap: 48px;
+}
+.docs-guide-index header,
+.docs-guide-links,
+.docs-guide-index a,
+.docs-guide-index .docs-index-card-title,
+.docs-guide-index .docs-entry-install summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.docs-guide-index header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-bottom: 12px;
+}
+.docs-hub .docs-guide-index h2 {
+  margin: 0;
+  font-size: 30px;
+}
+.docs-guide-row {
+  display: grid;
+  grid-template-columns: minmax(224px, 35%) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 16px;
+  padding: 12px 0;
+  border-top: 1px solid #e4e8ee;
+}
+.docs-hub .docs-guide-index .docs-index-card-title {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.docs-guide-index .docs-index-card-title :is(img, svg) {
+  width: 24px;
+  height: 24px;
+  flex: none;
+}
+.docs-guide-links {
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+.docs-guide-index a,
+.docs-guide-index .docs-entry-install summary {
+  gap: 8px;
+  min-height: 44px;
+  width: fit-content;
+  color: var(--color-accent);
+  font: 500 15px/1.35 var(--font-sans);
+  text-decoration: none;
+}
+.docs-guide-index a:hover,
+.docs-guide-index .docs-entry-install summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.docs-guide-index a svg,
+.docs-guide-index .docs-entry-install svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.docs-guide-index .docs-entry-install {
+  grid-column: 2;
+  border: 0;
+  padding: 0;
+}
+.docs-guide-index .docs-entry-install summary {
+  color: var(--color-text-secondary);
+}
+.docs-guide-index summary::-webkit-details-marker {
+  display: none;
+}
+.docs-guide-index .docs-entry-install[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.docs-guide-index .docs-entry-command {
+  align-items: center;
+  margin: 4px 0 8px;
+  background: #f5f7fa;
+}
+.docs-hub > [data-ui='section'] > [data-ui='container'] {
+  max-width: 1120px;
+}
+.docs-hub .docs-index-search-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-align: left;
+  padding: 32px;
+}
+.docs-hub .docs-index-search-heading {
+  margin: 0;
+}
+
+@container docs-hub (max-width: 759px) {
+  .docs-hub #docs-heading {
+    margin: 36px 0 24px;
+    font-size: 38px;
+  }
+  .docs-task-board {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .docs-task-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .docs-task-list button {
+    grid-template-columns: 20px minmax(0, 1fr);
+    min-height: 44px;
+    font-size: 15px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: #f5f7fa;
+  }
+  .docs-task-list button svg:last-child {
+    display: none;
+  }
+  .docs-guide-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 0;
+    gap: 4px;
+  }
+  .docs-guide-index .docs-entry-install {
+    grid-column: 1;
+  }
+}
+@container docs-hub (max-width: 459px) {
+  .docs-hub #docs-heading {
+    margin: 28px 0 24px;
+    font-size: 34px;
+  }
+  .docs-task-list {
+    display: grid;
+    gap: 4px;
+  }
+  .docs-task-list button {
+    background: transparent;
+  }
+  .docs-task-scene,
+  .docs-task-example figcaption {
+    padding: 16px;
+  }
+  .docs-task-scene .blog-chat-turn {
+    font-size: 16px;
+  }
+  .docs-task-toggle button {
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  .docs-task-example figcaption a {
+    padding: 8px 16px;
+  }
+  .docs-guide-index {
+    margin-top: 48px;
+    gap: 32px;
+  }
+  .docs-hub .docs-guide-index h2 {
+    font-size: 26px;
+  }
+  .docs-guide-links {
+    gap: 0 16px;
+  }
+}

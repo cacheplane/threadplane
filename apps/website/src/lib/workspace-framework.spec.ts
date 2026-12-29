@@ -15,10 +15,39 @@ test('resolves a React document to its native runtime and source assets', async 
   expect(page).not.toHaveProperty('frontendVariants');
 });
 
+test.each(['angular', 'react'] as const)(
+  'borrows only the native %s AG-UI streaming runtime for the quickstart',
+  async (framework) => {
+    const docsPath = `/docs/${framework}/getting-started/quickstart`;
+    const page = await getWebsiteWorkspacePage({ docsPath, title: 'Quickstart' });
+    const guide = await getWebsiteWorkspacePage({
+      docsPath: `/docs/${framework}/ag-ui/reference/event-mapping`,
+      title: 'Event Mapping',
+    });
+
+    expect(page.resolution).toMatchObject({
+      kind: 'mapped',
+      identity: { docsPath, topic: 'streaming', runtimeAdapter: 'ag-ui' },
+    });
+    if (page.resolution.kind !== 'mapped') return;
+    expect(page.resolution.identity.availableModes).toContain('Run');
+    expect(page.resolution.identity.availableModes).not.toContain('Code');
+    expect(page.presentation).toMatchObject({
+      docsPath,
+      runnable: true,
+      runtimeUrl: framework === 'react' ? 'ag-ui/streaming/react' : 'ag-ui/streaming',
+    });
+    expect(page.contentBundle.runtimeUrl).toBe(guide.contentBundle.runtimeUrl);
+    expect(page.contentBundle.codeFiles).toEqual({});
+    expect(page.contentBundle.promptFiles).toEqual({});
+    expect(Object.keys(guide.contentBundle.codeFiles).length).toBeGreaterThan(0);
+  }
+);
+
 test('keeps a React document readable without attaching an unrelated example', async () => {
   const page = await getWebsiteWorkspacePage({
-    docsPath: '/docs/react/getting-started/quickstart',
-    title: 'React quickstart',
+    docsPath: '/docs/react/getting-started/workbench',
+    title: 'Workbench',
   });
 
   expect(page.presentation).toMatchObject({ kind: 'docs-only', runnable: false });

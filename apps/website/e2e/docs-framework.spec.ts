@@ -9,15 +9,19 @@ const preferenceKey = 'threadplane.docs.framework';
 for (const framework of ['angular', 'react'] as const) {
   test(`${framework} starts with a build-first quickstart, then the workbench`, async ({ page, request }) => {
     const name = framework === 'react' ? 'React' : 'Angular';
-    const heading = framework === 'react'
-      ? 'Build your first React conversation'
-      : 'Angular AI chat quickstart';
+    const heading = `Build your first ${name} conversation`;
     const quickstart = `/docs/${framework}/getting-started/quickstart`;
     await page.goto('/docs');
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
     await page.getByRole('link', { name: new RegExp(`^Start with ${name}`) }).click();
     await expect(page).toHaveURL(quickstart);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://threadplane.ai${quickstart}`);
+    // Next can briefly retain the hub metadata while streaming the new page.
+    await expect.poll(() =>
+      page.locator('link[rel="canonical"]').evaluateAll(links =>
+        links.map(link => link.getAttribute('href'))
+      )
+    ).toEqual([`https://threadplane.ai${quickstart}`]);
     await expect(page.locator('iframe')).toHaveCount(0);
     await expect(page.getByRole('link', { name: 'Quickstart', exact: true })).toHaveAttribute('aria-current', 'page');
 
@@ -38,9 +42,10 @@ for (const framework of ['angular', 'react'] as const) {
 
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await page.getByRole('link', { name: 'Learn about turns', exact: true }).click();
+    await page.getByRole('link', { name: 'Open the Workbench', exact: true }).click();
     await expect(page).toHaveURL(`/docs/${framework}/getting-started/workbench`);
-    await expect(page.getByRole('heading', { name: 'Follow one turn', level: 2, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Workbench', level: 1, exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Open workbench', exact: true })).toBeVisible();
   });
 }
 

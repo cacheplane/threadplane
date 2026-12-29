@@ -26,7 +26,7 @@ import { test, expect, type APIRequestContext } from '@playwright/test';
  * the catalog belongs, so a rename cannot make its absence on `/` vacuous.
  */
 const REGISTRY_MARKER = 'LangGraph Durable Execution (Python)';
-const DOCS_CATALOG_MARKER = 'Install Angular chat, create a fake agent, and send your first message.';
+const DOCS_CATALOG_MARKER = 'Build a streaming Angular chat, connect a model, run a client tool and turn its response into an interactive answer.';
 
 /** A docs route, which renders the workspace surface and so needs the catalog. */
 const DOCS_ROUTE = '/docs/angular/langgraph/guides/streaming';

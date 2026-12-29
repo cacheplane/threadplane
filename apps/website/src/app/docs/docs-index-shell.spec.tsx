@@ -6,6 +6,8 @@ import DocsLandingPage from './page';
 import ChoosingAnAdapterPage from './choosing-an-adapter/page';
 import { WebsiteWorkspaceRoot } from '../../components/workspace/WebsiteWorkspaceRoot';
 import { FRAMEWORK_PREFERENCE_KEY } from '../../lib/framework-preference';
+import { REACT_INSTALL_COMMANDS } from '../../lib/installation';
+import { QUESTION, REPLY } from '../../lib/quickstart-example';
 
 // Server-owned content is supplied as slots; exercise the real client registrar
 // and persistent shell rather than substituting a mock workspace component.
@@ -72,15 +74,72 @@ describe('docs index', () => {
       ).toBe(`/docs/${framework.toLowerCase()}/getting-started/quickstart`);
     }
   });
+  it('switches the example and next guide with the keyboard', async () => {
+    window.localStorage.setItem(FRAMEWORK_PREFERENCE_KEY, 'react');
+    await renderLanding();
+    const group = screen.getByRole('radiogroup', {
+      name: 'What would you like to build?',
+    });
+    const choices = within(group).getAllByRole('radio');
+    expect(choices).toHaveLength(5);
+    const preview = () => within(screen.getByRole('figure'));
+    const href = () => preview().getByRole('link').getAttribute('href');
+    expect(preview().getByText(QUESTION)).toBeTruthy();
+    expect(preview().getByText(REPLY)).toBeTruthy();
+    expect(href()).toBe('/docs/react/getting-started/quickstart');
+    fireEvent.keyDown(choices[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(choices[1]);
+    expect(preview().getByText(/assistantId: 'trip'/)).toBeTruthy();
+    fireEvent.click(preview().getByRole('radio', { name: 'AG-UI' }));
+    expect(href()).toBe('/docs/react/ag-ui/getting-started/quickstart');
+    expect(preview().getByText(/127.0.0.1:3000/)).toBeTruthy();
+    expect(preview().queryByText(/assistantId/)).toBeNull();
+
+    fireEvent.click(choices[2]);
+    fireEvent.change(preview().getByRole('slider'), {
+      target: { value: '31' },
+    });
+    expect(preview().getByText('$92')).toBeTruthy();
+    expect(href()).toBe('/docs/react/render/guides/answer-ui?mode=run');
+
+    fireEvent.click(choices[3]);
+    fireEvent.click(preview().getByRole('button', { name: 'Decline' }));
+    expect(preview().getByText('{ approved: false }')).toBeTruthy();
+    expect(preview().queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(href()).toBe('/docs/react/langgraph/guides/interrupts');
+
+    fireEvent.click(choices[4]);
+    fireEvent.click(preview().getByRole('radio', { name: 'Oregon coast' }));
+    expect(preview().getByText(/Cannon Beach/)).toBeTruthy();
+    expect(href()).toBe('/docs/react/langgraph/guides/persistence');
+  });
+
   it('keeps install-copy controls outside navigation links', async () => {
     await renderLanding();
-    for (const summary of screen.getAllByText('Angular install command'))
+    for (const summary of screen.getAllByText('Install command'))
       fireEvent.click(summary);
     const buttons = screen.getAllByRole('button', {
       name: 'Copy install command',
     });
     expect(buttons).toHaveLength(2);
     for (const button of buttons) expect(button.closest('a')).toBeNull();
+  });
+
+  it('offers the matching adapter installs for the saved framework', async () => {
+    window.localStorage.setItem(FRAMEWORK_PREFERENCE_KEY, 'react');
+    await renderLanding();
+    for (const [name, command] of [
+      ['LangGraph', REACT_INSTALL_COMMANDS.langgraph],
+      ['AG-UI', REACT_INSTALL_COMMANDS.ag_ui],
+    ]) {
+      const summary = screen.getByLabelText(
+        `React install command for ${name}`
+      );
+      fireEvent.click(summary);
+      expect(
+        summary.closest('details')?.querySelector('code')?.textContent
+      ).toBe(command);
+    }
   });
 
   it('wears the same control plane as every other docs route', async () => {
@@ -96,8 +155,7 @@ describe('docs index', () => {
   it('keeps the landing content out of the prose measure', async () => {
     const { container } = await renderLanding();
 
-    // The card grids need their own width; the [slug] route's md:max-w-3xl
-    // article measure would flatten them into a single column.
+    // The task picker and the example share a row on wide screens.
     const body = container.querySelector('.docs-index-body');
     expect(body).toBeTruthy();
     expect(body?.className).not.toContain('max-w-3xl');
@@ -115,9 +173,13 @@ describe('docs index', () => {
           item.querySelector('.docs-sidebar-lib-item-title')?.textContent
       );
 
-    expect(pickerNames).toEqual(expect.arrayContaining([
-      'Vercel json-render', 'Google A2UI', 'Intelligent Answer UI',
-    ]));
+    expect(pickerNames).toEqual(
+      expect.arrayContaining([
+        'Vercel json-render',
+        'Google A2UI',
+        'Intelligent Answer UI',
+      ])
+    );
   });
 
   it.each([

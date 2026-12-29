@@ -19,14 +19,6 @@ const interruptMode = read('libs/ag-ui/src/runtime/interrupt-mode.ts');
 const timeline = read('libs/angular/chat/src/lib/primitives/chat-timeline/chat-timeline.component.ts');
 const aguiTypeTest = read('libs/ag-ui/src/runtime/agent-session.type-test.ts');
 
-/** The guide's code block under a heading, up to the next heading. */
-function section(heading: string): string {
-  const start = guide.indexOf(heading);
-  expect(start, heading).toBeGreaterThan(-1);
-  const end = guide.indexOf('\n#', start + heading.length);
-  return guide.slice(start, end);
-}
-
 /** Lines of `code` that don't appear in `other`, 1-based. */
 const differing = (code: string, other: string) => {
   const theirs = new Set(other.split('\n'));
@@ -99,20 +91,25 @@ async function pauseWithNotice(interruptTransport?: 'auto') {
 }
 
 describe('runtime-changes scenario', () => {
-  it("shows the adapter guide's code for each adapter", () => {
-    const [langgraph, agui] = s.adapters;
-    const langgraphDocs = section('### LangGraph adapter');
-    const aguiDocs = section('### AG-UI adapter');
-    for (const [adapter, docs] of [
-      [langgraph, langgraphDocs],
-      [agui, aguiDocs],
-    ] as const) {
-      const [importLine, , ...rest] = adapter.config.split('\n');
-      expect(docs, adapter.label).toContain(importLine);
-      expect(docs, adapter.label).toContain(rest.join('\n'));
-      expect(docs, adapter.label).toContain(s.component);
+  it('switches the same package and options as the shared quickstart factory', () => {
+    // The post inlines the factory in provideAgent. The guide now shares
+    // src/session.ts between Angular and React and shows each component once.
+    const factories = [...guide.matchAll(/<AdapterSetup adapter="([^"]+)">([\s\S]*?)<\/AdapterSetup>/g)];
+    expect(factories).toHaveLength(s.adapters.length);
+    for (const adapter of s.adapters) {
+      const pkg = adapter.config.split("'")[1];
+      const block = factories.find(([, name]) => `@threadplane/${name}` === pkg)?.[2];
+      expect(block, pkg).toContain(`import('${pkg}')`);
+      expect(block).toContain('...context,');
+      const options = (code: string) =>
+        [...code.matchAll(/^\s+(apiUrl|assistantId|url): /gm)].map((match) => match[1]);
+      expect(options(block ?? '')).toEqual(options(adapter.config));
     }
-    expect(guide).toContain('The component body is byte-identical.');
+    expect(guide).toContain('provideAgent({ createSession })');
+    expect(guide).toContain('AgentProvider createSession={createSession}');
+    expect(guide).toContain(s.component.slice(s.component.indexOf('export class App')));
+    expect(guide).toContain(s.component.match(/template: `[^`]+`/)?.[0]);
+    expect(guide.match(/template: `<chat /g)).toHaveLength(1);
   });
 
   it('marks exactly the lines that differ between the two factories', () => {
@@ -125,10 +122,9 @@ describe('runtime-changes scenario', () => {
     }
   });
 
-  it("reprints the guide's switching table verbatim", () => {
+  it('matches the four adapter tasks in the post', () => {
     for (const { task, langgraph, agui } of s.tasks) {
       const row = `| ${task} | ${langgraph} | ${agui} |`;
-      expect(guide).toContain(row);
       expect(post).toContain(row);
     }
   });

@@ -1,288 +1,265 @@
 ---
 title: Choosing an adapter
-description: Compare LangGraph and AG-UI for streaming, saved threads and human approvals. Choose a backend connection and follow Angular or React examples.
+description: Compare the AG-UI and LangGraph adapters for streaming, tools, approvals and thread history. Check AG-UI provider support and get started with Angular or React.
 ---
 
 # Choosing an adapter
 
-Use the **LangGraph adapter** for a graph you can reach through the LangGraph SDK. Choose the **AG-UI adapter** for an endpoint that speaks the AG-UI protocol, even if LangGraph runs behind it. Both adapters create a framework-independent `AgentSession`. Your frontend can observe messages, tool activity and pending decisions through that session.
+Choose the adapter for the API your app calls. We built the [Portland trip planner](/quickstart/agent.py) with LangGraph. Its `/agent` endpoint speaks AG-UI, so we use `@threadplane/ag-ui`.
 
-## At a glance
+<AdapterPicker>
 
-| If your backend is... | Use |
-|---|---|
-| **LangGraph Platform** (cloud or self-hosted, via the LangGraph SDK) | `@threadplane/langgraph` |
-| **Any AG-UI-protocol backend** — CrewAI, Mastra, Microsoft Agent Framework, AG2, Pydantic AI, AWS Strands, or LangGraph fronted by AG-UI | `@threadplane/ag-ui` |
+<AdapterSetup adapter="ag-ui">
 
-## What changes when I switch adapters?
+```sh
+npm install --save-exact @threadplane/ag-ui@0.4.0
+```
 
-| Task | LangGraph | AG-UI |
-|---|---|---|
-| Stream a reply | Observe graph output as the run advances. | Follow the events emitted by your endpoint. |
-| Restore a conversation | Load a thread from saved checkpoints. | Verify the runtime retains history and supports restoring it by thread ID. |
-| Ask for approval | Resume a paused graph with the requested decision. | Match the decision to the pending interrupt supported by your runtime. |
-| Test the UI locally | Simulate a session before connecting a graph. | Script a sequence of protocol events. |
+```ts {7,10} title="src/session.ts"
+type Thread = {
+  threadId: string | null;
+  onThreadId: (id: string) => void;
+};
 
-For a concrete change set, see [the runtime swap study](/blog/we-measured-the-runtime-swap).
-
-## Choose your frontend
-
-The adapter owns communication with the backend. Your application still decides whether to show a conversation, a form, a dashboard or a review queue.
-
-| Task | Angular | React |
-|---|---|---|
-| Stream a graph run | [LangGraph streaming](/docs/angular/langgraph/guides/streaming) | [Observe a session](/docs/react/langgraph/guides/streaming) |
-| Connect to AG-UI | [Endpoint quickstart](/docs/angular/ag-ui/getting-started/quickstart) | [Map runtime events](/docs/react/ag-ui/reference/event-mapping) |
-| Read saved history | [Thread persistence](/docs/angular/langgraph/guides/persistence) | [Load a saved thread](/docs/react/langgraph/guides/persistence) |
-| Review a graph action | [Resume the graph](/docs/angular/langgraph/guides/interrupts) | [Review a proposal](/docs/react/langgraph/guides/interrupts) |
-| Handle AG-UI interrupts | [Decision events](/docs/angular/ag-ui/guides/interrupts) | [Refund approval](/docs/react/ag-ui/guides/interrupts) |
-| Try a simulated session | [Fake agent](/docs/angular/chat/getting-started/try-without-a-backend) | [Local session](/docs/react/getting-started/quickstart) |
-
-## Connect a React app
-
-What changes in React?
-Pass one of these factories to `AgentProvider` as the `createSession` prop.
-The same `Chat` component can display either conversation.
-
-~~~ts
-import type { AgentSession } from '@threadplane/core';
-import type { AgentSessionFactoryContext } from '@threadplane/react';
-
-export async function createLangGraphSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
-  const { createSession } = await import('@threadplane/langgraph');
-  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
-}
-
-export async function createAgUiSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
-  const { createSession } = await import('@threadplane/ag-ui');
-  return createSession({ ...context, url: '/api/agent' });
-}
-~~~
-
-The [React quickstart](/docs/react/getting-started/quickstart) shows the component.
-Choose [LangGraph](/docs/react/langgraph/getting-started/quickstart) or [AG-UI](/docs/react/ag-ui/getting-started/quickstart) to start the server.
-For a saved conversation, check how your server [loads a thread](/docs/react/langgraph/guides/persistence) or [resumes a pending decision](/docs/react/ag-ui/guides/interrupts) before changing adapters.
-
-### Who owns the session?
-
-`AgentProvider` disposes the session it creates.
-What if your app already has a session?
-Pass it to `useAgent(session)` and keep cleanup in the code that created it.
-When `RunStatus` unmounts, React removes the subscription.
-The conversation can keep streaming in another component.
-
-```tsx
-import type { AgentSession } from '@threadplane/core';
-import { useAgent } from '@threadplane/react';
-
-export function RunStatus({ session }: { session: AgentSession }) {
-  const { status } = useAgent(session);
-  return <output>{status}</output>;
+export async function createSession(context: Thread) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({
+    ...context,
+    url: 'http://127.0.0.1:8000/agent',
+  });
 }
 ```
+
+</AdapterSetup>
+
+<AdapterSetup adapter="langgraph">
+
+```sh
+npm install --save-exact @threadplane/langgraph@0.4.0
+```
+
+```ts {7,10-11} title="src/session.ts"
+type Thread = {
+  threadId: string | null;
+  onThreadId: (id: string) => void;
+};
+
+export async function createSession(context: Thread) {
+  const adapter = await import('@threadplane/langgraph');
+  return adapter.createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
+}
+```
+
+</AdapterSetup>
+
+</AdapterPicker>
+
+<details className="ad-detect">
+<summary>How can I tell which API I have?</summary>
+
+Send a message with the **Network** tab open in your browser’s developer tools.
+
+- **AG-UI.** The trip planner posts to `/agent`. Look for `RUN_STARTED`, followed by events such as `TEXT_MESSAGE_CONTENT`. The endpoint path can vary.
+- **LangGraph.** The [local graph](/docs/react/langgraph/getting-started/quickstart#how-do-i-start-the-server) creates a thread at `POST /threads` and streams a run at `POST /threads/{thread_id}/runs/stream`. Set `apiUrl` to your deployment URL and replace `trip` with your assistant ID or the graph name in `langgraph.json`.
+
+</details>
+
+## AG-UI vs. LangGraph
+
+| Capability | AG-UI | LangGraph |
+|---|---|---|
+| Stream a reply | AG-UI events | Graph message chunks |
+| Run browser tools | `createSession(opts, tools)` | `createSession({ ...opts, tools })` |
+| Resume an approval | Protocol interrupt or bridge notice | Graph interrupt by ID |
+| Restore a thread | Replay saved events or load from your store | Load saved checkpoints |
+| List threads | Supply your own directory | Built-in thread directory |
+| Edit or regenerate | Replace messages from that turn | Keep the original branch |
+| View past versions | No | Enable `historyState` and call `selectVersion(id, index)` |
+| Rejoin a live run | No | `joinStream(runId)` on a resumable stream |
+| Queue a run | No | Set `multitaskStrategy` to `'enqueue'` in `run` |
+
+## AG-UI providers
+
+We tested `@threadplane/ag-ui` with four providers. Each example adds server code to stream subagent output.
+
+| Provider | Messages | Tool calls | State | Interrupts | Subagents |
+|---|---|---|---|---|---|
+| LangGraph bridge | Yes | Yes | Yes (Snapshots) | Yes (auto / protocol) | Yes (Graph events) |
+| AWS Strands | Yes | Yes | Partial (Per tool) | Yes (protocol) | Yes (Tool handler) |
+| Microsoft Agent Framework | Yes | Yes | Yes (Predictive) | Yes (protocol) | Yes (Merged streams) |
+| Mastra | Yes | Yes | Yes (JSON Patch) | Yes (protocol) | Yes (Stream tee) |
+
+Our LangGraph [approval demo](#how-do-i-resume-an-approval) has two endpoints. Angular uses `auto` for `/agent`. React uses `protocol` for `/agent/native`.
+
+<details className="ad-detect">
+<summary>Why is state partial on AWS Strands?</summary>
+
+In the [Strands bridge](/integrations/strands-agents), each tool opts in with `ToolBehavior`. The bridge sends a full `STATE_SNAPSHOT`. Return only the new café and you lose the rest of the itinerary. Return the entire trip.
+
+</details>
+
+<details className="ad-detect">
+<summary>What did we measure?</summary>
+
+We captured [messages, tools, state and interrupts](https://github.com/cacheplane/threadplane/tree/main/libs/ag-ui/fixtures/runtime-transcripts) on August 31, 2026. We checked [subagent streams](https://github.com/cacheplane/threadplane/tree/main/cockpit/runtimes) on September 2. Each server emits `SUBAGENT_STARTED`, tags child output with `subagentRunId` and reports completion or failure.
+
+[Read the runtime study](/blog/we-measured-the-runtime-swap) or [compare the captured pauses](/blog/what-changes-when-the-runtime-changes).
+
+</details>
 
 ## Connect an Angular app
 
-The following examples use Angular. You can [script AG-UI events](/docs/angular/ag-ui/guides/fake-agent) before connecting a live endpoint.
+Start with the [Angular quickstart](/docs/angular/getting-started/quickstart). In `src/app/app.config.ts`, replace `provideFakeAgent(…)` with `provideAgent({ createSession })`. Keep your other providers.
 
-The two adapters share the same Angular surface: one `provideAgent` and one `injectAgent`, both from `@threadplane/angular`. Component code stays the same; the `createSession` import and its options change.
+```ts {3,6} title="src/app/app.config.ts"
+import type { ApplicationConfig } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { createSession } from '../session';
 
-### LangGraph adapter
-
-```ts
-import { Component, type ApplicationConfig } from '@angular/core';
-import { provideAgent, injectAgent } from '@threadplane/angular';
-import { ChatComponent } from '@threadplane/angular/chat';
-import { createSession } from '@threadplane/langgraph';
-
-// app.config.ts
 export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'https://your-langgraph-deployment',
-          assistantId: 'your-graph-name',
-        }),
-    }),
-  ],
+  providers: [provideAgent({ createSession })],
 };
+```
 
-// component
-@Component({ imports: [ChatComponent], template: `<chat [agent]="agent" />` })
+Your component stays the same. `injectAgent()` reads the agent you registered with `provideAgent`.
+
+<div className="qs-example ad-binding">
+
+```ts {8,11} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  template: `<chat [agent]="agent" />`,
+})
 export class App {
   protected readonly agent = injectAgent();
 }
 ```
 
-### AG-UI adapter
+<QuickstartRecording framework="angular" />
 
-```ts
-import { Component, type ApplicationConfig } from '@angular/core';
-import { provideAgent, injectAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
-import { ChatComponent } from '@threadplane/angular/chat';
+</div>
 
-// app.config.ts
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          url: 'https://your.agent.endpoint',
-        }),
-    }),
-  ],
-};
+[Inspect a LangGraph turn](/docs/angular/getting-started/workbench#when-can-i-send-again) or [follow the AG-UI café tool call](/docs/angular/getting-started/workbench#follow-a-client-tool-call) in the Angular Workbench.
 
-// component
-@Component({ imports: [ChatComponent], template: `<chat [agent]="agent" />` })
-export class App {
-  protected readonly agent = injectAgent();
+## Connect a React app
+
+If you built the [React quickstart](/docs/react/getting-started/quickstart), `AgentProvider` already calls the factory in `src/session.ts`.
+
+<div className="qs-example ad-binding">
+
+```tsx {4,8} title="src/App.tsx"
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { createSession } from './session';
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat />
+    </AgentProvider>
+  );
 }
 ```
 
-The component body is byte-identical. The only thing that changes is which package `createSession` comes from and the options it takes.
+<QuickstartRecording framework="react" />
+
+</div>
+
+**Who owns the session?** `AgentProvider` disposes the session it creates. If you pass an existing session to `useAgent(session)`, the hook removes its subscription on unmount. Your code still owns the session.
+
+[Inspect a LangGraph turn](/docs/react/getting-started/workbench#when-can-i-send-again) or [follow the AG-UI café tool call](/docs/react/getting-started/workbench#follow-a-client-tool-call) in the React Workbench.
 
 ## What about both?
 
-Mixing both adapters in one app is unusual — most apps talk to one backend. If you genuinely need both, rename the two `createSession` imports and give each agent its own ref:
+Suppose the trip planner calls LangGraph directly and your support agent speaks AG-UI. Give each its own session. In Angular, [create a named agent reference](/docs/angular/ag-ui/concepts/architecture#typed-state-and-several-agents-at-one-level) for each. In React, wrap each chat in its own `AgentProvider`.
 
-```ts
-import { createAgentRef, provideAgent } from '@threadplane/angular';
-import { createSession as createAgUiSession, type Session } from '@threadplane/ag-ui';
-import { createSession as createLangGraphSession, type LangGraphSession } from '@threadplane/langgraph';
+The two chats can share components. They have separate conversations, tools and pending decisions.
 
-export const PLANNER = createAgentRef<LangGraphSession>('planner');
-export const SUPPORT = createAgentRef<Session>('support');
+## Will my conversation survive a reload?
+
+Send **Where should I start a day in Portland?** Save the thread ID, reload the app and ask **What can I see within walking distance of there?** Check that the first message comes back before you send the follow-up.
+
+<div className="ad-pair">
+<div>
+
+<AdapterName adapter="langgraph" />
+
+Reopen the thread on the same deployment. LangGraph uses checkpoints to restore the graph. To offer a choice of earlier turns, load the checkpoint history.
+
+[Angular thread history](/docs/angular/langgraph/guides/persistence) · [React thread history](/docs/react/langgraph/guides/persistence)
+
+</div>
+<div>
+
+<AdapterName adapter="ag-ui" />
+
+Check what your endpoint retains. The session can replay saved events or load a `persistence` record from your app’s store. A thread ID alone cannot restore the conversation.
+
+[Angular recovery](/docs/angular/ag-ui/guides/interrupts#failures-retry-and-restoration) · [React recovery](/docs/react/ag-ui/guides/deployment#how-can-a-traveler-reopen-a-trip)
+
+</div>
+</div>
+
+Checkpoints stay with the original backend. If you have a pending approval, test a reload **before** you approve it. If you lose the connection **after** sending a decision, check the server’s state before you retry.
+
+## How do I resume an approval?
+
+<HumanApprovalFlow />
+
+With the direct LangGraph adapter, resume the graph on the same thread with the value its interrupt expects. Try it in [Angular](/docs/angular/langgraph/guides/interrupts?mode=run) or [React](/docs/react/langgraph/guides/interrupts?mode=run).
+
+With AG-UI, inspect the end of the run. The pause determines how you send the decision back.
+
+- **`RUN_FINISHED` with an interrupt outcome.** Keep the default `interruptTransport: 'protocol'`. The adapter sends a top-level `resume` array.
+- **Only `CUSTOM on_interrupt`.** Set `interruptTransport: 'auto'` when creating the AG-UI session. The adapter sends `forwardedProps.command.resume`. With `auto`, the protocol's outcome wins over a notice in the same run.
+
+Try **Refund $25 to customer C123 for a duplicate charge** in the [React refund example](/docs/react/ag-ui/guides/interrupts?mode=run). The server pauses for one decision. Capture the pause ID and the interrupt ID when you show the card. Pass both back so the session can reject a stale answer.
+
+```ts title="src/answer-refund.ts"
+import type { PauseId, Session } from '@threadplane/ag-ui';
+
+export function answerRefund(
+  session: Session,
+  pause: PauseId,
+  interruptId: string,
+  approved: boolean,
+) {
+  return session.resume(
+    [{ interruptId, status: 'resolved', value: { approved } }],
+    { pause },
+  );
+}
 ```
 
-Each `provideAgent(ref, …)` call builds its own agent, so the two do not collide, and `injectAgent(PLANNER)` and `injectAgent(SUPPORT)` return distinct agents. The ref-less `injectAgent()` can name only one of them, and each `<chat [agent]="agent" />` binds one agent at a time. Pick one adapter per app unless you have a reason not to.
+For a native AG-UI batch, answer each pending ID exactly once. Resolved entries carry the decision as `payload`. Cancelled entries omit it. The command form takes one resolved decision. To decline a proposal, send the refusal value your agent expects.
+
+Compare the request with the [Angular refund example](/docs/angular/ag-ui/guides/interrupts?mode=run). Its bridge sends only `on_interrupt`, so look for `forwardedProps.command.resume`.
 
 ## Testing
 
-Four layers of test doubles, smallest scope first:
+**Does the chat render?** Start with `provideFakeAgent` from `@threadplane/angular/testing` or `createFakeAgentSession` from `@threadplane/core/testing` in React. You can exercise the composer and stop a reply without starting a server.
 
-| Layer | Use | What is real | When |
-|---|---|---|---|
-| **Contract mock** | `mockAgent()` from `@threadplane/angular/chat/testing` | nothing — you set `messages`, `status` directly | component/unit tests |
-| **Fake agent** | `provideFakeAgent({ tokens })` from `@threadplane/angular/testing` | the real injected agent over an in-memory session; a canned reply | tests that go through `injectAgent()`, in-browser, no server |
-| **Scripted backend** | `MockAgentTransport` (langgraph) / `FakeAgent` (ag-ui), passed to `createSession()` | the real session projection; scripted wire events | session-integration tests, no server |
-| **LLM fixture replay** | aimock (workspace examples e2e) | the whole stack incl. a real graph; only the LLM is replayed | full end-to-end |
+**Does the adapter handle the stream?** Script a LangGraph run with `MockAgentTransport` or send AG-UI events with `FakeAgent`. Check the message ID after each update. Send an interrupt and assert that the next request carries the right decision.
 
-Reach for the smallest layer that covers your test. Do not stand up aimock when a `mockAgent` unit test suffices, and do not hand-roll a session when `provideFakeAgent` exists.
-
-All four replace the model. To check what the real one builds, add a live evaluation, in [Angular](/docs/angular/langgraph/guides/live-evaluation) or [React](/docs/react/langgraph/guides/live-evaluation).
-
-## Measured runtime support
-
-The AG-UI adapter is protocol-first, so "any AG-UI backend plugs in" is a claim that can be tested rather than asserted.
-It was tested against three runtimes that have nothing to do with LangGraph, in two languages — first on 2026-08-31, and most recently on 2026-09-02 for the subagent cells.
-
-| Runtime | Messages | Tool calls | State | Interrupts | Subagents |
-|---|---|---|---|---|---|
-| **LangGraph** (via the AG-UI bridge) | Yes | Yes | Yes | Yes | Yes |
-| **AWS Strands** (Python) | Yes | Yes | Partial | Yes | Yes |
-| **Microsoft Agent Framework** (Python) | Yes | Yes | Yes | Yes | Yes |
-| **Mastra** (TypeScript) | Yes | Yes | Yes | Yes | Yes |
-
-What sits behind the cells that needed work:
-
-- **AWS Strands** — State is partial because of the upstream bridge (explained below). Subagents work through a small in-tree emitter that translates native delegation signals to the protocol's `SUBAGENT_*` events.
-- **Microsoft Agent Framework** — Subagents work through the same kind of in-tree emitter, translating native delegation signals to `SUBAGENT_*` events.
-- **Mastra** — Subagents work through a small in-tree emitter that observes the runtime's public stream through a tee and emits `SUBAGENT_*` events plus the child's token deltas, because the runtime's bridge drops child output.
-
-Every gap in that table falls into one of three causes, and the distinction matters more than the cell:
-
-- **Protocol** — the AG-UI event vocabulary has no way to express the capability. Nothing an adapter or a backend author can do about it today.
-- **Upstream integration** — the protocol can express it, but the runtime's AG-UI bridge does not emit the events. Fixable upstream.
-- **This adapter** — `@threadplane/ag-ui` failed to consume something the wire already carried. A Threadplane bug, and a Threadplane responsibility.
-
-No cell in the current matrix is caused by the protocol.
-The protocol carries first-class subagent events (`SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, `SUBAGENT_ERROR`, and a `subagentRunId` attribution field on content events), and `@threadplane/ag-ui` consumes them; a backend reaches them with a small emitter at its bridge boundary.
-
-### Reading the individual cells
-
-[Connect a Strands agent to Angular, React or TypeScript](/integrations/strands-agents) and run the local approval example.
-
-**State on AWS Strands is partial.**
-The Strands AG-UI bridge never emits `STATE_DELTA`, and outbound state exists only where a tool opts in through per-tool `ToolBehavior` hooks.
-Because the adapter applies a `STATE_SNAPSHOT` as a full replacement, every hook must return the complete state object; a partial return clobbers sibling keys.
-Shared state works on Strands, but it is snapshot-only and it is opt-in per tool.
-
-**Interrupts arrive two different ways.**
-AWS Strands and Microsoft Agent Framework signal an interrupt only through the protocol-standard `RUN_FINISHED` outcome, `{ type: 'interrupt', interrupts: [...] }`.
-The LangGraph bridge signals it only through a `CUSTOM` event named `on_interrupt`.
-Mastra emits both.
-By default (`interruptTransport: 'protocol'`) the session answers only the protocol-standard outcome. With `interruptTransport: 'auto'` it answers both conventions, and the protocol's outcome wins over a notice in the same run.
-
-**Resume payloads are not portable, so the adapter shapes them per runtime.**
-Mastra reads the decision from `forwardedProps.command.resume` and the suspended tool's identifiers from `command.interruptEvent`. Configure `interruptTransport: 'mastra-command'` for this integration because it also emits native outcomes.
-AWS Strands and Microsoft Agent Framework both read the protocol-standard top-level `resume` array. The adapter requires every pending interrupt ID exactly once. Resolved entries carry the decision as `payload`; cancelled entries omit it.
-The LangGraph bridge reads `forwardedProps.command.resume`.
-You call one neutral `agent.resume(responses)`, and the session shapes the request using the observed batch and configured transport profile. The backend still defines what the decision payload means.
-
-**Recovery belongs to the adapter and backend.**
-AG-UI can restore a thread by replaying its protocol events from a server that kept them, or restore client state through an application-owned `persistence` store with atomic compare-and-swap and authoritative reconciliation; only replay brings back reasoning and subagent detail. The LangGraph session uses LangGraph's thread and checkpoint APIs. Neither a shared Angular approval component nor a stored client record guarantees exactly-once server execution or recreates a lost checkpoint.
-
-**The Mastra row is hosted on its own lane.**
-Its cells come from a real Mastra server driven with live model calls, and its transcripts are committed and replayed like the others.
-Unlike the Strands and Microsoft Agent Framework rows, it is not served by the shared FastAPI deployment: upstream ships no plain AG-UI HTTP endpoint, so its backend is a separate Node service.
-
-**Subagents work through one emitter per backend.**
-The protocol standardized the events — `SUBAGENT_STARTED`, `SUBAGENT_FINISHED`, `SUBAGENT_ERROR`, plus `subagentRunId` attribution on ordinary content events — and `@threadplane/ag-ui` consumes them directly.
-What differs per runtime is how the emitter learns about the delegation.
-Strands surfaces the specialist's tool use and streamed tokens through a per-tool stream handler, so the card streams live.
-On Microsoft Agent Framework the specialist's updates stream in-process into the tool body, and the in-tree emitter merges them across the bridge boundary, so the card streams live there too.
-Mastra streams the child's chunks in-process on the parent stream, but its bridge drops them and withholds the delegation tool call until the child resolves; the in-tree emitter therefore observes the runtime's public stream through a tee ahead of the bridge, emits the delegation tool call eagerly, and forwards the child's deltas under the subagent identity, so the card mounts while the child runs and streams live there too.
-All three cards stream live; the Mastra card streams through the tee rather than through the bridge, a property of the runtime's bridge rather than of the protocol or the adapter.
-Each demo backend ships its emitter in tree, roughly 200 to 430 lines per runtime.
-
-### How this was measured
-
-Each runtime got a real server, started against the upstream AG-UI integration and driven with live model calls.
-The raw Server-Sent Events were captured off the wire, then replayed event-for-event through the pinned `@ag-ui/client` — schema parse plus `verifyEvents` — and through the adapter reducer itself.
-
-The captures for messages, tool calls, state, and interrupts are committed at [`libs/ag-ui/fixtures/runtime-transcripts/`](https://github.com/cacheplane/threadplane/tree/main/libs/ag-ui/fixtures/runtime-transcripts), verbatim from the wire, and the adapter test suite replays them on every run.
-The subagent captures are committed as a `wire-capture-subagents.md` document alongside each backend under `cockpit/runtimes/<runtime>/`; the subagent transcript the suite replays is synthetic, built to the event shape those captures record.
-
-### Runnable examples
-
-You can run the React examples for [AWS Strands](/docs/react/runtimes/aws-strands/overview?mode=run), [Microsoft Agent Framework](/docs/react/runtimes/microsoft-agent-framework/overview?mode=run) and [Mastra](/docs/react/runtimes/mastra/overview?mode=run). Each shows a pending decision using the runtime’s own example backend.
-
-The corresponding Angular examples use `@threadplane/ag-ui` with these backends.
-
-- [`cockpit/runtimes/aws-strands`](https://github.com/cacheplane/threadplane/tree/main/cockpit/runtimes/aws-strands) — Python, hosted in the shared FastAPI deployment.
-- [`cockpit/runtimes/microsoft-agent-framework`](https://github.com/cacheplane/threadplane/tree/main/cockpit/runtimes/microsoft-agent-framework) — Python, hosted in that same FastAPI deployment, running beside the Strands and LangGraph topics in one process.
-- [`cockpit/runtimes/mastra`](https://github.com/cacheplane/threadplane/tree/main/cockpit/runtimes/mastra) — TypeScript, hosted by a Node AG-UI service, because the upstream Mastra integration ships an in-process bridge rather than an HTTP endpoint.
-
-In each Angular example, the component binds the agent through `injectAgent()` and renders `<chat [agent]="agent" />`; the shared-state panels and approval cards around it are demo-specific, and each example passes `provideAgent()` a config factory only because it resolves its endpoint at runtime.
-
-## Why two adapters?
-
-The session contract from `@threadplane/core` works across runtimes and frameworks. The two adapters exist because they bridge different on-the-wire protocols into that contract:
-
-- `@threadplane/langgraph` talks to the LangGraph SDK directly. You get LangGraph-specific features (thread state, branching, multitask strategies) typed end-to-end when you inject the agent with the `LangGraphSession` type.
-- `@threadplane/ag-ui` consumes the AG-UI event protocol. Any backend that emits AG-UI events plugs in, regardless of what graph engine sits behind it.
-
-Both adapters are MIT-licensed and live in the same monorepo.
-
-## Frequently asked
-
-**Does Threadplane require LangGraph?** No. `@threadplane/ag-ui` connects any AG-UI-compatible backend, and `@threadplane/langgraph` is the direct LangGraph adapter.
-
-**What is the difference between the two adapters?** See [Why two adapters?](#why-two-adapters) above and the [measured runtime support](#measured-runtime-support) table.
-
-**How does Threadplane differ from a raw streaming SDK?** A streaming SDK gives you events. Threadplane connects those events to application state, tool views and human decisions. You can render a conversation or build a custom interface on the same session.
+**Does the server remember?** Run the reload and approval tests against your own backend. Then [evaluate a live answer in Angular](/docs/angular/langgraph/guides/live-evaluation) or [React](/docs/react/langgraph/guides/live-evaluation).
 
 ## Next steps
 
-- [React quickstart](/docs/react/getting-started/quickstart) for a session created by `AgentProvider`, or [Angular quickstart](/docs/angular/getting-started/quickstart) for an injected agent.
-
-### Angular examples
-
-- [LangGraph quickstart](/docs/angular/langgraph/getting-started/quickstart) if your backend is LangGraph Platform and you want native streaming, checkpoints, threads, interrupts, and history APIs.
-- [AG-UI quickstart](/docs/angular/ag-ui/getting-started/quickstart) if your backend emits the AG-UI protocol from CrewAI, Mastra, or another compatible runtime.
-- [Chat quickstart](/docs/angular/chat/getting-started/quickstart) if you want to start from the drop-in `<chat>` surface and wire the adapter afterward.
+<CardGroup cols={2}>
+  <Card title="Angular Workbench" href="/docs/angular/getting-started/workbench">
+    Follow a turn from injectAgent() to the rendered chat.
+  </Card>
+  <Card title="React Workbench" href="/docs/react/getting-started/workbench">
+    Compare the streamed messages with the state returned by useAgent().
+  </Card>
+</CardGroup>

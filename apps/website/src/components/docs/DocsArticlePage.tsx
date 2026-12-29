@@ -128,6 +128,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       }`}
       data-docs-section={section}
       data-docs-framework={scope}
+      data-quickstart={document.id === 'getting-started/quickstart' || undefined}
       data-learning-article={document.id === 'getting-started/workbench' || undefined}
     >
       <div className="flex min-w-0 docs-article-layout">

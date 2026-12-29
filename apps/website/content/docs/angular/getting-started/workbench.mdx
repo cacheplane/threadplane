@@ -1,78 +1,111 @@
 ---
-title: Learning workbench
-description: Learn how messages, streamed responses, and turn outcomes fit together, then follow them into your Angular app.
+title: Workbench
+description: Inspect a streaming Angular conversation, follow a client tool call and see what changes when you interact with an answer.
 ---
 
-# Messages, responses, and turns
+# Workbench
 
-Follow one recorded conversation. No backend or model key needed.
+<LearningWorkbench framework="angular">
 
-<LearningWorkbench framework="angular" />
+## What does the Workbench show?
 
-## Follow one recorded turn
+In the [Angular quickstart](/docs/angular/getting-started/quickstart), you built a chat. Now watch what the app does as each word arrives.
 
-The lesson opens with the recorded user message already visible. Choose **Next** to follow the exchange, and read the explanation beside the conversation. Use **Back** to revisit an earlier step or **Restart lesson** to begin again.
+The Workbench pairs a conversation with a timeline. Choose **Inspect data**, then pick an update in **Events**. **Messages** shows what you could read at that point. **State** shows what the app knew. **Requests** shows which calls it had made.
 
-Continue from your [Angular Quickstart](/docs/angular/getting-started/quickstart) with a lesson that runs entirely from captured observations.
+Try each exercise here or pick one in the full Workbench. Only **Live conversation** sends messages to an agent.
 
-The trip notebook uses a real SDK/session capture with deterministic **fixture responses**. It is not a live model conversation. Both framework guides share this React-owned recording; framework choice changes the source links and optional live application, not the captured frontend. Replay sends no requests.
+## How many messages are there?
 
-1. **User message** shows one conversation entry from the traveler. Its role identifies the speaker; its content holds what they asked.
-2. **Turn in progress** shows the application working on that message. Work has started, but a successful outcome has not been observed at this point.
-3. **Assistant response** shows the beginning of the answer. Choose **Show next response update** to see more text in the same assistant message. The message count stays the same.
-4. **Turn outcome** shows the completed answer alongside the observed outcome. The full text and the operation's settled state can arrive at different times.
+Start with the scripted reply from the quickstart. Move the slider back to **1**. The user message is in the transcript. Step forward to the first word, then watch `assistant.id` as the rest of the reply arrives.
 
-Choose **Inspect data** when you want to compare the captured messages and state. The detailed inspector and timeline remain available there. Hiding data or moving backward does not submit the prompt again.
+<WorkbenchExercise example="reply" framework="angular" />
 
-## Three concepts to keep separate
+Five words, two messages, one turn. Compare steps **6** and **7**. The text is identical. `agent.status()` changes from `running` to `idle`.
 
-- A **message** is an entry in the conversation. Its role identifies the speaker, and its content holds what they said. This lesson follows one user message and one assistant message.
-- A **response** is the agent's answer. In this example, one assistant message carries the response. Streaming extends that message as more text arrives.
-- A **turn** is the work started by an action such as sending a message. It has progress and an outcome. A successful turn, a stopped turn, and a failed turn can all leave messages in the conversation.
+## When can I send again?
 
-A conversation can contain many turns. An update to a message is not automatically a new message or a new turn.
+Open **Streaming and live chat**. We recorded the Paris trip in the React LangGraph app with a local HTTP fixture. Both guides replay that turn so you can study it without calling a model.
 
-## Check what changed
+In the recorded example, choose **3. Assistant response** and open **Inspect data**. In **Messages**, find `message-2`. Choose **Show next response update** twice. First the Louvre appears, then Montmartre. Did the message ID change?
 
-At the end of this recording, there are two conversation messages: the user's input and the assistant's answer. The assistant message grew through several observations during one turn.
+<WorkbenchOpen>Inspect a recorded turn</WorkbenchOpen>
 
-The full answer was visible before the application became idle. Even a reported success and a settled busy state are separate observations in this capture. Seeing text, seeing a request return, and seeing the completed turn are different things. Read the operation's outcome alongside its progress.
+Compare these five observations from the recording. At **10**, the server has already responded with HTTP 200. At **11**, the first words arrive.
 
-These `busy` and `outcome` fields belong to the recorded example application. They are not a promise that every Threadplane framework exposes the same public API. This recording demonstrates a successful response; it does not demonstrate stopping, connection failure, itinerary edits, or client tools.
+<WorkbenchExercise example="stream" framework="angular" />
 
-## Connect the lesson to your Angular app
+The whole answer is visible at **14**. At **17**, `outcome` is `success` and `canSubmit` is `true`, but the app is still busy. Choose **18**. Now `busy` is `false`. This app checks both flags before it accepts another message.
 
-Choose **View example source**. In `streaming.component.ts`, `injectAgent(STREAMING_AGENT)` obtains the agent supplied by `app.config.ts`. The template passes that agent to `<chat>`, and `agent.status()` drives its status text. The chat composition observes messages and provides the input and stop controls.
+To check the raw values, choose **4. Turn outcome** in the replay. Under **Inspect data**, open **State** → **JSON** and step back one observation.
 
-Your Quickstart used the same `<chat [agent]="agent" />` boundary with a fake provider. This streaming example supplies a LangGraph session instead. The template still observes the agent, while the application initiates actions. The replay's `busy` field is not an Angular signal name; inspect the actual Angular source to see how its observations are captured.
+## Send your first message to a model
 
-Use **Return to recorded example** to continue at the same observation. Expand the implementation section below the lesson for the source walkthrough and its **See it run** exercise.
+Choose **Live conversation** in the Workbench. You can close the Workbench to read the next step and reopen it without losing your conversation.
 
-## Practice with a live conversation
+Ask **Where should I start a day in Portland?** Follow up with **What can I see within a ten-minute walk of there?**
 
-When you are ready to connect a backend, choose **Live conversation**. It mounts the existing Angular streaming application. **Runtime settings** lets you select the shared development target or your own LangGraph deployment; changing targets starts a fresh live session.
+Open **Events** and pick an update from the first reply. Check **Messages**. Can you find your second question yet? Choose **Return to live** to get back to the same conversation.
 
-Send a prompt in the application, then compare its messages and state. Move the timeline or select an event to inspect history. The application stays mounted while the inspector shows a read-only snapshot. **Return to live** reveals the same conversation without submitting again. Use the application's own controls to stop a response or start a new conversation.
+<WorkbenchOpen>Open streaming and live chat</WorkbenchOpen>
 
-## Explore the details when you need them
+Ask for a seven-day itinerary. Press **Stop** after the first sentence. Look for the partial reply in **Messages** and check the turn’s `outcome` in **State**.
 
-Open **Inspect data** to reveal **Messages**, **Events**, **State**, **Requests**, and detailed playback. **Events** lists captured observations, and selecting one moves the whole workbench. Before the initial application snapshot, state is unavailable rather than an empty object. Playback runs at a reading pace; capture offsets are not a model performance benchmark.
+In **Requests**, “Settled” means the call to the app returned. What does `outcome` tell you about how the turn ended?
 
-In recorded mode, **Requests** shows captured application HTTP requests to the fixture server. A status appears only after response headers were observed. HTTP success does not prove that the turn succeeded. Provider/model requests are not captured.
+### Where does Angular read that state?
 
-In live mode, **Requests** shows **Application calls**: the submitted input and whether its invocation is pending, settled, or rejected. Settled means the call returned; read the application's state for the outcome. Live HTTP and provider requests are not captured. Observations stay in this page's memory, with limits reported when older observations or long fields are omitted.
+Choose **View example source** and find `injectAgent(STREAMING_AGENT)` in `streaming.component.ts`. The template passes the agent to `<chat>`. Look for the line that turns `this.sourceAgent.status() === 'running'` into the `busy` value you saw in the inspector.
 
-## Choose how to continue
+The [Angular streaming example](/docs/angular/langgraph/guides/streaming) uses LangGraph. To try your own deployment, open **Runtime settings**. Changing targets starts a new session.
 
-Read [Conversation turns](/docs/angular/langgraph/concepts/conversation-turns) for more detail. The [Angular streaming example](/docs/angular/langgraph/guides/streaming) keeps the existing cockpit available through the page's **Docs**, **Run**, **Code**, and **API** controls.
+## Follow a client tool call
+
+Back in Portland, how did the model know which café you saved? Choose **Client tool**. This recording uses the [quickstart’s `getCafe` handler](/docs/angular/getting-started/quickstart#create-a-client-tool) and the AG-UI adapter with scripted agent replies.
+
+Move the slider back to **1**. Expand **Inspect the captured JSON**. The first request describes the tool. Can you find the price of a coffee?
+
+<WorkbenchExercise example="cafe" framework="angular" />
+
+At **2**, the model asks the browser to run `getCafe`. At **3**, the handler returns **Case Study Coffee** and **$4**. In the quickstart, the `views` mapping passes the result fields to `CafeCard`. You can show the card before the model writes its reply.
+
+At **4**, match `toolCallId` to the call’s `id`. The second request carries the result back to the model. Step to **5** to read the reply.
+
+## Intelligent Answer UI
+
+What if five of us want coffee? Move **Coffees** from **2** to **5**. Watch `cups` and **Total** in the inspector.
+
+<WorkbenchExercise example="answer" framework="angular" />
+
+The answer already contains the calculation. The slider updates local state, so the total changes from **$8** to **$20** without another turn. [See the Markdown that built it](/docs/angular/getting-started/quickstart#try-intelligent-answer-ui).
+
+## Google A2UI
+
+Choose **10:30 AM** for the visit to Powell’s. Which field changed?
+
+<WorkbenchExercise example="picker" framework="angular" />
+
+`ChoicePicker` writes the selection to `/time` in the surface’s data model. The value is an array even when you choose one time. [See the picker in the quickstart](/docs/angular/getting-started/quickstart#google-a2ui).
+
+## Vercel json-render
+
+Choose **Use Case Study Coffee** and compare the two stops. Watch `type` as you switch back.
+
+<WorkbenchExercise example="itinerary" framework="angular" />
+
+The spec still asks for `Itinerary`. Only `stops[0]` changed. The [Angular component](/docs/angular/getting-started/quickstart#vercel-json-render) renders the updated props.
+
+## Try it in your app
+
+Start with [Angular Chat](/docs/angular/chat/getting-started/quickstart) or [install the LangGraph adapter](/docs/angular/langgraph/getting-started/installation) in an existing project.
 
 <CardGroup cols={2}>
   <Card title="Connect LangGraph" href="/docs/angular/langgraph/getting-started/quickstart">
-    Replace the fake provider with a LangGraph connection and keep your chat component.
+    Send a message and follow the streamed reply.
   </Card>
   <Card title="Connect AG-UI" href="/docs/angular/ag-ui/getting-started/quickstart">
-    Connect AG-UI events to the messages and state your Angular interface observes.
+    Run a client tool and send its result back to your agent.
   </Card>
 </CardGroup>
 
-Later lessons can use the same trip notebook for tools, approvals, and saved conversations.
+</LearningWorkbench>

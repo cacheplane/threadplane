@@ -15,19 +15,22 @@ for (const framework of ['react', 'angular'] as const) {
 
       await page.goto(`/docs/${framework}/getting-started/quickstart`);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
-      await page.getByRole('link', { name: 'Learn about turns', exact: true }).click();
+      await page.getByRole('link', { name: 'Open the Workbench', exact: true }).click();
       await expect(page).toHaveURL(`/docs/${framework}/getting-started/workbench`);
-      await expect(page.getByRole('heading', { name: 'Messages, responses, and turns', exact: true })).toBeVisible();
-      const host = page.locator('[data-workspace-shell] .tp-learn-host');
+      await expect(page.getByRole('heading', { name: 'Workbench', level: 1, exact: true })).toBeVisible();
+      const launcher = page.getByRole('button', { name: 'Open workbench', exact: true });
+      const dialog = page.getByRole('dialog', { name: 'Workbench' });
+      await expect(dialog).toBeHidden();
+      await launcher.click();
+      const host = dialog.locator('.tp-learn-host');
       const guide = host.getByRole('region', { name: 'Guided replay lesson' });
       const explanation = host.getByRole('region', { name: 'What to notice' });
       const turn = explanation.locator('.tp-learn-lesson-facts dd').last();
       await expect(guide).toBeVisible();
       await expect(explanation).toBeVisible();
       await expect(page.locator('.docs-prose video')).toHaveCount(0);
-      expect(await host.evaluate(element => Boolean(
-        element.compareDocumentPosition(document.querySelector('.docs-prose h2')!) & Node.DOCUMENT_POSITION_FOLLOWING
-      ))).toBe(true);
+      await expect(dialog).toBeVisible();
+      expect(await dialog.evaluate(el => el.scrollWidth)).toBe(width);
       for (const step of await guide.getByRole('button').all()) {
         expect((await step.boundingBox())?.height).toBeGreaterThanOrEqual(44);
       }
@@ -95,6 +98,12 @@ for (const framework of ['react', 'angular'] as const) {
         await page.keyboard.press('Home');
       }
       await expect(host.locator('iframe')).toHaveCount(0);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(launcher).toBeFocused();
+      await launcher.click();
+      await expect(host.getByRole('slider', { name: 'Observation' })).toHaveValue(cursor);
+      await dialog.getByRole('button', { name: 'Close workbench' }).click();
       expect(runtimeRequests).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });

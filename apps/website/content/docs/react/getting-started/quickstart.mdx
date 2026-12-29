@@ -1,135 +1,450 @@
 ---
 title: Quickstart
-description: Build a React chat, send two messages, and swap a simulated reply for a LangGraph or AG-UI session.
+description: Build a streaming React chat, connect a model, run a client tool and turn its response into an interactive answer.
 ---
 
 # Build your first React conversation
 
-Let's plan a day in Portland.
-I'd like to know where to start and, more importantly, where to get a cup of coffee.
+Let’s plan a day in Portland. We’ll stream a reply, [connect a model](#send-your-first-message-to-a-model) and show a café from your itinerary right in the chat.
 
-How much of our application can we build before we've settled on a model or even written our first agent?
-Let's start with the conversation.
+[Install the React packages](/docs/react/chat/getting-started/installation) in a Vite TypeScript app with `react` and `react-dom` at `^19.2.4`. The first reply runs in your browser without an API key.
 
-## Goals
+```sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
+```
 
-- Display a conversation and a textbox using `Chat`.
-- Send a message and see a predictable response.
-- Identify what we'll change when we're ready to connect to an agent.
+Ask **Where can I get coffee nearby?** Powell’s again? Change the next reply to “Try the café inside Powell’s.” Then ask again.
 
-## Create the conversation
+<QuickstartChat framework="react" />
 
-Start with a React and TypeScript app using Vite.
-[Install the React packages](/docs/react/chat/getting-started/installation), then replace `src/App.tsx` with the following.
+## Where does the reply come from?
 
-~~~tsx
+Create `src/session.ts`. `messages` fills in the first exchange. Each time you press **Send**, `onSubmit` opens a new reply and appends one word at a time.
+
+```ts {3,17-20} title="src/session.ts"
 import { createFakeAgentSession } from '@threadplane/core/testing';
-import { AgentProvider } from '@threadplane/react';
-import { Chat } from '@threadplane/react/chat';
-import '@threadplane/react/chat/styles.css';
 
-async function createSession() {
+const words = ['Let’s', ' start', ' at', ' Powell’s', ' Books.'];
+
+export async function createSession() {
   return createFakeAgentSession({
-    onSubmit(_, fake) {
-      const reply = fake.stream();
-      reply.append('Let’s start at Powell’s Books.');
-      reply.complete();
+    messages: [
+      { role: 'user', content: 'Where should I start a day in Portland?' },
+      { role: 'assistant', content: 'Let’s start at Powell’s Books.' },
+    ],
+    async onSubmit(_, fake, options) {
+      const stops = fake.stopCount;
+      const stream = fake.stream();
+      const stopped = () =>
+        fake.disposed || fake.stopCount !== stops || options?.signal?.aborted;
+
+      for (const word of words) {
+        if (stopped()) break;
+        stream.append(word);
+        await new Promise(resolve => setTimeout(resolve, 260));
+      }
+      const outcome = stopped() ? 'aborted' : 'success';
+      stream.complete(outcome);
+      return outcome;
     },
   }).session;
 }
+```
+
+Replace `src/App.tsx` and clear the Vite starter styles in `src/index.css`. `AgentProvider` creates the session, shares it with `Chat` and disposes of it on unmount.
+
+```tsx {8-10} title="src/App.tsx"
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { createSession } from './session';
 
 export default function App() {
   return (
     <AgentProvider createSession={createSession}>
-      <Chat placeholder="Where would you like to go?" />
+      <Chat />
     </AgentProvider>
   );
 }
-~~~
+```
 
-There are three things I'd like to point out.
+Run `npm run dev` and open the URL Vite prints. Ask about coffee. To try cancellation, change `260` to `1000` in `src/session.ts`, ask again and press **Stop** mid-reply.
 
-1. Each time we call `createSession()` we get a new conversation.
-   The fake gives us controls for writing a reply and a `session` for the UI.
-2. `AgentProvider` creates the session for its children and disposes of it when we're done.
-   We've declared the factory outside of `App` so it stays the same when React renders the component again.
-3. `Chat` reads the session from the provider.
-   It displays the messages and handles submitting the form.
-   We've also imported the stylesheet once.
+## What happens when I press Send?
 
-## Send two messages
+This replay starts with an empty conversation. Step through **Send**, **Stream** and **Complete**. Watch the message count and ID as each word comes in.
 
-Run `npm run dev` and open the URL Vite prints.
+<TurnReplay framework="react" />
 
-<Steps>
-<Step title="Ask your first question">
+[Open the Workbench](/docs/react/getting-started/workbench) to inspect a turn, or [try a hosted agent in Run](/docs/react/getting-started/quickstart?mode=run). We’ll use your local app for the next steps.
 
-Type **Where should I start a day in Portland?** and press **Enter**.
-You should see **Let’s start at Powell’s Books.**
+## Send your first message to a model
 
-</Step>
-<Step title="Ask a follow-up question">
+Replace the script with a Python agent. It calls OpenAI and streams the reply back to the same chat over AG-UI. Already have a server? [Connect LangGraph](/docs/react/langgraph/getting-started/quickstart) or [connect AG-UI](/docs/react/ag-ui/getting-started/quickstart).
 
-Now ask **Where can I get coffee nearby?**
+For the café walkthrough, you’ll need [uv](https://docs.astral.sh/uv/getting-started/installation/), an OpenAI API key and the ID of a model that supports tool calling. Requests use your OpenAI account.
 
-Same answer, right?
-We ignored the first argument to `onSubmit` and appended the same text both times.
-You should have four messages in one conversation.
-Refresh the page and we're back to an empty conversation.
+<a className="qs-download" href="/quickstart/agent.py" download="agent.py">Download agent.py</a>
 
-</Step>
-<Step title="Change the reply">
+Save `agent.py` in an empty folder and run it there in a second terminal. `uv` installs the dependencies listed in the file.
 
-Try changing the reply and sending another message.
-If you'd like to watch it arrive a word at a time, [add a delay and a Stop button](/docs/react/chat/getting-started/try-without-a-backend).
+```sh
+uv run agent.py
+```
 
-</Step>
-</Steps>
+Enter the model ID and API key when prompted. The agent also reads `OPENAI_MODEL` and `OPENAI_API_KEY` from its environment. Keep the key on the server. Restarting the agent clears its in-memory threads.
 
-## How do I connect my agent?
+Leave the agent running. Stop Vite in your first terminal. Use the **AG-UI** tab below to connect your React app to `agent.py`.
 
-Keep `Chat` and `AgentProvider`.
-Replace the factory with the one for your backend.
-Forward the provider's context so the adapter receives the current `threadId` and can report a new thread through `onThreadId`.
+<Tabs>
+<Tab label="AG-UI">
 
-~~~ts
-import type { AgentSession } from '@threadplane/core';
+Replace `src/session.ts`. Leave `App.tsx` and the chat styles in place.
+
+```sh
+npm install --save-exact @threadplane/ag-ui@0.4.0
+```
+
+```ts {4-8} title="src/session.ts"
 import type { AgentSessionFactoryContext } from '@threadplane/react';
 
-export async function createLangGraphSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
-  const { createSession } = await import('@threadplane/langgraph');
-  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession({
+    ...context,
+    url: 'http://127.0.0.1:8000/agent',
+  });
 }
+```
 
-export async function createAgUiSession(context: AgentSessionFactoryContext): Promise<AgentSession> {
-  const { createSession } = await import('@threadplane/ag-ui');
-  return createSession({ ...context, url: '/api/agent' });
+</Tab>
+<Tab label="LangGraph">
+
+For a separate LangGraph server, use its URL and the graph ID from `langgraph.json`. Switch back to AG-UI to follow the café example.
+
+```sh
+npm install --save-exact @threadplane/langgraph@0.4.0
+```
+
+```ts {4-9} title="src/session.ts"
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/langgraph');
+  return adapter.createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
 }
+```
+
+</Tab>
+<Tab label="Scripted">
+
+To test without a server, keep the same `createSession` export. This version answers immediately.
+
+```ts {4-8} title="src/session.ts"
+import { createFakeAgentSession } from '@threadplane/core/testing';
+
+export async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      const reply = fake.stream();
+      reply.append('Try the café inside Powell’s.');
+      reply.complete();
+    },
+  }).session;
+}
+```
+
+</Tab>
+</Tabs>
+
+<div className="qs-pair qs-first-message">
+<div>
+
+Run `npm run dev` again. Open the app and ask **Where should I start a day in Portland?**
+
+Follow up with **What’s within a ten-minute walk of there?** The adapter uses `context` to keep both questions on the same thread, so the model knows what “there” means.
+
+</div>
+<QuickstartRecording framework="react" />
+</div>
+
+Still getting the same five words? Check that you replaced the scripted `createSession` and reloaded the app. In the Network panel, look for a `POST` to `http://127.0.0.1:8000/agent`.
+
+If the browser blocks the request, check the URL Vite printed. The agent allows `http://localhost:5173`. If your port differs, add your app’s origin to `allow_origins` in `agent.py` and restart the agent.
+
+## Create a client tool
+
+The model can suggest a café. How does it know which one you saved?
+
+Create `src/cafe.ts`. Give the model a tool called `getCafe`. The handler runs in the browser. Here it returns one saved stop. In your app, you’d read it from state.
+
+```ts {5-9} title="src/cafe.ts"
+export const tools = {
+  getCafe: {
+    description: 'Look up the café saved in my Portland itinerary.',
+    parameters: { type: 'object', properties: {}, additionalProperties: false },
+    handler: () => ({
+      name: 'Case Study Coffee',
+      address: '802 SW 10th Ave',
+      price: 4,
+    }),
+  },
+};
+```
+
+Register `tools` as the second argument to `adapter.createSession` in `src/session.ts`.
+
+```ts {2,8} title="src/session.ts"
+import type { AgentSessionFactoryContext } from '@threadplane/react';
+import { tools } from './cafe';
+
+export async function createSession(context: AgentSessionFactoryContext) {
+  const adapter = await import('@threadplane/ag-ui');
+  return adapter.createSession(
+    { ...context, url: 'http://127.0.0.1:8000/agent' },
+    tools,
+  );
+}
+```
+
+Reload the app so the session picks up the tool. Ask **Where can I get coffee nearby? Use getCafe.**
+
+When the model calls `getCafe` once, you’ll see two `POST` requests to `/agent`. The first sends the tool description and input schema. Chat runs the handler and sends the result in the second request. Look for **Case Study Coffee** in its payload.
+
+In `agent.py`, `bind_client_tools` gives the model the tool definitions. The handler stays in the browser.
+
+```python {3} title="agent.py · reply"
+async def reply(state: State):
+    # AG-UI sends the browser's catalog on each request.
+    chat = bind_client_tools(model, [], state) if state.get("tools") else model
+    answer = await chat.ainvoke([prompt, *state["messages"]])
+    return {"messages": [answer]}
+```
+
+Only return fields you’re willing to send to the model. Keep credentials and permission checks on the server.
+
+## Render the tool result
+
+Let’s show the address and price as soon as `getCafe` finishes. Create `src/CafeCard.tsx`.
+
+<div className="qs-example qs-tool">
+
+```tsx title="src/CafeCard.tsx"
+type Cafe = {
+  name: string;
+  address: string;
+  price: number;
+};
+
+export function CafeCard(props: Cafe) {
+  const { name, address, price } = props;
+  return (
+    <article style={{
+      padding: 16,
+      border: '1px solid #d6dce4',
+      borderRadius: 12,
+    }}>
+      <strong>{name}</strong>
+      {' · '}${price}<br />
+      {address}
+    </article>
+  );
+}
+```
+
+<img width="860" height="1016" src="/screenshots/quickstart/react-tool.webp" alt="React chat showing the getCafe result as a Case Study Coffee card with a $4 price and the address 802 SW 10th Ave." />
+</div>
+
+`renderToolCall` gets the call as it changes. Check the name, status and result before passing the fields to `CafeCard`. Replace `src/App.tsx` with the following.
+
+```tsx {17,25} title="src/App.tsx"
+import { AgentProvider } from '@threadplane/react';
+import { Chat, type ChatProps } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { createSession } from './session';
+import { CafeCard } from './CafeCard';
+
+const renderCall: NonNullable<ChatProps['renderToolCall']> = (call) => {
+  if (call.name !== 'getCafe' || call.status !== 'complete') return;
+  const cafe = call.result;
+  if (!cafe || typeof cafe !== 'object' || !('name' in cafe)) return;
+  const { name, address, price } = cafe;
+  if (
+    typeof name === 'string' &&
+    typeof address === 'string' &&
+    typeof price === 'number'
+  ) {
+    return <CafeCard name={name} address={address} price={price} />;
+  }
+  return undefined;
+};
+
+export default function App() {
+  return (
+    <AgentProvider createSession={createSession}>
+      <Chat renderToolCall={renderCall} />
+    </AgentProvider>
+  );
+}
+```
+
+Change `price` to `5` in `cafe.ts`. Reload and ask **Where can I get coffee nearby? Use getCafe.** You should see **$5** on the card and in the second request. Set the price back to `4` for the next step.
+
+[Try a weather card in Run](/docs/react/ag-ui/guides/tool-views?mode=run).
+
+## Try Intelligent Answer UI
+
+What if five of us want coffee? Move **Coffees** from **2** to **5**. The total goes from **$8** to **$20** without another model call.
+
+Here’s the Markdown for that reply. Your `0.4.0` app displays the block as code until you enable Answer UI with the experimental packages below.
+
+<div className="qs-example">
+
+~~~md title="Assistant reply"
+Plan on **$4 per cup**.
+
+```answer-ui-v1
+function Answer() {
+  const [cups, setCups] = useState(2)
+  return (
+    <stack>
+      <input type="range"
+        label="Coffees"
+        min={1} max={8}
+        value={cups}
+        onChange={setCups} />
+      <metric label="Total"
+        value={"$" + cups * 4} />
+    </stack>
+  )
+}
+```
 ~~~
 
-Use `createSession={createLangGraphSession}` if your app proxies a LangGraph deployment at `/api` with an assistant named `chat`.
-Use `createSession={createAgUiSession}` if your server streams AG-UI events at `/api/agent`.
+<QuickstartAnswer framework="react" />
+</div>
 
-<Callout type="tip" title="Choose one adapter">
-Copy just the function for your backend and install its adapter.
-If you copy both functions, Vite will need to resolve both imports.
-</Callout>
+An isolated worker runs the restricted JSX in the `answer-ui-v1` block. Moving the slider calls `setCups`, which updates the total.
 
-The [adapter guide](/docs/choosing-an-adapter) walks through that choice.
+### Enable it in your chat
 
-## What's next?
+This step is optional. In a **copy** of your AG-UI app, install the matching experimental packages together. If you installed `@threadplane/langgraph`, include `@threadplane/langgraph@0.5.0-rc.6` in the same command.
 
-<CardGroup cols={2}>
-  <Card title="Learn about turns" href="/docs/react/getting-started/workbench">
-    Watch one message grow as the agent streams its answer.
+```sh title="App terminal"
+npm install --save-exact @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6 @threadplane/ag-ui@0.5.0-rc.6
+```
+
+Stop your original dev server and run `npm run dev` in the copy. Chat runs new answer blocks by default in this version. [See how saved answers work](/docs/react/render/guides/answer-ui#which-blocks-run-by-themselves).
+
+In the second terminal, stop the agent with **Ctrl+C**. Generate the model instructions next to `agent.py`. Once the command succeeds, restart the agent so it reads `answer-ui.txt` into its system prompt.
+
+```sh title="Agent terminal"
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 instructions --message > answer-ui.txt && uv run agent.py
+```
+
+Open the updated chat and ask **What will coffee cost our group? Give me a slider for one to eight coffees, starting with two.** Check that moving the slider updates the total.
+
+## Google A2UI
+
+When should we visit Powell’s? With A2UI, the agent describes a time picker in JSON. Threadplane finds `ChoicePicker` in the Basic catalog and binds the selection to `/time`.
+
+Use your original `0.4.0` app for the next two examples. Both use local data. Stop both servers. Save `src/App.tsx` before replacing it.
+
+```sh
+npm install --save-exact @threadplane/a2ui@0.4.0
+```
+
+Replace `src/App.tsx` with the <a href="/quickstart/react-a2ui.tsx" download="App.tsx">React picker</a> and add the [picker styles](/quickstart/a2ui.css) to `src/index.css`. The download includes the `visit` message.
+
+<div className="qs-example">
+
+```tsx title="src/App.tsx · excerpt"
+export default function App() {
+  const [runtime, setRuntime] =
+    useState<A2uiRuntime>();
+
+  useEffect(() => {
+    const session = createA2uiRuntime();
+    session.apply(visit);
+    setRuntime(session);
+    return () => session.dispose();
+  }, []);
+
+  return runtime && (
+    <A2uiV1Surface
+      runtime={runtime}
+      surfaceId="visit"
+    />
+  );
+}
+```
+
+<img src="/screenshots/quickstart/react-a2ui.webp" width="800" height="242" alt="Three times to visit Powell’s Books, with 10:00 AM selected." />
+</div>
+
+Restart the original app with `npm run dev`. Choose **10:30 AM** in your browser. The selection at `/time` changes to `["10:30 AM"]`.
+
+[Build an A2UI form](/docs/react/a2ui/getting-started/quickstart) with `0.5.0-rc.6`.
+
+## Vercel json-render
+
+Already have an `Itinerary` component? Register it by name. The JSON picks the component and supplies the stops. Your app decides how they look.
+
+The renderer ships with `@threadplane/react`. Replace `src/App.tsx` with the <a href="/quickstart/react-json-render.tsx" download="App.tsx">React itinerary</a> and add the [itinerary styles](/quickstart/json-render.css) to `src/index.css`.
+
+<div className="qs-example">
+
+```tsx title="src/App.tsx · excerpt"
+const registry: ReactRenderRegistry = {
+  Itinerary: ({ props }) => (
+    <Itinerary
+      stops={props['stops'] as string[][]}
+    />
+  ),
+};
+
+export default function App() {
+  return (
+    <RenderSpec
+      spec={spec}
+      registry={registry}
+    />
+  );
+}
+```
+
+<img src="/screenshots/quickstart/react-json-render.webp" width="800" height="236" alt="An itinerary with coffee on Burnside at 9 AM and Powell’s Books at 10 AM." />
+</div>
+
+Change **Coffee on Burnside** to **Case Study Coffee** in `spec.elements.morning.props.stops`. Save the file and check the first stop. Restore `src/App.tsx` when you’re ready to go back to chat.
+
+[Render your own components from JSON](/docs/react/render/getting-started/quickstart).
+
+## Choosing generative UI
+
+| Approach | Input | You control | When to use it |
+| --- | --- | --- | --- |
+| [<QuickstartMark option="tool" />Tool view](/docs/react/ag-ui/guides/tool-views) | A tool call and its result | The component for each tool | Show a card every time you call `getCafe` |
+| [<QuickstartMark option="answer-ui" />Intelligent Answer UI](/docs/react/render/guides/answer-ui) | Markdown with a restricted JSX block | Which blocks can run | Add a calculator to a reply |
+| [<QuickstartMark option="a2ui" />Google A2UI](/docs/react/a2ui/getting-started/quickstart) | Surface and data updates | The component catalog and actions | Keep a time picker in sync across turns |
+| [<QuickstartMark option="render" />Vercel json-render](/docs/react/render/getting-started/quickstart) | A JSON spec with elements and props | Your component registry | Compose an itinerary from existing views |
+
+You can use more than one approach in the same chat. Map `getCafe` to a card once. Let the model add a calculator when someone asks about the budget.
+
+## What can I build next?
+
+<CardGroup cols={3}>
+  <Card title="Resume a thread" href="/docs/react/langgraph/guides/persistence?mode=run">
+    Switch conversations and pick up where you left off.
   </Card>
-  <Card title="Customize Chat" href="/docs/react/chat/getting-started/quickstart">
-    Use the same session with your own components.
+  <Card title="Approve a refund" href="/docs/react/ag-ui/guides/interrupts?mode=run">
+    Pause a run and decide whether the agent can issue a refund.
   </Card>
-  <Card title="Connect LangGraph" href="/docs/react/langgraph/getting-started/quickstart">
-    Send a message to a graph and stop a run.
-  </Card>
-  <Card title="Connect AG-UI" href="/docs/react/ag-ui/getting-started/quickstart">
-    Read the events from an HTTP endpoint.
+  <Card title="Render a chart" href="/docs/react/ag-ui/guides/json-render?mode=run">
+    Ask about flight delays and watch the dashboard take shape.
   </Card>
 </CardGroup>

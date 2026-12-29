@@ -1,0 +1,20 @@
+.stop {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin: 0;
+  color: #15253e;
+  font-weight: 600;
+}
+.stop + .stop { margin-top: 12px; }
+.stop time {
+  box-sizing: border-box;
+  min-width: 96px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #fff2c7;
+  color: #684800;
+  font-size: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}

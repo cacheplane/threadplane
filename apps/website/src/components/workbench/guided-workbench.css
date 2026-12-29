@@ -89,9 +89,6 @@
 .tp-learn[data-guided] .tp-learn-conversation-scroll {
   padding: 24px;
 }
-.tp-learn[data-guided] .tp-learn-trip {
-  display: none;
-}
 .tp-learn[data-guided] .tp-learn-message {
   margin-bottom: 24px;
   border-radius: 12px;

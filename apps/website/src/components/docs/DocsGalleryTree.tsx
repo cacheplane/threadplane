@@ -53,7 +53,7 @@ export function DocsGalleryTree({
     { path: preferredDocsHref(framework), title: 'Quickstart', icon: Rocket },
     {
       path: `/docs/${framework}/getting-started/workbench`,
-      title: 'Learning workbench',
+      title: 'Workbench',
       icon: PanelsTopLeft,
     },
     ...specialDocsPages.map((page) => ({ ...page, icon: Signpost })),

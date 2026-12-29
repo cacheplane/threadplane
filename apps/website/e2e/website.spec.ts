@@ -262,11 +262,12 @@ test('docs page renders sidebar and content', async ({ page }) => {
   await expect(page.locator('article')).toBeVisible();
 });
 
-test('docs landing page shows framework, backend, and surface cards', async ({ page }) => {
+test('docs landing page lists frameworks, backends and UI libraries', async ({ page }) => {
   await page.goto('/docs');
-  // Match the card titles exactly, rather than text inside their blurbs.
   const titles = page.locator('.docs-index-card-title');
-  await expect(titles).toHaveText(['Angular', 'React', 'LangGraph', 'AG-UI', 'A2UI', 'json-render']);
+  await expect(titles).toHaveText([
+    'Angular', 'React', 'LangGraph', 'AG-UI', 'Intelligent Answer UI', 'A2UI', 'json-render',
+  ]);
   for (const title of await titles.all()) await expect(title).toBeVisible();
 });
 

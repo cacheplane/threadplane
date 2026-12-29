@@ -11,7 +11,7 @@ import {
 const stages = {
   message: {
     label: '1. User message',
-    title: 'One message, one speaker.',
+    title: 'Who sent this message?',
     next: 'user message',
     inspector: 'Messages',
     explanation:
@@ -19,27 +19,27 @@ const stages = {
   },
   request: {
     label: '2. Turn in progress',
-    title: 'The turn is in progress.',
+    title: 'What’s the app waiting for?',
     next: 'turn in progress',
     inspector: 'State',
     explanation:
-      'Work has started for this turn. Progress and the final outcome are separate observations.',
+      'The app is busy. Open Requests and step forward to see when the server responds.',
   },
   partial: {
     label: '3. Assistant response',
-    title: 'One response can grow.',
+    title: 'Did the message ID change?',
     next: 'assistant response',
     inspector: 'Messages',
     explanation:
-      'Streaming can add text to the same assistant message. A text update does not start another turn. Text alone does not establish that the turn is complete.',
+      'Choose the next update, then compare the ID and text in Messages. More text does not mean the turn is complete.',
   },
   complete: {
     label: '4. Turn outcome',
-    title: 'The outcome completes the picture.',
+    title: 'When did the app become idle?',
     next: 'turn outcome',
     inspector: 'State',
     explanation:
-      'The application reports a successful outcome and is no longer busy. Seeing text alone does not establish that outcome.',
+      'The application reports a successful outcome and is no longer busy. Step back once in State to see which changed first.',
   },
 } as const;
 

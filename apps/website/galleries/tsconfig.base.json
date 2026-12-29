@@ -18,6 +18,9 @@
       "@threadplane/answer-ui/react": [
         "../../../dist/libs/answer-ui/react.d.ts"
       ],
+      "@threadplane/answer-ui/angular": [
+        "../../../dist/libs/answer-ui/angular.d.ts"
+      ],
       "@threadplane/angular/a2ui": [
         "../../../dist/libs/angular/types/threadplane-angular-a2ui.d.ts"
       ],

@@ -9,11 +9,11 @@
     "variants": {
       "angular": {
         "source": "angular/getting-started/quickstart.mdx",
-        "description": "Install Angular chat, create a fake agent, and send your first message."
+        "description": "Build a streaming Angular chat, connect a model, run a client tool and turn its response into an interactive answer."
       },
       "react": {
         "source": "react/getting-started/quickstart.mdx",
-        "description": "Build a React chat, send two messages, and swap a simulated reply for a LangGraph or AG-UI session.",
+        "description": "Build a streaming React chat, connect a model, run a client tool and turn its response into an interactive answer.",
         "apiEntrypointIds": [
           "react",
           "react/chat",
@@ -25,7 +25,7 @@
   },
   {
     "id": "getting-started/workbench",
-    "title": "Learning workbench",
+    "title": "Workbench",
     "library": null,
     "section": "getting-started",
     "slug": "workbench",
@@ -33,11 +33,11 @@
     "variants": {
       "angular": {
         "source": "angular/getting-started/workbench.mdx",
-        "description": "Learn how messages, streamed responses, and turn outcomes fit together, then follow them into your Angular app."
+        "description": "Inspect a streaming Angular conversation, follow a client tool call and see what changes when you interact with an answer."
       },
       "react": {
         "source": "react/getting-started/workbench.mdx",
-        "description": "Learn how messages, streamed responses, and turn outcomes fit together, then follow them into your React app."
+        "description": "Inspect a streaming React conversation, follow a client tool call and see what changes when you interact with an answer."
       }
     }
   },
