@@ -5,6 +5,8 @@ import { messageProfile, profile } from '../server/profile';
 export type {
   AnswerUiAgentContext,
   AnswerUiCapability,
+  AnswerUiFollowUp,
+  AnswerUiFollowUpProposal,
   AnswerUiInstructionPlan,
   AnswerUiProposal,
   AnswerUiRendered,
@@ -31,7 +33,7 @@ export {
 
 /**
  * Inspect the rule-free instructions before the existing answer call.
- * Semantic observations offer relevant component instructions and leave
+ * Semantic and follow-up observations offer relevant component instructions and leave
  * presentation to the model. Only a current version 1 proposal suggests
  * a format. No plan grants permission to execute UI.
  */

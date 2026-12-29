@@ -66,6 +66,7 @@ def answer_ui_instructions() -> str:
 
 _FORMATS = ("prose", "prose+block", "block")
 _FACTS = ("goals", "subjects", "interaction", "constraints")
+_FOLLOW_UPS = ("explain", "inspect", "modify", "replace")
 
 
 @cache
@@ -116,6 +117,11 @@ def _agent_catalog(path: Path) -> dict:
                         raise ValueError(error)
                 elif not filled(value) and (field, key, value) != ("interaction", "unspecified", ""):
                     raise ValueError(error)
+    if "followUpIntent" in catalog:
+        follow = catalog["followUpIntent"]
+        if (not isinstance(follow, dict) or follow.keys() != {*_FOLLOW_UPS, "previous", "changed"}
+                or not all(map(filled, follow.values()))):
+            raise ValueError("Invalid agentIntent follow-up vocabulary. Regenerate the Answer UI catalog.")
     return catalog
 
 
@@ -136,7 +142,7 @@ def _unique_names(value: object, known: Collection[str]) -> set[str] | None:
     return names if len(names) == len(value) else None
 
 
-def _valid_proposal(proposal: object, known: set[str], semantic: dict | None) -> bool:
+def _valid_proposal(proposal: object, known: set[str], catalog: dict) -> bool:
     if not isinstance(proposal, dict) or not all(_valid_id(proposal.get(k)) for k in ("turnId", "invocationId")):
         return False
     if proposal.get("version") == 1 and proposal["version"] is not True:
@@ -145,9 +151,16 @@ def _valid_proposal(proposal: object, known: set[str], semantic: dict | None) ->
             and proposal.get("format") in _FORMATS
             and _unique_names(proposal.get("capabilities", []), known) is not None
         )
-    if semantic is None or proposal.get("version") != 2:
+    semantic = catalog.get("semantic")
+    if semantic is None or proposal.get("version") not in (2, 3):
         return False
-    if proposal.keys() != {"version", "turnId", "invocationId", *_FACTS}:
+    keys = {"version", "turnId", "invocationId", *_FACTS}
+    if proposal["version"] == 3:
+        if ("followUpIntent" not in catalog or not _valid_id(proposal.get("previousMessage"))
+                or proposal.get("followUp") not in _FOLLOW_UPS):
+            return False
+        keys.update(("followUp", "previousMessage"))
+    if proposal.keys() != keys:
         return False
     for key in ("goals", "subjects", "constraints"):
         values = proposal[key]
@@ -159,14 +172,19 @@ def _valid_proposal(proposal: object, known: set[str], semantic: dict | None) ->
     return isinstance(interaction, str) and interaction in semantic["interaction"]
 
 
-def _semantic_guidance(facts: dict, semantic: dict) -> str:
+def _semantic_guidance(facts: dict, catalog: dict, inventory: dict | None) -> str:
     """Only catalog phrases describe the request. Subject names only select groups."""
+    semantic = catalog["semantic"]
+    prefix = semantic["prefix"]
+    if "followUp" in facts:
+        follow = catalog["followUpIntent"]
+        prefix = follow[facts["followUp"]] + follow["changed" if inventory and inventory["changed"] else "previous"]
     phrases = [
         *(semantic["goals"][goal] for goal in facts["goals"]),
         semantic["interaction"][facts["interaction"]],
         *(semantic["constraints"][limit] for limit in facts["constraints"]),
     ]
-    return semantic["prefix"] + ", ".join(filter(None, phrases))
+    return prefix + ", ".join(filter(None, phrases))
 
 
 def plan_answer_ui(context: dict, *, rule_messages: list[BaseMessage] | None = None, rendered: object = None) -> dict:
@@ -182,16 +200,22 @@ def plan_answer_ui(context: dict, *, rule_messages: list[BaseMessage] | None = N
     known = {group["name"] for group in catalog["groups"]}
     selected = _unique_names(context.get("capabilities", []), known) or set()
     decision, reason = "defer", "no-proposal"
-    facts = None
+    facts = inventory = None
     if "proposal" in context:
         proposal = context["proposal"]
-        if not _valid_proposal(proposal, known, catalog.get("semantic")):
+        if not _valid_proposal(proposal, known, catalog):
             reason = "invalid-proposal"
-        elif any(proposal[key] != context.get(key) for key in ("turnId", "invocationId")):
+        elif any(proposal[key] != context.get(key) for key in ("turnId", "invocationId")) or (
+            proposal["version"] == 3 and (context.get("previousBlock") is not True
+                                          or proposal["previousMessage"] != context.get("previousMessage"))
+        ):
             reason = "stale-proposal"
-        elif proposal["version"] == 2:
+        elif proposal["version"] in (2, 3):
             # Narrow the allowed groups. Leave presentation to the answering model.
             facts = {key: proposal[key][:] for key in _FACTS}
+            if proposal["version"] == 3:
+                facts["followUp"] = proposal["followUp"]
+                inventory = _inventory(context.get("rendered", rendered), proposal["previousMessage"])
             mapping = catalog["semantic"]["subjects"]
             groups = {group for subject in facts["subjects"] for group in mapping[subject]}
             selected = groups & selected if "capabilities" in context else groups
@@ -212,7 +236,7 @@ def plan_answer_ui(context: dict, *, rule_messages: list[BaseMessage] | None = N
                 fragments.append(group.get("agentText", group["text"]))
         fragments.append(policy["end"])
     if facts:
-        fragments.append(_semantic_guidance(facts, catalog["semantic"]))
+        fragments.append(_semantic_guidance(facts, catalog, inventory))
     # The optional experiment replaces only the final directive. A rule can
     # still leave the choice conditional, so it is not a format proposal.
     presentation = None
@@ -223,6 +247,7 @@ def plan_answer_ui(context: dict, *, rule_messages: list[BaseMessage] | None = N
         "decision": decision, "source": "model" if decision == "defer" else "agent",
         "reason": reason, "capabilities": capabilities, "instructions": "\n\n".join(fragments),
         **({"semantic": facts} if facts else {}),
+        **({"rendered": inventory} if inventory else {}),
         **({"ruleMode": presentation.name} if presentation else {}),
     }
 
@@ -402,22 +427,49 @@ def _has_block(reply: BaseMessage | None) -> bool:
     return False
 
 
-def _rendered_hints(rendered: object, reply: BaseMessage | None, question_marked: bool) -> set[str]:
-    """Keep only known control kinds for the preceding Answer UI message."""
-    if not isinstance(rendered, dict) or not isinstance(reply, AIMessage) or not reply.id:
-        return set()
-    if rendered.get("message") != reply.id or not (question_marked or marked_answer_ui(reply)):
-        return set()
+def _inventory(rendered: object, message_id: str) -> dict | None:
+    """Copy only enabled control kinds and the edit flag. Omit all identifiers and values."""
+    if not isinstance(rendered, dict) or rendered.get("message") != message_id:
+        return None
     kinds = rendered.get("controls")
     if not isinstance(kinds, list) or not 1 <= len(kinds) <= len(_CONTROL_KINDS):
-        return set()
+        return None
     if not isinstance(rendered.get("changed"), bool) or any(kind not in _CONTROL_KINDS for kind in kinds):
+        return None
+    if len(set(kinds)) != len(kinds):
+        return None
+    return {"controls": kinds.copy(), "changed": rendered["changed"]}
+
+
+def follow_up_context(messages: list[BaseMessage]) -> dict:
+    """Bind a v3 observation to the preceding completed example on this branch."""
+    current = False
+    reply = None
+    for message in reversed(messages):
+        if isinstance(message, HumanMessage):
+            if not current:
+                current = True
+                continue
+            if (isinstance(reply, AIMessage) and reply.id and (marked_answer_ui(message) or marked_answer_ui(reply))
+                    and _has_block(reply)):
+                return {"previousBlock": True, "previousMessage": reply.id}
+            break
+        # Ignore tool rounds belonging to the current request. Never search
+        # past a more recent assistant or tool reply for an older block.
+        if current and reply is None and not isinstance(message, SystemMessage):
+            reply = message
+    return {}
+
+
+def _rendered_hints(rendered: object, reply: BaseMessage | None, question_marked: bool) -> set[str]:
+    """Keep only known control kinds for the preceding Answer UI message."""
+    if not isinstance(reply, AIMessage) or not reply.id or not (question_marked or marked_answer_ui(reply)):
         return set()
-    hints = set(kinds)
-    if len(hints) != len(kinds):
+    inventory = _inventory(rendered, reply.id)
+    if not inventory:
         return set()
-    hints.add("controls")
-    if rendered["changed"]:
+    hints = {"controls", *inventory["controls"]}
+    if inventory["changed"]:
         hints.add("changed")
     return hints
 

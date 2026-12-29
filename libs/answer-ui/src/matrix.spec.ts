@@ -7,6 +7,8 @@ import * as z from 'zod';
 import { independentSuites, isHeld, loadMatrix, questionsFor } from '../eval/matrix.mjs';
 import { capabilityCatalog } from '../server/capabilities';
 import { labeledSubjects } from '../eval/semantics.mjs';
+import { reviewExpectations } from '../eval/expectations.mjs';
+import { planMessageInstructions, type AnswerUiFollowUp, type AnswerUiSemanticIntent } from './compiler-api';
 
 const all = loadMatrix();
 const everyday = all.filter((t) => t.suite === 'everyday');
@@ -82,6 +84,51 @@ test('presentation cases exercise implicit examples, exact answers and standalon
   expect(targets.filter(t => t.format === 'block')).toHaveLength(6);
   expect(targets.filter(t => t.exactText !== undefined)).toHaveLength(12);
   expect(targets.filter(t => t.interactions.length)).toHaveLength(22);
+});
+
+test('independent labels cover complete open trajectories without changing the export', () => {
+  const labels: (AnswerUiSemanticIntent & { id: string; turn: number; followUps?: AnswerUiFollowUp[] })[] =
+    JSON.parse(readFileSync(new URL('../eval/continuity-labels.json', import.meta.url), 'utf8'));
+  const extra = ['grove-05', 'science-shadow-scale', 'science-spring-graph'];
+  const panel = everyday.filter(t => t.area === 'intent-continuity' || extra.includes(t.id));
+  expect(panel.every(t => !isHeld(t.id))).toBe(true);
+  expect(panel).toHaveLength(11);
+  const exported = questionsFor(panel);
+  expect(labels.map(l => l.id + '.' + l.turn).sort()).toEqual(
+    exported.flatMap(t => t.turns.map((_, i) => t.id + '.' + (i + 1))).sort()
+  );
+  const ids = { turnId: 'u', invocationId: 'i' };
+  const relationships = new Set<AnswerUiFollowUp>();
+  for (const { id, turn, followUps, ...facts } of labels) {
+    const thread = panel.find(t => t.id === id)!;
+    expect(planMessageInstructions({ ...ids, proposal: { ...ids, ...facts, version: 2 } }).semantic).toEqual(facts);
+    expect(!!followUps).toBe(turn > 1 && thread.turns[turn - 2].ideal.format !== 'prose');
+    for (const followUp of followUps ?? []) relationships.add(followUp);
+  }
+  expect(relationships).toEqual(new Set(['explain', 'inspect', 'modify', 'replace']));
+  expect(JSON.stringify(exported)).not.toContain('followUps');
+});
+
+test('reviews impossible or ambiguous expectations separately and suppresses all held detail', () => {
+  const source = everyday.find(t => !isHeld(t.id))!;
+  const { ideal } = source.turns[0];
+  const make = (id: string, say: string, change: Partial<typeof ideal>) => ({
+    ...source, id, turns: [{ ...source.turns[0], say, ideal: { ...ideal, elements: [], interactions: [], ...change } }],
+  });
+  const open = [
+    make('reference-0', 'Question A', { format: 'prose', interactions: ['edit'] }),
+    make('reference-1', 'Question B', { format: 'block', elements: [{ kind: 'slider', purpose: 'change' }] }),
+  ];
+  expect(reviewExpectations(open)).toEqual({
+    turns: 2, conflicts: 1, ambiguous: 1,
+    details: [
+      { id: 'reference-0', turn: 1, reasons: ['prose-requires-edit'] },
+      { id: 'reference-1', turn: 1, reasons: ['control-without-edit-check'] },
+    ],
+  });
+  const mixed = [...open, make('reference-2', 'Question B', { format: 'prose' })];
+  expect(reviewExpectations(mixed)).toEqual({ turns: 3, conflicts: 1, ambiguous: 2 });
+  expect(open[0].turns[0].ideal.interactions).toEqual(['edit']);
 });
 
 test('capability questions cover every group and balance format order', () => {

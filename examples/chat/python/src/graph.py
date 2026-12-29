@@ -73,6 +73,7 @@ from src.generative_ui import (
     GENERATIVE_UI_FORMATS,
     GenerativeUiFormat,
     answer_ui_for_messages,
+    follow_up_context,
     plan_answer_ui,
     select_generative_ui_format,
     with_control_settings,
@@ -561,8 +562,9 @@ def answer_ui_run(
 
     Close over the current run's existing decision. The callback receives a
     fresh invocation ID and returns a presentation preference (v1) or semantic
-    facts (v2) with that ID and the original turn ID. Never look up a decision
-    by client message ID alone.
+    facts (v2) with that ID and the original turn ID. For a follow-up (v3)
+    include the preceding answer ID and the observed relationship to it.
+    Never look up a decision by client message ID alone.
     Set rule_presentation to guide deferred agent decisions using the
     conversation. An explicit format preference still takes priority.
     The yielded list records the plan for each answer call without its prompt.
@@ -599,8 +601,10 @@ def _agent_instructions(messages: list, run: _AnswerUiRun | None, rendered: obje
                 proposal = None
             if proposal is not None:
                 context.update(turnId=turn_id, invocationId=invocation_id, proposal=proposal)
+                if isinstance(proposal, dict) and proposal.get("version") == 3:
+                    context.update(follow_up_context(messages))
     plan = plan_answer_ui(context, rule_messages=messages if run.rule_presentation else None, rendered=rendered)
-    fields = ("decision", "source", "reason", "capabilities", "semantic", "ruleMode")
+    fields = ("decision", "source", "reason", "capabilities", "semantic", "rendered", "ruleMode")
     run.plans.append({key: plan[key] for key in fields if key in plan})
     return plan["instructions"]
 

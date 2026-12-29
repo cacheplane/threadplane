@@ -89,14 +89,32 @@ export type AnswerUiSemanticProposal = AnswerUiSemanticIntent & {
   readonly invocationId: string;
 };
 
+/** How this request relates to the preceding example, independent of the output format. */
+export type AnswerUiFollowUp = 'explain' | 'inspect' | 'modify' | 'replace';
+
+/** A current observation about one specific preceding Answer UI reply. */
+export type AnswerUiFollowUpProposal = AnswerUiSemanticIntent & {
+  readonly version: 3;
+  readonly turnId: string;
+  readonly invocationId: string;
+  readonly previousMessage: string;
+  readonly followUp: AnswerUiFollowUp;
+};
+
 /** Server options for the rule-free agent route. */
 export interface AnswerUiAgentContext {
   /** Active user turn. Both IDs are nonblank strings of at most 256 UTF-16 units. */
   readonly turnId?: string;
   /** Use a fresh host ID on every branch, retry and invocation after tools. */
   readonly invocationId?: string;
-  /** Validated as AnswerUiSemanticProposal or AnswerUiProposal. Omit in ordinary chat. */
+  /** A format (v1), semantic (v2) or follow-up (v3) proposal. Omit in ordinary chat. */
   readonly proposal?: unknown;
+  /** The host found a complete block in the immediately preceding reply. */
+  readonly previousBlock?: boolean;
+  /** That reply's ID from the active branch. Never derive it from the proposal or settings. */
+  readonly previousMessage?: string;
+  /** Optional untrusted evidence from settings.rendered() for that reply. */
+  readonly rendered?: AnswerUiRendered;
   /**
    * Groups available to the model. A semantic proposal narrows these by subject.
    * Pass [] for core only. If omitted, a proposal can supply known groups.
@@ -110,7 +128,9 @@ export interface AnswerUiInstructionPlan {
   readonly source: 'model' | 'agent';
   readonly reason: 'no-proposal' | 'accepted' | 'invalid-proposal' | 'stale-proposal' | 'unavailable-capability';
   /** Present only for accepted observations. The decision remains 'defer'. */
-  readonly semantic?: AnswerUiSemanticIntent;
+  readonly semantic?: AnswerUiSemanticIntent & { readonly followUp?: AnswerUiFollowUp };
+  /** Only for accepted follow-ups with a matching inventory. Contains no IDs or values. */
+  readonly rendered?: Pick<AnswerUiRendered, 'controls' | 'changed'>;
   readonly capabilities: readonly AnswerUiCapability[];
   readonly instructions: string;
 }
@@ -121,9 +141,6 @@ export interface AnswerUiSelection extends AnswerUiAgentContext {
   readonly intent?: 'rules' | 'model' | 'agent';
   /** With 'agent', optionally apply local presentation guidance when no format was proposed. Defaults to 'model'. */
   readonly presentation?: 'model' | 'rules';
-  readonly previousBlock?: boolean;
-  readonly previousMessage?: string;
-  readonly rendered?: AnswerUiRendered;
 }
 /** The conversation as it is when a message is sent. */
 export interface AnswerUiTurn {

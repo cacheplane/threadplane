@@ -42,3 +42,14 @@ export const semanticPolicy = {
     'no-commentary': 'no surrounding commentary',
   },
 } as const;
+
+// Replace the observation prefix only. Keep v2 catalogs usable and never
+// interpolate a message ID, value or proposal text into the instructions.
+export const followUpIntent = {
+  explain: 'Inferred (verify) — explain',
+  inspect: 'Inferred (verify) — inspect',
+  modify: 'Inferred (verify) — modify',
+  replace: 'Inferred (verify) — replace',
+  previous: ' the prior example, ',
+  changed: ' the edited example, ',
+} as const;
