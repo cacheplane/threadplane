@@ -1,0 +1,43 @@
+[
+  {"id":"callback-order","turn":1,"goals":["lookup","calculate"],"subjects":["code"],"interaction":"read","constraints":["exact","no-commentary"]},
+  {"id":"callback-order","turn":2,"goals":["understand"],"subjects":["code"],"interaction":"step","constraints":[]},
+  {"id":"callback-order","turn":3,"goals":["revise"],"subjects":["code"],"interaction":"step","constraints":["no-commentary"],"followUps":["modify"]},
+
+  {"id":"utf-count","turn":1,"goals":["understand","compare"],"subjects":["text-encoding"],"interaction":"adjust","constraints":[]},
+  {"id":"utf-count","turn":2,"goals":["create","lookup"],"subjects":["code","text-encoding"],"interaction":"read","constraints":["copyable","no-commentary"],"followUps":["replace"]},
+  {"id":"utf-count","turn":3,"goals":["calculate"],"subjects":["code","text-encoding"],"interaction":"read","constraints":["exact","no-commentary"]},
+
+  {"id":"shelf-width","turn":1,"goals":["create","calculate"],"subjects":["quantities"],"interaction":"adjust","constraints":["no-commentary"]},
+  {"id":"shelf-width","turn":2,"goals":["calculate"],"subjects":["quantities"],"interaction":"read","constraints":["exact","no-commentary"],"followUps":["inspect"]},
+  {"id":"shelf-width","turn":3,"goals":["compare","understand"],"subjects":["quantities"],"interaction":"adjust","constraints":[]},
+
+  {"id":"sheet-yield-chat","turn":1,"goals":["calculate"],"subjects":["quantities","space"],"interaction":"read","constraints":["exact","no-commentary"]},
+  {"id":"sheet-yield-chat","turn":2,"goals":["understand","explore"],"subjects":["quantities","space"],"interaction":"adjust","constraints":[]},
+  {"id":"sheet-yield-chat","turn":3,"goals":["calculate"],"subjects":["quantities","space"],"interaction":"read","constraints":["exact","no-commentary"],"followUps":["inspect"]},
+
+  {"id":"motion-distance","turn":1,"goals":["understand","compare"],"subjects":["motion"],"interaction":"adjust","constraints":[]},
+  {"id":"motion-distance","turn":2,"goals":["calculate"],"subjects":["motion"],"interaction":"read","constraints":["exact","no-commentary"],"followUps":["inspect"]},
+  {"id":"motion-distance","turn":3,"goals":["create","understand"],"subjects":["motion","language"],"interaction":"read","constraints":["brief","copyable"]},
+
+  {"id":"chat-sound-echo","turn":1,"goals":["understand","explore"],"subjects":["time","quantities"],"interaction":"adjust","constraints":[]},
+  {"id":"chat-sound-echo","turn":2,"goals":["revise","create"],"subjects":["time","quantities"],"interaction":"adjust","constraints":["no-commentary"],"followUps":["modify"]},
+  {"id":"chat-sound-echo","turn":3,"goals":["calculate"],"subjects":["time","quantities"],"interaction":"read","constraints":["exact","no-commentary"],"followUps":["inspect"]},
+
+  {"id":"revision-length","turn":1,"goals":["revise"],"subjects":["language"],"interaction":"read","constraints":["brief","copyable","no-commentary"]},
+  {"id":"revision-length","turn":2,"goals":["decide","revise"],"subjects":["language"],"interaction":"adjust","constraints":[]},
+  {"id":"revision-length","turn":3,"goals":["revise"],"subjects":["language"],"interaction":"read","constraints":["exact","copyable","no-commentary"],"followUps":["replace"]},
+
+  {"id":"workshop-agenda","turn":1,"goals":["create"],"subjects":["language"],"interaction":"read","constraints":["brief","copyable","no-commentary"]},
+  {"id":"workshop-agenda","turn":2,"goals":["create","revise"],"subjects":["language"],"interaction":"step","constraints":["no-commentary"]},
+  {"id":"workshop-agenda","turn":3,"goals":["revise","create"],"subjects":["language"],"interaction":"read","constraints":["brief","copyable"],"followUps":["replace"]},
+
+  {"id":"grove-05","turn":1,"goals":["explore","create"],"subjects":["quantities"],"interaction":"adjust","constraints":["no-commentary"]},
+  {"id":"grove-05","turn":2,"goals":["understand","compare"],"subjects":["quantities"],"interaction":"choose","constraints":[],"followUps":["explain","modify"]},
+  {"id":"grove-05","turn":3,"goals":["revise"],"subjects":["quantities"],"interaction":"adjust","constraints":["no-commentary"],"followUps":["modify"]},
+
+  {"id":"science-shadow-scale","turn":1,"goals":["calculate","explore"],"subjects":["space","quantities"],"interaction":"adjust","constraints":[]},
+  {"id":"science-shadow-scale","turn":2,"goals":["understand"],"subjects":["space"],"interaction":"unspecified","constraints":[],"followUps":["explain"]},
+
+  {"id":"science-spring-graph","turn":1,"goals":["compare"],"subjects":["quantities"],"interaction":"unspecified","constraints":[]},
+  {"id":"science-spring-graph","turn":2,"goals":["understand"],"subjects":["quantities"],"interaction":"unspecified","constraints":[],"followUps":["explain"]}
+]
