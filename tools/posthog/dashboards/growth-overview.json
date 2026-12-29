@@ -2,7 +2,7 @@
   "slug": "growth-overview",
   "posthog_id": 2073577,
   "name": "Growth · Quick overview",
-  "description": "V1 acquisition and observed usage, with explicit data-quality context. Copy attempts are not installs; demo milestones are not activation. Neon owns actual installs, enrichment, authorization and email outcomes: npm run growth:report -- funnel / journey. No automatic person linkage is implied. https://github.com/cacheplane/threadplane/blob/main/docs/growth/README.md",
+  "description": "Website trends exclude suspected automation. See Growth · Traffic quality for raw counts. Copies measure intent and demo milestones measure demo use. Check Neon for actual installs, enrichment, authorization and email outcomes via growth:report. https://github.com/cacheplane/threadplane/blob/main/docs/growth/README.md",
   "tags": [
     "gtm",
     "growth",

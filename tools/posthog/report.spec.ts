@@ -8,6 +8,15 @@ const today = Date.parse('2026-09-07T00:00:00Z');
 const days = Array.from({ length: 28 }, (_, index) => new Date(today - (28 - index) * dayMs).toISOString().slice(0, 10));
 const dailySource = { kind: 'TrendsQuery', interval: 'day', series: [{ math: 'total' }] };
 
+test('weekly snapshots never sum daily automation percentages', () => {
+  const [row] = insightReportRows({
+    id: 1, name: 'Automation', query: { ...dailySource, trendsFilter: { formula: '100 * A / B' } },
+    result: [{ days, data: days.map(() => 50) }],
+  }, asOf);
+  assert.match(row.unavailable ?? '', /formulas/);
+  assert.equal(row.thisWeek, null);
+});
+
 test('report fetches dashboard details when paginated list summaries omit tiles and excludes untracked dashboards', async () => {
   const details: number[] = [];
   const offsets: number[] = [];

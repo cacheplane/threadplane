@@ -2,7 +2,8 @@
   "slug": "pageviews-by-landing",
   "posthog_id": 8587350,
   "kind": "trends",
-  "name": "Pageviews by landing path",
+  "name": "Filtered pageviews by path",
+  "description": "All paths visited, including soft navigations, after session exclusions. See Growth · Traffic quality for raw totals.",
   "events": [
     {
       "event": "$pageview",

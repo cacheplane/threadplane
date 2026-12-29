@@ -11,8 +11,9 @@ PostHog is configured via a Public-API-driven sync script — not through the Po
 | Dashboard | Answers |
 | --- | --- |
 | [Growth · Quick overview](https://us.posthog.com/project/406826/dashboard/2073577) | Which acquisition, docs, demo and public runtime signals are present? Are runtime events missing transport? |
-| [Growth · Acquisition and demo engagement](https://us.posthog.com/project/406826/dashboard/1582272) | Which landing pages, install-dialog actions, forms, docs capabilities and independent demo milestones receive activity? |
+| [Growth · Acquisition and demo engagement](https://us.posthog.com/project/406826/dashboard/1582272) | Which paths, install-dialog actions, forms, docs capabilities and independent demo milestones receive activity? |
 | [Growth · Runtime diagnostics](https://us.posthog.com/project/406826/dashboard/1592941) | Which transports produce runtime instances, requests, stream starts, ends and errors? |
+| [Growth · Traffic quality](https://us.posthog.com/project/406826/dashboard/2576147) | How much traffic do the filters exclude, which paths are affected and are host or session fields missing? |
 
 These are event counts, not a joined developer conversion funnel. Install command
 copy attempts are recorded before the clipboard operation; they are not completed
@@ -29,6 +30,32 @@ eligibility and delivery outcomes remain authoritative in Neon. Use
 by these dashboards. The untracked legacy package dashboard uses the retired
 `tplane:postinstall` event and does not measure the current install flow.
 
+## Reading filtered traffic
+
+[Traffic rules](traffic.ts) apply to managed website trend series at query time.
+Raw events, AI discovery, cockpit and runtime reports remain available. The path
+chart counts all pageviews after filtering, including client-side navigation.
+Use the quality dashboard to compare raw and filtered counts on the same dates.
+
+For sessions observed since October 1, 2026 UTC, both rules require exactly one
+pageview on a production host. Only passive docs page and workspace status events
+may accompany it. A second view, click, engagement signal, Web Vitals event or
+page leave keeps the session. Missing session IDs stay in the totals.
+
+- **Google referral burst** requires the observed US Linux Chrome profile with
+  a 1920 × 1080 screen, New York time zone, missing city and a reported Google
+  referrer. Matching views must cover at least 100 distinct paths in one UTC hour.
+- **Direct browser profile** requires direct traffic from Chrome on Windows or
+  macOS with the observed six major versions and `zh-CN` browser language.
+
+These estimates can miss automation and exclude real readers. Recheck browser
+versions and thresholds against search clicks and request logs when patterns
+change. The current hour can change as more events arrive. Compare completed
+days and calculate the period share as total exclusions divided by raw views.
+Avoid summing the daily percentages. Set a trend series to `"traffic": "raw"`
+to bypass filtering for comparison. To reproduce a check, compare raw views
+with the sum of filtered views and both rule counts on each day.
+
 ## Directory layout
 
 ```
@@ -38,6 +65,7 @@ tools/posthog/
 ├── client.ts                       # openapi-fetch wrapper
 ├── schema.ts                       # zod schemas for local JSON
 ├── sync.ts                         # CLI: plan / apply / writeback
+├── traffic.ts                      # website session rules and diagnostic selectors
 ├── report.ts                       # CLI: pull insights → markdown
 ├── live-quality.ts                 # CLI: sample recent events and validate payload quality
 ├── *.spec.ts                       # tests

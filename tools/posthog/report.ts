@@ -92,6 +92,10 @@ export function insightReportRows(insight: FetchedInsight, asOf = new Date()): R
   const source = insight.query?.kind === 'TrendsQuery' ? insight.query : insight.query?.source;
   if (source?.kind !== 'TrendsQuery') return unavailable('unsupported insight type (funnels and retention require separate interpretation)');
   if (source.interval !== 'day') return unavailable('requires daily event totals');
+  const trends = source.trendsFilter;
+  if (trends?.formula || trends?.formulas?.length || trends?.formulaNodes?.length) {
+    return unavailable('daily formulas cannot be summed into weekly counts');
+  }
   if (!Array.isArray(source.series) || !source.series.length) return unavailable('missing series definition');
   if (source.series.some((series: any) => series.math && series.math !== 'total')) return unavailable('unique or non-additive series cannot be summed into weekly counts');
   if (source.breakdownFilter?.breakdown) return unavailable('breakdown results may be truncated; inspect the dashboard');

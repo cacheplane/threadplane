@@ -1,0 +1,24 @@
+{
+  "slug": "quality-automation-share",
+  "posthog_id": 16132986,
+  "kind": "trends",
+  "name": "Suspected automation (%)",
+  "description": "Daily share of raw pageviews matching either rule. Review alongside absolute volume.",
+  "automation_percentage": true,
+  "events": [
+    {
+      "event": "$pageview",
+      "traffic": "suspected",
+      "name": "Suspected",
+      "math": "total"
+    },
+    {
+      "event": "$pageview",
+      "traffic": "raw",
+      "name": "Raw",
+      "math": "total"
+    }
+  ],
+  "interval": "day",
+  "date_from": "-30d"
+}
