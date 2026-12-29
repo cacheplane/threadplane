@@ -2,8 +2,10 @@
 
 import { Check, Copy } from 'lucide-react';
 import { useState } from 'react';
+import { track } from '../../lib/analytics/client';
+import { analyticsEvents } from '../../lib/analytics/events';
 
-export function CopyExample({ text, label }: { text: string; label: string }) {
+export function CopyExample({ text, label }: { text: string; label: 'prompt' | 'install command' }) {
   const [status, setStatus] = useState('');
   const [manual, showManual] = useState(false);
   return (
@@ -15,6 +17,11 @@ export function CopyExample({ text, label }: { text: string; label: string }) {
         onClick={async () => {
           try {
             await navigator.clipboard.writeText(text);
+            const prompt = label === 'prompt';
+            track(prompt ? analyticsEvents.docsPromptCopied : analyticsEvents.marketingInstallCommandCopied, {
+              surface: 'library_landing',
+              cta_id: prompt ? 'copy_prompt' : 'copy_install',
+            });
             setStatus('Copied');
             showManual(false);
           } catch {
@@ -30,6 +37,7 @@ export function CopyExample({ text, label }: { text: string; label: string }) {
       </button>
       {manual && (
         <textarea
+          className="ph-no-capture"
           aria-label={label}
           readOnly
           value={text}

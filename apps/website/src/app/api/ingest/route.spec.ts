@@ -45,6 +45,19 @@ describe('/api/ingest', () => {
     });
   });
 
+  it.each([
+    ['DNT', '1'],
+    ['Sec-GPC', '1'],
+    ['Cookie', 'theme=auto; __ph_opt_in_out_phc_server=0'],
+    ['Cookie', 'theme=auto; site_analytics_opt_out=1'],
+  ])('skips ingestion when %s conveys an opt-out', async (header, value) => {
+    const response = await POST(new Request('https://threadplane.ai/api/ingest', {
+      method: 'POST', headers: { [header]: value },
+    }) as never);
+    expect(response.status).toBe(202);
+    expect(capture).not.toHaveBeenCalled();
+  });
+
   it('answers runtime telemetry preflight with the complete CORS contract', async () => {
     const response = await OPTIONS();
 

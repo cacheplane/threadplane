@@ -114,7 +114,7 @@ export function ContactForm({ formPolicy, intent = 'contact', entryPoint }: Cont
   }
 
   return (
-    <form onSubmit={handleSubmit} data-ui="form" noValidate>
+    <form onSubmit={handleSubmit} className="ph-no-capture" data-ui="form" noValidate>
       <Honeypot />
       <Field id="contact-email" label="Work email" error={emailMessage}>
         <TextInput

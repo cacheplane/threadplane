@@ -23,6 +23,7 @@
  */
 
 import { analyticsEvents } from './events';
+import { analyticsEnvironment, privacyRequested } from './privacy';
 
 export interface PreAnalyticsBeaconConfig {
   /** NEXT_PUBLIC_POSTHOG_TOKEN. Public by design; it is in every page's JS. */
@@ -58,23 +59,19 @@ declare global {
  * MUST be self-contained. It is serialized with Function.prototype.toString
  * and inlined into the HTML, so it may reference nothing outside its own body:
  * no imports, no module constants, no helpers. That is why the event name, the
- * global's name and the local-host rule are written out literally here. The
- * spec evaluates the serialized string on its own to enforce this, and a gate
- * parity table keeps the local-host rule identical to shouldCaptureAnalytics.
+ * global's name and event payload are written out here. Pass both standalone
+ * policy functions explicitly when serializing to keep the SDK and beacon aligned.
  */
-export function installPreAnalyticsBeacon(config: PreAnalyticsBeaconConfig): void {
+export function installPreAnalyticsBeacon(
+  config: PreAnalyticsBeaconConfig,
+  resolveHost = analyticsEnvironment,
+  optedOut = privacyRequested,
+): void {
   const w = window as unknown as Record<string, unknown>;
   if (w.__tplanePreAnalytics) return;
 
-  // Mirror of shouldCaptureAnalytics / isLocalAnalyticsHost in
-  // @threadplane/telemetry/browser. Keep them identical.
-  const host = String(location.host || '').toLowerCase();
-  const isLocal =
-    host === '::1' ||
-    host.indexOf('[::1]') === 0 ||
-    host.split(':')[0] === 'localhost' ||
-    host.split(':')[0] === '127.0.0.1';
-  if (!config.token || (isLocal && !config.captureLocal)) return;
+  const environment = resolveHost(location.host);
+  if (!config.token.trim() || !environment || (environment === 'local' && !config.captureLocal) || optedOut(config.token)) return;
 
   let armed = true;
 
@@ -82,6 +79,7 @@ export function installPreAnalyticsBeacon(config: PreAnalyticsBeaconConfig): voi
     if (!armed) return;
     armed = false;
     removeListeners();
+    if (optedOut(config.token)) return;
     const nav = navigator as Navigator & { connection?: { effectiveType?: string } };
     if (typeof nav.sendBeacon !== 'function') return;
     let referrerHost: string | null = null;
@@ -102,6 +100,9 @@ export function installPreAnalyticsBeacon(config: PreAnalyticsBeaconConfig): voi
       properties: {
         $process_person_profile: false,
         $lib: 'tplane-pre-analytics-beacon',
+        project: 'threadplane',
+        environment,
+        schema_version: 2,
         // Milliseconds since navigation start: how long the visitor stayed.
         elapsed_ms: Math.round(performance.now()),
         // 'pagehide' is a definite leave. 'hidden' is how a phone usually
@@ -151,5 +152,5 @@ export function installPreAnalyticsBeacon(config: PreAnalyticsBeaconConfig): voi
  */
 export function preAnalyticsBeaconScript(config: PreAnalyticsBeaconConfig): string {
   const safeConfig = JSON.stringify(config).replace(/</g, '\\u003c');
-  return `(${installPreAnalyticsBeacon.toString()})(${safeConfig});`;
+  return `(${installPreAnalyticsBeacon.toString()})(${safeConfig},${analyticsEnvironment.toString()},${privacyRequested.toString()});`;
 }

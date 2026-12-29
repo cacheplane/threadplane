@@ -40,11 +40,18 @@ const ctaProperties = [
   'cta_id',
   'cta_text',
   'destination_url',
+  'framework',
   'source_page',
   'source_section',
   'surface',
   'track',
 ] as const;
+
+const copySuccess: TelemetryEventContract = {
+  requiredProperties: ['surface', 'cta_id'],
+  allowedProperties: ['surface', 'cta_id', 'source_page'],
+  allowedBreakdowns: ['surface', 'cta_id', 'source_page'],
+};
 
 const cockpitShellProperties = [
   'capability',
@@ -57,7 +64,7 @@ const cockpitShellProperties = [
   'to_mode',
 ] as const;
 
-export const TELEMETRY_EVENT_CONTRACT: Record<string, TelemetryEventContract> =
+const contracts: Record<string, TelemetryEventContract> =
   {
     $pageview: {
       requiredProperties: [],
@@ -120,6 +127,14 @@ export const TELEMETRY_EVENT_CONTRACT: Record<string, TelemetryEventContract> =
         'track',
       ],
     },
+    'marketing:install_command_copied': {
+      ...copySuccess,
+      allowedProperties: [...copySuccess.allowedProperties, 'adapter', 'framework'],
+      allowedBreakdowns: [...copySuccess.allowedBreakdowns, 'adapter', 'framework'],
+    },
+    'docs:code_copied': copySuccess,
+    'docs:prompt_copied': copySuccess,
+    'blog:code_copied': copySuccess,
     'marketing:lead_form_success': {
       requiredProperties: [],
       allowedProperties: ctaProperties,
@@ -212,3 +227,18 @@ export const TELEMETRY_EVENT_CONTRACT: Record<string, TelemetryEventContract> =
       ],
     },
   };
+
+// Older website events lack these dimensions. Keep them optional during rollout.
+const websiteContext = ['project', 'environment', 'schema_version'];
+export const TELEMETRY_EVENT_CONTRACT: Record<string, TelemetryEventContract> = Object.fromEntries(
+  Object.entries(contracts).map(([name, contract]) => [
+    name,
+    /^(\$pageview$|marketing:|docs:|blog:)/.test(name)
+      ? {
+          ...contract,
+          allowedProperties: [...contract.allowedProperties, ...websiteContext],
+          allowedBreakdowns: [...contract.allowedBreakdowns, ...websiteContext],
+        }
+      : contract,
+  ])
+);

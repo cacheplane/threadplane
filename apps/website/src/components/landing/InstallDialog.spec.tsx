@@ -6,6 +6,7 @@ import { frameworkPreference } from '../../lib/framework-preference';
 import { INSTALL_OPTIONS } from '../../lib/positioning';
 
 const trackCtaClickMock = vi.hoisted(() => vi.fn());
+const trackMock = vi.hoisted(() => vi.fn());
 const writeTextMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const observeCopy = vi.hoisted(() => vi.fn());
 vi.mock('../../lib/growth/website-collector', () => ({
@@ -13,7 +14,7 @@ vi.mock('../../lib/growth/website-collector', () => ({
 }));
 vi.mock('../../lib/analytics/client', () => ({
   trackCtaClick: trackCtaClickMock,
-  track: vi.fn(),
+  track: trackMock,
 }));
 vi.mock('../ui/Button', () => ({
   Button: ({
@@ -37,6 +38,7 @@ vi.mock('../ui/Button', () => ({
 beforeEach(() => {
   frameworkPreference.setPreference('angular');
   trackCtaClickMock.mockClear();
+  trackMock.mockClear();
   writeTextMock.mockClear();
   observeCopy.mockClear();
   Object.assign(navigator, { clipboard: { writeText: writeTextMock } });
@@ -108,7 +110,7 @@ describe('InstallDialog', () => {
       expect(component).not.toContain("from '@threadplane/langgraph'");
     }
   });
-  it('records Growth copy evidence only after clipboard success', async () => {
+  it('records both attempts but only one successful write in Growth and PostHog', async () => {
     const { InstallDialog } = await import('./InstallDialog');
     render(<InstallDialog open onClose={vi.fn()} />);
     writeTextMock.mockRejectedValueOnce(new Error('blocked'));
@@ -117,12 +119,22 @@ describe('InstallDialog', () => {
     );
     await waitFor(() => expect(writeTextMock).toHaveBeenCalled());
     expect(observeCopy).not.toHaveBeenCalled();
+    expect(trackMock).not.toHaveBeenCalled();
     fireEvent.click(
       screen.getByRole('button', { name: 'Copy install command' })
     );
     await waitFor(() =>
       expect(observeCopy).toHaveBeenCalledWith(INSTALL_OPTIONS[0].command)
     );
+    expect(trackCtaClickMock).toHaveBeenCalledTimes(2);
+    expect(trackMock.mock.calls).toEqual([
+      ['marketing:install_command_copied', {
+        cta_id: 'hero_install',
+        surface: 'home',
+        adapter: 'fake',
+        framework: 'angular',
+      }],
+    ]);
   });
   it('opens on the fake-agent variant and shows its command and snippet', async () => {
     const { InstallDialog } = await import('./InstallDialog');

@@ -106,7 +106,7 @@ function NewsletterForm({ formPolicy }: { formPolicy: PublicFormPolicy }) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="footer-newsletter"
+      className="footer-newsletter ph-no-capture"
       data-ui="form"
       data-compact=""
       noValidate

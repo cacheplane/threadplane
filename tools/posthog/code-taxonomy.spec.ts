@@ -17,7 +17,7 @@ const SCAN_ROOTS = [
   'libs/telemetry/src',
 ];
 
-const EVENT_NAME_RE = /^(?:\$pageview|(?:marketing|cockpit|tplane|docs):[a-z_]+)$/;
+const EVENT_NAME_RE = /^(?:\$pageview|(?:marketing|cockpit|tplane|docs|blog):[a-z_]+)$/;
 
 const CAPTURE_PATTERNS: RegExp[] = [
   /posthog\.capture\(\s*['"]([^'"]+)['"]/g,
@@ -101,7 +101,7 @@ test('every event fired in code appears in docs/gtm/taxonomy.md', async () => {
 
   const taxonomy = await readFile(TAXONOMY_PATH, 'utf8');
   const documented = new Set<string>();
-  for (const m of taxonomy.matchAll(/`(\$pageview|(?:marketing|cockpit|tplane|docs):[a-z_]+)`/g)) {
+  for (const m of taxonomy.matchAll(/`(\$pageview|(?:marketing|cockpit|tplane|docs|blog):[a-z_]+)`/g)) {
     documented.add(m[1]);
   }
 

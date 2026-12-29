@@ -2,6 +2,7 @@ import { PostHog } from 'posthog-node';
 import { NextRequest, NextResponse } from 'next/server';
 import { normalizePostHogHost, parseTelemetryEvent, toSafeAnalyticsString } from '@threadplane/telemetry/shared';
 import { readBoundedBody } from '../_internal/read-bounded-body';
+import { requestOptedOut } from '../../../lib/analytics/privacy';
 
 const PUBLIC_INGEST_KEY = 'phc_public_cacheplane_telemetry';
 const MAX_BODY_BYTES = 16_384;
@@ -65,6 +66,7 @@ export function OPTIONS(): NextResponse {
 }
 
 export async function POST(req: NextRequest) {
+  if (requestOptedOut(req.headers)) return jsonWithCors({ ok: true }, { status: 202 });
   let body: unknown;
   try {
     const rawBody = await readBoundedBody(req, MAX_BODY_BYTES);

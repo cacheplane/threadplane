@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildCapturePayload, classifyRequest, config, sendToPostHog } from './middleware';
+import { buildCapturePayload, classifyRequest, config, middleware, sendToPostHog } from './middleware';
 import { createEmissionBudget, EMISSION_BUCKET_CAPACITY } from './lib/analytics/ai-traffic';
 
 const MATCHERS = config.matcher.map((m) => new RegExp(`^${m}$`));
@@ -8,6 +8,48 @@ const matches = (path: string) => MATCHERS.some((re) => re.test(path));
 const budget = () => createEmissionBudget(0);
 
 describe('middleware matcher', () => {
+  it.each([
+    ['/privacy/analytics', ''],
+    ['/privacy/analytics/', ''],
+    ['/docs', 'theme=auto; site_analytics_opt_out=1'],
+  ])('excludes analytics preferences and opted-out visits on %s', (path, cookie) => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy');
+    vi.stubGlobal('fetch', send);
+    try {
+      const headers = new Headers({ cookie, referer: 'https://chatgpt.com/' });
+      const nextUrl = new URL('https://threadplane.ai' + path);
+      middleware({ headers, nextUrl } as never, { waitUntil: vi.fn() } as never);
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it.each([
+    ['preview.vercel.app', '0', '0', false],
+    ['threadplane.ai', '1', '0', false],
+    ['threadplane.ai', '0', '1', false],
+    ['threadplane.ai', '0', '0', true],
+  ] as const)('gates %s with DNT %s and GPC %s', async (host, dnt, gpc, allowed) => {
+    const send = vi.fn().mockResolvedValue(undefined);
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_TOKEN', 'dummy');
+    vi.stubEnv('NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL', 'true');
+    vi.stubGlobal('fetch', send);
+    try {
+      const headers = new Headers({ dnt, 'sec-gpc': gpc, referer: 'https://chatgpt.com/' });
+      const nextUrl = new URL('https://' + host + '/docs?q=private');
+      middleware({ headers, nextUrl } as never, { waitUntil: vi.fn() } as never);
+      expect(send).toHaveBeenCalledTimes(allowed ? 1 : 0);
+      if (allowed) expect(JSON.parse(send.mock.calls[0][1].body).properties).toMatchObject({
+        environment: 'production', project: 'threadplane', schema_version: 2, source_page: '/docs',
+      });
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
   it.each([
     '/',
     '/blog/x',
@@ -268,6 +310,9 @@ describe('sendToPostHog payload contract', () => {
       '$lib',
       '$process_person_profile',
       'ai_source',
+      'environment',
+      'project',
+      'schema_version',
       'source_page',
     ]);
   });

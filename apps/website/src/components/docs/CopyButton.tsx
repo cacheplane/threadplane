@@ -34,10 +34,9 @@ export function CopyButton({ text, surface = 'docs' }: Props) {
     try {
       await navigator.clipboard.writeText(text);
       observeInstallCopy(text);
-      track(analyticsEvents.docsCopyCodeClick, {
-        surface,
-        cta_id: 'copy_install',
-      });
+      const properties = { surface, cta_id: 'copy_install' } as const;
+      track(analyticsEvents.docsCopyCodeClick, properties);
+      track(analyticsEvents.marketingInstallCommandCopied, properties);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {

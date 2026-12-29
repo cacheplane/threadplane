@@ -11,6 +11,16 @@ import {
 } from './live-quality.js';
 import { TELEMETRY_EVENT_CONTRACT } from './telemetry-contract.js';
 
+test('accept website attribution metadata while retaining the runtime property allowlist', () => {
+  const metadata = { project: 'threadplane', environment: 'production', schema_version: 2 };
+  const timestamp = '2026-12-29T00:00:00Z';
+  const findings = analyzeTelemetryEvents([
+    { event: '$pageview', properties: metadata, timestamp },
+    { event: 'tplane:runtime_request_created', properties: { project: 'threadplane', transport: 'langgraph' }, timestamp },
+  ]);
+  assert.deepEqual(findings.map(f => [f.event, f.property]), [['tplane:runtime_request_created', 'project']]);
+});
+
 test('analyzeTelemetryEvents flags missing required and forbidden properties', () => {
   const findings = analyzeTelemetryEvents([
     {

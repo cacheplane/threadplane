@@ -4,7 +4,7 @@
 
 ## Namespace rules
 
-Single PostHog project. Three event-name prefixes:
+The PostHog project uses the following event prefixes.
 
 | Prefix       | Source                        | Notes                                                                                                    |
 | ------------ | ----------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -12,8 +12,14 @@ Single PostHog project. Three event-name prefixes:
 | `cockpit:`   | `apps/cockpit`                | Activation surface. New in Spec 1.                                                                       |
 | `tplane:`      | `libs/telemetry`              | Library telemetry. Opt-out node, opt-in browser.                                                         |
 | `docs:`      | `apps/website` (docs surface) | Subset of website events scoped to docs interactions. Distinguished by prefix for filtering convenience. |
+| `blog:`      | `apps/website` (blog surface) | Article interactions. |
 
-The standard PostHog `$pageview` event is used as-is across all three surfaces.
+Website SDK events, including `$pageview`, early exits and AI observations
+carry `project=threadplane`, `environment=production` or `local`, and numeric
+`schema_version=2`. Older events may lack these fields. Preserve the existing
+`surface` where known. Visible engagement fires at 10 and 30 seconds per path.
+Use success events for clipboard writes. The same action may also emit a legacy
+click event, so adding the two series together overcounts copies.
 
 ## Naming rules
 
@@ -28,6 +34,7 @@ The standard PostHog `$pageview` event is used as-is across all three surfaces.
 | ------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `$pageview`                           | Automatic, every route                                                                        |
 | `marketing:cta_click`                 | Any tracked CTA                                                                               |
+| `marketing:install_command_copied`    | The clipboard accepted an install command from the home dialog, docs install button or library landing page. |
 | `marketing:external_link_click`       | External outbound (github, npm, cockpit)                                                      |
 | `marketing:whitepaper_download_click` | Direct PDF download click                                                                     |
 | `marketing:whitepaper_signup_submit`  | Submit attempt                                                                                |
@@ -45,7 +52,10 @@ The standard PostHog `$pageview` event is used as-is across all three surfaces.
 | `docs:search_submit`                  | Docs search invocation                                                                        |
 | `docs:search_result_click`            | Result click                                                                                  |
 | `docs:copy_prompt_click`              | Prompt-copy button                                                                            |
-| `docs:copy_code_click`                | Code-copy button                                                                              |
+| `docs:copy_code_click`                | Legacy signal after a successful copy of docs code, an install command or page Markdown. |
+| `docs:code_copied`                    | The clipboard accepted a docs or API code block. |
+| `docs:prompt_copied`                  | The clipboard accepted a library landing page prompt. |
+| `blog:code_copied`                    | The clipboard accepted a blog code block. |
 | `blog:cta_click`                      | Tracked CTA inside a blog post body. Props: `surface: 'blog'`, `cta_id?`, `destination_url?`. |
 | `blog:copy_code_click`                | Copy-button click on a code block inside a blog post. Props: `surface: 'blog'`, `code_lang?`. |
 | `blog:copy_link_click`                | Copy link click in a blog post's header. Props: `surface: 'blog'`. |
@@ -60,8 +70,10 @@ The standard PostHog `$pageview` event is used as-is across all three surfaces.
 | `marketing:pre_analytics_exit` | A visitor left **before PostHog initialized**, so posthog-js never recorded them at all. Sent by an inline beacon (`apps/website/src/lib/analytics/pre-analytics-beacon.ts`), not by posthog-js; `elapsed_ms` (since navigation start), `trigger` (`pagehide` = definite leave; `hidden` = backgrounded, usually a phone leaving, but the visitor may return), `source_page` (pathname only), `referrer_host`, `viewport_width`, `effective_type` (Chromium only, else null). Random `distinct_id`, no person profile, no IP. Deliberately **not** a `$pageview`: these visits are absent from bounce rate and sessions, which remain computed only from visitors whose connections were fast enough for PostHog to load. Read it alongside them to size that missing cohort, not merged into them. |
 
 Current dashboards distinguish website intent, client-observed form acceptance,
-and independent demo milestones. `hero_install` is a copy attempt recorded before
-clipboard success, not an npm install. The former six-signal activation funnel
+and independent demo milestones. `hero_install` counts copy attempts.
+The `*_copied` website events count successful clipboard writes and omit the copied
+text. Use those events alone for copy totals because legacy click signals overlap.
+Actual npm installs require separate evidence. The former six-signal activation funnel
 does not represent Growth's install/runtime activation and is no longer managed.
 Actual install/runtime activation, enrichment, authorization and email outcomes
 remain authoritative in Neon; see [Growth operations](../growth/README.md).

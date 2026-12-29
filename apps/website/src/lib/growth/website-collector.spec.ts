@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createWebsiteCollector, sendWebsiteBatch } from './website-collector';
+import { createWebsiteCollector, observeInstallCopy, observeWebsitePath, sendWebsiteBatch } from './website-collector';
 import type { WebsiteCatalog } from './website-metadata';
 
 function setup(enabled = true) {
@@ -39,6 +39,33 @@ function setup(enabled = true) {
   };
 }
 describe('bounded website collection', () => {
+  it('checks the site opt-out before starting a session and before flushing a batch', async () => {
+    vi.useFakeTimers();
+    vi.stubEnv('NEXT_PUBLIC_GROWTH_WEBSITE_COLLECTION_ENABLED', 'true');
+    const send = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', send);
+    const catalog = { '/a': { contentId: 'a', topic: 'other' } } as const;
+    const sessionKey = 'threadplane_acquisition_session_v1';
+    try {
+      document.cookie = 'site_analytics_opt_out=1; path=/';
+      observeWebsitePath('/a', catalog);
+      observeInstallCopy('npm i @threadplane/angular');
+      expect(sessionStorage.getItem(sessionKey)).toBeNull();
+      document.cookie = 'site_analytics_opt_out=; Max-Age=0; path=/';
+      observeWebsitePath('/a', catalog);
+      expect(sessionStorage.getItem(sessionKey)).not.toBeNull();
+      document.cookie = 'site_analytics_opt_out=1; path=/';
+      await vi.runAllTimersAsync();
+      expect(send).not.toHaveBeenCalled();
+    } finally {
+      sessionStorage.removeItem(sessionKey);
+      document.cookie = 'site_analytics_opt_out=; Max-Age=0; path=/';
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('honors Retry-After when a new event queued an immediate timer during the request', async () => {
     const timers: { callback: () => void; delay: number }[] = [];
     let resolve!: (value: { status: number; retryAfterMs: number }) => void;

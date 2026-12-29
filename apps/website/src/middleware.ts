@@ -1,6 +1,7 @@
 import { NextResponse, type NextFetchEvent, type NextRequest } from 'next/server';
 import { normalizePostHogHost, toSafeAnalyticsString } from '@threadplane/telemetry/shared';
 import { analyticsEvents, type AnalyticsEventName, type AnalyticsProperties } from './lib/analytics/events';
+import { analyticsEnvironment, requestOptedOut } from './lib/analytics/privacy';
 import {
   classifyAiCrawler,
   classifyAiReferrer,
@@ -46,11 +47,6 @@ import {
 /** Best-effort, per-instance dedup + abuse ceiling. See `ai-traffic.ts`. */
 const seenCrawlerKeys = new Set<string>();
 const emissionBudget = createEmissionBudget(Date.now());
-
-function isLocalAnalyticsHost(hostname: string): boolean {
-  // NextUrl#hostname is already unbracketed, so `[::1]` never appears here.
-  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '::1';
-}
 
 type PendingCapture = {
   event: AnalyticsEventName;
@@ -117,7 +113,7 @@ export function classifyRequest({
  * invariants — no person profile, no GeoIP, no query string, no referrer URL —
  * are directly assertable in tests.
  */
-export function buildCapturePayload(capture: PendingCapture, apiKey: string, timestamp: string) {
+export function buildCapturePayload(capture: PendingCapture, apiKey: string, timestamp: string, environment: 'production' | 'local' = 'production') {
   return {
     api_key: apiKey,
     event: capture.event,
@@ -125,6 +121,9 @@ export function buildCapturePayload(capture: PendingCapture, apiKey: string, tim
     timestamp,
     properties: {
       ...capture.properties,
+      project: 'threadplane',
+      environment,
+      schema_version: 2,
       // Anonymous by construction: no person profile is created or updated,
       // and `$ip: null` tells PostHog to skip GeoIP enrichment rather than
       // geolocating our own server.
@@ -135,7 +134,7 @@ export function buildCapturePayload(capture: PendingCapture, apiKey: string, tim
   };
 }
 
-export async function sendToPostHog(capture: PendingCapture): Promise<void> {
+export async function sendToPostHog(capture: PendingCapture, environment: 'production' | 'local' = 'production'): Promise<void> {
   const token = toSafeAnalyticsString(process.env.NEXT_PUBLIC_POSTHOG_TOKEN, 500);
   if (!token) return;
 
@@ -144,7 +143,7 @@ export async function sendToPostHog(capture: PendingCapture): Promise<void> {
     await fetch(`${host}/i/v0/e/`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(buildCapturePayload(capture, token, new Date().toISOString())),
+      body: JSON.stringify(buildCapturePayload(capture, token, new Date().toISOString(), environment)),
       // A dropped analytics event is acceptable; a hung request is not.
       signal: AbortSignal.timeout(2000),
     });
@@ -157,10 +156,11 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
   const response = NextResponse.next();
 
   try {
-    if (
-      process.env.NEXT_PUBLIC_POSTHOG_TOKEN &&
-      (process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true' || !isLocalAnalyticsHost(request.nextUrl.hostname))
-    ) {
+    // The preference page must work without first recording a visit.
+    if (/^\/privacy\/analytics\/?$/.test(request.nextUrl.pathname)) return response;
+    const environment = analyticsEnvironment(request.nextUrl.host);
+    if (process.env.NEXT_PUBLIC_POSTHOG_TOKEN?.trim() && !requestOptedOut(request.headers) &&
+        (environment === 'production' || (environment === 'local' && process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true'))) {
       const capture = classifyRequest({
         userAgent: request.headers.get('user-agent'),
         referrer: request.headers.get('referer'),
@@ -173,7 +173,7 @@ export function middleware(request: NextRequest, event: NextFetchEvent) {
 
       // Fire-and-forget, but registered with the platform so the runtime keeps the
       // invocation alive past the response instead of killing the promise.
-      if (capture) event.waitUntil(sendToPostHog(capture));
+      if (capture) event.waitUntil(sendToPostHog(capture, environment));
     }
   } catch {
     // Never let instrumentation break a page render.

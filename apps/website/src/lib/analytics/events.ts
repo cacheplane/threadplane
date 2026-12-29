@@ -4,6 +4,7 @@ type StageMilestone = 'enter' | 'beat' | 'threshold' | 'complete';
 
 export const analyticsEvents = {
   marketingCtaClick: 'marketing:cta_click',
+  marketingInstallCommandCopied: 'marketing:install_command_copied',
   marketingExternalLinkClick: 'marketing:external_link_click',
   marketingWhitepaperDownloadClick: 'marketing:whitepaper_download_click',
   marketingWhitepaperSignupSubmit: 'marketing:whitepaper_signup_submit',
@@ -20,6 +21,8 @@ export const analyticsEvents = {
   docsSearchResultClick: 'docs:search_result_click',
   docsCopyPromptClick: 'docs:copy_prompt_click',
   docsCopyCodeClick: 'docs:copy_code_click',
+  docsCodeCopied: 'docs:code_copied',
+  docsPromptCopied: 'docs:prompt_copied',
   docsTabSelect: 'docs:tab_select',
   docsSidebarSectionToggle: 'docs:sidebar_section_toggle',
   docsWorkspaceNavigation: 'docs:workspace_navigation',
@@ -28,6 +31,7 @@ export const analyticsEvents = {
   docsWorkspaceRuntimeStatusChanged: 'docs:workspace_runtime_status_changed',
   blogCtaClick: 'blog:cta_click',
   blogCopyCodeClick: 'blog:copy_code_click',
+  blogCodeCopied: 'blog:code_copied',
   blogCopyLinkClick: 'blog:copy_link_click',
   marketingAiCrawlerVisit: 'marketing:ai_crawler_visit',
   marketingAiReferralVisit: 'marketing:ai_referral_visit',

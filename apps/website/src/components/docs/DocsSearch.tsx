@@ -405,7 +405,7 @@ export function DocsSearch({
             aria-activedescendant={
               navItems[selected] ? `docs-search-opt-${selected}` : undefined
             }
-            className="docs-search-input"
+            className="docs-search-input ph-no-capture"
           />
         </div>
         <label className="docs-search-scope">

@@ -178,6 +178,7 @@ function ApiIndexContent({
           <label className="api-reference-query">
             Find an API
             <input
+              className="ph-no-capture"
               ref={searchRef}
               type="search"
               value={query}

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { shouldCaptureAnalytics } from '@threadplane/telemetry/browser';
+import { analyticsEnvironment } from './privacy';
 import {
   PRE_ANALYTICS_EVENT,
   PRE_ANALYTICS_GLOBAL,
@@ -44,6 +44,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllGlobals();
   handle()?.disarm();
   delete (window as unknown as Record<string, unknown>)[PRE_ANALYTICS_GLOBAL];
   Object.defineProperty(window, 'location', { value: originalLocation, writable: true, configurable: true });
@@ -63,6 +64,9 @@ describe('installPreAnalyticsBeacon', () => {
       api_key: 'phc_test',
       event: PRE_ANALYTICS_EVENT,
       properties: {
+        project: 'threadplane',
+        environment: 'production',
+        schema_version: 2,
         $process_person_profile: false,
         $lib: 'tplane-pre-analytics-beacon',
         trigger: 'pagehide',
@@ -132,7 +136,7 @@ describe('installPreAnalyticsBeacon', () => {
   });
 });
 
-describe('the gate matches shouldCaptureAnalytics exactly', () => {
+describe('the gate matches the website host and privacy policy', () => {
   /**
    * The beacon must fire exactly where PostHog would capture and nowhere else,
    * but it runs before any bundle loads, so it cannot import the real gate. It
@@ -141,6 +145,8 @@ describe('the gate matches shouldCaptureAnalytics exactly', () => {
    */
   const hosts = [
     'threadplane.ai',
+    'www.threadplane.ai',
+    'threadplane.ai:4000',
     'threadplane-git-branch-cacheplane.vercel.app',
     'localhost',
     'localhost:3000',
@@ -155,7 +161,8 @@ describe('the gate matches shouldCaptureAnalytics exactly', () => {
       it(`${host}, captureLocal=${captureLocal}`, () => {
         setLocation(host);
         installPreAnalyticsBeacon({ token: 'phc_test', captureLocal });
-        const expected = shouldCaptureAnalytics({ token: 'phc_test', captureLocal, host });
+        const env = analyticsEnvironment(host);
+        const expected = env === 'production' || (env === 'local' && captureLocal);
         expect(handle() !== undefined).toBe(expected);
       });
     }
@@ -163,6 +170,34 @@ describe('the gate matches shouldCaptureAnalytics exactly', () => {
 });
 
 describe('preAnalyticsBeaconScript', () => {
+  it('respects a site opt-out both before arming and before exit', () => {
+    try {
+      const install = new Function(preAnalyticsBeaconScript(CONFIG));
+      install();
+      expect(handle()).toBeDefined();
+      document.cookie = 'site_analytics_opt_out=1; path=/';
+      window.dispatchEvent(new Event('pagehide'));
+      expect(sendBeacon).not.toHaveBeenCalled();
+      delete window.__tplanePreAnalytics;
+      install();
+      expect(handle()).toBeUndefined();
+    } finally {
+      document.cookie = 'site_analytics_opt_out=; Max-Age=0; path=/';
+    }
+  });
+
+  it.each([{ doNotTrack: '1' }, { globalPrivacyControl: true }])('checks opt-outs at delivery', nav => {
+    new Function(preAnalyticsBeaconScript(CONFIG))();
+    vi.stubGlobal('navigator', { ...nav, sendBeacon });
+    window.dispatchEvent(new Event('pagehide'));
+    expect(sendBeacon).not.toHaveBeenCalled();
+  });
+
+  it('honors stored opt-out before the SDK loads', () => {
+    vi.stubGlobal('localStorage', { getItem: () => '0' });
+    new Function(preAnalyticsBeaconScript(CONFIG))();
+    expect(handle()).toBeUndefined();
+  });
   /**
    * The function above is inlined into the HTML through its own source text,
    * so it must not reference anything outside its body. Evaluating the exact

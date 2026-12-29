@@ -3,12 +3,12 @@
 // initializes the router and hydrates with this same module.
 import 'react-dom/client';
 import type { PostHogConfig } from 'posthog-js/dist/module.slim';
-import { shouldCaptureAnalytics } from '@threadplane/telemetry/browser';
+import { analyticsEnvironment, beforeSend, privacyRequested } from './src/lib/analytics/privacy';
 import { startPostHog } from './src/lib/analytics/posthog';
 
 const token = process.env.NEXT_PUBLIC_POSTHOG_TOKEN;
 const captureLocal = process.env.NEXT_PUBLIC_POSTHOG_CAPTURE_LOCAL === 'true';
-const browserHost = typeof window === 'undefined' ? undefined : window.location.host;
+const environment = analyticsEnvironment(typeof window === 'undefined' ? undefined : window.location.host);
 
 /**
  * Every option is stated, including ones that match a posthog-js default.
@@ -24,11 +24,10 @@ const browserHost = typeof window === 'undefined' ? undefined : window.location.
  * instead of a silent behaviour change. `instrumentation-client.spec.ts` asserts
  * this whole object with `toEqual`, separately asserts `posthog.init` is
  * actually called with it on both the local-opt-in and production paths
- * through `shouldCaptureAnalytics`, so a changed, removed, or added key, or a
+ * through the website capture gate, so a changed, removed, or added key, or a
  * guard that only works locally, fails the suite.
  *
- * Two of these are also project-level settings in the PostHog UI, with opposite
- * precedence — see docs/growth/README.md.
+ * Pin client features explicitly because we disable remote flag requests.
  */
 export const POSTHOG_INIT_OPTIONS = {
   api_host: '/ingest',
@@ -38,7 +37,16 @@ export const POSTHOG_INIT_OPTIONS = {
   capture_pageleave: 'if_capture_pageview',
   autocapture: true,
   capture_performance: { web_vitals: true },
-  person_profiles: 'always',
+  person_profiles: 'identified_only',
+  respect_dnt: true,
+  // Flag evaluation sends entry URLs outside before_send. This site uses no flags.
+  advanced_disable_flags: true,
+  disable_session_recording: true,
+  mask_all_element_attributes: true,
+  mask_all_text: true,
+  mask_personal_data_properties: true,
+  disable_capture_url_hashes: true,
+  before_send: beforeSend,
   // Keep persistence and event capture synchronous. Let the SDK start its
   // extensions in the next task so they don't block input during init.
   __preview_deferred_init_extensions: true,
@@ -55,7 +63,7 @@ export const POSTHOG_INIT_OPTIONS = {
 } satisfies Partial<PostHogConfig>;
 
 if (typeof window !== 'undefined') {
-  if (token && shouldCaptureAnalytics({ token, captureLocal, host: browserHost })) {
+  if (token?.trim() && (environment === 'production' || (environment === 'local' && captureLocal)) && !privacyRequested(token)) {
     void startPostHog(token, POSTHOG_INIT_OPTIONS);
   } else {
     window.__tplanePreAnalytics?.disarm();
