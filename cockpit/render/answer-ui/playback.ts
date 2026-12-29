@@ -1,6 +1,7 @@
 import type {
   Frame,
   Program,
+  AnswerUiBindingOptions,
   AnswerUiSnapshot,
   AnswerUiSource,
 } from '@threadplane/answer-ui';
@@ -132,13 +133,24 @@ export function createPlayback() {
   const play = element<HTMLButtonElement>('play');
   const step = element<HTMLButtonElement>('step');
   const restart = element<HTMLButtonElement>('restart');
+  const stop = element<HTMLButtonElement>('stop');
+  const timing = element('timing');
   const source = element('source');
   const changes = element('changes');
   const progress = element<HTMLProgressElement>('progress');
   const target = element('answer');
   const controls = element<HTMLFieldSetElement>('controls');
 
-  const options = { target };
+  const options = {
+    target,
+    workers: 'visible',
+    onEvent(event) {
+      if (event.type === 'first-frame' && !stopped)
+        timing.textContent = `First frame in ${event.elapsedMs} ms`;
+      if (event.type === 'disposed' && stopped)
+        timing.textContent = 'Runtime released';
+    },
+  } satisfies AnswerUiBindingOptions;
   const encode = new TextEncoder();
   let recordings: Recording[];
   let stream: ReadableStreamDefaultController<Uint8Array> | undefined;
@@ -189,6 +201,8 @@ export function createPlayback() {
       current = recordings[sample.selectedIndex];
       sent = 0;
       stopped = controls.disabled = false;
+      stop.disabled = sample.disabled = false;
+      timing.textContent = '';
       feedback.textContent = '';
       playing = auto;
       previous = undefined;
@@ -236,6 +250,22 @@ export function createPlayback() {
       };
       step.onclick = next;
       restart.onclick = () => reset();
+      stop.onclick = () => {
+        // Leave the received source readable. Binding teardown aborts the
+        // reader and disposes the guest, even while a revision is pending.
+        stopped = controls.disabled = stop.disabled = sample.disabled = true;
+        playing = false;
+        clearTimeout(timer);
+        stream = undefined;
+        rooms.reset();
+        previous = undefined;
+        changes.replaceChildren();
+        status.textContent = 'Answer stopped';
+        feedback.textContent = 'Source is still available. Restart to run a fresh copy.';
+        buttons();
+        replace(null);
+        restart.focus();
+      };
       sample.onchange = () => reset(true);
       sample.disabled = false;
       reset(true);
@@ -261,7 +291,7 @@ export function createPlayback() {
       rooms.reset();
       clearTimeout(timer);
       stream = undefined;
-      play.onclick = step.onclick = restart.onclick = sample.onchange = null;
+      play.onclick = step.onclick = restart.onclick = stop.onclick = sample.onchange = null;
     };
   }
   function display({
@@ -270,11 +300,12 @@ export function createPlayback() {
     error,
     rejection,
   }: Pick<AnswerUiSnapshot, 'frame' | 'phase' | 'error' | 'rejection'>) {
+    if (stopped) return;
     if (error) {
       rooms.reset();
       clearTimeout(timer);
       playing = false;
-      stopped = controls.disabled = true;
+      stopped = controls.disabled = stop.disabled = true;
       status.textContent =
         'Answer stopped (' + error.code + '). Restart to retry.';
       feedback.textContent = frame

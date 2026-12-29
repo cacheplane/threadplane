@@ -11,6 +11,7 @@ export {
 } from './view-input.js';
 export type {
   AnswerUiBindingOptions,
+  AnswerUiEvent,
   AnswerUiSource,
   AnswerUiSnapshot,
   AnswerUiActions,

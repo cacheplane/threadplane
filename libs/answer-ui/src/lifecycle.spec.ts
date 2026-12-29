@@ -88,6 +88,63 @@ test('a restore timeout releases the replacement worker exactly once', () => {
   }
 });
 
+test('a long transcript starts only visible guests and releases every worker and clock', async () => {
+  vi.useFakeTimers();
+  const show: ((visible: boolean) => void)[] = [];
+  const disconnect = vi.fn();
+  const terminate = vi.fn();
+  const failed = vi.fn();
+  const create = vi.fn(function () {
+    const worker = {
+      terminate,
+      postMessage: ({ type }: { type: string }) => {
+        const data = type === 'checkpoint' ? mark : {
+          clocks: [{ id: 1, ms: 1000, place: 'timer' }], reply: frame,
+        };
+        void Promise.resolve().then(() => worker.onmessage?.call(worker, { data } as MessageEvent));
+      },
+    } as unknown as Worker;
+    return worker;
+  });
+  vi.stubGlobal('Worker', create);
+  vi.stubGlobal('document', new EventTarget());
+  vi.stubGlobal('IntersectionObserver', class {
+    observe = vi.fn();
+    disconnect = disconnect;
+    constructor(report: (entries: { isIntersecting: boolean }[]) => void) {
+      show.push(isIntersecting => report([{ isIntersecting }]));
+    }
+  });
+  const answers: ReturnType<typeof startAnswerUi>[] = [];
+  try {
+    for (let i = 0; i < 40; i++) {
+      const answer = startAnswerUi(vi.fn(), failed, { target: {} as Element, mode: 'inline', draw: false });
+      answers.push(answer);
+      answer.install({ ...initial, hooks: true });
+      show[i](false);
+    }
+    expect(create).not.toHaveBeenCalled();
+    for (const i of [0, 1, 39, 0]) {
+      show[i](true);
+      await vi.advanceTimersByTimeAsync(0);
+      expect(create.mock.calls.length - terminate.mock.calls.length).toBe(1);
+      show[i](false);
+      await vi.advanceTimersByTimeAsync(401);
+      expect(terminate).toHaveBeenCalledTimes(create.mock.calls.length);
+    }
+    show[10](true);
+    await vi.advanceTimersByTimeAsync(0);
+    for (const answer of answers) answer.dispose();
+    expect(disconnect).toHaveBeenCalledTimes(40);
+    expect(terminate).toHaveBeenCalledTimes(5);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(failed).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
+
 test('an idle answer stays lazy and short visibility changes do not restart it', () => {
   vi.useFakeTimers();
   const worker = {

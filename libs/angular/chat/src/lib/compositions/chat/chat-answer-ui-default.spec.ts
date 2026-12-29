@@ -307,6 +307,33 @@ describe('<chat> with no answerUi configuration', () => {
     expect(view.programs()).toEqual(['a2/0:0']);
   });
 
+  it('tears down live and manually run history on rollback and leaves late chunks as code', async () => {
+    const history = [user('u1'), done('a1'), user('u2')];
+    const view = await mount(history, true);
+    await view.press();
+    await view.show([...history, writing('a2', BLOCK.slice(0, 40))], true);
+    expect(running).toHaveLength(2);
+    view.fixture.componentRef.setInput('answerUi', false);
+    await view.settle();
+    expect(running).toEqual([]);
+    await view.show([...history, done('a2')]);
+    expect(view.root.querySelectorAll('pre')).toHaveLength(2);
+    expect(view.root.textContent).toContain('After.');
+    expect(view.asks()).toHaveLength(0);
+    expect(created).toBe(2);
+    view.fixture.destroy();
+    const restored = await mount([...history, done('a2')]);
+    expect(restored.asks()).toHaveLength(2);
+    expect(running).toEqual([]);
+  });
+
+  it('leaves an unsupported fence inert beside a supported one', async () => {
+    const message = BLOCK.replace('answer-ui-v1', 'answer-ui-v2') + '\n\n' + fence();
+    const view = await mount([user('u1'), writing('a1', message)], true);
+    expect(view.programs()).toHaveLength(1);
+    expect(view.root.querySelector('pre')?.textContent).toContain('function Answer');
+  });
+
   it('is on in the popup and the sidebar, and off with false', async () => {
     for (const shell of [ChatPopupComponent, ChatSidebarComponent]) {
       const on = await mount([user('u1'), done('a1')], false, { open: true }, shell);
