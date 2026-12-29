@@ -838,7 +838,7 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
  const cut=(v,most)=>typeof v==="string"&&v.length>most?v.slice(0,most-1).replace(/[\\ud800-\\udbff]$/,"")+"\\u2026":v;
  // Colors as people write them, in the one form the host takes.
  const meant=new Map([["success","good"],["ok","good"],["positive","good"],["green","good"],["warning","warn"],["caution","warn"],["amber","warn"],["yellow","warn"],["orange","warn"],["danger","bad"],["error","bad"],["negative","bad"],["red","bad"],["critical","bad"],["note","info"],["blue","info"],["neutral","info"]]);
- const themed=new Set(${JSON.stringify(themed)});
+ const themed=new Set(${jsLiteral(themed)});
  const color=v=>{
    if(typeof v!=="string"||themed.has(v))return v;
    // What a color says has four names here, and many elsewhere.
@@ -1288,7 +1288,7 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
  // holds nothing else: what is between its tags is its own to read.
  // The host gives the code of one when the program first draws it, so that an
  // answer does not pay for those it lacks.
- const partTags=new Set(${JSON.stringify(partTags)}),parts=new Map();
+ const partTags=new Set(${jsLiteral(partTags)}),parts=new Map();
  const isPart=tag=>partTags.has(tag);
  const part=tag=>{
    let made=parts.get(tag);
@@ -1341,7 +1341,7 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
      // A polygon defaults to an empty interior. Other closed shapes default
      // to ink, so preserve an explicit request for just the stroke.
      if(unseen(rest.fill)&&rest.stroke&&!unseen(rest.stroke)){
-       if(${JSON.stringify(outlineShapes)}.includes(tag))rest.outline=true;
+       if(${jsLiteral(outlineShapes)}.includes(tag))rest.outline=true;
        if(tag==="polygon"||rest.outline)delete rest.fill;
      }
      for(const key of ["fill","stroke","tone"])if(rest[key]!==undefined){
@@ -1466,7 +1466,7 @@ export const jsxRuntime = /* @__PURE__ */ (() => `${totalRuntime}
        const at=items.indexOf(item);
        const inside=items.slice(at+1);
        // A card with controls of its own is not a button around them.
-       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.scrub||p.tag==="chart"||p.tag==="table"||p.tag==="details"||${JSON.stringify(scrolled)}.includes(p.tag))){
+       if(item.press&&inside.some(p=>p.press||p.change||p.pointer||p.keyboard||p.drag||p.scrub||p.tag==="chart"||p.tag==="table"||p.tag==="details"||${jsLiteral(scrolled)}.includes(p.tag))){
          delete item.press;actions[at+1]=undefined;
        }
        if(!item.press){delete item.pressed;delete item.disabled}

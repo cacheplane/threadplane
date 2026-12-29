@@ -1,3 +1,4 @@
+import { jsLiteral } from './js-literal';
 import { notState, stateRule } from './state-rule';
 
 // Inserted only into the fixed selective bootstrap of hook answers. The
@@ -39,9 +40,9 @@ export const hookRuntime = /* @__PURE__ */ (() => `
     // Never a text itself, which a person may have typed.
     const kind=v=>typeof v==="string"?"a text that is too long":typeof v==="function"?"a function":String(v);
     throw Error(name+" "+(
-      list&&value.some(object)?${JSON.stringify(notState.nested)}:
-      object(value)&&!list?${JSON.stringify(notState.object)}:
-      "holds "+(!list?kind(value):value.length>256?"a list that is too long":"a list with "+kind(value.find(v=>!scalar(v)))+" in it")+${JSON.stringify(': ' + stateRule)}
+      list&&value.some(object)?${jsLiteral(notState.nested)}:
+      object(value)&&!list?${jsLiteral(notState.object)}:
+      "holds "+(!list?kind(value):value.length>256?"a list that is too long":"a list with "+kind(value.find(v=>!scalar(v)))+" in it")+${jsLiteral(': ' + stateRule)}
     ));
   }
   // Whether anything is no longer where the answer began, as after a reader's move. It goes by the state alone,
