@@ -34,12 +34,16 @@ test('both profiles explain what runs locally and restrict references to supplie
       'edits',
       'regions',
       'slice',
+      'solid',
+      'frames',
       'counterexample',
       'equation',
       'balance',
     ])
       expect(text).toContain(tag + ': {');
     expect(text).toContain('name@revision');
+    expect(text).toContain('ax+by+cz=d');
+    expect(text).toContain('outermost first');
     expect(text).toContain('rowKeys');
     expect(text).toContain('Local controls built in');
     expect(text).toContain('limit archived then one visible');

@@ -1,4 +1,4 @@
-import { propTypes, signatures } from './contract';
+import { framesUsage, propTypes, signatures, solidUsage } from './contract';
 import { agentPlan } from './agent-intent';
 import { semanticPolicy } from './semantics';
 import { followUp, noNewView, viewRequest, type FollowUpRule } from './conversation';
@@ -37,7 +37,7 @@ const groups: ReturnType<typeof group>[] = [
   group('execution',
     /\b(?:code|program|runtime|runs?|trace|loop|arrays?|strings?|lists?|stack|queue|index|iteration|sort|search|tree|recursive|recursion|function|tasks?|async|await|threads?|process|promise|callback|cache|requests?|server|client|events?|order|algorithm|python|javascript|typescript|css|html|sql|queries|query|api|database|memory|node|tests?|bugs?|debug|error|git|logs?|retries|retry|exports?|attempts?|filter|prefix|limit|counterexamples?)\b|=>|\w\([^)]{0,80}\)/,
     ['cells', 'graph', 'sequence', 'tokens', 'traces', 'counterexample', 'frames'],
-    'Link player to code. Include repeated visits and returns in const [line,state]=trace[i]. Use <code language="js" lines={source} mark={line} notes={[[line,state]]} />. Lines start at 1, indices at 0. For a call stack use frames, outermost first, up to 16 calls and 12 locals each.'),
+    `Link player to code. Trace repeated visits and returns with const [line,state]=trace[i] and <code language="js" lines={source} mark={line} notes={[[line,state]]} />. Lines start at 1, indices at 0. ${framesUsage}`),
   group('records',
     /\b(?:sql|join\w*|matches|matched|records?|rows?|datasets?|duplicates?|histograms?|distributions?|observations?|samples?|bins?|median|outliers?|box ?plots?|frequenc\w*)\b|\t/,
     ['lineage', 'distribution'],
@@ -58,7 +58,7 @@ const groups: ReturnType<typeof group>[] = [
   group('geometry',
     /\b(?:draw\w*|sketch\w*|illustrat\w*|visu\w*|diagram\w*|drag\w*|shapes?|squares?|circles?|arc|triangle\w*|radius|angles?|rotation|rotate|slopes?|slic\w*|cubes?|section\w*|planes?|area|volume|scale|distance|motion|light|orbit\w*|moon|sun|earth|seasons?|shadows?|waves?|lens|animation|path|geometry|dimensions?)\b/,
     ['slice', 'solid', 'svg', 'g', 'rect', 'circle', 'ellipse', 'sector', 'polygon', 'line', 'polyline', 'arc', 'path'],
-    'Drag or use arrows to rotate slice or solid. Home resets the view. Solid draws the convex hull of 4..12 points. Optional 3×4 matrix acts on [x,y,z,1] before cutting at ax+by+cz=d. Only shapes, text and g go inside svg. Use width 340, height up to 540. Draw to scale, connect controls. Drag moves a circle centre or rect origin.'),
+    `Drag or use arrows to rotate slice or solid. Home resets. ${solidUsage} Only shapes, text and g go inside svg. Use width 340, height up to 540. Draw to scale, connect controls. Drag moves a circle centre or rect origin.`),
   group('direction',
     /\b(?:bearings?|headings?|vectors?|angles?|speed|velocities|velocity|forces?|resultant|(?:cross|tail|head)?winds?|drift|north|south|east|west|runways?|knots?|kts?|aircraft|routes?|course|tracks?|compass|aviation|altitude|flight|flying|airport|landings?|climb|descent|pilots?)\b|°/,
     ['vectors', 'map', 'compass', 'runway'],
