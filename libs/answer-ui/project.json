@@ -73,6 +73,15 @@
         "command": "node ../../node_modules/typescript/bin/tsc --noEmit && vite build"
       }
     },
+    "visual": {
+      "dependsOn": ["playground"],
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": { "command": "bash libs/answer-ui/e2e/gallery/check.sh" },
+      "configurations": {
+        "update": { "command": "bash libs/answer-ui/e2e/gallery/check.sh update" }
+      }
+    },
     "serve": {
       "dependsOn": ["build-wasm"],
       "executor": "nx:run-commands",
