@@ -13,6 +13,14 @@ import {
   type PostgresTaggedSql,
 } from '@threadplane/middleware/langgraph';
 import { Annotation, MessagesAnnotation } from '@langchain/langgraph';
+import { createAnswerUi, type PreparedAnswerUi } from '@threadplane/middleware/answer-ui';
+import { answerUiMessages, answerUiNode } from '@threadplane/middleware/langgraph';
+
+const prepared: PreparedAnswerUi = createAnswerUi({ defaultCapabilities: ['geometry'] }).prepare();
+answerUiMessages({ prepared, messages: [] });
+declare const writer: Parameters<typeof answerUiNode>[0];
+answerUiNode(writer);
+answerUiNode(writer, { ui: createAnswerUi(), selection: () => ({ capabilities: [] }) });
 
 const state = Annotation.Root({
   ...MessagesAnnotation.spec,

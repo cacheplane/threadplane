@@ -335,41 +335,63 @@ against one shared case table.
 
 ## Experimental interactive answers
 
-This node is experimental. Its signature may change in a later release. For
-Angular or React chat at `0.5.0-rc.6`, install the matching compiler and CLI
-in your server project. Stable `0.4.0` chat does not include Answer UI.
-
-```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
-```
-
-`answerUiNode` itself has no dependency on that package. It accepts a string or
-a synchronous function for `instructions` and an optional `compile` callback.
-
-Add a dedicated final node with an unbound chat model. Pass `messageInstructions`
-itself to select instructions for each answer.
+Use an unbound model in a dedicated terminal node. The bundled catalog v1
+requires a compatible `answer-ui-v1` renderer. No extra model call is made.
+An existing chat loop can keep its tool-bound model and call the message
+helper for each ordinary model invocation.
 
 ```ts
-import { answerUiNode } from '@threadplane/middleware/langgraph';
-import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
+import { answerUiMessages, answerUiNode, createAnswerUi } from '@threadplane/middleware/langgraph';
 
-const answer = answerUiNode(model, messageInstructions, { compile: compileMessage });
-// Register answer as a node in a graph with a messages reducer.
+const answer = answerUiNode(model); // Core only
+const ui = createAnswerUi({ allowedCapabilities: ['geometry', 'records'], defaultCapabilities: ['geometry'] });
+const prepared = ui.prepare();
+const input = answerUiMessages({ messages: state.messages, system, prepared });
+const reply = await boundModel.invoke(input, config);
 ```
 
-On each invocation the node calls the function with an array of strings from
-the last three user turns, oldest first. Each turn contributes up to its last
-8,192 Unicode code points of text. If the preceding turn ended with a complete
-AI message containing a closed interactive fence, the function also receives
-`{ previousBlock: true }`. This format hint omits assistant text and source.
-The node skips the hint for tool calls and messages over 65,536 UTF-16 units.
-`messageInstructions` selects the instructions locally, with no extra network
-call. The model receives the selected instructions and the full message history.
+For an existing Zod 4 planner, extend its provider JSON Schema and parse its raw
+result once. Preserve the provider configuration. Disable planner streaming
+where private deltas would be visible. Only the business result belongs in graph state.
 
-For the same instructions on every turn, pass `messageInstructions()` as the
-second argument. You can also pass the text generated at build time by
-`npx @threadplane/answer-ui instructions --message` from the version your chat
-uses. Both forms use the same optional `compile` callback.
+```ts
+const extension = ui.extendPlan(Plan, z);
+const raw = await existingPlanner(state.messages, extension.providerSchema, config);
+const { plan, selection } = extension.parse(raw);
+const prepared = ui.prepare({ selection });
+```
+
+The same factory is available at `@threadplane/middleware/answer-ui` without
+LangGraph imports. `strict: true` requires nullable extension fields.
+`intent: true` enables independent enum observations. `ui.selectionSchema`
+exposes the extension alone. The planner sees the allowed registry and the
+writer receives only selected guidance. Use `answerUiNode(model, { ui,
+selection: (_state, config) => privateTurn(config).selection })` for a
+terminal writer. The application owns this private execution scope.
+
+The optional `answerUi` object may contain `capabilities` and, when enabled,
+`intent`. Missing or null capabilities use configured defaults. An explicit
+empty list selects core only. Unknown and denied groups are filtered.
+Observations never choose components. The answer model chooses the format.
+Check the value-free diagnostics for source, rejections, catalog digest and
+UTF-8 instruction bytes. Specialist guidance adds input tokens.
+
+Keep decisions in the current server execution. Never read them from
+browser state, user content, tool arguments or history. A host may bind
+a selection to a current `context` by adding a matching `binding` with
+`threadId`, `branchId`, `turnId` and a fresh `invocationId`. Discard the
+scope on cancellation, completion, branch change or expiry. Keep raw
+control values out of graph inputs, prompts, callbacks and traces. The
+message helper does not send controls. Keep only the model reply in state.
+
+From the repository root, run `node scripts/react-parity/verify-answer-ui-preparation.mjs`
+to compare both implementations against the same offline fixtures.
+
+Static instructions and custom synchronous resolvers remain supported with
+an optional `compile` callback. A resolver receives the last three user turns,
+oldest first, limited to 8,192 Unicode code points each, and an optional
+`{ previousBlock: true }` hint. Migrate per-question `messageInstructions`
+usage to `createAnswerUi` or pass `messageInstructions()` for a static prompt.
 
 The node returns the original assistant message, so the message keeps the ID
 its tokens streamed under. The instructions are never checkpointed.

@@ -1,6 +1,6 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "outDir": "../../dist/out-tsc", "rootDir": "src", "declaration": true, "emitDeclarationOnly": false },
-  "include": ["src/langgraph/**/*.ts"],
+  "include": ["src/langgraph/**/*.ts", "src/answer-ui/**/*.ts"],
   "exclude": ["src/**/*.spec.ts", "src/**/*.type-test.ts"]
 }
