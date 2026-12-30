@@ -3,6 +3,14 @@ import { requestAnnotation, websiteRequests } from './website-requests';
 
 export * from '@playwright/test';
 
+// Keep the original case names discoverable after sharing a navigation.
+// The CI reporter checks that each declared step ran on the passing attempt.
+export function covers(...titles: string[]) {
+  return {
+    annotation: titles.map((description) => ({ type: 'covers', description })),
+  };
+}
+
 const measured = base.extend<{
   websiteMetrics: ReturnType<typeof websiteRequests>;
 }>({

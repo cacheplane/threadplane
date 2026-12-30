@@ -19,7 +19,7 @@ The preview job verifies the PR aliases and the protected runtime. Deployment ve
 
 ## Check coverage before trimming
 
-The ownership test compares discovery with the pre-migration names in `src/fixtures/website-coverage.txt`. For a deliberate consolidation, identify where each assertion survives, update the affected entries, and review the diff. New cases are automatically included in the current inventory. Run `npx nx test website --testFile=src/e2e-ownership.spec.ts` to verify ownership.
+The ownership test compares discovery with the pre-migration names in `src/fixtures/website-coverage.txt`. When sharing a page within the same file and describe block, keep each original title in the inventory. Pass the folded titles to `covers(...titles)` on the surviving test and run their assertions in matching top-level `test.step` calls. CI checks that each original title has one owner and that its step completed on the passing attempt. New cases are automatically included in the current inventory. Run `npx nx test website --testFile=src/e2e-ownership.spec.ts` to verify ownership.
 
 The required PR and merge queue check compares the inventory with measured passes when both the inventory and browser jobs ran. To repeat that comparison for one run, download its artifacts into an empty directory. Keep the per-job directories so partial reruns can reuse successful shards.
 
