@@ -47,6 +47,18 @@ export function websiteReport(suite: Suite) {
       durationMs: result.duration,
       status: result.status,
       requests: requestsFor(result),
+      missingSteps: (test.annotations ?? [])
+        .filter(
+          (a) =>
+            a.type === 'covers' &&
+            !result.steps.some(
+              (step) =>
+                step.category === 'test.step' &&
+                step.title === a.description &&
+                !step.error
+            )
+        )
+        .map((a) => a.description),
     })),
   }));
   const { counts } = websiteRequests();
@@ -97,7 +109,9 @@ export default class WebsiteCost implements Reporter {
       (test) =>
         !test.attempts.length ||
         test.attempts.some(
-          (attempt) => attempt.status === 'passed' && !attempt.requests
+          (attempt) =>
+            attempt.status === 'passed' &&
+            (!attempt.requests || attempt.missingSteps.length)
         )
     );
     const fail = Boolean(
@@ -167,8 +181,14 @@ export default class WebsiteCost implements Reporter {
     }
     if (fail) {
       console.error(
-        `Website ${phase} had ${totals.skipped} unexpected skipped tests and ${missing.length} cases without execution or request evidence.`
+        `Website ${phase} had ${totals.skipped} unexpected skipped tests and ${missing.length} cases without execution, step or request evidence.`
       );
+      for (const test of missing) {
+        console.error(
+          test.titlePath.join(' › '),
+          test.attempts.flatMap((a) => a.missingSteps)
+        );
+      }
       return { status: 'failed' as const };
     }
     return;

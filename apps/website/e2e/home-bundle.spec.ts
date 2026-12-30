@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from './fixtures/website-test';
+import { covers, test, expect, type APIRequestContext } from './fixtures/website-test';
 
 /*
  * What the homepage downloads on a phone, before and while the hero poster —
@@ -59,10 +59,15 @@ async function routeScripts(request: APIRequestContext, path: string): Promise<s
 }
 
 test.describe('homepage bundle', () => {
-  test('only docs routes need the workspace styles and docs navigation catalog at startup', async ({ request, page }) => {
+  const noCatalog = 'the homepage does not ship the docs capability catalog';
+  const docsCatalog = 'a docs route still ships the catalog it renders';
+  test('only docs routes need the workspace styles and docs navigation catalog at startup', covers(noCatalog, docsCatalog), async ({ request, page }) => {
     for (const path of ['/', DOCS_ROUTE]) {
       const scripts = await routeScripts(request, path);
       expect(scripts.length).toBeGreaterThan(0);
+      await test.step(path === '/' ? noCatalog : docsCatalog, async () => {
+        expect(scripts.some(body => body.includes(REGISTRY_MARKER)), path).toBe(path === DOCS_ROUTE);
+      });
       // The SDK owns this configuration key. A static import in any client
       // component would put it back in the framework bootstrap.
       expect(
@@ -83,22 +88,9 @@ test.describe('homepage bundle', () => {
     }
   });
 
-  test('the homepage does not ship the docs capability catalog', async ({ request }) => {
-    const scripts = await routeScripts(request, '/');
-    expect(scripts.length).toBeGreaterThan(0);
-    const carriers = scripts.filter((body) => body.includes(REGISTRY_MARKER));
-    expect(carriers, 'a script loaded by / carries the cockpit capability catalog').toHaveLength(0);
-  });
-
-  test('a docs route still ships the catalog it renders', async ({ request }) => {
-    const scripts = await routeScripts(request, DOCS_ROUTE);
-    expect(
-      scripts.some((body) => body.includes(REGISTRY_MARKER)),
-      `the marker "${REGISTRY_MARKER}" no longer appears on ${DOCS_ROUTE}; pick a current capability title so the homepage check above is not vacuous`
-    ).toBe(true);
-  });
-
-  test('the homepage preloads the shared heading and body face', async ({ page }) => {
+  const monospace = 'monospace text never falls back to a proportional font';
+  const italic = 'the unpreloaded italic still merges into the Hanken Grotesk family';
+  test('the homepage preloads the shared heading and body face', covers(monospace, italic), async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     // Read the live DOM, not the server HTML: under `next dev` React injects
@@ -130,6 +122,28 @@ test.describe('homepage bundle', () => {
     });
     expect(errors, 'the homepage hydrates without runtime errors').toEqual([]);
     expect(faces.sort()).toEqual([...EXPECTED_PRELOADS].sort());
+    await test.step(monospace, async () => {
+      // JetBrains Mono is not preloaded, so its fallback is visible while it
+      // loads. next/font's generated fallback for it is `local(Arial)`, which
+      // would misalign code; layout.tsx replaces it with a monospace stack.
+      const stack = await page.evaluate(() =>
+        getComputedStyle(document.documentElement).getPropertyValue('--font-mono')
+      );
+      expect(stack).toContain('ui-monospace');
+      expect(stack).toContain('monospace');
+      expect(stack).not.toContain('JetBrains Mono Fallback');
+    });
+    await test.step(italic, async () => {
+      // Hanken Grotesk's italic is its own next/font instance so it can skip the
+      // preload. That only works because both instances register the real
+      // family name, `Hanken Grotesk`, and the browser merges them: italic text then
+      // picks the true italic. If the italic ended up under any other family,
+      // this load would find no italic face and every italic would turn faux.
+      const faces = await page.evaluate(async () =>
+        (await document.fonts.load('italic 400 16px "Hanken Grotesk"')).map((f) => `${f.family.replace(/["']/g, '')} ${f.style}`)
+      );
+      expect(faces).toContain('Hanken Grotesk italic');
+    });
   });
 
   test('the preloaded prose face opts out of late swaps', async ({ page }) => {
@@ -146,31 +160,5 @@ test.describe('homepage bundle', () => {
         .map((face) => face.display)
     );
     expect([...new Set(displays)]).toEqual(['optional']);
-  });
-
-  test('the unpreloaded italic still merges into the Hanken Grotesk family', async ({ page }) => {
-    // Hanken Grotesk's italic is its own next/font instance so it can skip the
-    // preload. That only works because both instances register the real
-    // family name, `Hanken Grotesk`, and the browser merges them: italic text then
-    // picks the true italic. If the italic ended up under any other family,
-    // this load would find no italic face and every italic would turn faux.
-    await page.goto('/');
-    const faces = await page.evaluate(async () =>
-      (await document.fonts.load('italic 400 16px "Hanken Grotesk"')).map((f) => `${f.family.replace(/["']/g, '')} ${f.style}`)
-    );
-    expect(faces).toContain('Hanken Grotesk italic');
-  });
-
-  test('monospace text never falls back to a proportional font', async ({ page }) => {
-    // JetBrains Mono is not preloaded, so its fallback is visible while it
-    // loads. next/font's generated fallback for it is `local(Arial)`, which
-    // would misalign code; layout.tsx replaces it with a monospace stack.
-    await page.goto('/');
-    const stack = await page.evaluate(() =>
-      getComputedStyle(document.documentElement).getPropertyValue('--font-mono')
-    );
-    expect(stack).toContain('ui-monospace');
-    expect(stack).toContain('monospace');
-    expect(stack).not.toContain('JetBrains Mono Fallback');
   });
 });

@@ -77,6 +77,44 @@ it('counts each browser context and API call by HTTP origin and stops between te
   });
 });
 
+it('requires every consolidated step on the passing attempt', async () => {
+  vi.stubEnv('CI', 'true');
+  vi.stubEnv('WEBSITE_METRICS_PHASE', 'local-site-1');
+  vi.stubEnv('GITHUB_STEP_SUMMARY', '');
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const reporter = new WebsiteCost();
+  const steps: { title: string; category: string }[] = [];
+  const sample = {
+    id: 'pricing',
+    titlePath: () => ['', 'chromium', 'website.spec.ts', 'pricing'],
+    outcome: () => 'expected',
+    annotations: [{ type: 'covers', description: 'links' }],
+    results: [
+      {
+        duration: 1,
+        retry: 0,
+        workerIndex: 0,
+        status: 'passed',
+        steps,
+        annotations: [
+          {
+            type: requestAnnotation,
+            description: JSON.stringify({ browser: {}, api: {} }),
+          },
+        ],
+      },
+    ],
+  };
+  reporter.onBegin(
+    { shard: null } as FullConfig,
+    { allTests: () => [sample] } as unknown as Suite
+  );
+  const result = { status: 'passed', duration: 1 } as FullResult;
+  expect(await reporter.onEnd(result)).toEqual({ status: 'failed' });
+  steps.push({ title: 'links', category: 'test.step' });
+  expect(await reporter.onEnd(result)).toBeUndefined();
+});
+
 it('separates a flaky pass from failures and makes skipped CI cases fail the run', async () => {
   vi.stubEnv('CI', 'true');
   vi.stubEnv('WEBSITE_METRICS_PHASE', 'preview');

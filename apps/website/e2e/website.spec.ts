@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures/website-test';
+import { covers, test, expect } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 // Mirrored from apps/website/src/lib/growth/form-policy.ts, which is server-only
@@ -84,8 +84,12 @@ test('the default social card renders as a PNG', async ({ request }) => {
   expect((await res.body()).byteLength).toBeGreaterThan(10_000);
 });
 
-test('every page links the canonical privacy policy from the footer', async ({ page }) => {
+const pricingFooter = 'footer has pricing link';
+test('every page links the canonical privacy policy from the footer', covers(pricingFooter), async ({ page }) => {
   await page.goto('/');
+  await test.step(pricingFooter, async () => {
+    await expect(page.locator('footer a[href="/pricing"]').first()).toBeVisible();
+  });
 
   const link = page.locator('footer a[href="/privacy"]');
   await expect(link).toBeVisible();
@@ -96,7 +100,9 @@ test('every page links the canonical privacy policy from the footer', async ({ p
   ).toBeVisible();
 });
 
-test('pricing page separates free software from three scoped services', async ({ page }) => {
+const pricingLinks = 'pricing page routes software and support CTAs without checkout';
+const enterpriseLinks = 'pricing plan buttons lead to the enterprise contact intent';
+test('pricing page separates free software from three scoped services', covers(pricingLinks, enterpriseLinks), async ({ page }) => {
   await page.goto('/pricing');
   const plans = page.locator('.pricing-service-card');
   await expect(plans).toHaveCount(3);
@@ -106,25 +112,26 @@ test('pricing page separates free software from three scoped services', async ({
   await expect(plans.nth(2).getByRole('heading', { level: 3 })).toHaveText('Agent builds & integrations');
   await expect(page.locator('.pricing-source')).toContainText('Every package is MIT licensed');
   await expect(page.getByText('No Threadplane cloud.').first()).toBeVisible();
-});
-
-test('pricing page routes software and support CTAs without checkout', async ({ page }) => {
-  await page.goto('/pricing');
-
-  await expect(page.getByRole('link', { name: 'Take the code' })).toHaveAttribute('href', 'https://github.com/cacheplane/threadplane');
-  await expect(page.getByRole('link', { name: 'Discuss assurance' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_tier_production_assurance');
-  await expect(page.getByRole('link', { name: 'Plan a launch' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_tier_enterprise');
-  await expect(page.getByRole('link', { name: 'Explore b4.run' })).toHaveAttribute('href', 'https://b4.run/');
-  await expect(page.locator('form[action*="checkout"]')).toHaveCount(0);
+  await test.step(pricingLinks, async () => {
+    await expect(page.getByRole('link', { name: 'Take the code' })).toHaveAttribute('href', 'https://github.com/cacheplane/threadplane');
+    await expect(page.getByRole('link', { name: 'Discuss assurance' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_tier_production_assurance');
+    await expect(page.getByRole('link', { name: 'Plan a launch' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_tier_enterprise');
+    await expect(page.getByRole('link', { name: 'Explore b4.run' })).toHaveAttribute('href', 'https://b4.run/');
+    await expect(page.locator('form[action*="checkout"]')).toHaveCount(0);
+  });
+  await test.step(enterpriseLinks, async () => {
+    await expect(page.getByRole('link', { name: 'Build with us' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_tier_enterprise');
+    await expect(page.getByRole('link', { name: 'Request a conversation' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_enterprise_band');
+    await expect(page.locator('#lead-form')).toHaveCount(0);
+  });
 });
 
 test('pricing page is responsive without page-level horizontal overflow', async ({ page }) => {
-  for (const width of [320, 375, 768, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/pricing');
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-    expect(overflow, `pricing at ${width}px`).toBeLessThanOrEqual(1);
-  }
+  // The grid audit checks 320, 375 and 768 during its existing pricing visits.
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/pricing');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, 'pricing at 1280px').toBeLessThanOrEqual(1);
 });
 
 test('pricing buttons visibly respond to hover and comparison icons retain labels', async ({ page }) => {
@@ -140,13 +147,6 @@ test('pricing buttons visibly respond to hover and comparison icons retain label
   const support = page.getByRole('row', { name: /Private support channel/ });
   await expect(support.getByRole('img', { name: 'Not included', exact: true })).toHaveCount(1);
   await expect(support.getByRole('img', { name: 'Included', exact: true })).toHaveCount(2);
-});
-
-test('pricing plan buttons lead to the enterprise contact intent', async ({ page }) => {
-  await page.goto('/pricing');
-  await expect(page.getByRole('link', { name: 'Build with us' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_tier_enterprise');
-  await expect(page.getByRole('link', { name: 'Request a conversation' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_enterprise_band');
-  await expect(page.locator('#lead-form')).toHaveCount(0);
 });
 
 test('contact page submits a lead payload and renders success state', async ({ page }) => {
@@ -262,35 +262,29 @@ test('docs page renders sidebar and content', async ({ page }) => {
   await expect(page.locator('article')).toBeVisible();
 });
 
-test('docs landing page lists frameworks, backends and UI libraries', async ({ page }) => {
+const docsToolbar = 'docs landing page carries the shared workspace toolbar';
+test('docs landing page lists frameworks, backends and UI libraries', covers(docsToolbar), async ({ page }) => {
   await page.goto('/docs');
   const titles = page.locator('.docs-index-card-title');
   await expect(titles).toHaveText([
     'Angular', 'React', 'LangGraph', 'AG-UI', 'Intelligent Answer UI', 'A2UI', 'json-render',
   ]);
   for (const title of await titles.all()) await expect(title).toBeVisible();
-});
-
-test('docs landing page carries the shared workspace toolbar', async ({ page }) => {
-  await page.goto('/docs');
-  await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
-  const modes = page.getByRole('navigation', { name: 'Documentation modes', exact: true });
-  await expect(modes).toBeVisible();
-  for (const mode of ['Docs', 'Run', 'Code', 'API']) {
-    await expect(modes.locator(`[data-workspace-toolbar-mode="${mode}"]`)).toBeVisible();
-  }
-  await expect(modes.getByRole('button', { name: 'Docs', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('button', { name: 'Choose a library' })).toBeVisible();
+  await test.step(docsToolbar, async () => {
+    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    const modes = page.getByRole('navigation', { name: 'Documentation modes', exact: true });
+    await expect(modes).toBeVisible();
+    for (const mode of ['Docs', 'Run', 'Code', 'API']) {
+      await expect(modes.locator(`[data-workspace-toolbar-mode="${mode}"]`)).toBeVisible();
+    }
+    await expect(modes.getByRole('button', { name: 'Docs', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Choose a library' })).toBeVisible();
+  });
 });
 
 test('api reference renders in docs', async ({ page }) => {
   await page.goto('/docs/api/angular/injectAgent');
   await expect(page.locator('article').first()).toBeVisible();
-});
-
-test('footer has pricing link', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('footer a[href="/pricing"]').first()).toBeVisible();
 });
 
 test('mobile viewport renders nav', async ({ page }) => {

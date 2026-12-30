@@ -20,11 +20,14 @@ type Suite = {
     file: string;
     title: string;
     tags: string[];
-    tests: { projectName: string }[];
+    tests: {
+      projectName: string;
+      annotations: { type: string; description?: string }[];
+    }[];
   }[];
 };
 
-type Case = { key: string; file: string; built: boolean };
+type Case = { key: string; file: string; built: boolean; covered?: string[] };
 
 function cases(suite: Suite, parents: string[] = []): Case[] {
   const path = suite.title ? [...parents, suite.title] : parents;
@@ -32,6 +35,11 @@ function cases(suite: Suite, parents: string[] = []): Case[] {
     ...(suite.specs ?? []).flatMap((spec) =>
       spec.tests.map((test) => ({
         key: JSON.stringify([test.projectName, ...path, spec.title]),
+        covered: test.annotations
+          .filter((a) => a.type === 'covers' && a.description)
+          .map((a) =>
+            JSON.stringify([test.projectName, ...path, a.description])
+          ),
         file: spec.file,
         built: spec.tags.includes('built'),
       }))
@@ -42,6 +50,12 @@ function cases(suite: Suite, parents: string[] = []): Case[] {
 
 const root = resolve(import.meta.dirname, '../../..');
 const keys = (tests: Case[]) => tests.map((test) => test.key).sort();
+function coverageKeys(tests: Case[]) {
+  const owned = tests.flatMap((test) => [test.key, ...(test.covered ?? [])]);
+  expect(new Set(owned).size, 'duplicate coverage owner').toBe(owned.length);
+  return new Set(owned);
+}
+
 const home =
   /^home-(hero|capabilities|airport|architecture|no-runtime|editorial|stage|bundle)\.spec\.ts$/;
 
@@ -65,6 +79,19 @@ it('uses the measured test fixture in every Website browser spec', () => {
         )
     );
   expect(missing, 'Import test from ./fixtures/website-test').toEqual([]);
+});
+
+it('retains one owner per original title when sharing a page', () => {
+  const pricing = {
+    key: 'plans',
+    file: 'website.spec.ts',
+    built: false,
+    covered: ['links'],
+  };
+  expect(coverageKeys([pricing])).toEqual(new Set(['plans', 'links']));
+  expect(() =>
+    coverageKeys([pricing, { ...pricing, key: 'links', covered: [] }])
+  ).toThrow();
 });
 
 it('rejects a missing production check or duplicate runtime owner', () => {
@@ -137,7 +164,7 @@ it('assigns the full browser inventory locally and limits deployed discovery to 
     )
       .trim()
       .split(/\r?\n/);
-    const discovered = new Set(keys(all));
+    const discovered = coverageKeys(all);
     expect(baseline.filter((key) => !discovered.has(key))).toEqual([]);
     const local = websiteSuites.flatMap((name) =>
       list(name, 'e2e-' + name + '.')
@@ -148,7 +175,7 @@ it('assigns the full browser inventory locally and limits deployed discovery to 
       45
     );
     expect(
-      built.filter((test) => home.test(test.file)).length
+      coverageKeys(built.filter((test) => home.test(test.file))).size
     ).toBeGreaterThanOrEqual(36);
 
     // Reproduce the former BASE_URL selection without network or credentials.

@@ -1,4 +1,4 @@
-import { test, expect } from './fixtures/website-test';
+import { covers, test, expect } from './fixtures/website-test';
 import { galleryCatalogs, type GalleryLibrary } from '../src/lib/gallery-catalogs';
 import galleries from '../src/lib/docs-galleries.json';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
@@ -1616,29 +1616,19 @@ for (const framework of ['angular', 'react']) {
 }
 
 test.describe('Docs search', () => {
-  test('Cmd+K opens the search modal', async ({ page, browserName }) => {
+  const opensSearch = 'Cmd+K opens the search modal';
+  test('matches docs pages when query omits small connector words', covers(opensSearch), async ({ page, browserName }) => {
     await page.goto('/docs/angular/langgraph/getting-started/introduction');
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
       'data-hydrated',
       'true'
     );
-    // Mac uses Meta; other platforms emulate the same shortcut via keydown.
-    const modifier = browserName === 'webkit' ? 'Meta' : 'Control';
-    await page.keyboard.press(`${modifier}+KeyK`);
-    // The modal mounts somewhere — assert by visible input role with placeholder text.
-    await expect(page.locator('input[placeholder*="Search"], input[type="search"]').first()).toBeVisible({ timeout: 3000 });
-  });
-
-  test('matches docs pages when query omits small connector words', async ({ page, browserName }) => {
-    await page.goto('/docs/angular/langgraph/getting-started/introduction');
-    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
-      'data-hydrated',
-      'true'
-    );
-    const modifier = browserName === 'webkit' ? 'Meta' : 'Control';
-    await page.keyboard.press(`${modifier}+KeyK`);
-
     const searchInput = page.locator('input[placeholder*="Search"], input[type="search"]').first();
+    await test.step(opensSearch, async () => {
+      const modifier = browserName === 'webkit' ? 'Meta' : 'Control';
+      await page.keyboard.press(`${modifier}+KeyK`);
+      await expect(searchInput).toBeVisible({ timeout: 3000 });
+    });
     await searchInput.fill('choosing adapter');
 
     // Search results are role="option" inside the listbox (a11y pass, #865) —

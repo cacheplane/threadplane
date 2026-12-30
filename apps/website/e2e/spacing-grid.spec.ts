@@ -214,6 +214,9 @@ const ROUTES = [
   '/docs/angular/langgraph/guides/streaming?mode=api',
   '/docs/angular/langgraph/guides/streaming?mode=code',
   '/docs/react/langgraph/guides/streaming',
+];
+
+const ARTICLES = [
   // Batch 1 (Approvals)
   '/blog/when-should-an-agent-ask-a-human', '/blog/react-ag-ui-approvals', '/blog/agent-ui-beyond-chat',
   // Batch 2 (Runtimes)
@@ -243,13 +246,28 @@ const ROUTES = [
   '/blog/human-in-the-loop-ag-ui-agents-in-angular',
 ];
 
-for (const width of [320, 375, 768, 1024, 1440, 1920]) {
-  test(`page families use grid spacing without page overflow at ${width}px`, async ({ page }) => {
+// Bound the cost of a retry without dropping any route/viewport pairs.
+const groups = { core: ROUTES, articles: ARTICLES };
+const routes = Object.values(groups).flat();
+if (new Set(routes).size !== routes.length || routes.length < 55) {
+  throw new Error('Grid coverage requires at least 55 distinct routes without duplicates');
+}
+const widths = [320, 375, 768, 1024, 1440, 1920];
+const checks = Object.entries(groups).flatMap(([group, paths]) =>
+  widths.map(width => ({ group, paths, width }))
+);
+
+for (const { group, paths, width } of checks) {
+  test(`page families use grid spacing without page overflow at ${width}px (${group})`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ROUTES) {
+    for (const route of paths) {
       const response = await page.goto(route);
       expect(response?.status(), route).toBe(200);
+      if (route === '/pricing' && [320, 375, 768].includes(width)) {
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(overflow, `pricing at ${width}px`).toBeLessThanOrEqual(1);
+      }
       if (route.startsWith('/docs/')) {
         await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
       }
@@ -300,6 +318,21 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
             ['.workspace-mobile-navigation-trigger', { 'margin-right': -10 }] as [string, Record<string, number>],
           ] : []),
         ];
+        // Index the few optical exceptions once per page. Preserve the first
+        // matching selector for each property when a control matches several.
+        const exceptions = new Map<Element, Map<string, [string, number]>>();
+        for (const [selector, values] of opticalSpacing) {
+          for (const element of document.querySelectorAll(selector)) {
+            let rules = exceptions.get(element);
+            if (!rules) {
+              rules = new Map();
+              exceptions.set(element, rules);
+            }
+            for (const [property, value] of Object.entries(values)) {
+              if (!rules.has(property)) rules.set(property, [selector, value]);
+            }
+          }
+        }
         for (const element of document.querySelectorAll('body *')) {
           // Inline ink, glyphs and authored diagram coordinate systems are
           // optical geometry. Embedded apps have their own consumer styling.
@@ -313,14 +346,13 @@ for (const width of [320, 375, 768, 1024, 1440, 1920]) {
           const typed = (element as Element & {
             computedStyleMap(): { get(name: string): { toString(): string } | undefined };
           }).computedStyleMap();
+          const rules = exceptions.get(element);
           for (const property of properties) {
-            const optical = opticalSpacing.find(([selector, values]) =>
-              element.matches(selector) && property in values
-            );
+            const optical = rules?.get(property);
             const value = parseFloat(style.getPropertyValue(property));
             if (optical) {
-              if (value !== optical[1][property]) {
-                violations.add(`${optical[0]}: ${property}=${value}, expected ${optical[1][property]}`);
+              if (value !== optical[1]) {
+                violations.add(`${optical[0]}: ${property}=${value}, expected ${optical[1]}`);
               }
               continue;
             }
