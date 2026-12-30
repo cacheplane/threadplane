@@ -1,12 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
-import { capabilityCatalog, selectInstructions } from '../server/capabilities';
 import {
-  messageInstructions, planMessageInstructions,
+  capabilityCatalog, messageInstructions, planMessageInstructions, selectInstructions,
   type AnswerUiAgentContext, type AnswerUiFollowUpProposal, type AnswerUiInstructionPlan, type AnswerUiProposal,
   type AnswerUiSemanticIntent, type AnswerUiSemanticProposal,
-} from './compiler-api';
+} from '../eval/legacy/index';
 
 const agent = { intent: 'agent' } as const;
 const call = { turnId: 'private-turn', invocationId: 'private-invocation' };

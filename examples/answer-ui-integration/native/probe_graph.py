@@ -12,7 +12,7 @@ from langgraph.channels import UntrackedValue
 from langgraph.graph import END, START, MessagesState, StateGraph
 from threadplane.middleware.answer_ui.receiver import worker_controls
 
-from proof_controls import SLIDER, BrokerClient, committed_prefix, provider_digest
+from proof_controls import BrokerClient, committed_prefix, scripted_answer, writer_messages
 
 worker_parent = ContextVar("worker_parent", default=None)
 
@@ -49,9 +49,8 @@ def build_graph(broker: str, token: str):
                 mode="answer-ui",
                 enabled=True,
             ) as controls:
-                digest = provider_digest(messages, controls)
-            text = SLIDER if current.content == "Show slider" else "Plain."
-            answer = AIMessage(content="Applied." if digest else text)
+                text, digest = scripted_answer(writer_messages(messages), controls)
+            answer = AIMessage(content=text)
             try:
                 await client.post("/observed", json={**identity, "digest": digest})
             except httpx.HTTPError:

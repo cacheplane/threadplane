@@ -1,5 +1,4 @@
-// Agents transmit keys only. The host owns the vocabulary of specialist groups
-// and the short observation seen by the answer model.
+// Historical mappings used to replay agent observations from earlier runs.
 export const semanticPolicy = {
   prefix: 'Inferred user needs (check against the latest request) — ',
   goals: {

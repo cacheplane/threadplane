@@ -6,12 +6,14 @@ import { ChatComponent } from '@threadplane/angular/chat';
 import { answerUi } from '@threadplane/answer-ui/angular/chat';
 import type { AgentSession, Message } from '@threadplane/core';
 
-/** Mount the public Chat component for this probe's one trusted reply. */
-export async function mount(session: AgentSession, slider: string) {
+/** Authorize only this journey's fixed interactive replies. */
+export async function mount(session: AgentSession, answers: readonly string[]) {
   class Page {
     readonly agent = injectAgent();
     readonly answers = answerUi<Message>({
-      accepts: (message) => message.content === slider,
+      accepts: (message) =>
+        typeof message.content === 'string' &&
+        answers.includes(message.content),
     });
   }
   Component({

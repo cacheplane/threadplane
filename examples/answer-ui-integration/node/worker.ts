@@ -5,6 +5,7 @@ import { MemorySaver } from '@langchain/langgraph';
 import { Audit } from './audit';
 import { events, readRun } from './bridge';
 import type { Broker, Turn } from './graph';
+import { redemption } from './journeys';
 
 const base = process.env.TP_BROKER;
 const token = process.env.TP_TOKEN;
@@ -30,8 +31,8 @@ function brokerFor({ thread, turn }: Turn, signal: AbortSignal): Broker {
       try {
         const response = await post('/redeem', { ref, branch: 'root' });
         if (response.status === 200) {
-          const data = await response.json();
-          if (Number.isSafeInteger(data?.value)) return data.value;
+          const data = redemption.safeParse(await response.json());
+          if (data.success) return data.data;
         }
       } catch {
         signal.throwIfAborted();
@@ -60,7 +61,7 @@ const server = createServer(async (request, response) => {
   response.once('close', () => controller.abort());
   let audit: Audit | undefined;
   try {
-    const url = new URL(request.url!, 'http://127.0.0.1');
+    const url = new URL(request.url ?? '/', 'http://127.0.0.1');
     const route = /^\/_audit\/([^/]+)$/.exec(url.pathname);
     if (route && request.method === 'GET') {
       const key = url.searchParams.get('digest');

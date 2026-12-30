@@ -23,7 +23,7 @@ Start with the [README](README.md). It installs the package and shows the three 
 
 1. Keep the Threadplane packages on the same candidate. Deploy the new renderer, worker and Wasm files together before enabling the new compiler output. Keep old assets available to open tabs. For [rollback](#roll-back-an-integration), retain the original Markdown and disable Answer UI to show unsupported blocks as code.
 2. Update any exhaustive switches and `Record` maps. [WorkerPolicy](#choose-a-worker-policy) adds `'visible'`. [ViewItem](#view-items) adds `'solid'` and `'frames'` to `tag`. A custom renderer needs to handle both before the server offers them. The built-in Angular and React renderers already do.
-3. Existing format and semantic proposals continue to work. Use [version 3](#describe-a-follow-up-about-an-existing-example) for follow-ups only when the host can identify the preceding reply on the active branch. Keep the reply ID independent of the model proposal. A stale proposal falls back to the host's instructions.
+3. [Migrate per-question instructions](#migrate-per-question-instructions) before upgrading the experimental compiler. Keep the original messages in the graph. Resolve the current plan on the server for each invocation.
 4. Opt in to [lifecycle events](#observe-a-binding) per binding. When choosing `'visible'` for a headless binding, give it a target with layout space before the first frame. Under every worker policy, automatic playback stops when the page hides or the browser observes the whole answer leaving view. Press Play to resume.
 
 ## How chat treats a block
@@ -61,138 +61,24 @@ A server render then shows each block's loading placeholder, never a running pro
 
 ## Generate model instructions
 
-The default `intent: 'rules'` policy chooses format guidance before the answer streams. Two experimental options use the existing model call.
+For new agents, [connect the middleware](#connect-a-server). It starts with core instructions and uses only agent-selected capabilities or explicit developer defaults. It does not infer capabilities from a subject or question. A planner that selects an empty list requests core only.
 
-| Server option | Who selects the format | Available component instructions |
-|---|---|---|
-| `rules` | The selector applies question and follow-up patterns. | Matching topics |
-| `model` | The selector handles some requests and delegates ambiguous ones to the model. | Matching topics |
-| `agent` | The answering model decides as it writes unless an agent supplies a format preference. | Core plus groups selected by subject or configured by the host |
+### Migrate per-question instructions
 
-### Pass intent to the answering model
+The preview compiler exports static instructions only. Calling `messageInstructions(questions)` now raises a migration error before inference. The per-question plan API and the CLI flags for question matching and catalogs have moved to the repository’s historical benchmarks.
 
-For ordinary chat, start with `messageInstructions(questions)`. To try model-selected presentation, pass `{ intent: 'agent' }` as the second argument. By default this path skips language patterns, even for requests such as “just the number.” Keep the original conversation and any applicable settings in the answer call.
+| Previous use | Preview integration |
+| --- | --- |
+| `answerUiNode(model, messageInstructions, { compile })` | `answerUiNode(model, { compile })` uses the core instructions. Pass `messageInstructions()` as the second argument for the full static prompt. |
+| `planMessageInstructions(context)` | Parse the existing planner result with `ui.extendPlan`. Pass its selection to `ui.prepare({ selection })` for this invocation only. |
+| Subject mapping or question patterns | Let the agent select capabilities explicitly. Configure optional defaults and an allowlist on `createAnswerUi`. |
+| CLI `instructions --turns` or `--catalog` | Use middleware preparation for each call, or `instructions --message` for a static prompt. |
 
-When a server step already knows what the user is trying to do, pass those observations to `planMessageInstructions`. For example, a user debugging two loops may want to compare the iterations.
+Custom synchronous instruction callbacks still work. For Python use `create_answer_ui`, `extend_plan` and `prepare`. The previous selector is available to contributors for [offline comparisons](https://github.com/cacheplane/threadplane/tree/main/libs/answer-ui/eval/legacy).
 
-```ts
-import { planMessageInstructions, type AnswerUiSemanticProposal } from '@threadplane/answer-ui/compiler';
+### Check an answer
 
-function planComparison(turnId: string, invocationId: string) {
-  const proposal: AnswerUiSemanticProposal = {
-    version: 2, turnId, invocationId,
-    goals: ['debug', 'compare'], subjects: ['code'],
-    interaction: 'step', constraints: ['brief'],
-  };
-  return planMessageInstructions({ turnId, invocationId, proposal });
-}
-```
-
-Pass `plan.instructions` as the system instructions for the existing answer call. In this example the catalog maps `code` to the `execution` group. The instructions describe the inferred user needs in catalog language. The answering model decides whether a short explanation, an interactive trace, or both will help.
-
-An accepted version 2 proposal returns `reason: 'accepted'`, the observations in `plan.semantic`, and the selected groups in `plan.capabilities`. Presentation stays at `decision: 'defer'` with `source: 'model'`. Even a request to read without interacting is evidence the model should check against the latest user message.
-
-Use one to three distinct `goals`. For `subjects` and `constraints`, use up to three distinct values each, or `[]` if unknown. Supply one `interaction`, using `unspecified` when there is no signal. The `AnswerUiSemanticIntent` type lists the allowed values. A version 2 proposal with extra fields, including `format`, `capabilities` or custom instructions, is invalid.
-
-The host can limit component instructions by passing `capabilities` alongside `proposal`. Only subject groups on this list are included, in catalog order. An empty list permits only the core. If you omit the list, all groups mapped from the subjects are available. The application still decides which answers can execute.
-
-Obtain the active turn ID from the host. Allocate a fresh invocation ID before resolving intent, including on retries and after tool results. Keep earlier proposals bound to their original IDs. With a missing, stale or invalid proposal the model receives the core and any host-configured groups without inferred observations.
-
-### Describe a follow-up about an existing example
-
-An existing planner or tool can also identify what the reader wants to do with the immediately preceding example. A version 3 proposal carries all four semantic fields from version 2 and adds `previousMessage` and `followUp`. Use `explain` for how or why, `inspect` for a reading, `modify` to change the example and `replace` for a different deliverable. The separate `interaction` field describes what the reader wants to do in the **next** answer. Reading a result from a slider need not involve another slider.
-
-```ts
-import {
-  planMessageInstructions, type AnswerUiFollowUpProposal, type AnswerUiRendered,
-} from '@threadplane/answer-ui/compiler';
-
-function planFollowUp(
-  turnId: string, invocationId: string, previousMessage: string,
-  proposal: AnswerUiFollowUpProposal, rendered?: AnswerUiRendered,
-) {
-  // The host has verified a complete block in this branch's preceding reply.
-  return planMessageInstructions({
-    turnId, invocationId, previousBlock: true, previousMessage, proposal, rendered,
-  });
-}
-```
-
-Read the preceding ID from the active conversation, independently of the proposal and browser data. A missing block or mismatched ID makes the proposal stale. If the relationship is unclear, use version 2 or omit the proposal. A version 3 observation replaces the ordinary observation prefix and still defers presentation. The optional `plan.rendered` reports only enabled control kinds and whether a result or control changed. An absent or stale inventory gives no evidence of an edit. A change alone cannot establish who made it. Keep any submitted values in the user message.
-
-### Guide the presentation of an agent answer
-
-When an existing step supplies intent, you can let the host guide presentation while the agent selects components. Use the result as the instructions for the existing answer call.
-
-```ts
-import { messageInstructions, type AnswerUiSemanticProposal } from '@threadplane/answer-ui/compiler';
-
-function guideAnswer(
-  questions: readonly string[], turnId: string, invocationId: string,
-  proposal: AnswerUiSemanticProposal | undefined
-) {
-  if (!proposal) return messageInstructions(questions);
-  return messageInstructions(questions, {
-    intent: 'agent', presentation: 'rules', turnId, invocationId, proposal,
-  });
-}
-```
-
-The optional `presentation` setting applies only to `intent: 'agent'`. With `'rules'`, a local conversation rule replaces the final format instruction when the model would otherwise choose freely. The component groups and core stay the same, including for a plain answer. An accepted version 1 format preference takes priority. Without a current question the agent keeps its normal instructions. You can supply `previousBlock`, `previousMessage` and `rendered` for follow-ups.
-
-To compare prompt size before sending, inspect the returned string's `length` in UTF-16 units. Token counts depend on the model. Neither computing these instructions nor changing a control in the browser sends a model request.
-
-### Use an existing agent decision
-
-If a server step already chose a format for this invocation, pass a version 1 proposal. In this example the agent wants a trace alongside an explanation.
-
-```ts
-import { planMessageInstructions, type AnswerUiProposal } from '@threadplane/answer-ui/compiler';
-
-function planTrace(turnId: string, invocationId: string) {
-  const proposal: AnswerUiProposal = {
-    version: 1, turnId, invocationId, format: 'prose+block', capabilities: ['execution'],
-  };
-  return planMessageInstructions({ turnId, invocationId, proposal });
-}
-```
-
-An accepted version 1 preference sets `decision` to `prose`, `prose+block` or `block` and `source` to `agent`. Prose omits the component instructions. For other formats the host list supplies the groups when present, and the proposal can supply them when it is absent. A request for a group outside the host list yields `defer` with reason `unavailable-capability`.
-
-### Use the hybrid policy
-
-```ts
-import { messageInstructions } from '@threadplane/answer-ui/compiler';
-import { answerUiNode } from '@threadplane/middleware/langgraph';
-
-const answer = answerUiNode(model, (questions, context) =>
-  messageInstructions(questions, { ...context, intent: 'model' })
-);
-```
-
-The rules and hybrid policies use the same topic catalog, recognize explicit output constraints, and can use evidence of previous controls. When exactly one of the Unicode and motion examples matches, the hybrid policy swaps it in for the generic slider example. To return to the default, omit `intent`.
-
-### Select by question and control history
-
-For chat, `messageInstructions(questions)` from `/compiler` selects a smaller set of instructions for the next response. Give it the human turns in chronological order. Explicit output requests on the latest question take priority. A short edit can keep the preceding request’s format. The last three questions supply hints about useful tools, so a follow-up can refer to a diagram without describing it again. An explicit change of topic starts a fresh window. Selection reads the final 8,192 Unicode code points of each question. Only predefined text enters the instructions. The selection does not limit which components the compiler accepts.
-
-If the immediately preceding reply included an interactive block, pass `messageInstructions(questions, { previousBlock: true })`. This optional hint helps distinguish a request for a readout from a request to update a view. It says nothing about whether the block ran successfully. Keep the reply itself in the original message history.
-
-When a [settings store](#tell-the-model-where-people-left-the-controls) is connected, you can also pass the current snapshot to the selector on the server.
-
-```ts
-const instructions = messageInstructions(questions, {
-  previousBlock: hasClosedBlock,
-  previousMessage: previousAssistant?.id,
-  rendered: state.answer_ui_rendered,
-});
-```
-
-Get the message id and block status from your conversation history. The selector ignores a snapshot for a different message. Treat the snapshot as an untrusted hint. It can narrow a follow-up to a readout or help select a worked example when a person wants to extend a view. It cannot authorize a block to run.
-
-To inspect a selection, pipe a JSON array of strings to `answer-ui instructions --turns -`. Append `--previous-block` to supply the same hint and `--model-intent` to inspect the hybrid policy. Use `--agent-intent` instead to see the instructions for a deferred decision. Other runtimes can bundle the versioned output of `answer-ui instructions --catalog` and select locally, as in the Python chat example. Generate this trusted resource with your engine version. A mode’s optional `withoutControls` pattern is an additional match only when the prior reply has no valid control inventory. The optional `followUp` field contains a topic reset pattern and ordered rules. When the rendered hint is valid, check `followUp.renderedRules` first. A rule can require a particular control kind, any enabled control (`controls`), or a recent edit (`changed`). Then check `followUp.rules`. Match the first applicable rule for the base mode, current request and any preceding question or block condition. Its `to` field selects an existing mode. Apply at most one rule. Without `followUp`, the latest request alone selects the mode. After selection, use the mode’s `renderedText` in place of `text` if the mode supplies it and the preceding answer has a valid control inventory. This can help a measurement question use the existing controls. No selector needs a second model request.
-
-The rules and hybrid policies use the full instructions when no questions are supplied or the latest turn is blank. The agent policy still uses its compact plan. Call `messageInstructions()` from `/compiler`, or run `npx @threadplane/answer-ui instructions --message > instructions.txt` at build time for a server that cannot import it, such as a Python graph. Both return the same text. `npx @threadplane/answer-ui --help` lists every command and the limits it enforces. Use `answer-ui check-message <file|->` or `compileMessage(text)` from `/compiler` to validate the full message. The return value is an array of program sequences in reading order. Plain Markdown returns an empty array. `createMessageCompiler((index, program) => ...)` accepts text deltas via `push`. Call `finish` on success and `dispose` on cancellation. Treat streamed revisions as provisional.
+Use `answer-ui check-message <file|->` or `compileMessage(text)` from `/compiler` to validate a complete message. The function returns the program sequences in reading order. Plain Markdown returns an empty array. For a stream, `createMessageCompiler((index, program) => ...)` accepts text deltas via `push`. Call `finish` on success and `dispose` on cancellation. Treat streamed revisions as provisional.
 
 A model sometimes writes a block that does not compile, or one that compiles and fails when it first runs. Correct it on the server, inside the run the person started, with at most one model request:
 
@@ -216,10 +102,9 @@ A host with message rows but no projector imports `fromAgentMessage` from `@thre
 
 ## Connect a server
 
-Any server whose assistant text reaches chat can send blocks. For LangGraph the middleware packages hold a ready node. It adds the instructions, refuses an answer that was cut short, runs your check, and keeps the instructions out of the saved conversation. Give it a model without tools.
+A server can stream interactive blocks in ordinary assistant text. With the preview middleware, call `createAnswerUi().prepare()` and `answerUiMessages` in TypeScript, or `create_answer_ui().prepare()` and `answer_ui_messages` in Python. The [integration guide](https://github.com/cacheplane/threadplane/blob/main/apps/website/content/docs/shared/middleware/guides/answer-ui.mdx) shows how to use these helpers inside an existing tool loop and pass a validated plan.
 
-- **LangGraph.js:** `answerUiNode(model, messageInstructions, { compile: compileMessage })` from `@threadplane/middleware/langgraph`. `@threadplane/middleware` 0.1.0 has it as `intelligentUIAnswer`; the new name comes in the next version, which keeps the old one.
-- **Python:** `answer_ui_node(model, instructions, compile_message=validate)` from `threadplane.middleware.langgraph`. `threadplane-middleware` 0.3.0 has it as `intelligent_ui_answer`; the new name comes in the next version, which keeps the old one. `instructions` accepts the generated text or a synchronous function of the recent user turns. `validate` raises when it refuses an answer.
+For a dedicated final writer, use `answerUiNode(model)` from `@threadplane/middleware/langgraph` or `answer_ui_node(model)` from `threadplane.middleware.langgraph`. Give it a model without tools. The node rejects an unfinished answer or a tool call because this route terminates the graph. Keep your existing model node and tool router for agents that can still call tools.
 
 Both are experimental, so their signatures may change. The [server guide](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/design/agents.md) has complete examples for LangGraph.js, for [FastAPI](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/demo/agent_server.py) and for [B4.run](https://github.com/cacheplane/threadplane/blob/main/libs/answer-ui/examples/b4). Whatever server you use, check these four:
 

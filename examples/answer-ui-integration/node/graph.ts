@@ -13,6 +13,12 @@ import {
   type MemorySaver,
 } from '@langchain/langgraph';
 import { type Audit, digest } from './audit';
+import {
+  isPanelQuestion,
+  journeyAnswer,
+  type PanelControl,
+  writerMessages,
+} from './journeys';
 
 export interface Turn {
   thread: string;
@@ -22,21 +28,23 @@ export interface Turn {
 }
 
 export interface Broker {
-  redeem(ref: string): Promise<number | undefined>;
+  redeem(ref: string): Promise<number | PanelControl | undefined>;
   observed(valueDigest: string | null): Promise<void>;
 }
 
 // Only the scripted writer sees this private, augmented request.
 async function writer(request: BaseMessage[], broker: Broker) {
-  const current = request.at(-1)!;
+  const current = request.at(-1);
+  if (!current) throw new Error('Missing the provider prompt.');
   const part = Array.isArray(current.content) ? current.content[1] : undefined;
   const parsed =
     part?.type === 'text' && typeof part.text === 'string'
-      ? JSON.parse(part.text).untrusted_controls.value
+      ? JSON.parse(part.text).untrusted_controls
       : undefined;
-  await broker.observed(Number.isSafeInteger(parsed) ? digest(parsed) : null);
   const content =
-    current.content === 'Show slider'
+    request[0].type === 'system'
+      ? journeyAnswer(request, parsed)
+      : current.content === 'Show slider'
       ? readFileSync(
           'examples/answer-ui-integration/slider.md',
           'utf8'
@@ -44,6 +52,9 @@ async function writer(request: BaseMessage[], broker: Broker) {
       : parsed === undefined
       ? 'Plain.'
       : 'Applied.';
+  await broker.observed(
+    Number.isSafeInteger(parsed?.value) ? digest(parsed.value) : null
+  );
   return new AIMessage({ id: randomUUID(), content });
 }
 
@@ -65,24 +76,37 @@ export function graphRun(
       ) {
         throw new Error('Expected the admitted human turn.');
       }
+      const request = writerMessages(messages);
       const copy = new HumanMessage({
         id: current.id,
         content: current.content,
       });
-      if (turn.ref && current.content !== 'Show slider') {
+      const standard = request[0].type !== 'system';
+      const panelQuestion = isPanelQuestion(messages);
+      if (
+        turn.ref &&
+        current.content !== 'Show slider' &&
+        (standard || panelQuestion)
+      ) {
         const value = await broker.redeem(turn.ref);
-        if (Number.isSafeInteger(value)) {
+        if (
+          (standard && Number.isSafeInteger(value)) ||
+          (panelQuestion && typeof value === 'object')
+        ) {
           copy.content = [
             { type: 'text', text: current.content },
             {
               type: 'text',
-              text: JSON.stringify({ untrusted_controls: { value } }),
+              text: JSON.stringify({
+                untrusted_controls: standard ? { value } : value,
+              }),
             },
           ];
         }
       }
       signal.throwIfAborted();
-      const reply = await writer([...messages.slice(0, -1), copy], broker);
+      request[request.length - 1] = copy;
+      const reply = await writer(request, broker);
       return { messages: [reply] };
     })
     .addEdge(START, 'generate')

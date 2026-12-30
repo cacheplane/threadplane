@@ -381,6 +381,7 @@ jobs:
           uv sync --frozen --directory examples/chat/python
           uv sync --frozen --directory examples/ag-ui/python
           npx tsc -p examples/answer-ui-integration/tsconfig.json
+          npx nx run examples-answer-ui-integration:verify-providers
           npx nx run examples-answer-ui-integration:probe
       - name: Verify the installed LangGraph package
         if: matrix.lane == 'installed'

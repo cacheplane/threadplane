@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { describeAnswers, type BlockReport, type ReplyReport } from '../eval/describe.mjs';
 import { observableGroups, renderedGroups } from '../eval/group-usage.mjs';
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog } from '../eval/legacy/index';
 
 function block(parts: BlockReport['parts']): BlockReport {
   return { parts, outline: [], controls: 0, probes: [], source: '' };

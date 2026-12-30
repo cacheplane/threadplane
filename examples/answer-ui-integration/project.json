@@ -3,12 +3,36 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "targets": {
+    "verify-providers": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "parallel": false,
+        "commands": [
+          "node --import tsx examples/chat/python/scripts/verify-providers.ts --plans",
+          "node --import tsx examples/answer-ui-integration/provider-replay.ts"
+        ]
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "target": "build",
+          "projects": ["angular", "react", "core", "content", "langgraph", "ag-ui", "a2ui", "telemetry", "answer-ui", "middleware"]
+        }
+      ],
+      "cache": false,
+      "options": {
+        "command": "node --import tsx examples/answer-ui-integration/probe.ts --journeys"
+      }
+    },
     "probe": {
       "executor": "nx:run-commands",
       "dependsOn": [
         {
           "target": "build",
-          "projects": ["angular", "react", "core", "content", "langgraph", "ag-ui", "a2ui", "telemetry", "answer-ui"]
+          "projects": ["angular", "react", "core", "content", "langgraph", "ag-ui", "a2ui", "telemetry", "answer-ui", "middleware"]
         }
       ],
       "cache": false,

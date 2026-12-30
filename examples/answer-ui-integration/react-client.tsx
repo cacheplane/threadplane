@@ -5,13 +5,17 @@ import type { AgentSession, Message } from '@threadplane/core';
 import { AgentProvider } from '@threadplane/react';
 import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
 
-/** Mount the public Chat component for this probe's one trusted reply. */
-export async function mount(session: AgentSession, slider: string) {
-  const root = createRoot(document.querySelector('app-root')!);
+/** Authorize only this journey's fixed interactive replies. */
+export async function mount(session: AgentSession, answers: readonly string[]) {
+  const host = document.querySelector('app-root');
+  if (!host) throw new Error('Missing Chat mount');
+  const root = createRoot(host);
   const generativeUi: MessageGenerativeUi = {
     // The local fixture is fixed. Real applications must check provenance.
     answerUi: answerUi<Message>({
-      accepts: (message) => message.content === slider,
+      accepts: (message) =>
+        typeof message.content === 'string' &&
+        answers.includes(message.content),
     }),
   };
   flushSync(() => {

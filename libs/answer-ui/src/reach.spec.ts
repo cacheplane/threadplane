@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog } from '../eval/legacy/index';
 import type { Answer } from '../eval/generate.mjs';
 import * as matrix from '../eval/matrix.mjs';
 import { compareReach } from '../eval/reach.mjs';

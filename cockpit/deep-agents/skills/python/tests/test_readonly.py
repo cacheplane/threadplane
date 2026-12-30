@@ -105,7 +105,7 @@ class DeploymentImportTests(unittest.TestCase):
         self.assertFalse((ROOT/'src/__init__.py').exists())
         repo = ROOT.parents[3]
         generator = (repo/'scripts/generate-shared-deployment-config.ts').read_text()
-        self.assertIn('cpSync(sourceDir, stagedDir, { recursive: true })', generator)
+        self.assertRegex(generator, r'cpSync\(sourceDir, stagedDir, \{ recursive: true[, ]')
         manifest = __import__('json').loads((ROOT/'langgraph.json').read_text())
         self.assertEqual(manifest['graphs']['da-skills'], './src/graph.py:graph')
         with tempfile.TemporaryDirectory() as temp:

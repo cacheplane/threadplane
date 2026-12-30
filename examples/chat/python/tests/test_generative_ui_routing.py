@@ -632,12 +632,12 @@ def test_the_instructions_resource_is_the_message_contract():
 def _instructions(*flags: str, turns: list[str] | None = None) -> str:
     node = shutil.which("node")
     tsx = _REPO / "node_modules/tsx/dist/cli.mjs"
-    if node is None or not tsx.exists() or not (_ENGINE / "package/cli.ts").exists():
+    if node is None or not tsx.exists() or not (_ENGINE / "eval/legacy/cli.ts").exists():
         if os.environ.get("CI"):
             pytest.fail("CI must run the drift check: the engine CLI needs Node and node_modules")
         pytest.skip("the engine CLI needs Node and the workspace's node_modules")
     return subprocess.run(
-        [node, str(tsx), "package/cli.ts", "instructions", *flags], cwd=_ENGINE,
+        [node, str(tsx), "eval/legacy/cli.ts", *flags], cwd=_ENGINE,
         input=json.dumps(turns, ensure_ascii=False) if turns is not None else None,
         capture_output=True, text=True, timeout=120, check=True,
     ).stdout

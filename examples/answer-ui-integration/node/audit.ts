@@ -11,12 +11,14 @@ export class Audit {
   private traces = 0;
 
   localTracer() {
-    const audit = this;
+    const record = (run: Run) => {
+      this.inspect('trace', run);
+      this.traces++;
+    };
     return new (class extends BaseTracer {
       name = 'local-probe';
       protected async persistRun(run: Run) {
-        audit.inspect('trace', run);
-        audit.traces++;
+        record(run);
       }
     })();
   }

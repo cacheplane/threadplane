@@ -2,11 +2,11 @@ import { isHeld } from '../eval/partition';
 import { readReply } from '../eval/reply';
 import { answerUiLimits } from '@threadplane/content/messages';
 import {
+  agentPlan,
   capabilityCatalog,
   selectInstructions,
   selectRule,
-} from '../server/capabilities';
-import { agentPlan } from '../server/agent-intent';
+} from '../eval/legacy/index';
 import type { AnswerUiRendered } from '../src/settings';
 
 type Data = Record<string, unknown>;

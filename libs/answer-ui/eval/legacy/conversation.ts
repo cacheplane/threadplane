@@ -1,4 +1,4 @@
-import type { AnswerUiControlKind } from '../src/settings';
+import type { AnswerUiControlKind } from '../../src/settings';
 
 // Routing data is exported with the catalog. A rule may switch one existing
 // instruction, never interpolate an earlier answer or a user-supplied value.

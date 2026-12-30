@@ -4,7 +4,8 @@ import { build } from 'esbuild';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Path, Receiver } from './receiver';
-import { slider } from './slider';
+import { capture, revision, slider } from './slider';
+import type { Journey } from './browser-client';
 
 // Resolve every public entry through its built package. Angular partial
 // declarations use the compiler imported by the test-only Angular bootstrap.
@@ -66,21 +67,39 @@ async function buildClients() {
   return result.outputFiles[0].contents;
 }
 let clients: ReturnType<typeof buildClients> | undefined;
+let browser: ReturnType<typeof chromium.launch> | undefined;
+
+export async function closeBrowser() {
+  const running = browser;
+  browser = undefined;
+  await (await running)?.close();
+}
 
 /** Use public Chat registration and inspect actual browser requests. */
 export async function browserTest(
   path: Path,
   r: Receiver,
   value: number,
-  framework: 'angular' | 'react'
+  framework: 'angular' | 'react',
+  journey: Journey = {
+    name: 'handoff',
+    prompts: ['Show slider', 'Use my setting', 'Next turn'],
+    replies: [slider, 'Applied.', 'Plain.'],
+  }
 ) {
+  const panel = journey.name === 'panel-width';
+  const css =
+    framework === 'react'
+      ? readFileSync('dist/libs/react/src/chat/styles.css', 'utf8')
+      : '';
   const native = path === 'native';
   const stream =
     r.url + (native ? '/threads/' + r.thread + '/runs/stream' : '/agent');
   const bundle = await (clients ??= buildClients());
-  const browser = await chromium.launch({ headless: true });
+  const instance = await (browser ??= chromium.launch({ headless: true }));
+  const context = await instance.newContext({ serviceWorkers: 'block' });
   try {
-    const page = await browser.newPage({ serviceWorkers: 'block' });
+    const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     let blocked = 0;
@@ -111,7 +130,10 @@ export async function browserTest(
       if (request.url() === r.url + '/' && request.method() === 'GET') {
         return route.fulfill({
           contentType: 'text/html',
-          body: '<!doctype html><title>Local handoff probe</title><link rel="icon" href="data:,"><style>app-root{display:block;height:100vh}body{margin:0}</style><body><app-root></app-root></body>',
+          body:
+            '<!doctype html><title>Local handoff probe</title><link rel="icon" href="data:,"><style>' +
+            css +
+            'app-root{display:block;height:100vh}body{margin:0}</style><body><app-root></app-root></body>',
         });
       }
       if (request.url() !== stream || request.method() !== 'POST') {
@@ -121,9 +143,58 @@ export async function browserTest(
       requests.push(request.postData() ?? '');
       return route.continue();
     });
+    await page.exposeFunction('bindPanel', (id: string, prior: string) =>
+      r.bindPanel(id, journey.replies[0], prior, journey.replies[1])
+    );
+    await page.exposeFunction('checkCube', async (index: number) => {
+      const slice = page.locator('.slice').nth(index);
+      const shape = slice.getByRole('img', { name: /^True shape/ });
+      const camera = slice.getByRole('img', { name: /^Unit cube/ });
+      const offset = slice.getByRole('slider', {
+        name: 'Plane offset, x + y + z',
+      });
+      const verifyShape = async (at: string, sides: number) => {
+        assert.equal(await offset.inputValue({ timeout: 15_000 }), at);
+        assert.equal(await shape.locator('circle').count(), sides);
+      };
+      await verifyShape(index ? '2.25' : '1.5', index ? 3 : 6);
+      const before = await camera.getAttribute('aria-label');
+      await camera.press('ArrowRight');
+      assert.notEqual(await camera.getAttribute('aria-label'), before);
+      await verifyShape(index ? '2.25' : '1.5', index ? 3 : 6);
+      const screenshots = process.env.TP_PROBE_SCREENSHOTS;
+      if (screenshots && !index && native) {
+        for (const width of [390, 1280]) {
+          await page.setViewportSize({ width, height: 900 });
+          await slice.scrollIntoViewIfNeeded();
+          await page.screenshot({
+            path: resolve(screenshots, framework + '-' + width + '.png'),
+            animations: 'disabled',
+          });
+          assert.ok(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= innerWidth
+            )
+          );
+        }
+      }
+      for (const at of index ? ['1.5'] : ['1', '0.5']) {
+        await slice
+          .getByRole('button', { name: 'Set offset to ' + at, exact: true })
+          .click();
+        await verifyShape(at, index ? 6 : 3);
+      }
+      assert.equal(requests.length, index ? 3 : 1);
+    });
     await page.exposeFunction('editSlider', async (id: string) => {
-      await r.edit(id, value, 'apply');
-      const input = page.getByRole('slider', { name: 'Samples' });
+      if (!panel) await r.edit(id, value, 'apply');
+      const input = page.getByRole('slider', {
+        name: panel ? 'Panel width' : 'Samples',
+      });
+      assert.equal(
+        await input.inputValue({ timeout: 20_000 }),
+        panel ? '240' : '10'
+      );
       await input.evaluate(
         (element, count) => {
           const set = Object.getOwnPropertyDescriptor(
@@ -135,19 +206,30 @@ export async function browserTest(
           element.dispatchEvent(new Event('input', { bubbles: true }));
           element.dispatchEvent(new Event('change', { bubbles: true }));
         },
-        value,
+        panel ? value - 1 : value,
         { timeout: 20_000 }
       );
+      if (panel) {
+        await input.press('ArrowRight');
+        assert.equal(await input.inputValue(), String(value));
+      }
       await page.waitForFunction(
-        (expected) =>
-          [...document.querySelectorAll('[data-primitive=metric]')].some(
+        ({ expected, selector }) =>
+          [...document.querySelectorAll(selector)].some(
             (node) =>
               node.textContent?.replace(/[^0-9]/g, '') === String(expected)
           ),
-        value * 2,
+        {
+          expected: value * 2,
+          selector: panel ? '[data-primitive=text]' : '[data-primitive=metric]',
+        },
         { timeout: 15_000 }
       );
-      assert.equal(requests.length, 1, 'A local edit sent a request.');
+      assert.equal(
+        requests.length,
+        panel && !journey.sliderFirst ? 2 : 1,
+        'A local edit sent a request.'
+      );
     });
     await page.exposeFunction('clearTurn', () => r.reset());
     await page.goto(r.url);
@@ -171,7 +253,7 @@ export async function browserTest(
         native,
         threadId: r.thread,
         authorization: r.browserAuth,
-        slider,
+        journey,
       }
     );
     assert.deepEqual(errors, []);
@@ -182,16 +264,31 @@ export async function browserTest(
     for (const [index, text] of requests.entries()) {
       const packet = JSON.parse(text);
       const container = native ? packet : packet.forwardedProps;
-      if (index === 1) {
-        const control = container.threadplane_answer_ui.settings[0].controls[0];
-        assert.ok(control.label === 'Samples' && control.value === value);
+      if (index === 1 && journey.name === 'handoff') {
+        const packet = container.threadplane_answer_ui;
+        const expected = capture(packet.rendered.message, value);
+        assert.deepEqual(packet, {
+          version: 1,
+          rendered: { ...expected.rendered, revision },
+          settings: [{ ...expected.settings[0], revision }],
+        });
         assert.equal(text.split(String(value)).length, 2);
+        delete container.threadplane_answer_ui;
+      }
+      if (index === 2 && panel) {
+        assert.deepEqual(container.threadplane_answer_ui.settings[0].controls, [
+          {
+            label: 'Panel width',
+            value,
+            saidSince: journey.sliderFirst ? 1 : 0,
+          },
+        ]);
         delete container.threadplane_answer_ui;
       }
       assert.ok(!JSON.stringify(packet).includes('threadplane_answer_ui'));
       r.clean(packet, 'browser request outside the envelope');
     }
   } finally {
-    await browser.close();
+    await context.close();
   }
 }

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { assert, expect, test } from 'vitest';
 import type { Frame } from '../api';
-import { compileAnswerUi, messageInstructions } from '../compiler-api';
+import { compileAnswerUi } from '../compiler-api';
+import { messageInstructions } from '../../eval/legacy/index';
 import { createRuntime } from '../runtime';
 import { chatSettings, createAnswerUiSettings, type ControlSource } from '../settings';
 import { authoredControls } from '../page-compiler';

@@ -262,13 +262,16 @@ export function classifyFromAffected(changedFiles, affectedProjects) {
       normalized.startsWith('cockpit/chat/a2ui/python/src/') ||
       normalized.startsWith('cockpit/chat/a2ui/python/tests/');
   })) scope.library = true;
-  // The installed native approval proof copies only these canonical inputs.
+  // The installed receiver proof launches both Python worker environments.
   if (
     changedFiles.some((file) => {
       const normalized = normalizePath(file);
       return (
         normalized.startsWith('examples/chat/python/src/') ||
+        normalized.startsWith('examples/ag-ui/python/src/') ||
         [
+          'examples/ag-ui/python/pyproject.toml',
+          'examples/ag-ui/python/uv.lock',
           'examples/chat/python/pyproject.toml',
           'examples/chat/python/uv.lock',
           'examples/chat/python/langgraph.json',

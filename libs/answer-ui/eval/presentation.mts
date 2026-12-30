@@ -1,7 +1,7 @@
 /** Compare final presentation guidance while holding the transcript and specialist groups fixed. */
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog } from './legacy/index';
 import { presentationRule } from './diagnose';
 import { arm, score, validateFrozen, type Saved } from './frozen.mts';
 import type { Question } from './generate.mts';

@@ -88,14 +88,23 @@ if (
   )
 )
   throw Error('The compiler is not in the three files of the package');
-await build({
+const cli = await build({
   ...common,
   platform: 'node',
   entryPoints: { cli: 'package/cli.ts' },
+  metafile: true,
   // The command runs a block as the worker does.
   plugins: [packaged, smallGuest],
   banner: { js: '#!/usr/bin/env node' },
 });
+// The package build intentionally ignores eval/ as a cache input. Fail even
+// for a tree-shaken import of a benchmark into either public command.
+for (const inputs of [metafile.inputs, cli.metafile.inputs]) {
+  for (const file of Object.keys(inputs)) {
+    if (file.startsWith('eval/'))
+      throw Error('Benchmark imported by the compiler or CLI: ' + file);
+  }
+}
 await chmod(resolve(out, 'cli.js'), 0o755);
 // Keep framework imports external and the dynamic runtime import pointed at
 // the same public entry that owns the worker pool registry. One file per

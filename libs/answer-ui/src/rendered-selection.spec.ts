@@ -1,6 +1,5 @@
 import { expect, test } from 'vitest';
-import { capabilityCatalog, selectInstructions } from '../server/capabilities';
-import { messageInstructions } from './compiler-api';
+import { capabilityCatalog, messageInstructions, selectInstructions } from '../eval/legacy/index';
 import type { AnswerUiRendered } from './settings';
 
 const prior = 'How does the layout work?';

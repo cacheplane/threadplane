@@ -13,7 +13,11 @@ if (process.env.AIMOCK_MODE === 'record') {
   throw new Error('Provider verification requires fixture replay.');
 }
 const cwd = resolve(__dirname, '..');
-const fixtures = resolve(cwd, '../angular/e2e/fixtures');
+const plans = process.argv.includes('--plans');
+assert.deepEqual(process.argv.slice(2), plans ? ['--plans'] : []);
+const fixtures = plans
+  ? resolve(__dirname, 'provider-plans.json')
+  : resolve(cwd, '../angular/e2e/fixtures');
 
 async function verify(provider: 'openai' | 'anthropic') {
   const launch = resolveChatAimockLaunch(fixtures, provider);
@@ -23,6 +27,9 @@ async function verify(provider: 'openai' | 'anthropic') {
     const env = launch.backendEnv(server, {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
+      // Exercise the preview middleware without changing either deployment lock.
+      PYTHONPATH: resolve(cwd, '../../../packages/threadplane-middleware/src'),
+      PYTHONDONTWRITEBYTECODE: '1',
     });
     await promisify(execFile)(
       'uv',
@@ -33,6 +40,7 @@ async function verify(provider: 'openai' | 'anthropic') {
         'python',
         '-m',
         'scripts.verify_provider_replay',
+        ...(plans ? ['--plans'] : []),
       ],
       {
         env,
@@ -43,14 +51,49 @@ async function verify(provider: 'openai' | 'anthropic') {
     const response = await fetch(server.url + '/__aimock/journal');
     assert.equal(response.status, 200);
     const journal: JournalEntry[] = await response.json();
-    // Two turns with a typed distance, then one question with a local tool round trip.
-    assert.equal(journal.length, 4);
-    for (const { path, response } of journal) {
+    assert.equal(journal.length, plans ? 6 : 4);
+    for (const [index, { path, response, body }] of journal.entries()) {
       if (provider === 'anthropic') assert.equal(path, '/v1/messages');
       else assert.match(path, /^\/v1\/(responses|chat\/completions)$/);
       assert.equal(response.status, 200);
-      assert.ok(response.fixture);
+      assert.ok(response.fixture && !response.interrupted);
+      assert.ok(!response.source || response.source === 'fixture');
+      assert.ok(body);
+      const request = JSON.stringify(body);
+      assert.equal(
+        request.includes('untrusted_controls'),
+        !plans && index === 1
+      );
+      assert.ok(
+        !/threadplane_answer_ui|test-not-used|answer_ui_settings/.test(request)
+      );
+      const planning = plans && (index === 0 || index === 2);
+      const searching = index >= journal.length - 2;
+      assert.equal(
+        request.includes('answerUi'),
+        planning,
+        'Unexpected planner schema'
+      );
+      assert.equal(request.includes('search_documents'), searching || !plans);
+      assert.equal(
+        request.includes('slice: {offset?:N}'),
+        plans && index === 1
+      );
+      assert.equal(
+        request.includes('Respond in Markdown. Answer the exact question.'),
+        plans ? !planning : !searching,
+        'Unexpected Answer UI core prompt'
+      );
     }
+    if (plans) {
+      console.log(
+        provider +
+          ': Structured plan and tool replay passed, 6 fixture requests.'
+      );
+      return;
+    }
+    // The ordinary follow-up never states the distance. The receiver supplies
+    // one private note to the provider, with no subsequent reuse.
     const followUp = journal[1].body!.messages;
     assert.ok(
       followUp.some(
@@ -62,8 +105,10 @@ async function verify(provider: 'openai' | 'anthropic') {
     const question = followUp.at(-1)!;
     assert.equal(question.role, 'user');
     const text = JSON.stringify(question.content);
-    assert.ok(text.includes('At 450 miles, what is the fuel cost?'));
-    assert.doesNotMatch(text, /Added by the app|messages_since_moved/);
+    assert.ok(text.includes('At that distance, what is the fuel cost?'));
+    assert.ok(text.includes('Trip distance (miles)'));
+    assert.equal(text.replaceAll('\\"', '"').split('"value":450').length, 2);
+    assert.ok(!/At 450 miles|Added by the app|messages_since_moved/.test(text));
     console.log(
       provider +
         ': Answer UI follow-up and tool round trip passed, 4 fixture requests.'

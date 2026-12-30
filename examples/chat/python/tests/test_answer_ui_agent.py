@@ -38,7 +38,7 @@ def test_the_instructions_also_agree_with_the_typescript_compiler():
         pytest.skip("the compiler needs Node and workspace dependencies")
     script = """
         import {readFileSync} from 'node:fs';
-        import {planMessageInstructions} from './src/compiler-api.ts';
+        import {planMessageInstructions} from './eval/legacy/index.ts';
         const cases = JSON.parse(readFileSync(0, 'utf8'));
         process.stdout.write(JSON.stringify(cases.map(c => planMessageInstructions(c.context))));
     """

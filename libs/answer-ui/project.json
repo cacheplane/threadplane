@@ -31,6 +31,14 @@
         "command": "node --import tsx libs/answer-ui/package/write-agent-catalog.mts --check"
       }
     },
+    "verify-trajectories": {
+      "dependsOn": ["build-wasm"],
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx libs/answer-ui/eval/trajectory.mts"
+      }
+    },
     "verify-fixtures": {
       "dependsOn": ["build-wasm"],
       "executor": "nx:run-commands",
@@ -41,7 +49,7 @@
       }
     },
     "check-package": {
-      "dependsOn": ["build"],
+      "dependsOn": ["build", { "target": "build", "projects": ["middleware"] }],
       "executor": "nx:run-commands",
       "cache": false,
       "options": {

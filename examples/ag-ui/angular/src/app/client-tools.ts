@@ -42,39 +42,46 @@ export class ItineraryRunState {
   read: () => ItineraryState = () => ({});
 }
 
-/** Edits and regenerations have no state patch and can restore an older mode.
- * Send the current presentation separately from the persisted itinerary. */
-export function withPresentationMode(
+/**
+ * Capture the palette when the user acts. Edits and regenerations have no
+ * state patch, so the bridge needs the current mode separately on forks.
+ */
+export function withRunState(
+  create: (fetch: typeof globalThis.fetch) => ItinerarySession,
   read: () => ItineraryState,
   send: typeof fetch = globalThis.fetch.bind(globalThis),
-): typeof fetch {
-  return (input, init) => {
-    const mode = read().gen_ui_mode;
+): ItinerarySession {
+  let mode: string | undefined;
+  const session = create((input, init) => {
     if (!mode || init?.method !== 'POST' || typeof init.body !== 'string') return send(input, init);
     const body = JSON.parse(init.body);
     body.forwardedProps = { ...body.forwardedProps, gen_ui_mode: mode };
     return send(input, { ...init, body: JSON.stringify(body) });
-  };
-}
-
-/**
- * Returns `session` with the run state merged into the state patch of every
- * `submit` and `resume`, whoever calls them: the chat composition's composer,
- * a welcome suggestion, the itinerary panel or the interrupt panel. The knobs
- * win over a caller's own patch for the same key.
- */
-export function withRunState(
-  session: ItinerarySession,
-  read: () => ItineraryState,
-): ItinerarySession {
+  });
+  function capture() {
+    const knobs = read();
+    // The SDK rejects concurrent commands. A rejected command must not
+    // overwrite the mode of an in-flight request or tool continuation.
+    if (session.getSnapshot().status !== 'running') mode = knobs.gen_ui_mode;
+    return knobs;
+  }
+  const { edit, regenerate } = session;
   return {
     ...session,
     submit: (input, options) => {
       const base = typeof input === 'string' ? { message: input } : input;
-      return session.submit({ ...base, state: { ...base.state, ...read() } }, options);
+      return session.submit({ ...base, state: { ...base.state, ...capture() } }, options);
     },
     resume: (responses, options) =>
-      session.resume(responses, { ...options, state: { ...options?.state, ...read() } }),
+      session.resume(responses, { ...options, state: { ...options?.state, ...capture() } }),
+    ...(edit && { edit: (...args: Parameters<typeof edit>) => {
+      capture();
+      return edit(...args);
+    } }),
+    ...(regenerate && { regenerate: (...args: Parameters<typeof regenerate>) => {
+      capture();
+      return regenerate(...args);
+    } }),
   };
 }
 

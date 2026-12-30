@@ -54,6 +54,13 @@ describe('generate-shared-deployment-config', () => {
     expect(manifest.dependencies.some((d) => d.includes('examples-chat'))).toBe(true);
   });
 
+  it.each(['da-memory', 'da-skills'])('stages the %s namespace and manifest together', (alias) => {
+    const staged = resolve(root, 'deployments/shared-dev/deps', alias);
+    expect(existsSync(resolve(staged, 'src/graph.py'))).toBe(true);
+    expect(existsSync(resolve(staged, 'src/__init__.py'))).toBe(false);
+    expect(existsSync(resolve(staged, 'langgraph.json'))).toBe(true);
+  });
+
   it('stages the chat runtime without the benchmark policies or prompts', () => {
     const staged = resolve(root, 'deployments/shared-dev/deps/examples-chat');
     expect(existsSync(resolve(staged, 'src/prompts/answer_ui_core.txt'))).toBe(true);

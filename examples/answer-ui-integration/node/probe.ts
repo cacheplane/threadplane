@@ -2,7 +2,11 @@
 import './offline';
 import { deepStrictEqual, ok, rejects, strictEqual } from 'node:assert/strict';
 import { randomInt, randomUUID } from 'node:crypto';
-import { AIMessage, HumanMessage } from '@langchain/core/messages';
+import {
+  AIMessage,
+  HumanMessage,
+  type BaseMessage,
+} from '@langchain/core/messages';
 import {
   Annotation,
   END,
@@ -15,6 +19,7 @@ import {
 import { Audit, digest } from './audit';
 import { events } from './bridge';
 import { graphRun } from './graph';
+import { cube, panel, redemption } from './journeys';
 
 async function negativeControl() {
   const marker = randomInt(10_000_000, 100_000_000);
@@ -141,13 +146,69 @@ async function interruptedStream(reason: 'cancel' | 'fail') {
   deepStrictEqual(report.leaks, []);
 }
 
+async function journey(
+  prompts: string[],
+  replies: string[],
+  controls?: { value: number; saidSince: number }
+) {
+  const saver = new MemorySaver();
+  const audit = new Audit();
+  const thread = randomUUID();
+  const observed: (string | null)[] = [];
+  const transcript: string[] = [];
+  for (const [index, text] of prompts.entries()) {
+    const ref = controls && index === 2 ? randomUUID() : undefined;
+    const { graph, config, input } = graphRun(
+      { thread, turn: randomUUID(), text, ref },
+      saver,
+      {
+        redeem: async (ticket) => {
+          strictEqual(ticket, ref);
+          return redemption.parse({ controls });
+        },
+        observed: async (value) => {
+          observed.push(value);
+        },
+      },
+      audit,
+      new AbortController().signal
+    );
+    const output = await graph.invoke(input, config);
+    transcript.push(text, replies[index]);
+    deepStrictEqual(
+      output.messages.map((m) => m.content),
+      transcript
+    );
+    const state = await graph.getState(config);
+    deepStrictEqual(
+      state.values.messages.map((m: BaseMessage) => m.content),
+      transcript
+    );
+  }
+  deepStrictEqual(observed, [null, null, controls ? digest(731) : null]);
+}
+
 async function main() {
   await negativeControl();
   await safeControl();
   await interruptedStream('cancel');
   await interruptedStream('fail');
+  await journey(cube.prompts, cube.replies);
+  for (const { message, width, saidSince, expected } of panel.cases) {
+    await journey(
+      [panel.initial, message, panel.question],
+      [panel.block, panel.acknowledgement, expected],
+      { value: width, saidSince }
+    );
+  }
+  ok(!redemption.safeParse({ controls: { value: 731, saidSince: 2 } }).success);
+  ok(
+    !redemption.safeParse({
+      controls: { value: 731, saidSince: 0, extra: true },
+    }).success
+  );
   console.log(
-    'Node controls passed for raw input, safe output, cancellation and failure.'
+    'Node controls passed for raw input, safe output, cancellation, failure, cube and panel journeys.'
   );
 }
 

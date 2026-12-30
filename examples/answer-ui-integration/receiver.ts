@@ -78,7 +78,7 @@ function reserved(item: unknown): boolean {
 }
 
 // A streamed id alone does not establish which response authored the slider.
-function completed(sse: string, id: string) {
+function completed(sse: string, id: string, content = slider) {
   const deltas = [];
   let started = false;
   let ended = false;
@@ -90,7 +90,7 @@ function completed(sse: string, id: string) {
       last?.id === id &&
       (last.type === 'ai' ||
         (event.type === 'MESSAGES_SNAPSHOT' && last.role === 'assistant')) &&
-      last.content === slider
+      last.content === content
     )
       return true;
     if (event.messageId !== id) continue;
@@ -100,7 +100,7 @@ function completed(sse: string, id: string) {
       deltas.push(event.delta);
     if (event.type === 'TEXT_MESSAGE_END') ended = true;
   }
-  return ended && deltas.join('') === slider;
+  return ended && deltas.join('') === content;
 }
 
 export async function receiver(
@@ -125,7 +125,7 @@ export async function receiver(
   const streams: string[] = [];
   const turns: string[] = [];
   const references: string[] = [];
-  let pending: Awaited<ReturnType<typeof capture>> | undefined;
+  let pending: ReturnType<typeof capture> | undefined;
   let scenario: Scenario = 'direct';
   let approved: string | undefined;
   let transmitted = 0;
@@ -133,6 +133,7 @@ export async function receiver(
   let checkpoint: string | undefined;
   let sibling: string | undefined;
   let browser = false;
+  let panel: { id: string; revision: string } | undefined;
   const draining = new Set<Promise<void>>();
 
   function clean(value: unknown, surface: string) {
@@ -192,6 +193,37 @@ export async function receiver(
     const parsed = envelope.safeParse(data);
     if (data !== undefined) received++;
     let ref: string | undefined;
+    if (panel) {
+      const entry = z
+        .object({
+          label: z.literal('Panel width'),
+          value: z.number().int().min(0).max(1000),
+          saidSince: z.union([z.literal(0), z.literal(1)]),
+        })
+        .strict();
+      const snapshot = z
+        .object({
+          version: z.literal(1),
+          settings: z.tuple([
+            z
+              .object({
+                message: z.literal(panel.id),
+                revision: z.literal(panel.revision),
+                block: z.literal(0),
+                controls: z.tuple([entry]),
+              })
+              .strict(),
+          ]),
+        })
+        .strict()
+        .parse(data);
+      const { value, saidSince } = snapshot.settings[0].controls[0];
+      ref = broker.issue(
+        { ...host.scope, ...position },
+        host.kind === 'node' ? { value, saidSince } : snapshot
+      );
+      panel = undefined;
+    }
     if (
       parsed.success &&
       scenario !== 'disabled' &&
@@ -360,7 +392,7 @@ export async function receiver(
     snapshot(value: unknown) {
       snapshots.push(JSON.stringify(value));
     },
-    assertClean() {
+    assertClean(expected = browser ? 1 : transmitted) {
       clean(snapshots, 'session snapshots');
       clean(host.logs(), 'worker logs');
       for (const reference of references) {
@@ -374,10 +406,41 @@ export async function receiver(
         );
       }
       assert.ok(snapshots.length > 0);
-      assert.equal(received, browser ? 1 : transmitted);
+      assert.equal(received, expected);
       if (server.failures.length) throw server.failures[0];
     },
     packets: () => transmitted,
+    async bindPanel(
+      id: string,
+      content: string,
+      prior: string,
+      acknowledgement: string
+    ) {
+      await Promise.all([...draining]);
+      assert.equal(streams.length, 2);
+      assert.ok(completed(streams[0], id, content));
+      assert.ok(completed(streams[1], prior, acknowledgement));
+      if (host.kind !== 'node') {
+        const head = await host.request(
+          realNative ? '/threads/' + thread + '/state' : '/_head/' + thread
+        );
+        assert.ok(head.ok);
+        const state = await head.json();
+        if (realNative) {
+          const history = state.values.messages;
+          assert.equal(history.at(-1).id, prior);
+          assert.equal(history.at(-3).id, id);
+          assert.equal(history.at(-3).content, content);
+          checkpoint = state.checkpoint.checkpoint_id;
+        } else {
+          assert.equal(state.id, prior);
+          assert.equal(state.revision, digest(acknowledgement));
+          checkpoint = state.branch;
+        }
+        assert.ok(checkpoint && checkpoint !== 'root');
+      }
+      panel = { id, revision: digest(content) };
+    },
     async edit(id: string, value: number, kind: Scenario) {
       // AG-UI can resolve submit on RUN_FINISHED ahead of HTTP EOF.
       await Promise.all([...draining]);
@@ -435,7 +498,7 @@ export async function receiver(
       approved = id;
       markers.push(value);
       // Chromium uses the mounted Chat view as its only source of values.
-      pending = browser ? undefined : await capture(id, value);
+      pending = browser ? undefined : capture(id, value);
       scenario = kind;
       return pending;
     },

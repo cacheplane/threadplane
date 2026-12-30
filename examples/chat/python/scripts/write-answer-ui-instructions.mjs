@@ -30,8 +30,7 @@ const command = given.length
   : [
       process.execPath,
       resolve(repoRoot, 'node_modules/tsx/dist/cli.mjs'),
-      'package/cli.ts',
-      'instructions',
+      'eval/legacy/cli.ts',
     ];
 
 function refuse(reason) {

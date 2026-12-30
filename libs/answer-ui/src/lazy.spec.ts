@@ -198,6 +198,11 @@ test('what a page loads to compile a block has no instructions for a model', () 
   );
 });
 
+test('the public compiler cannot load benchmark selectors', () => {
+  const files = staticGraph('compiler-api.ts').files;
+  expect(files.filter(file => /\/eval\/|\/server\/(agent-intent|capabilities|conversation|semantics)\.ts$/.test(file))).toEqual([]);
+});
+
 // The framework entries ship as separate modules, so every package they
 // name is resolved from this package by the consumer's package manager.
 test.each(['react.ts', 'angular.ts'])(

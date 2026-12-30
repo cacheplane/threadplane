@@ -1,14 +1,14 @@
 import type {
   AnswerUiAgentContext,
   AnswerUiCapability,
-  AnswerUiControlKind,
   AnswerUiFollowUp,
   AnswerUiFollowUpProposal,
   AnswerUiInstructionPlan,
   AnswerUiProposal,
   AnswerUiSemanticIntent,
   AnswerUiSemanticProposal,
-} from '../src/settings';
+} from './types';
+import type { AnswerUiControlKind } from '../../src/settings';
 
 const kinds = new Set<AnswerUiControlKind>(['number', 'toggle', 'choice', 'text', 'action', 'drag', 'scrub']);
 

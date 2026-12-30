@@ -35,7 +35,7 @@ from threadplane.middleware.answer_ui.receiver import (
     worker_controls,
 )
 
-from proof_controls import SLIDER, BrokerClient, committed_prefix, provider_digest
+from proof_controls import BrokerClient, committed_prefix, scripted_answer, writer_messages
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "ag-ui/python"))
 from src.streaming.edit_forking_agent import EditForkingAgent
@@ -146,8 +146,9 @@ class ScriptedModel(BaseChatModel):
         turn = current.get()
         if not turn.active or messages[-1].id != turn.prompt:
             raise RuntimeError("expired model scope")
-        digest = provider_digest(messages, turn.controls)
+        text, digest = scripted_answer(messages, turn.controls)
         if turn.unsafe_value is not None:
+            text = "Applied."
             digest = fingerprint(turn.unsafe_value)
         report = {
             "thread": turn.thread,
@@ -155,9 +156,6 @@ class ScriptedModel(BaseChatModel):
             "mode": turn.mode,
             "digest": digest,
         }
-        text = "Applied." if digest else "Plain."
-        if not digest and messages[-1].content == "Show slider":
-            text = SLIDER
         try:
             response = await self._broker.post("/observed", json=report)
             if response.status_code != 204:
@@ -168,7 +166,8 @@ class ScriptedModel(BaseChatModel):
         if not turn.active:
             raise RuntimeError("expired model scope")
         for part in (text[:2], text[2:]):
-            yield ChatGenerationChunk(message=AIMessageChunk(content=part))
+            if part:
+                yield ChatGenerationChunk(message=AIMessageChunk(content=part))
 
 
 class Probe:
@@ -269,7 +268,7 @@ class Probe:
             turn.unsafe_value = state.get("unsafe_input", {}).get("value")
         elif state["gen_ui_mode"] != turn.mode:
             raise RuntimeError("stale mode")
-        answer = await self.model.ainvoke(state["messages"], config=config)
+        answer = await self.model.ainvoke(writer_messages(state["messages"]), config=config)
         return {"messages": [answer]}
 
     async def admit(self, body, stack):

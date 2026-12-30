@@ -1,7 +1,7 @@
 /** Compare inferred and independently labeled specialist groups on the same open conversations. */
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog } from './legacy/index';
 import type { ReplyReport } from './describe.mts';
 import { arm, score, validateFrozen, type FrozenReply, type Saved } from './frozen.mts';
 import type { Question } from './generate.mts';

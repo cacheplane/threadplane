@@ -20,7 +20,7 @@ export default function Page() {
       bundle="chat"
       action="Get started"
       setup="Add Answer UI to chat"
-      prompt="On the server, add messageInstructions(questions) from @threadplane/answer-ui/compiler to the existing model call. Pass the user’s questions in order, including the current one. Return a Markdown assistant message with a top-level answer-ui-v1 block. Start with $650 saved toward $2,500. Add a monthly deposit slider from $10 to $300 in $10 steps, starting at $90. Show the whole months remaining, rounded up, without interest or withdrawals. Validate the reply with compileMessage(text) and check that $90 gives 21 months and $150 gives 13."
+      prompt="On the server, use createAnswerUi().prepare() and answerUiMessages from @threadplane/middleware/langgraph to prepare the existing model call. Keep the original conversation in graph state. Return a Markdown assistant message with a top-level answer-ui-v1 block. Start with $650 saved toward $2,500. Add a monthly deposit slider from $10 to $300 in $10 steps, starting at $90. Show the whole months remaining, rounded up, without interest or withdrawals. Validate the reply with compileMessage(text) and check that $90 gives 21 months and $150 gives 13."
     />
   );
 }

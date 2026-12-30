@@ -8,12 +8,11 @@
  */
 import { readFileSync } from 'node:fs';
 import { answerUiLimits } from '@threadplane/content/messages';
-import { capabilityCatalog, selectInstructions } from '../server/capabilities';
+import { capabilityCatalog, selectInstructions, type AnswerUiSelection } from './legacy/index';
 import type { Answer } from './generate.mts';
 import { isHeld, loadMatrix } from './matrix.mts';
 import { readReply } from './reply';
 import { needsControls, replyInspector } from './rendered';
-import type { AnswerUiSelection } from '../src/settings';
 
 const counts = () => ({ direct: 0, downstreamOnly: 0, unaffected: 0 });
 

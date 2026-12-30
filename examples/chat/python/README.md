@@ -19,11 +19,16 @@ npx nx run examples-chat-python:verify-providers
 ```
 
 The runner starts a local aimock server for each provider. The graph streams
-two calculators, receives a typed 450-mile follow-up and answers a
+two calculators, receives a follow-up about the slider and answers a
 separate question using document search. The test checks the stream, history,
 question text, tool results, citations and all four requests per provider.
 The replies come from [committed fixtures](../angular/e2e/fixtures). This
 checks the integration. It cannot measure a model's reasoning or availability.
+
+In replay, the test receiver supplies 450 miles to the provider's private
+copy of the follow-up. The original question stays unchanged in history.
+The ordinary example endpoint keeps controls local. Type the distance
+in your question when using that endpoint.
 
 The Angular and React browser suites default to OpenAI replay. To exercise
 the Anthropic Messages API locally, run either command from the repository
@@ -201,10 +206,10 @@ To refresh both historical benchmark resources after reviewing a language change
 npx nx run examples-chat-python:answer-ui-instructions
 ```
 
-The target checks the output of `instructions --message` and
-`instructions --catalog` before replacing either file. The smoke tests in
-`tests/test_generative_ui_routing.py` check both files against the engine
-and compare Python selection with `instructions --turns -`.
+The target uses the repository-only `libs/answer-ui/eval/legacy/cli.ts`
+to check both outputs before replacing either file. The smoke tests in
+`tests/test_generative_ui_routing.py` compare Python selection with the
+same historical policies. The packaged CLI only exports static instructions.
 
 ### Correcting a block
 

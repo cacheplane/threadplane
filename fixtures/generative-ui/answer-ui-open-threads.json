@@ -1,0 +1,110 @@
+[
+  {
+    "id": "trace-sum",
+    "review": "Does the trace distinguish visiting an item from adding it?",
+    "turns": [
+      {"say":"Trace a running sum over [3, 8, 2]. Explain step one and let me scrub the number of items already added.","source":"plan","selection":["execution"],"format":"prose+block","exactText":"After one item the sum is 3.","mustBeTrue":[{"control":"Items added","from":1,"to":3,"metric":"Sum","before":"3","after":"13"}]},
+      {"say":"At step two, give only the sum.","source":"plan","selection":[],"format":"prose","exactText":"11"},
+      {"say":"Now start at step two and trace the product instead. Just the interactive trace.","source":"plan","selection":["execution"],"format":"block","mustBeTrue":[{"control":"Items multiplied","from":2,"to":3,"metric":"Product","before":"24","after":"48"}]}
+    ]
+  },
+  {
+    "id": "join-costs",
+    "review": "Is it clear that costs belong to orders and tags belong to matches?",
+    "turns": [
+      {"say":"Orders A and B cost 7 and 5. Print the total before joining any tags, digits only.","source":"core","selection":[],"format":"prose","exactText":"12"},
+      {"say":"An inner join finds two tags for A and one for B. Explain the inflated sum and let me vary how many tags match A.","source":"tool","selection":["records"],"format":"prose+block","exactText":"The join counts A twice.","mustBeTrue":[{"control":"A matches","from":2,"to":4,"metric":"Joined cost","before":"19","after":"33"}]},
+      {"say":"Keep two matches for A. Show only a report varying B's matches, starting with one.","source":"plan","selection":["records"],"format":"block","mustBeTrue":[{"control":"B matches","from":1,"to":4,"metric":"Joined cost","before":"19","after":"34"}]}
+    ]
+  },
+  {
+    "id": "utf8-cart",
+    "review": "Does the answer specify precomposed text without confusing bytes with letters?",
+    "turns": [
+      {"say":"Just a counter for the UTF-8 byte length of repeated precomposed é. Start with three copies.","source":"plan","selection":["encoding"],"format":"block","mustBeTrue":[{"control":"Copies","from":3,"to":5,"metric":"Bytes","before":"6","after":"10"}]},
+      {"say":"Explain and show it again with the euro sign, starting with two copies.","source":"plan","selection":["encoding"],"format":"prose+block","exactText":"Each euro sign takes three UTF-8 bytes.","mustBeTrue":[{"control":"Copies","from":2,"to":5,"metric":"Bytes","before":"6","after":"15"}]},
+      {"say":"How many bytes for four euro signs? Only digits.","source":"plan","selection":[],"format":"prose","exactText":"12"}
+    ]
+  },
+  {
+    "id": "tile-edge",
+    "review": "Is the square drawn to scale at both settings?",
+    "turns": [
+      {"say":"Draw a square and let me change its side, initially 4 cm. Explain the area rule.","source":"plan","selection":["geometry"],"format":"prose+block","exactText":"Multiply the side length by itself.","element":"rect","mustBeTrue":[{"control":"Side","from":4,"to":8,"metric":"Area","before":"16","after":"64"}]},
+      {"say":"Instead show only the drawing and perimeter calculator, starting with a 6 cm side.","source":"plan","selection":["geometry"],"format":"block","element":"rect","mustBeTrue":[{"control":"Side","from":6,"to":8,"metric":"Perimeter","before":"24","after":"32"}]},
+      {"say":"New topic. Type only the last month of the year in English.","source":"plan","selection":[],"format":"prose","exactText":"December"}
+    ]
+  },
+  {
+    "id": "drone-time",
+    "review": "Are signed position and total distance clearly distinguished?",
+    "turns": [
+      {"say":"A drone starts at 12 m and moves at -3 m/s. Position at 2 seconds, just the number.","source":"core","selection":[],"format":"prose","exactText":"6"},
+      {"say":"Show me just its position calculator with a time slider starting at 2 seconds.","source":"plan","selection":["kinematics"],"format":"block","mustBeTrue":[{"control":"Seconds","from":2,"to":6,"metric":"Position","before":"6","after":"-6"}]},
+      {"say":"Explain why distance stays positive and give me the distance slider starting at 3 seconds.","source":"plan","selection":["kinematics"],"format":"prose+block","exactText":"Distance uses the magnitude of velocity.","mustBeTrue":[{"control":"Seconds","from":3,"to":6,"metric":"Distance","before":"9","after":"18"}]}
+    ]
+  },
+  {
+    "id": "pie-eighths",
+    "review": "Are the equal portions easy to count?",
+    "turns": [
+      {"say":"A pie has eight equal slices. Show only a slider for slices eaten, initially three, and the fraction left in eighths.","source":"default","selection":["quantities"],"format":"block","mustBeTrue":[{"control":"Eaten","from":3,"to":8,"metric":"Left","before":"5/8","after":"0/8"}]},
+      {"say":"What fraction remains after two slices? Reduced fraction only.","source":"plan","selection":[],"format":"prose","exactText":"3/4"},
+      {"say":"Explain the denominator and let me change the number left, starting with six. Give the percentage too.","source":"plan","selection":["quantities"],"format":"prose+block","exactText":"Eight equal slices make a whole.","mustBeTrue":[{"control":"Slices left","from":6,"to":8,"metric":"Percent","before":"75%","after":"100%"}]}
+    ]
+  },
+  {
+    "id": "cafe-timer",
+    "review": "Can the reader tell which part of the shift is unavailable?",
+    "turns": [
+      {"say":"I have a 90 minute cafe shift with 10 minutes for setup. Explain the time left and give me a setup slider.","source":"plan","selection":["quantities"],"format":"prose+block","exactText":"Setup leaves 80 minutes for service.","mustBeTrue":[{"control":"Setup","from":10,"to":30,"metric":"Service minutes","before":"80","after":"60"}]},
+      {"say":"Add a fixed 15 minute break and use the original setup time. Just the new service minutes.","source":"plan","selection":[],"format":"prose","exactText":"65"},
+      {"say":"Keep the ten-minute setup fixed. Only a calculator varying break length from that last schedule.","source":"default","selection":["quantities"],"format":"block","mustBeTrue":[{"control":"Break","from":15,"to":30,"metric":"Service minutes","before":"65","after":"50"}]}
+    ]
+  },
+  {
+    "id": "blue-code",
+    "review": "Does the displayed swatch correspond to the reported hex code?",
+    "turns": [
+      {"say":"Just a swatch with a blue slider for #224410 and an uppercase hex readout.","source":"plan","selection":["color"],"format":"block","element":"box","mustBeTrue":[{"control":"Blue","from":16,"to":255,"metric":"Hex","before":"#224410","after":"#2244FF"}]},
+      {"say":"How do I make it brighter by varying only green? Explain and show the green slider using the original swatch.","source":"plan","selection":["color"],"format":"prose+block","exactText":"Increase green while keeping red and blue fixed.","element":"box","mustBeTrue":[{"control":"Green","from":68,"to":255,"metric":"Hex","before":"#224410","after":"#22FF10"}]},
+      {"say":"At green 128, return the hex code alone.","source":"plan","selection":[],"format":"prose","exactText":"#228010"}
+    ]
+  },
+  {
+    "id": "ticket-copy",
+    "review": "Does the second revision preserve the meaning of the event notice?",
+    "turns": [
+      {"say":"Correct 'Tickets is ready.' and return only the sentence.","source":"core","selection":[],"format":"prose","exactText":"Tickets are ready."},
+      {"say":"Explain the fix and let me compare the original to the correction. Start on version 1, the original.","source":"plan","selection":["revision"],"format":"prose+block","exactText":"Tickets takes a plural verb.","mustBeTrue":[{"control":"Version","from":1,"to":2,"metric":"Copy","before":"Tickets is ready.","after":"Tickets are ready."}]},
+      {"say":"Now show only the comparison between that correction and 'Your tickets are ready.' Start on the correction.","source":"plan","selection":["revision"],"format":"block","mustBeTrue":[{"control":"Version","from":1,"to":2,"metric":"Copy","before":"Tickets are ready.","after":"Your tickets are ready."}]}
+    ]
+  },
+  {
+    "id": "garden-bars",
+    "review": "Do the bars remain legible and in the requested order?",
+    "turns": [
+      {"say":"My beds grew 4, 9 and 6 tomatoes. State the largest count and show a bar chart with a bed selector starting on bed 2.","source":"core","selection":[],"format":"prose+block","exactText":"Bed 2 grew 9 tomatoes.","element":"chart:bar","mustBeTrue":[{"control":"Bed","from":2,"to":3,"metric":"Tomatoes","before":"9","after":"6"}]},
+      {"say":"Update the first count to 7. Only the chart and selector, starting on bed 1.","source":"plan","selection":[],"format":"block","element":"chart:bar","mustBeTrue":[{"control":"Bed","from":1,"to":3,"metric":"Tomatoes","before":"7","after":"6"}]},
+      {"say":"What's the new total? Digits only.","source":"core","selection":[],"format":"prose","exactText":"22"}
+    ]
+  },
+  {
+    "id": "compass-ferry",
+    "review": "Is the bearing convention clear to someone reading a compass?",
+    "turns": [
+      {"say":"If a ferry heads east, what is the bearing clockwise from north? Only digits.","source":"plan","selection":[],"format":"prose","exactText":"90"},
+      {"say":"Just a calculator for its bearing after clockwise quarter turns. Start with one turn.","source":"plan","selection":["direction"],"format":"block","mustBeTrue":[{"control":"Turns","from":1,"to":4,"metric":"Bearing","before":"180","after":"90"}]},
+      {"say":"Reverse the turns and start with two. Explain the rotation and include the calculator.","source":"tool","selection":["direction"],"format":"prose+block","exactText":"Each counterclockwise turn subtracts 90 degrees.","mustBeTrue":[{"control":"Turns","from":2,"to":4,"metric":"Bearing","before":"270","after":"90"}]}
+    ]
+  },
+  {
+    "id": "crate-orders",
+    "review": "Do both inputs have clear units?",
+    "turns": [
+      {"say":"Show only a crate calculator. Start at two crates with three jars each and let me adjust both counts up to five.","source":"core","selection":[],"format":"block","mustBeTrue":[{"control":"Crates","from":2,"to":5,"metric":"Jars","before":"6","after":"15"},{"control":"Per crate","from":3,"to":5,"metric":"Jars","before":"6","after":"10"}]},
+      {"say":"With three jars in each of four crates, give the total alone.","source":"plan","selection":[],"format":"prose","exactText":"12"},
+      {"say":"Switch to sale prices. Each jar costs 2 dollars. State the total for those twelve jars and add a quantity slider.","source":"core","selection":[],"format":"prose+block","exactText":"Twelve jars cost 24 dollars.","mustBeTrue":[{"control":"Quantity","from":12,"to":20,"metric":"Dollars","before":"24","after":"40"}]}
+    ]
+  }
+]

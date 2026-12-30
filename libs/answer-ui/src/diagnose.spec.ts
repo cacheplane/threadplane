@@ -3,7 +3,7 @@ import { diagnostics, guidedInstructions, routedInstructions } from '../eval/dia
 import type { Answer } from '../eval/generate.mjs';
 import { isHeld, loadMatrix, questionsFor } from '../eval/matrix.mjs';
 import { references } from '../eval/reference.mjs';
-import { capabilityCatalog, selectInstructions } from '../server/capabilities';
+import { capabilityCatalog, selectInstructions } from '../eval/legacy/index';
 
 const matrix = loadMatrix();
 const open = matrix.find(t => t.id === 'text-encoding-01');

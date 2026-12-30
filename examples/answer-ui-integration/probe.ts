@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
 import { createSession as langgraph } from '@threadplane/langgraph';
 import { createSession as agui } from '@threadplane/ag-ui';
@@ -6,7 +7,29 @@ import { Broker, checkBroker, listen, marker } from './broker';
 import { start, type Host } from './host';
 import { receiver, type Receiver, type Scenario, type Path } from './receiver';
 import { digest, slider } from './slider';
-import { browserTest } from './browser';
+import { browserTest, closeBrowser } from './browser';
+import { cube, panel } from './node/journeys';
+import type { Journey } from './browser-client';
+
+const { values: flags } = parseArgs({
+  options: { case: { type: 'string' }, journeys: { type: 'boolean' } },
+});
+const journeys: Journey[] = [
+  { name: 'cube-window', prompts: cube.prompts, replies: cube.replies },
+  ...panel.cases.map((item) => ({
+    name: 'panel-width' as const,
+    prompts: [panel.initial, item.message, panel.question],
+    replies: [panel.block, panel.acknowledgement, item.expected],
+    sliderFirst: item.sliderFirst,
+  })),
+];
+assert.equal(journeys.length, 5);
+const selected = journeys.filter(
+  (item) => flags.case === undefined || item.name === flags.case
+);
+assert.ok(selected.length, 'Choose --case=cube-window or --case=panel-width.');
+const journeysOnly = flags.journeys || flags.case !== undefined;
+let verified = 0;
 
 const routes = new Map<string, typeof fetch>();
 const broker = new Broker();
@@ -19,7 +42,7 @@ async function read(host: Host, r: Receiver, path: string, data?: object) {
   return JSON.parse(text);
 }
 
-async function audit(host: Host, r: Receiver, extra = 0) {
+async function audit(host: Host, r: Receiver, extra = 0, packets?: number) {
   await r.drain();
   const path = '/threads/' + r.thread;
   if (host.kind === 'native') {
@@ -32,7 +55,7 @@ async function audit(host: Host, r: Receiver, extra = 0) {
   const report = await read(
     host,
     r,
-    '/_audit/' + r.thread + '?digest=' + digest(r.markers[0])
+    '/_audit/' + r.thread + '?digest=' + digest(r.markers[0] ?? 731)
   );
   assert.deepEqual(report.leaks, []);
   assert.ok(
@@ -43,7 +66,7 @@ async function audit(host: Host, r: Receiver, extra = 0) {
   if (host.kind === 'native')
     assert.equal(report.queued, r.turns.length + extra);
   if (host.kind !== 'agui') assert.ok(report.traces >= r.turns.length);
-  r.assertClean();
+  r.assertClean(packets);
   return report;
 }
 
@@ -209,7 +232,75 @@ async function test(host: Host, path: Path, scenario: Scenario) {
   }
 }
 
+async function checkJourneys(host: Host, path: Path) {
+  for (const framework of ['angular', 'react'] as const) {
+    for (const item of selected) {
+      const panel = item.name === 'panel-width';
+      const r = await receiver(host, path, broker);
+      try {
+        console.log(
+          'Checking',
+          host.kind,
+          path,
+          framework,
+          item.name,
+          item.sliderFirst === undefined
+            ? ''
+            : item.sliderFirst
+            ? 'slider first'
+            : 'message first'
+        );
+        await browserTest(path, r, 731, framework, item);
+        const writes = broker.seen.filter((event) => event.thread === r.thread);
+        assert.deepEqual(
+          writes.map((event) => event.turn),
+          r.turns
+        );
+        assert.deepEqual(
+          writes.map((event) => event.digest),
+          [null, null, panel ? digest(731) : null]
+        );
+        assert.equal(r.references.length, Number(panel));
+        await audit(host, r, 0, Number(panel));
+        for (const [turn, reply] of item.replies.entries()) {
+          const format = reply.startsWith('```')
+            ? 'block'
+            : reply.includes('```')
+            ? 'mixed'
+            : 'text';
+          const source = panel ? 'core' : 'plan';
+          const capabilities = panel ? [] : cube.selections[turn];
+          console.log(
+            JSON.stringify({
+              framework,
+              host: host.kind,
+              path,
+              case: item.name,
+              turn: turn + 1,
+              source,
+              capabilities,
+              writers: 1,
+              selectionCalls: 0,
+              format,
+              ...(panel &&
+                turn === 2 && {
+                  saidSince: item.sliderFirst ? 1 : 0,
+                  result: reply,
+                }),
+            })
+          );
+        }
+        verified++;
+      } finally {
+        await r.close();
+      }
+    }
+  }
+}
+
 async function matrix(host: Host, path: Path) {
+  await checkJourneys(host, path);
+  if (journeysOnly) return;
   const begin = broker.outcomes.length;
   const pair = await Promise.allSettled([
     test(host, path, 'apply'),
@@ -286,24 +377,30 @@ async function main() {
     return route(input, init);
   };
   try {
-    await checkBroker(broker, service.url);
+    if (!journeysOnly) await checkBroker(broker, service.url);
     for (const kind of ['native', 'agui', 'node'] as const) {
       console.log('Starting ' + kind);
       const host = await start(kind, broker, service.url);
       try {
-        await host.selfTest();
+        if (!journeysOnly) await host.selfTest();
         if (kind !== 'agui') await matrix(host, 'native');
         if (kind !== 'native') await matrix(host, 'agui');
       } finally {
         await host.stop();
       }
     }
+    assert.equal(verified, 8 * selected.length);
+    console.log(
+      'Verified',
+      verified,
+      'three-turn browser journeys in eight combinations.'
+    );
     assert.deepEqual(service.failures, []);
     assert.equal(broker.entries.size, 0);
   } finally {
     globalThis.fetch = original;
     clearInterval(timer);
-    await service.close();
+    await Promise.all([service.close(), closeBrowser()]);
   }
 }
 main().catch((error) => {

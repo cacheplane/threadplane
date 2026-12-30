@@ -19,9 +19,9 @@ Run `npx nx serve answer-ui` from the workspace root and open [the playground](h
 
 ### Inspect replies and compare policies
 
-Open [DevTools](http://127.0.0.1:4328/devtools.html) in the local playground. Pick a turn and press **Replay** to compile its Markdown in the browser. The examples use simulated timing. A saved collection uses its recorded stream marks when present. Pause while a control appears, change it and resume. Choose the next turn to inspect how the current policies interpret the locally rendered controls. Switching turns disposes the prior workers. The original reply stays unchanged.
+Open [DevTools](http://127.0.0.1:4328/devtools.html) in the local playground. Pick a turn and press **Replay** to compile its Markdown in the browser. The examples use simulated timing. A saved collection uses its recorded stream marks when present. Pause while a control appears, change it and resume. Choose the next turn to inspect how the historical benchmark policies interpret the locally rendered controls. Switching turns disposes the prior workers. The original reply stays unchanged.
 
-Open a JSON answer collection from an open run to inspect final and intermediate agent decisions, original text, timing and any recorded usage or instructions. The page keeps files in memory and makes no model requests. Only open trusted recordings. The comparison reconstructs instructions using the current catalog and local replay evidence. A missing final invocation contributes no proposal. A local edit cannot predict what a model would have generated.
+Open a JSON answer collection from an open run to inspect final and intermediate agent decisions, original text, timing and any recorded usage or instructions. The page keeps files in memory and makes no model requests. Only open trusted recordings. The comparison reconstructs instructions using the benchmark catalog and local replay evidence. A missing final invocation contributes no proposal. A local edit cannot predict what a model would have generated.
 
 Open one or two JSON score reports from `eval/golden.mts` or `eval/proposals.mts` for a side-by-side comparison. Only aggregate counts are displayed. Deltas require matching panel fingerprints, diagnostic conditions, run counts and denominators. Mapped groups measure agreement with labeled subjects. The edit count measures visible output changes, not factual correctness. Keep held collections out of the inspector.
 
@@ -80,24 +80,36 @@ Run `npx nx test answer-ui --testFile=src/view/compositions.spec.ts` to compile 
 
 ## Evaluate natural questions
 
+**Preview verification is offline.** The [existing agent](design/agents.md#keep-the-existing-tool-loop) gets core instructions and developer defaults, or selected groups from its own planner or server tools. Preparation makes no model request. The [TypeScript benchmark](eval/legacy/cli.ts) and [Python benchmark](../../examples/chat/python/scripts/answer_ui_benchmarks.py) preserve earlier policies for comparison. Keep their prompts, fixtures and flags out of application code and deployments.
+
+Run these checks from the workspace root after [setting up the loopback workers](../../examples/answer-ui-integration/README.md). The first two verify the shared catalog and normalized TypeScript and Python preparation. The next two exercise scripted replies and the public Chat clients. Provider checks use local aimock fixtures.
+
+```sh
+npx nx run answer-ui:check-agent-catalog
+node scripts/react-parity/verify-answer-ui-preparation.mjs
+npx nx run answer-ui:verify-trajectories
+npx nx run examples-answer-ui-integration:probe
+AIMOCK_MODE=replay npx nx run examples-chat-python:verify-providers
+AIMOCK_MODE=replay npx nx run examples-answer-ui-integration:verify-providers
+```
+
+The Python chat replay makes four fixture requests per provider. A private settings note supplies 450 miles without changing the user's words, then a Markdown search checks the tool round trip. The separate planner replay makes six fixture requests per provider and language. It checks a valid selection, malformed optional data and an Answer UI search, each with an answer. A pass checks request construction and recorded behavior. It cannot establish live model quality or authorize a deployment to share controls.
+
 For visual review, run `ANSWER_UI_SCREENSHOTS="$PWD/output/playwright/answer-ui" npx nx run answer-ui:e2e-view`. The browser check saves the two inspectors at 320 and 720 pixels in each theme and framework. It also checks keyboard navigation, disabled controls, readout changes, contrast and overflow without requiring screenshots.
 
-For a paired test, freeze one catalog and one question export. Use separate outputs for each policy. `--catalog` runs the default rules, `--catalog --agent-intent` delegates every turn to the answering model with the core instructions, and `--catalog --model-intent` runs the older hybrid. Keep the model and reasoning effort fixed. The `--agent-intent` comparison measures the default when no host proposal exists. It cannot measure a separate intent prediction or isolate the effect of removing specialized component hints.
+For historical comparisons in `eval/generate.mts`, freeze one catalog and one question export. Use separate outputs for each policy. `--catalog` runs the earlier rules, `--catalog --agent-intent` delegates to the answering model and `--catalog --model-intent` runs the hybrid. These are evaluator flags. The packaged CLI rejects dynamic selection. Use [the benchmark export](#replay-the-references) only with matching historical recordings.
 
 ### Follow an edit through chat
 
 The [panel fixture](../../fixtures/generative-ui/answer-ui-trajectory.json) changes a slider before or after a typed width. The last question asks about three panels, while the UI displays two. Check that changing the order changes the answer only when the message supplied a different width.
 
-1. Run the [shared client scenarios](demo/panel-trajectory.ts) with `npx nx test examples-chat-react --testFile=src/answer-ui-trajectory.spec.tsx` and `npx nx test examples-chat-angular --testFile=src/app/shell/demo-shell.component.spec.ts`. Both mount the actual view with QuickJS in jsdom. Inspect the recorded submission. An extra `read(turn)` changes the send count.
-2. Run `npx nx test examples-chat-python`. A fake model captures the instructions and the settings attached to the request. Check `messages_since_moved` even when the immediately preceding reply had no controls. The [Python guide](../../examples/chat/python/README.md) covers the opt-in paid continuation.
-3. Identify the first mismatch. If the browser sent the wrong count, check event order. If the count changed before reaching the model, check the adapter. With a correct input, grade the actual reply. Only grade a separate format decision when the planner made one.
+1. Run the [shared client scenarios](demo/panel-trajectory.ts) with `npx nx test examples-chat-react --testFile=src/answer-ui-trajectory.spec.tsx` and `npx nx test examples-chat-angular --testFile=src/app/shell/demo-shell.component.spec.ts`. These demos keep edits local. Check that submissions preserve the requested mode and omit control data.
+2. Run `npx nx run examples-answer-ui-integration:test --case=panel-width`. Only these local test sessions declare a verified receiver. A slider edit to 731 followed by a typed 320 gives `saidSince: 1` and 960 pixels. Reversing the order gives `saidSince: 0` and 2193 pixels. A comment about units leaves the width unchanged.
+3. Run `npx nx run examples-answer-ui-integration:test --case=cube-window` to check planner delivery separately. The user types 2.25. The one-digit reply must be exactly `3`. Moving the camera or the cut stays local.
 
 ### Control evaluation costs
 
-To test the agent and both provider clients without a key, run
-`npx nx run examples-chat-python:verify-providers` from the workspace root
-after [setting up Python](../../examples/chat/python/README.md#setup).
-The same conversations replay through aimock for OpenAI and Anthropic.
+**Paid collection is paused.** Use the [offline checks](#evaluate-natural-questions) for this preview. The paid procedures below describe earlier experiments. Before resuming, require separate approval and verify whole-stage cost limits and a shared stop on quota exhaustion across workers. A per-attempt reservation alone cannot establish either guarantee.
 
 Use the [offline reference check](#run-the-everyday-conversations) for rendering and interaction changes. Reuse saved answer files for scorer changes. A recorded reply cannot measure a change to the instructions the model saw.
 
@@ -308,14 +320,14 @@ OUT=$(mktemp -d)
 node eval/matrix.mts stats --suite everyday
 node eval/matrix.mts questions "$OUT/questions.json" --suite everyday --part open \
   --ids code-reading-02,testing-07,fractions-ratios-03,data-probability-04,science-cloud-cover,editing-clarity-01
-node --import tsx package/cli.ts instructions --catalog > "$OUT/catalog.json"
+node --import tsx eval/legacy/cli.ts --catalog > "$OUT/catalog.json"
 ```
 
 The [capability selection conversations](eval/matrix/programming/capability-selection.json) pair a request to explore a problem with requests for a single value, code or a standalone view. Export them separately with `--suite everyday --part open --area capability-selection`. The [paired follow-ups](eval/matrix/programming/conversation-routing.json) repeat the same final question after two different requests. Use `--suite everyday --part open --area conversation-routing` to compare each pair. The first question may ask for a test value, a demonstration, or a standalone tool.
 
 For a change of format within the same task, export `--ids followup-empty-tags,followup-wave-spacing,followup-card-layers,followup-patch-sizes`. These four open conversations cover all six switches between prose, a standalone block and a block with an explanation. In the wave comparison, check that doubling the adjustable frequency halves its crest spacing while the 2 Hz reference stays fixed.
 
-Freeze the catalog before collecting any answers. The generator uses up to three user turns. For a catalog with rendered rules it runs the preceding reply's complete blocks in the isolated guest and checks the enabled controls on their initial frames. Failed blocks provide no controls. Scoring edits never feed back into generation. The saved conversations measure untouched frames. The renderer tests exercise changes between messages. Ordinary generation never reads the target format or interaction rubric. When comparing catalogs, rerun the entire conversation if a selection changes. The generator records the length of the selected instructions for each turn as `instructionUnits` in UTF-16 code units. For the full static baseline, generate `instructions --message` into a text file, pass that file instead and omit `--catalog`.
+Freeze the catalog before collecting any answers. The generator uses up to three user turns. For a catalog with rendered rules it runs the preceding reply's complete blocks in the isolated guest and checks the enabled controls on their initial frames. Failed blocks provide no controls. Scoring edits never feed back into generation. The saved conversations measure untouched frames. The renderer tests exercise changes between messages. Ordinary generation never reads the target format or interaction rubric. When comparing catalogs, rerun the entire conversation if a selection changes. The generator records the length of the selected instructions for each turn as `instructionUnits` in UTF-16 code units. For the historical static baseline, write `node --import tsx eval/legacy/cli.ts --message` to a text file, pass that file instead and omit `--catalog`.
 
 The loop below replays two independent samples. For an approved collection of the six open examples, replace `--stage local` with `--stage dev --live --max-calls 17 --budget "$BUDGET"` after [checking the budget](#control-evaluation-costs). It uses the playground model and effort. For the chat example's default model, use `EVAL_MODEL=gpt-6.2-sol` and omit `--effort low`. This measures first replies before the chat server's optional correction pass.
 
