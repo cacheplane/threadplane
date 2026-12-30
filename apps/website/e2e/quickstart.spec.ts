@@ -4,9 +4,13 @@ import {
   REACT_INSTALL_COMMANDS,
 } from '../src/lib/installation';
 import { QUESTION, REPLY } from '../src/lib/quickstart-example';
+import { COFFEE_REPLY } from '../src/lib/quickstart-answer';
 import { expectDownload } from './fixtures/download';
 import { selectFramework } from './fixtures/framework-controls';
-import { documentationModes } from './fixtures/workspace-controls';
+import {
+  documentationModes,
+  selectWorkspaceMode,
+} from './fixtures/workspace-controls';
 
 test('Run keeps the quickstart open and switches the streaming app with the framework', async ({
   page,
@@ -36,6 +40,175 @@ test('Run keeps the quickstart open and switches the streaming app with the fram
 });
 
 for (const framework of ['angular', 'react'] as const) {
+  test(`${framework} chat changelog runs a new answer and waits on saved history`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 840 });
+    await page.goto(`/docs/${framework}/chat/getting-started/changelog`);
+    const demo = page.getByRole('figure', {
+      name: 'Answer UI in new and saved replies',
+    });
+    await expect(demo.locator('pre')).toHaveText(COFFEE_REPLY);
+    const chat = demo.locator('tp-quickstart-chat');
+    const slider = chat.getByRole('slider', { name: /Coffees/ });
+    await expect(chat).toContainText('$8');
+    for (let i = 0; i < 3; i++) await slider.press('ArrowRight');
+    await expect(chat).toContainText('$20');
+    await demo.getByRole('radio', { name: 'Saved thread' }).check();
+    const run = chat.getByRole('button', { name: 'Run', exact: true });
+    await expect(run).toBeVisible();
+    await expect(slider).toHaveCount(0);
+    await run.click();
+    await expect(chat).toContainText('$8');
+    await demo.getByRole('button', { name: 'Reset conversation' }).click();
+    await expect(run).toBeVisible();
+    await selectWorkspaceMode(page, 'Run');
+    const panel = page.getByRole('region', { name: 'Run workspace panel' });
+    await expect(panel.getByRole('slider', { name: /Coffees/ })).toBeVisible();
+  });
+
+  test(`${framework} chat installation keeps the commands and app in sync`, async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/docs/${framework}/chat/getting-started/installation`);
+    const commands =
+      framework === 'angular' ? INSTALL_COMMANDS : REACT_INSTALL_COMMANDS;
+    const picker = page.locator('.chat-install');
+    const example = page.locator('[data-install-path] .qs-example:visible');
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    const local =
+      framework === 'angular' ? 'provideFakeAgent' : 'createFakeAgentSession';
+    await expect(picker.getByRole('radio', { name: 'Local' })).toBeChecked();
+    for (const [setup, install, source] of [
+      ['LangGraph', commands.langgraph, '@threadplane/langgraph'],
+      ['AG-UI', commands.ag_ui, '@threadplane/ag-ui'],
+      ['Local', commands.fake, local],
+    ]) {
+      await picker.getByRole('radio', { name: setup }).check();
+      const packages = install.match(/@threadplane\/[a-z-]+/g);
+      const copy = picker.getByRole('button', { name: 'Copy code' });
+      await expect(copy).toHaveCount(2);
+      await copy.first().click();
+      await expect.poll(clipboard).toBe(install);
+      await copy.last().click();
+      await expect.poll(clipboard).toBe(`npm ls ${packages?.join(' ')}`);
+      await expect(example.locator('pre')).toContainText(source);
+    }
+    const chat = example.locator('tp-quickstart-chat');
+    await chat.getByRole('button', { name: 'Plan a day in Portland' }).click();
+    await expect(chat).toContainText(
+      'Start at Powell’s Books. Walk to the food carts.'
+    );
+    await expect(
+      chat.getByRole('status', { name: 'Session state' })
+    ).toContainText('success');
+    await example.getByRole('button', { name: 'Reset conversation' }).click();
+    await expect(
+      chat.getByRole('status', { name: 'Session state' })
+    ).toContainText('idle');
+    await selectWorkspaceMode(page, 'Run');
+    const run = page.getByRole('region', { name: 'Run workspace panel' });
+    await expect(run.getByRole('radio', { name: 'Instant' })).toBeChecked();
+  });
+
+  test(`${framework} coding agent prompts match the exported walkthrough and chat`, async ({
+    page,
+    context,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const path = `${framework}/chat/getting-started/coding-agents`;
+    const response = await page.request.get(`/api/markdown/${path}`);
+    expect(response.ok()).toBeTruthy();
+    const prompts = Array.from(
+      (await response.text()).matchAll(/^```text\n([\s\S]*?)\n```/gm),
+      ([, text]) => text
+    );
+    expect(prompts).toHaveLength(5);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/docs/${path}`);
+    const demo = page.getByRole('figure', {
+      name: 'Coding agent prompts and live chat',
+    });
+    const chat = demo.locator('tp-quickstart-chat');
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    const tasks = [
+      ['Build chat', 'instant'],
+      ['Test Stop', 'slow'],
+      ['Test errors', 'error'],
+    ] as const;
+    for (const [i, [label, reply]] of tasks.entries()) {
+      await demo.getByRole('radio', { name: label }).check();
+      await expect(chat).toHaveAttribute('data-scenario', reply);
+      await demo.getByRole('button', { name: 'Copy prompt' }).click();
+      await expect.poll(clipboard).toBe(prompts[i]);
+    }
+    for (const [i, adapter] of ['LangGraph', 'AG-UI'].entries()) {
+      await page.getByRole('tab', { name: adapter }).click();
+      await page
+        .getByRole('tabpanel')
+        .getByRole('button', { name: 'Copy prompt' })
+        .click();
+      await expect.poll(clipboard).toBe(prompts[i + tasks.length]);
+    }
+    await selectWorkspaceMode(page, 'Run');
+    const run = page.getByRole('region', { name: 'Run workspace panel' });
+    await expect(run.getByRole('radio', { name: 'Instant' })).toBeChecked();
+    await expect(run.locator('tp-quickstart-chat')).toHaveAttribute(
+      'data-framework',
+      framework
+    );
+  });
+
+  test(`${framework} chat without a backend shows stopped, complete and failed replies`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(
+      `/docs/${framework}/chat/getting-started/try-without-a-backend`
+    );
+    const demo = page.getByRole('figure', { name: 'Try a scripted reply' });
+    const chat = demo.locator('tp-quickstart-chat');
+    const state = chat.getByRole('status', { name: 'Session state' });
+    const send = chat.getByRole('button', { name: 'Plan a day in Portland' });
+
+    await send.click();
+    await chat.getByRole('button', { name: /^Stop/ }).click();
+    await expect(state).toContainText('aborted');
+    await expect(chat).toContainText('Start at Powell’s Books.');
+    await expect(chat).not.toContainText('food carts');
+
+    await demo.getByRole('radio', { name: 'Instant' }).check();
+    await send.click();
+    await expect(state).toContainText('success');
+    await expect(chat).toContainText(
+      'Start at Powell’s Books. Walk to the food carts.'
+    );
+
+    await demo.getByRole('radio', { name: 'Error' }).check();
+    await send.click();
+    await expect(state).toContainText('error');
+    await expect(chat).toContainText('The trip planner is offline.');
+    await demo.getByRole('button', { name: 'Reset conversation' }).click();
+    await expect(state).toContainText('idle');
+    await expect(send).toBeVisible();
+
+    await selectWorkspaceMode(page, 'Run');
+    const run = page.getByRole('region', { name: 'Run workspace panel' });
+    await expect(run.locator('tp-quickstart-chat')).toHaveAttribute(
+      'data-framework',
+      framework
+    );
+    await run.getByRole('radio', { name: 'Instant' }).check();
+    await run.getByRole('button', { name: 'Plan a day in Portland' }).click();
+    await expect(
+      run.getByRole('status', { name: 'Session state' })
+    ).toContainText('success');
+    await expect(run.locator('iframe')).toHaveCount(0);
+  });
+
   test(`${framework} quickstart sends, edits, stops and resets a scripted reply`, async ({
     page,
   }) => {

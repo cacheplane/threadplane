@@ -13,15 +13,25 @@ export function watchDocsActivation(host: HTMLElement, hold: () => void) {
   const onInput = (event: Event) => {
     const target = event.target;
     if (!(target instanceof Element) || !host.contains(target)) return;
-    if (event instanceof KeyboardEvent && event.key !== 'Enter' && event.key !== ' ')
+    const choice = target.closest('fieldset[data-docs-choice]');
+    if (
+      event instanceof KeyboardEvent &&
+      event.key !== 'Enter' &&
+      event.key !== ' ' &&
+      !(choice && event.key.startsWith('Arrow'))
+    )
       return;
-    const selector = event.type === 'focusin' ? 'a[href]' : 'a[href], summary, button';
+    const selector =
+      event.type === 'focusin'
+        ? 'a[href]'
+        : 'a[href], summary, button, fieldset[data-docs-choice]';
     if (target.closest(selector)) hold();
   };
   const events = ['focusin', 'pointerdown', 'keydown'] as const;
   for (const event of events) document.addEventListener(event, onInput, true);
   return () => {
-    for (const event of events) document.removeEventListener(event, onInput, true);
+    for (const event of events)
+      document.removeEventListener(event, onInput, true);
   };
 }
 

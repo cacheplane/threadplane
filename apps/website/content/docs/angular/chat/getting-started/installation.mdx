@@ -1,73 +1,235 @@
 ---
-description: Install @threadplane/angular and a LangGraph or AG-UI backend package, confirm the Angular and peer requirements, and render a first chat surface.
+title: Installation
+description: Install Threadplane in Angular 20–22, check your package versions, and send a message locally or through LangGraph or AG-UI.
 ---
 
-# Install Angular chat components
+# Install Threadplane for Angular
 
-Install `@threadplane/angular` at 0.4.0. Import
-`ChatComponent` from `@threadplane/angular/chat`. This is an import path inside
-the Angular package. The [stable 0.3.7 example](#stable-037) uses the older package names.
+In an Angular 20–22 app, choose **Local** to try chat without a server or pick your adapter.
 
-For `0.5.0-rc.6`, use the [Answer UI install command](/docs/angular/render/guides/answer-ui#install-the-matching-packages) for interactive answers or the [A2UI quickstart](/docs/angular/a2ui/getting-started/quickstart) for a form that loads on demand.
+<ChatInstall>
 
-Every Threadplane package is MIT-licensed. No Threadplane license key,
-registration or activation is required, including in CI and offline environments.
+<div data-install-path="local">
+
+```sh title="Install · Local"
+npm install --save-exact @threadplane/angular@0.4.0
+```
+
+```sh title="Check versions"
+npm ls @threadplane/angular
+```
+
+</div>
+
+<div data-install-path="langgraph">
+
+```sh title="Install · LangGraph"
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
+```
+
+```sh title="Check versions"
+npm ls @threadplane/angular @threadplane/langgraph
+```
+
+</div>
+
+<div data-install-path="ag-ui">
+
+```sh title="Install · AG-UI"
+npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
+```
+
+```sh title="Check versions"
+npm ls @threadplane/angular @threadplane/ag-ui
+```
+
+</div>
+
+</ChatInstall>
+
+Check for `0.4.0` next to each package and commit the lockfile. [Compare adapters](/docs/choosing-an-adapter).
+
+## Send a message
+
+Replace `src/app/app.ts`. Keep your root selector and class name. Run `npx ng serve`.
+
+<div data-install-path="local">
+
+Send **Plan a day in Portland** here or in your app. Each question gets the same reply.
+
+<div className="qs-example">
+
+```ts {9-15} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { provideFakeAgent } from '@threadplane/angular/testing';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  providers: [
+    provideFakeAgent({
+      tokens: [
+        'Start at Powell’s Books.',
+        ' Walk to the food carts.',
+      ],
+      delayMs: 0,
+    }),
+  ],
+  template: `
+    <main style="height: 100dvh">
+      <chat [agent]="agent" />
+    </main>
+  `,
+})
+export class App {
+  readonly agent = injectAgent();
+}
+```
+
+<InstallChatPreview framework="angular" />
+
+</div>
+
+`provideFakeAgent` supplies the reply. `injectAgent()` reads the agent from the root component. [Try a slow reply and an error](/docs/angular/chat/getting-started/try-without-a-backend).
+
+</div>
+
+<div data-install-path="langgraph">
+
+Start the example graph or set `apiUrl` and `assistantId` to match your server. Send **Plan a weekend in Portland.**
+
+<details className="chat-starter">
+<summary>Run the Portland graph without a model key</summary>
+
+Save both files in an empty folder. In a second terminal, use [uv](https://docs.astral.sh/uv/getting-started/installation/) to start LangGraph from that folder.
+
+<div className="chat-downloads">
+  <a className="qs-download" href="/quickstart/trip/graph.py" download="graph.py">Download graph.py</a>
+  <a className="qs-download" href="/quickstart/trip/langgraph.json" download="langgraph.json">Download langgraph.json</a>
+</div>
+
+```sh title="Start LangGraph"
+uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
+```
+
+The `trip` graph counts questions in a thread. The first answer is **Suggestion 1: Powell’s Books.**
+
+</details>
+
+<div className="qs-example">
+
+```ts {11-15} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { injectAgent, provideAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  providers: [
+    provideAgent({
+      createSession: async (context) => {
+        const { createSession } = await import('@threadplane/langgraph');
+        return createSession({
+          ...context,
+          apiUrl: 'http://localhost:2024',
+          assistantId: 'trip',
+        });
+      },
+    }),
+  ],
+  template: `
+    <main style="height: 100dvh">
+      <chat [agent]="agent" />
+    </main>
+  `,
+})
+export class App {
+  readonly agent = injectAgent();
+}
+```
+
+<img src="/screenshots/quickstart/angular-trip-first.png" width="832" height="1008" loading="lazy" alt="The Portland graph answers in Angular chat with Suggestion 1: Powell’s Books." />
+
+</div>
+
+Filter the **Network** panel by `runs/stream`. Send a follow-up and [compare the thread IDs](/docs/angular/chat/getting-started/quickstart#send-two-messages). Passing `...context` lets the adapter reuse the thread.
+
+</div>
+
+<div data-install-path="ag-ui">
+
+Start the example agent or set `url` to your AG-UI endpoint. Ask **Where should I start a day in Portland?**
+
+<details className="chat-starter">
+<summary>Run the example agent with an OpenAI key</summary>
+
+Save <a href="/quickstart/agent.py" download="agent.py">agent.py</a> in an empty folder. In a second terminal, run it there with [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```sh title="Start the agent"
+uv run agent.py
+```
+
+Enter your model ID and API key when prompted. Requests use your OpenAI account. Open your app on port `4200` so the browser can reach the example agent.
+
+</details>
+
+<div className="qs-example">
+
+```ts {11-14} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { injectAgent, provideAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatComponent],
+  providers: [
+    provideAgent({
+      createSession: async (context) => {
+        const { createSession } = await import('@threadplane/ag-ui');
+        return createSession({
+          ...context,
+          url: 'http://127.0.0.1:8000/agent',
+        });
+      },
+    }),
+  ],
+  template: `
+    <main style="height: 100dvh">
+      <chat [agent]="agent" />
+    </main>
+  `,
+})
+export class App {
+  readonly agent = injectAgent();
+}
+```
+
+<QuickstartRecording framework="angular" />
+
+</div>
+
+In **Network**, look for a `POST` to `/agent`. Watch the [AG-UI events](/docs/angular/ag-ui/getting-started/quickstart) update one assistant message. Your model may suggest a different stop.
+
+</div>
 
 ## Prerequisites
 
 Supported Angular majors: 20, 21, and 22.
 
-<Steps>
-<Step title="Angular 20–22">
-`@threadplane/angular/chat` uses Angular Signals, `input()`, and `contentChildren()`. Run `ng version` to confirm that your project uses Angular 20, 21, or 22.
-</Step>
-<Step title="Node.js compatibility">
-Use a Node.js version supported by the selected Angular major. Angular 22 supports Node.js ^22.22.3, ^24.15.0, or ^26.0.0. See the [Angular compatibility matrix](https://angular.dev/reference/versions).
-</Step>
-<Step title="A running agent backend (or a mock)">
-The chat UI needs something to talk to. Two backend packages cover virtually every backend:
-
-- **`@threadplane/langgraph`** — pick this if your backend is LangGraph or LangGraph Platform.
-- **`@threadplane/ag-ui`** — pick this for an AG-UI-compatible backend such as CrewAI, Mastra, Microsoft Agent Framework, AG2, Pydantic AI, or AWS Strands.
-
-Both export `createSession()`, and `provideAgent()` from `@threadplane/angular` turns either session into the same `Agent` for `@threadplane/angular/chat`, so swapping later changes one factory. If you do not have a backend yet, use `provideFakeAgent()` from `@threadplane/angular/testing` to wire up the UI first.
-
-</Step>
-</Steps>
-
-## 1. Install the packages
-
-Choose one command for your Angular app. Keep `@threadplane/angular` and your adapter at **0.4.0** and commit the lockfile.
-
-| Setup | Package versions | Import paths |
-|---|---|---|
-| Browser simulation | Angular binding 0.4.0 | `@threadplane/angular/testing` for `provideFakeAgent` |
-| LangGraph | Binding and adapter 0.4.0 | `@threadplane/langgraph` for `createSession` |
-| AG-UI | Binding and adapter 0.4.0 | `@threadplane/ag-ui` for `createSession` |
-| LangGraph on 0.3.7 | Chat and adapter 0.3.7 | `@threadplane/chat` for `ChatComponent` and `@threadplane/langgraph` for the Angular providers |
-
-Upgrading from 0.3.7? Follow the [migration guide](/docs/angular/chat/migrations/upgrading) to move your providers and update your imports in the same change.
-
-```bash
-# Browser simulation
-npm install --save-exact @threadplane/angular@0.4.0
-
-# LangGraph
-npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
-
-# AG-UI
-npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
+```sh title="Check Angular and Node.js"
+npx ng version
 ```
 
-npm installs the required peers, including the matching `@threadplane/core`
-session contract and `marked`. If your code directly imports another package,
-declare it in your own dependencies too. For a browser simulation, continue
-with [Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend).
-For a live session, follow the provider example below.
+Use a Node.js version supported by the selected Angular major. Angular 22 supports Node.js ^22.22.3, ^24.15.0, or ^26.0.0. See the [Angular compatibility matrix](https://angular.dev/reference/versions).
 
-<Callout type="info" title="Full peer dependency list">
-These are the peers `@threadplane/angular@0.4.0` declares. npm 7 and later install
-every required peer for you, so the install command above is enough.
+<details className="chat-starter">
+<summary>Which peer dependencies does npm install?</summary>
+
+npm 7 and later install the required peers for `@threadplane/angular@0.4.0`. Add a package to your own dependencies if you import it directly.
 
 | Peer | Range | Required |
 |---|---|---|
@@ -79,94 +241,35 @@ every required peer for you, so the install command above is enough.
 | `@threadplane/core` | `0.4.0` | yes |
 | `@threadplane/content` | `0.4.0` | yes |
 | `@threadplane/a2ui` | `0.4.0` | yes |
-| `@json-render/core` | `^0.24.0` | yes |
+| `@json-render/core` | `^0.16.0` | yes |
 | `rxjs` | `~7.8.0` | yes |
 | `marked` | `^15.0.0 \|\| ^16.0.0` | yes |
-| `zod` | `^4.2.0` | no, client tools only |
+| `zod` | `^4.2.0` | only for Zod schemas |
 
-Installing `@threadplane/angular` therefore also brings in `@threadplane/telemetry`,
-`@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui`, `@json-render/core`,
-`rxjs`, and `marked`. `zod` is an optional peer: install it yourself when you declare
-client tools with zod schemas. An application that bundles only `provideAgent()` and
-`injectAgent()` includes none of the chat code they serve.
-</Callout>
-
-## 2. Provide the agent
-
-```ts
-import {
-  ApplicationConfig,
-  provideZonelessChangeDetection,
-} from '@angular/core';
-import { provideAgent } from '@threadplane/angular';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideZonelessChangeDetection(),
-    provideAgent({
-      createSession: (context) =>
-        import('@threadplane/langgraph').then(({ createSession }) =>
-          createSession({
-            ...context,
-            apiUrl: 'http://localhost:2024',
-            assistantId: 'chat',
-          })
-        ),
-    }),
-  ],
-};
+```sh title="Check the published ranges"
+npm view @threadplane/angular@0.4.0 peerDependencies
 ```
 
-`provideAgent()` calls `createSession` once when the agent is built and again
-each time the agent moves to another thread. The factory returns a Promise, so
-the backend package loads on demand, out of the initial bundle. The `context`
-carries the thread to open and the callback that reports a thread the session
-created. For an AG-UI backend, import `createSession` from `@threadplane/ag-ui`
-and pass `{ ...context, url }` in place of the LangGraph options.
+</details>
 
-That is the only provider `<chat>` needs. There is no separate chat provider:
-everything the built-in components render is driven by their inputs, and their
-appearance by the `--tplane-chat-*` custom properties.
+Threadplane is MIT-licensed. No registration or license key is required.
 
-## 3. Render your first chat
-
-```ts
-import { Component } from '@angular/core';
-import { ChatComponent } from '@threadplane/angular/chat';
-import { injectAgent } from '@threadplane/angular';
-
-@Component({
-  selector: 'app-root',
-  imports: [ChatComponent],
-  template: `<chat [agent]="agent" />`,
-})
-export class AppComponent {
-  protected readonly agent = injectAgent();
-}
-```
-
-If you do not have a backend yet, replace `provideAgent()` with
-`provideFakeAgent()` from `@threadplane/angular/testing`; see
-[Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend).
-For a component test that needs no injector, `mockAgent()` from
-`@threadplane/angular/chat` builds an `Agent` with writable fields. The
-`@threadplane/angular/chat/testing` entry point re-exports both, and adds the session
-conformance runners and fixtures.
+For `0.5.0-rc.6`, use the matching packages for [Intelligent Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages) or [Google A2UI](/docs/angular/a2ui/getting-started/quickstart).
 
 ## Stable 0.3.7
 
-If your app still imports `provideAgent()` from `@threadplane/langgraph`, keep both packages at 0.3.7 until you migrate.
+Still importing `provideAgent` from `@threadplane/langgraph`? Keep both packages at `0.3.7` until you [migrate to the Angular package](/docs/angular/chat/migrations/upgrading).
 
-```bash
+<details className="chat-starter">
+<summary>Install and test 0.3.7</summary>
+
+```sh title="Install 0.3.7"
 npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7
 ```
 
-To verify the install without a server, add this route to the standard Angular
-CLI router configuration. Loading it on demand keeps the adapter out of the
-initial bundle.
+Add a lazy route to the Angular CLI router configuration to test the install without a server.
 
-```ts
-// app.routes.ts
+```ts title="app.routes.ts"
 import { Routes } from '@angular/router';
 
 export const routes: Routes = [
@@ -174,8 +277,7 @@ export const routes: Routes = [
 ];
 ```
 
-```ts
-// chat-page.ts
+```ts title="chat-page.ts"
 import { Component } from '@angular/core';
 import { ChatComponent } from '@threadplane/chat';
 import { injectAgent, provideFakeAgent } from '@threadplane/langgraph';
@@ -191,19 +293,32 @@ export default class ChatPage {
 ```
 
 Run `npx ng serve`, open the root route and send a message. The reply is
-**Hello from Threadplane.** To use `@threadplane/angular`, follow the
-[migration guide](/docs/angular/chat/migrations/upgrading).
+**Hello from Threadplane.**
+
+</details>
 
 ## Troubleshooting
 
-- Confirm the backend URL is reachable from the browser.
-- Confirm the assistant or graph identifier passed to `createSession` exists.
-- Check peer-dependency warnings after installation.
-- If dependency injection fails, verify `provideAgent()` is registered before
-  the component is created.
+| Symptom | What to check |
+| --- | --- |
+| npm reports `ERESOLVE` | Check the Angular peer ranges above. Keep the adapter and `@threadplane/angular` on the same release. |
+| Cannot find `@threadplane/angular/chat` | Install `@threadplane/angular`. The `/chat` import ships with it. |
+| `NG0201` from `injectAgent()` | Register the provider on the component that calls `injectAgent()` or one of its ancestors. |
+| The request returns `404` | Check the LangGraph URL and assistant ID or the full AG-UI endpoint path. |
+| The whole answer arrives at once | The Portland graph sends a single reply. For a streaming agent, check whether your proxy buffers the response. |
 
-## What's next
+Keep provider keys on the server. Values from Angular environment files can end up in the browser bundle.
 
-- [Theming](/docs/angular/chat/guides/theming)
-- [ChatComponent](/docs/angular/chat/components/chat)
-- [Choosing an adapter](/docs/choosing-an-adapter)
+## What can I try next?
+
+<CardGroup cols={3}>
+  <Card title="Local chat" href="/docs/angular/chat/getting-started/try-without-a-backend">
+    Stop a reply midstream and test the result.
+  </Card>
+  <Card title="LangGraph" href="/docs/angular/chat/getting-started/quickstart">
+    Send two messages and reopen the thread on refresh.
+  </Card>
+  <Card title="AG-UI" href="/docs/angular/ag-ui/getting-started/quickstart">
+    Follow one run from the request to the last event.
+  </Card>
+</CardGroup>

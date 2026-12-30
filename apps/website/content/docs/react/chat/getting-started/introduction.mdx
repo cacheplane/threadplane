@@ -1,38 +1,201 @@
 ---
-title: Introduction
-description: Choose a React chat layout, connect a session and decide which parts of the conversation you want to customize.
+title: Overview
+description: Try React chat, use a session to show a live message count and switch to a read-only transcript. Pick a layout and render a tool result.
 ---
 
-# Add chat to your React app
+# Chat and threads in React
 
-Let's say you're building a trip planner.
-You'd like to ask a question, watch the answer stream in and ask a follow-up question about the same trip.
+Choose **Custom header** and ask **Where can I get coffee nearby?** Switch to **Transcript** while the scripted reply streams.
 
-I suggest starting with [Chat](/docs/react/chat/components/chat).
-You get the message list, a place to type, a Stop button while the answer's coming in and an alert if the session reports an error.
+<ChatOverview framework="react">
 
-[Browse the Chat component gallery](/docs/galleries/chat) to compare Angular and React examples.
+```tsx {5} title="TripChat.tsx"
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-## Where do the messages come from?
+export function TripChat() {
+  return <Chat />;
+}
+```
 
-An `AgentSession` holds the conversation.
-When you click **Send**, `Chat` calls `session.submit`.
-As the session publishes snapshots, React updates the transcript.
+```tsx {6,9-11} title="TripChat.tsx"
+import { useAgent } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-You can try the [Portland example](/docs/react/getting-started/quickstart) with a canned reply.
-Once you've [set up the packages](/docs/react/chat/getting-started/installation), the [chat quickstart](/docs/react/chat/getting-started/quickstart) connects the same component to LangGraph.
-An [AG-UI session](/docs/react/ag-ui/concepts/architecture) works with `Chat` as well.
+export function TripChat() {
+  const { messages } = useAgent();
+  return (
+    <Chat
+      header={
+        <strong>Portland · {messages.length} messages</strong>
+      }
+    />
+  );
+}
+```
 
-## How much of the UI do I have to build?
+```tsx {5-6} title="TripChat.tsx"
+import { useAgent } from '@threadplane/react';
+import { TextTranscript } from '@threadplane/react/chat';
 
-| I'd like to… | Start with |
-| --- | --- |
-| Change the greeting or add a model picker | [Chat props](/docs/react/chat/components/chat) |
-| Show a weather forecast under a tool call | [Render props](/docs/react/chat/guides/render-props) |
-| Keep a draft until my app accepts it | [MessageList and ChatInput](/docs/react/chat/concepts/primitives-vs-compositions) |
-| Put the conversation beside my itinerary | [Layout modes](/docs/react/chat/guides/layout-modes) |
-| Read progress elsewhere on the page | [React hooks](/docs/react/langgraph/concepts/react-hooks) |
+export function TripChat() {
+  const { messages } = useAgent();
+  return <TextTranscript messages={messages} />;
+}
+```
 
-Try opening the [messages example](/docs/react/chat/concepts/message-model) and sending two questions.
-Notice when the app lets you send the second one.
-That's a good reason to build your own composer.
+</ChatOverview>
+
+## Where do the messages live?
+
+[Chat](/docs/react/chat/components/chat) gives you the message list, Markdown, a composer and a Stop button. The `AgentSession` holds the messages. Both the header and the read-only transcript subscribe to that session with `useAgent()`.
+
+Press **Send** and `Chat` calls `session.submit()`. The count goes from two to four. Your question adds one message and the reply adds another. Each word updates the same reply. [Step through a reply in the Workbench](/docs/react/getting-started/workbench#how-many-messages-are-there).
+
+## Try it in your app
+
+[Install the React packages](/docs/react/chat/getting-started/installation) in a TypeScript app with `react` and `react-dom` at `^19.2.4`.
+
+```sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
+```
+
+`AgentProvider` creates and disposes of the session. Both `Chat` and `useAgent()` read from the nearest provider. Already manage your own session? Pass it to `<Chat session={session} />` and `useAgent(session)`.
+
+<details className="chat-starter">
+<summary>Run the Portland conversation in React</summary>
+
+```tsx {7,14,20,33-35} title="src/App.tsx"
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession() {
+  return createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Where should I start a day in Portland?' },
+      { role: 'assistant', content: 'Let’s start at Powell’s Books.' },
+    ],
+    async onSubmit(_, fake, options) {
+      const stops = fake.stopCount;
+      const reply = fake.stream();
+      const stopped = () =>
+        fake.disposed || fake.stopCount !== stops || options?.signal?.aborted;
+      const text = 'Try Case Study Coffee. It’s a short walk from Powell’s.';
+      for (const word of text.match(/\s*\S+/g) ?? []) {
+        if (stopped()) break;
+        reply.append(word);
+        await new Promise(resolve => setTimeout(resolve, 260));
+      }
+      const outcome = stopped() ? 'aborted' : 'success';
+      reply.complete(outcome);
+      return outcome;
+    },
+  }).session;
+}
+
+export default function App() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={createSession}>
+        <Chat />
+      </AgentProvider>
+    </main>
+  );
+}
+```
+
+In a Vite app, clear the starter styles in `src/index.css` and run `npm run dev`. Open the URL it prints and ask about coffee. Try **Stop** before the reply finishes.
+
+To try **Custom header**, copy the example above into `src/TripChat.tsx`. In `App.tsx`, replace the `Chat` import with `import { TripChat } from './TripChat';` and render `<TripChat />` inside `AgentProvider`.
+
+</details>
+
+To call your server, [choose an adapter](/docs/choosing-an-adapter) and replace `createFakeAgentSession` with the adapter’s session factory.
+
+<CalloutActions>
+  <CalloutAction href="/docs/react/chat/getting-started/try-without-a-backend">Try without a backend</CalloutAction>
+  <CalloutAction variant="secondary" href="/docs/react/ag-ui/getting-started/quickstart">Connect AG-UI</CalloutAction>
+  <CalloutAction variant="secondary" href="/docs/react/chat/getting-started/quickstart">Connect LangGraph</CalloutAction>
+</CalloutActions>
+
+## Where should chat go?
+
+<ChatLayouts framework="react" />
+
+Keep the session above the [layout](/docs/react/chat/guides/layout-modes) if the conversation should survive a layout change. To reopen a trip after a refresh, [save its thread ID](/docs/react/chat/guides/thread-routing) and load the history from your backend.
+
+## Render the tool result
+
+How does the agent know which café you saved in your itinerary? [Connect a model](/docs/react/getting-started/quickstart#send-your-first-message-to-a-model) and give it the [`getCafe` client tool](/docs/react/getting-started/quickstart#create-a-client-tool). Show the name, address and price as soon as the tool returns.
+
+<div className="qs-example">
+
+```tsx {4-6,25-27} title="renderCafe.tsx"
+import type { ChatProps } from '@threadplane/react/chat';
+
+type Renderer = ChatProps['renderToolCall'];
+export const renderCafe: Renderer = (call) => {
+  if (call.name !== 'getCafe') return;
+  if (call.status !== 'complete') return;
+
+  const cafe = call.result;
+  if (!cafe || typeof cafe !== 'object') return;
+  if (!('name' in cafe)) return;
+
+  const { name, address, price } = cafe;
+  if (
+    typeof name !== 'string' ||
+    typeof address !== 'string' ||
+    typeof price !== 'number'
+  ) return;
+
+  return (
+    <article style={{
+      padding: 16,
+      border: '1px solid #d6dce4',
+      borderRadius: 12,
+    }}>
+      <strong>{name}</strong>
+      {' · '}${price}<br />
+      {address}
+    </article>
+  );
+};
+```
+
+<img width="860" height="1016" src="/screenshots/quickstart/react-tool.webp" alt="React chat showing Case Study Coffee, the $4 price and 802 SW 10th Ave above the assistant’s reply." />
+</div>
+
+Import `renderCafe` and pass it to `<Chat renderToolCall={renderCafe} />`. Returning `undefined` keeps the [default tool row](/docs/react/chat/guides/render-props) for other calls. The [quickstart](/docs/react/getting-started/quickstart#render-the-tool-result) moves the markup into a reusable `CafeCard`.
+
+## Primitives
+
+Keep `Chat` for a header, a tool card or an [approval inside the conversation](/docs/react/chat/components/chat-interrupt-panel). To put the composer beside the itinerary and the messages in a separate panel, [use primitives](/docs/react/chat/concepts/primitives-vs-compositions).
+
+Give [`MessageList`](/docs/react/chat/components/chat-message-list) the [rows you build from the session](/docs/react/chat/concepts/message-model). Use [`ChatInput`](/docs/react/chat/components/chat-input) to decide when to clear the draft. If your app can’t accept another question yet, return `false` from `onSubmit` to keep the text.
+
+<Callout type="info" title="Try the message list and input">
+  In the aviation example, ask **Which airlines fly out of SFO?** Watch the status below the input. Then open the source and find `renderMessage`.
+
+  <CalloutActions>
+    <CalloutAction href="/docs/react/chat/concepts/message-model?mode=run">Run the example</CalloutAction>
+    <CalloutAction variant="secondary" href="/docs/react/chat/concepts/message-model?mode=code">View source</CalloutAction>
+  </CalloutActions>
+</Callout>
+
+[Browse the Chat component gallery](/docs/galleries/chat) to try the individual components and copy the React examples.
+
+<CardGroup cols={3}>
+  <Card title="Theming" href="/docs/react/chat/guides/theming">
+    Match the chat to your app’s colors and type.
+  </Card>
+  <Card title="Streaming" href="/docs/react/chat/guides/streaming">
+    Follow a reply from the first token through the last.
+  </Card>
+  <Card title="Generative UI" href="/docs/react/chat/guides/generative-ui">
+    Put an interactive form or calculator in a reply.
+  </Card>
+</CardGroup>

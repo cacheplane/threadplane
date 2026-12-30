@@ -265,12 +265,12 @@ export const docsConfig: DocsLibrary[] = [
         color: 'blue',
         pages: [
           {
-            title: 'Introduction',
+            title: 'Overview',
             slug: 'introduction',
             section: 'getting-started',
           },
           {
-            title: 'Quick Start',
+            title: 'Quickstart',
             slug: 'quickstart',
             section: 'getting-started',
           },

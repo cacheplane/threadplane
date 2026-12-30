@@ -17,6 +17,27 @@ beforeEach(() => {
 });
 
 describe('Pre copy button', () => {
+  it('copies prompt paragraphs without the highlighter’s blank-line padding', async () => {
+    const { Pre } = await import('./CodeBlock');
+    render(<Pre prompt>{'Build chat.\n \nTest Stop.'}</Pre>);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
+    await screen.findByRole('button', { name: 'Copied' });
+    expect(writeTextMock).toHaveBeenCalledWith('Build chat.\n\nTest Stop.');
+    expect(trackMock.mock.calls).toEqual([
+      ['docs:prompt_copied', { surface: 'docs', cta_id: 'copy_prompt' }],
+    ]);
+  });
+
+  it('selects the prompt for manual copying if permission is denied', async () => {
+    const { Pre } = await import('./CodeBlock');
+    writeTextMock.mockRejectedValueOnce(new Error('blocked'));
+    render(<Pre prompt>Build chat.</Pre>);
+    fireEvent.click(screen.getByRole('button', { name: 'Copy prompt' }));
+    await screen.findByText('Copy the selected text manually.');
+    expect(window.getSelection()?.toString()).toBe('Build chat.');
+    expect(trackMock).not.toHaveBeenCalled();
+  });
+
   it('reports the docs surface on a guide page', async () => {
     const { Pre } = await import('./CodeBlock');
     render(<Pre>const a = 1;</Pre>);

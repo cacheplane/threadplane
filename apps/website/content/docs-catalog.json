@@ -900,7 +900,7 @@
   },
   {
     "id": "chat/getting-started/introduction",
-    "title": "Introduction",
+    "title": "Overview",
     "library": "chat",
     "section": "getting-started",
     "slug": "introduction",
@@ -908,7 +908,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/introduction.mdx",
-        "description": "Choose a complete chat window or compose a message list, input and tool views. See how Angular signals connect the UI to your agent.",
+        "description": "Try Angular chat, add a live message count and switch to a read-only transcript. Pick a layout and render a tool result with your own component.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -918,13 +918,13 @@
       },
       "react": {
         "source": "react/chat/getting-started/introduction.mdx",
-        "description": "Choose a React chat layout, connect a session and decide which parts of the conversation you want to customize."
+        "description": "Try React chat, use a session to show a live message count and switch to a read-only transcript. Pick a layout and render a tool result."
       }
     }
   },
   {
     "id": "chat/getting-started/quickstart",
-    "title": "Quick Start",
+    "title": "Quickstart",
     "library": "chat",
     "section": "getting-started",
     "slug": "quickstart",
@@ -932,7 +932,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/quickstart.mdx",
-        "description": "Install @threadplane/angular and the matching LangGraph adapter. Import ChatComponent from @threadplane/angular/chat and bind it to a streaming agent.",
+        "description": "Connect Angular chat to LangGraph, send two messages on one thread and bring the conversation back after a refresh. Run the example locally without a model key.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -942,7 +942,7 @@
       },
       "react": {
         "source": "react/chat/getting-started/quickstart.mdx",
-        "description": "Connect AgentProvider and Chat to LangGraph, send two questions in one thread and reuse a session you already have."
+        "description": "Connect React chat to LangGraph, send two messages on one thread and bring the conversation back after a refresh. Run the example locally without a model key."
       }
     }
   },
@@ -956,7 +956,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/try-without-a-backend.mdx",
-        "description": "Render a real Threadplane chat with provideFakeAgent() — no server, no LLM, no account — then swap in a real backend session.",
+        "description": "Try Angular chat without a backend. Switch between slow replies, instant answers and connection errors. Test that Stop keeps the partial reply.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -972,7 +972,7 @@
           "core",
           "core/testing"
         ],
-        "description": "Stream a canned Portland reply in two parts and test what happens when a reader presses Stop between them."
+        "description": "Try React chat without a backend. Switch between slow replies, instant answers and connection errors. Test that Stop keeps the partial reply."
       }
     }
   },
@@ -986,17 +986,21 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/coding-agents.mdx",
-        "description": "A maintained setup prompt for Claude Code, Codex and other coding agents adding Threadplane to an Angular app, plus the references they should read first.",
+        "description": "Give a coding agent a standalone Angular chat task. Try the result, test Stop and connection errors, then connect LangGraph or AG-UI.",
         "apiEntrypointIds": [
+          "angular",
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/testing"
         ]
       },
       "react": {
         "source": "react/chat/getting-started/coding-agents.mdx",
-        "description": "Give your coding agent a React chat task with explicit package imports, session ownership and two acceptance tests."
+        "description": "Give a coding agent a React chat task. Try the result, test Stop and connection errors, then connect LangGraph or AG-UI.",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "core/testing"
+        ]
       }
     }
   },
@@ -1010,17 +1014,25 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/installation.mdx",
-        "description": "Install @threadplane/angular and a LangGraph or AG-UI backend package, confirm the Angular and peer requirements, and render a first chat surface.",
+        "description": "Install Threadplane in Angular 20–22, check your package versions, and send a message locally or through LangGraph or AG-UI.",
         "apiEntrypointIds": [
+          "angular",
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/testing",
+          "langgraph",
+          "ag-ui"
         ]
       },
       "react": {
         "source": "react/chat/getting-started/installation.mdx",
-        "description": "Install Threadplane in a React 19 app, load the chat styles, and choose the adapter for your server."
+        "description": "Install Threadplane in React 19, check your package versions, and send a message locally or through LangGraph or AG-UI.",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "core/testing",
+          "langgraph",
+          "ag-ui"
+        ]
       }
     }
   },
@@ -1034,17 +1046,22 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/changelog.mdx",
-        "description": "Highlight releases of @threadplane/chat since 0.0.19, from client tools and A2UI v0.9.1 to the AG-UI 1.0 upgrade and the per-message activity slot.",
+        "description": "Compare Angular chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.",
         "apiEntrypointIds": [
+          "angular",
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/testing",
+          "angular/chat/debug"
         ]
       },
       "react": {
         "source": "react/chat/getting-started/changelog.mdx",
-        "description": "Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI."
+        "description": "Compare React chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "react/debug"
+        ]
       }
     }
   },

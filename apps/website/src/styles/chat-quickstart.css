@@ -1,0 +1,142 @@
+[data-quickstart='chat'] .docs-prose :not(pre) > code {
+  padding-inline: 4px;
+}
+[data-quickstart='chat']
+  .docs-prose
+  .mdx-pre:not([data-language='sh'])
+  [data-line] {
+  padding-inline-start: 20px;
+  text-indent: -16px;
+}
+.chat-capture {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-end: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: #54627a;
+}
+[data-quickstart] .chat-replay .qs-example > img {
+  display: block;
+  align-self: center;
+  width: min(100%, 376px);
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-quickstart] .chat-trace {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+  padding: 32px;
+  background: #15253e;
+  color: #d2dced;
+  min-width: 0;
+  font: 400 16px/1.5 var(--font-sans);
+  text-wrap: pretty;
+}
+[data-quickstart] .chat-trace > strong {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.025em;
+  color: white;
+  font-weight: 600;
+}
+[data-quickstart] .docs-prose .chat-trace ol {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+[data-quickstart] .docs-prose .chat-trace li {
+  position: relative;
+  padding: 0 0 20px 24px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: white;
+}
+[data-quickstart] .docs-prose .chat-trace li:last-child {
+  padding-bottom: 0;
+}
+.chat-trace li::before,
+.chat-trace li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffbf31;
+}
+.chat-trace li:not(:last-child)::after {
+  width: 1px;
+  height: calc(100% - 8px);
+  background: #637690;
+  left: 3.5px;
+  top: 16px;
+}
+[data-quickstart] .docs-prose .chat-trace code {
+  display: block;
+  padding: 0;
+  margin-top: 4px;
+  color: #e7edff;
+  background: transparent;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  font: 400 14px/1.5 var(--font-mono);
+}
+.chat-trace code b {
+  color: #94caff;
+  font-weight: 500;
+}
+.chat-trace code em {
+  color: #ffda83;
+  font-style: normal;
+}
+.chat-downloads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: var(--qs-gap);
+}
+[data-quickstart] .docs-prose .chat-downloads a.qs-download {
+  margin: 0;
+  border-radius: 12px;
+}
+.docs-workspace-article[data-quickstart='chat']
+  .docs-prose
+  .mdx-pre-wrap:has(pre[data-language='sh'])
+  > .mdx-pre-copy {
+  top: 8px;
+  right: 8px;
+}
+@container quickstart (width < 820px) {
+  [data-quickstart] .chat-trace {
+    padding: var(--qs-pad);
+  }
+  [data-quickstart] .docs-prose .chat-trace code {
+    font-size: 13px;
+  }
+}
+@container quickstart (width < 680px) {
+  .chat-capture {
+    display: none;
+  }
+  .chat-replay fieldset {
+    width: 100%;
+  }
+  .chat-replay fieldset label {
+    flex: 1 1 auto;
+    justify-content: center;
+    text-align: center;
+  }
+  [data-quickstart] .chat-trace {
+    padding: 24px var(--qs-pad);
+  }
+  .chat-downloads a {
+    flex: 1 1 220px;
+    justify-content: center;
+  }
+}

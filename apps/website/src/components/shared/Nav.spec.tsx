@@ -280,12 +280,12 @@ describe('Docs mobile navigation', () => {
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Libraries' }));
     expect(
-      within(dialog).getByRole('link', { name: /^Chat and conversations/ }).getAttribute('href'),
+      within(dialog).getByRole('link', { name: /^Chat and threads/ }).getAttribute('href'),
     ).toBe('/chat');
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Back to menu' }));
     expect(within(dialog).getByRole('button', { name: 'Libraries' })).toBeTruthy();
-    expect(within(dialog).queryByRole('link', { name: /^Chat and conversations/ })).toBeNull();
+    expect(within(dialog).queryByRole('link', { name: /^Chat and threads/ })).toBeNull();
   });
 
   it('shows the footer lead above the Choosing-an-adapter link in the Libraries level', () => {

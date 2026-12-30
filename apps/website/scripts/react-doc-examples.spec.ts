@@ -13,18 +13,51 @@ import { expect, it } from 'vitest';
 const repo = resolve(__dirname, '../../..');
 const docs = join(repo, 'apps/website/content/docs/react');
 const quickstart = join('getting-started', 'quickstart.mdx');
+const localChat = join('chat', 'getting-started', 'try-without-a-backend.mdx');
 
 it('compiles each React guide example independently against the public APIs', () => {
   const directory = mkdtempSync(join(repo, '.threadplane-react-doc-examples-'));
   try {
     const files = [join(repo, 'node_modules/vite/client.d.ts')];
+    function writeApp(folder: string, sources: Map<string, string>) {
+      mkdirSync(folder);
+      for (const [name, code] of sources) {
+        const file = join(folder, name);
+        writeFileSync(file, code);
+        files.push(file);
+      }
+    }
+
     for (const page of readdirSync(docs, {
       recursive: true,
       encoding: 'utf8',
     })) {
       if (!page.endsWith('.mdx')) continue;
       const source = readFileSync(join(docs, page), 'utf8');
-      const fences = /^(`{3}|~{3})(tsx?|typescript)\b([^\r\n]*)\r?\n([\s\S]*?)^\1\s*$/gm;
+      const fences =
+        /^(`{3}|~{3})(tsx?|typescript)\b([^\r\n]*)\r?\n([\s\S]*?)^\1\s*$/gm;
+      if (page === localChat) {
+        const blocks = [...source.matchAll(fences)];
+        const examples = (name: string) =>
+          blocks
+            .filter((match) => match[3].includes(`title="src/${name}"`))
+            .map((match) => match[4]);
+        const scripts = examples('trip.ts');
+        expect(scripts).toHaveLength(3);
+        expect(examples('App.tsx')).toHaveLength(1);
+        expect(examples('trip.test.ts')).toHaveLength(1);
+        expect(blocks).toHaveLength(5);
+        // Each tab replaces trip.ts. The Stop test uses the slow reply.
+        for (const [i, script] of scripts.entries()) {
+          const sources = new Map([
+            ['trip.ts', script],
+            ['App.tsx', examples('App.tsx')[0]],
+          ]);
+          if (i === 0) sources.set('trip.test.ts', examples('trip.test.ts')[0]);
+          writeApp(join(directory, `local-chat-${i}`), sources);
+        }
+        continue;
+      }
       const app = new Map<string, string>();
       for (const match of source.matchAll(fences)) {
         const line = source.slice(0, match.index).split('\n').length + 1;
@@ -40,12 +73,7 @@ it('compiles each React guide example independently against the public APIs', ()
           // directories let relative imports resolve to that step's files.
           if (!app.has('App.tsx') || !['App.tsx', 'session.ts'].includes(name))
             continue;
-          mkdirSync(stem);
-          for (const [filename, code] of app) {
-            const file = join(stem, filename);
-            writeFileSync(file, code);
-            files.push(file);
-          }
+          writeApp(stem, app);
           continue;
         }
         const ext = match[2] === 'tsx' ? 'tsx' : 'ts';
@@ -54,8 +82,10 @@ it('compiles each React guide example independently against the public APIs', ()
         files.push(file);
       }
     }
-    // Starter, three adapter tabs, client tool, then the tool card.
-    expect(files.filter((file) => basename(file) === 'App.tsx')).toHaveLength(6);
+    // Starter, three adapters, client tool, tool card and three local replies.
+    expect(files.filter((file) => basename(file) === 'App.tsx')).toHaveLength(
+      9
+    );
     for (const name of ['react-a2ui.tsx', 'react-json-render.tsx']) {
       files.push(join(repo, 'apps/website/public/quickstart', name));
     }

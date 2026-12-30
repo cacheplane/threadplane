@@ -15,19 +15,43 @@ test('resolves a React document to its native runtime and source assets', async 
   expect(page).not.toHaveProperty('frontendVariants');
 });
 
-test.each(['angular', 'react'] as const)(
-  'borrows only the native %s AG-UI streaming runtime for the quickstart',
-  async (framework) => {
-    const docsPath = `/docs/${framework}/getting-started/quickstart`;
-    const page = await getWebsiteWorkspacePage({ docsPath, title: 'Quickstart' });
+for (const framework of ['angular', 'react'] as const) {
+  test.each([
+    {
+      article: 'getting-started/quickstart',
+      source: 'ag-ui/reference/event-mapping',
+      topic: 'streaming',
+      runtimeAdapter: 'ag-ui',
+      runtime: 'ag-ui/streaming',
+    },
+    {
+      article: 'chat/getting-started/introduction',
+      source: 'chat/concepts/message-model',
+      topic: 'messages',
+      runtimeAdapter: 'langgraph',
+      runtime: 'chat/messages',
+    },
+    {
+      article: 'chat/getting-started/quickstart',
+      source: 'langgraph/guides/streaming',
+      topic: 'streaming',
+      runtimeAdapter: 'langgraph',
+      runtime: 'langgraph/streaming',
+    },
+  ])(`borrows only the native ${framework} runtime for $article`, async ({
+    article, source, topic, runtimeAdapter, runtime,
+  }) => {
+    const docsPath = `/docs/${framework}/${article}`;
+    const title = 'Article title';
+    const page = await getWebsiteWorkspacePage({ docsPath, title });
     const guide = await getWebsiteWorkspacePage({
-      docsPath: `/docs/${framework}/ag-ui/reference/event-mapping`,
-      title: 'Event Mapping',
+      docsPath: `/docs/${framework}/${source}`,
+      title: 'Example guide',
     });
 
     expect(page.resolution).toMatchObject({
       kind: 'mapped',
-      identity: { docsPath, topic: 'streaming', runtimeAdapter: 'ag-ui' },
+      identity: { docsPath, title, topic, runtimeAdapter },
     });
     if (page.resolution.kind !== 'mapped') return;
     expect(page.resolution.identity.availableModes).toContain('Run');
@@ -35,14 +59,14 @@ test.each(['angular', 'react'] as const)(
     expect(page.presentation).toMatchObject({
       docsPath,
       runnable: true,
-      runtimeUrl: framework === 'react' ? 'ag-ui/streaming/react' : 'ag-ui/streaming',
+      runtimeUrl: framework === 'react' ? `${runtime}/react` : runtime,
     });
     expect(page.contentBundle.runtimeUrl).toBe(guide.contentBundle.runtimeUrl);
     expect(page.contentBundle.codeFiles).toEqual({});
     expect(page.contentBundle.promptFiles).toEqual({});
     expect(Object.keys(guide.contentBundle.codeFiles).length).toBeGreaterThan(0);
-  }
-);
+  });
+}
 
 test('keeps a React document readable without attaching an unrelated example', async () => {
   const page = await getWebsiteWorkspacePage({

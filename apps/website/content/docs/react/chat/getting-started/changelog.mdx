@@ -1,79 +1,164 @@
 ---
 title: Changelog
-description: Review the React chat APIs for 0.4.0 and follow the examples for sessions, tools, message versions and generated UI.
+description: Compare React chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.
 ---
 
 # React chat changelog
 
+<div className="chat-channels">
+  <a href="#040">
+    <strong>0.4.0</strong> Stable
+    <span>React chat, hooks and shared sessions</span>
+  </a>
+  <a href="#050-rc6">
+    <strong>0.5.0-rc.6</strong> Prerelease
+    <span>Interactive answers in Markdown</span>
+  </a>
+</div>
+
+<div className="chat-release-heading">
+
 ## 0.5.0-rc.6
 
-React chat runs experimental [Answer UI blocks](/docs/react/render/guides/answer-ui) in new replies by default. Saved replies wait for the reader to press **Run**. When you send, retry or regenerate a message, Chat scrolls to the latest reply. During streaming, it keeps your place while you select text or use a control.
+[Dec 28, 2026 · Release notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.6)
 
-Review the [upgrade steps](/docs/react/chat/migrations/upgrading) and [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.6). Stable installs still use `0.4.0`.
+</div>
 
-## 0.5.0-rc.5
+In `0.4.0`, you see a code block. In RC.6, Chat runs `answer-ui-v1` blocks in new replies by default. Switch to **Saved thread** to see when Chat asks you to press **Run**.
 
-After you answer or cancel a client tool, the next request appears on its own transcript row even if the old row still looks active. The renderer also rejects custom array properties beyond the last valid index.
+<ChatReleaseDemo framework="react">
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.5). Stable installs still use `0.4.0`.
+~~~md title="Assistant reply"
+Plan on **$4 per cup**.
 
-## 0.5.0-rc.4
+```answer-ui-v1
+function Answer() {
+  const [cups, setCups] = useState(2)
+  return (
+    <stack>
+      <input type="range"
+        label="Coffees"
+        min={1} max={8}
+        value={cups}
+        onChange={setCups} />
+      <metric label="Total"
+        value={"$" + cups * 4} />
+    </stack>
+  )
+}
+```
+~~~
 
-Chat keeps rendering when a Markdown code fence opens with a Unicode line or paragraph separator. If you added a parser override for RC.3, [remove it when you upgrade](/docs/react/chat/migrations/upgrading).
+</ChatReleaseDemo>
 
-In development, the console and the debug panel’s A2UI tab explain why a message or surface did not render.
+Move **Coffees** from 2 to 5. The total changes from $8 to $20 without another model call.
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.4). Stable installs still use `0.4.0`.
+To keep showing the source, pass `generativeUi={{ answerUi: false }}` to `<Chat>`. An omitted or `undefined` setting enables [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages), which is still experimental.
 
-## 0.5.0-rc.3
+<details className="chat-starter">
+<summary>What else changes in RC.6?</summary>
 
-Chat preserves keyboard focus when a selected A2UI tab disappears. Basic forms reject stale choices and malformed values before sending an action. The `useAgentDevtools` hook is deprecated. Pass the session context from `AgentProvider` to your session factory to connect development tools.
+- A streaming reply keeps your place when you select text or use a control. Sending, retrying or regenerating jumps to the latest reply.
+- The reasoning panel closes when the answer starts or a tool runs. Use `message.delivery` to tell whether the reply is still streaming.
+- AG-UI saves stopped and failed outcomes with the thread. If your storage schema lists allowed fields, add `replyOutcomes`.
+- For a dark chat independent of the system theme, add `--tp-chat-color-scheme: dark` alongside `color-scheme: dark`.
 
-Chat keeps a rejected A2UI stream inactive as more chunks arrive and handles Windows line endings in fenced code. If you build message rows by hand, review the new `presentation` field in the [upgrade guide](/docs/react/chat/migrations/upgrading).
+[Check the upgrade steps](/docs/react/chat/migrations/upgrading#test-the-050-candidate-from-040).
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.3). Stable installs still use `0.4.0`.
+</details>
 
-## 0.5.0-rc.2
+## Earlier 0.5 previews
 
-The React package stays aligned with the Angular release. Update React, core, content and any adapters together. The json-render and A2UI entry points are unchanged from RC.1.
+<div className="chat-history">
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.2) and [upgrade guidance](/docs/react/chat/migrations/upgrading).
+### 0.5.0-rc.5
 
-## 0.5.0-rc.1
+After you answer or cancel a client tool, the next request gets its own row. The renderer rejects custom array properties beyond the last valid index.
 
-Chat now preserves named slots and nested `$item` repeats in json-render 0.24. In progressive mode, a slot renders each child once its full ID arrives.
+### 0.5.0-rc.4
 
-The [0.5.0-rc.1 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.1) also updates A2UI 1.0 and adds a Decisions tab to Chat Devtools. Basic is the default catalog. Foundation remains experimental and opt-in. [Install the matching packages](/docs/react/a2ui/getting-started/quickstart).
+Markdown fences with Unicode line or paragraph separators render again. Remove any `@cacheplane/partial-markdown` override you added for RC.3. The A2UI debug panel explains why a surface did not render.
 
-## 0.5.0-rc.0
+### 0.5.0-rc.3
 
-The [0.5.0 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.0) adds native A2UI 1.0 to [React Chat](/docs/react/chat/a2ui/overview). Try the [guest form](/docs/react/a2ui/getting-started/quickstart) without a backend.
+A2UI tabs retain keyboard focus when the active tab disappears. `useAgentDevtools` is deprecated. Forward the `AgentProvider` context to your session factory. If you construct `MessageRow` objects, set `presentation` with `presentMessage`. A rejected A2UI stream stays inactive as more chunks arrive.
 
-**Breaking change.** The runtime requires `version: "1.0"` on each frame. Chat displays an inactive notice for older messages. Follow the [migration guide](/docs/react/a2ui/guides/message-protocol) to update capability negotiation and regenerate existing surfaces.
+### 0.5.0-rc.2
 
-## What's in 0.4.0?
+The json-render and A2UI entry points stay the same. Update the React binding, core, content and adapters together.
 
-Let's [install the React SDK](/docs/react/chat/getting-started/installation) and send a message. You can start with a simulated reply and switch to LangGraph or AG-UI by changing the session factory.
-The [upgrade guide](/docs/react/chat/migrations/upgrading) covers apps that already use a checkout.
+### 0.5.0-rc.1
 
-- [AgentProvider and Chat](/docs/react/chat/getting-started/quickstart) connect a conversation to an async session factory. You can also pass a session directly.
-- [React hooks](/docs/react/langgraph/concepts/react-hooks) let you observe a snapshot, select state or issue a command.
-- [Render props](/docs/react/chat/guides/render-props) let you customize the wait for an answer, an assistant's activity, tool calls, results and interrupts.
-- [Client tools](/docs/react/chat/guides/client-tools) can ask someone to make a decision in the transcript.
-- [Thread routing](/docs/react/chat/guides/thread-routing) connects browser history to your session. [Edit and versions](/docs/react/chat/guides/edit-and-versions) explains which changes your backend can restore.
-- [Generated UI](/docs/react/chat/guides/generative-ui) adds Render specs and A2UI surfaces alongside Markdown. For A2UI Basic 1.0, [render a form with `A2uiV1Surface`](/docs/react/a2ui/getting-started/quickstart).
-- [ChatDebug](/docs/react/chat/components/chat-debug) and its stylesheet have their own entry points.
+Chat preserves named slots and nested `$item` repeats in json-render 0.24. Progressive rendering shows each child once its full ID arrives. Chat Devtools adds a Decisions tab.
 
-Try [stopping a delayed reply](/docs/react/chat/getting-started/try-without-a-backend) to see how an incomplete answer looks in the transcript.
+### 0.5.0-rc.0
 
-## What's new in 0.4.0-rc.7?
+Chat renders [native A2UI 1.0](/docs/react/chat/a2ui/overview). Each frame must include `version: "1.0"`. [Update the producer](/docs/react/a2ui/guides/message-protocol) and regenerate older surfaces before switching the renderer.
 
-Does your agent send A2UI Basic 1.0? You can now [render a form in React](/docs/react/a2ui/getting-started/quickstart) with `A2uiV1Surface`.
-When someone edits a field and clicks **Save guest**, the action includes the name they entered.
-That release still accepted 0.9 and 0.9.1. For the current version, [migrate producers to 1.0](/docs/react/a2ui/guides/message-protocol).
+</div>
 
-## What's new in 0.4.0-rc.6?
+<span id="whats-in-040" />
 
-- Did your message reach the server? If LangGraph never reported a run, choose **Check status**. When the thread has no record of your message, choose **Retry response** to [send it again](/docs/react/chat/guides/error-handling) without retyping it.
-- Inside an `AgentProvider`, you can pass `useAgentSession()` to an optional session prop without a type argument. For example, `<Chat session={useAgentSession()} />` now type-checks.
-- If you use [A2UI](/docs/react/a2ui/getting-started/quickstart), install the matching version of `@threadplane/a2ui`. It's now listed as an optional peer of `@threadplane/react`.
+<div className="chat-release-heading">
+
+## 0.4.0
+
+[Dec 18, 2026 · Release notes](https://github.com/cacheplane/threadplane/releases/tag/v0.4.0)
+
+</div>
+
+`AgentProvider` creates a session and disposes of it on unmount. Keep `<Chat />` and change the factory to move from a [local reply](/docs/react/chat/getting-started/try-without-a-backend) to [LangGraph](/docs/react/chat/getting-started/quickstart) or [AG-UI](/docs/react/ag-ui/getting-started/quickstart).
+
+| What you need | Where to start |
+| --- | --- |
+| Read the conversation in another component | Use [`useAgent` or a selector](/docs/react/langgraph/concepts/react-hooks). |
+| Customize a tool call or approval | Use [render props](/docs/react/chat/guides/render-props) or [client tools](/docs/react/chat/guides/client-tools). |
+| Reopen a thread and switch answers | Set up [thread routing](/docs/react/chat/guides/thread-routing) and [message versions](/docs/react/chat/guides/edit-and-versions). |
+| Inspect the session | Import [ChatDebug](/docs/react/chat/components/chat-debug) and its stylesheet separately. |
+
+If you were importing React from a checkout, [replace your local aliases](/docs/react/chat/migrations/upgrading#move-from-a-checkout-to-040).
+
+<details className="chat-starter">
+<summary>Check your installed versions</summary>
+
+```sh title="Run in your app"
+npm ls @threadplane/react @threadplane/core @threadplane/content
+```
+
+Keep all direct `@threadplane/*` dependencies on the same version, including your adapter. [Choose an install command](/docs/react/chat/getting-started/installation).
+
+</details>
+
+## 0.4 previews
+
+<div className="chat-history">
+
+### 0.4.1-rc.0
+
+Chat loads json-render when the browser first displays a spec. Server rendering stays synchronous. The bundled `@json-render/core` moves to 0.24.0.
+
+### 0.4.0-rc.7
+
+<span id="whats-new-in-040-rc7" /> Use `A2uiV1Surface` from `@threadplane/react/a2ui/v1` to render a standalone A2UI Basic 1.0 form. The runtime validates the edited values before sending the action. Existing 0.9 and 0.9.1 integrations keep their imports in 0.4.0.
+
+### 0.4.0-rc.6
+
+<span id="whats-new-in-040-rc6" /> After a connection failure, choose **Check status**. If LangGraph confirms the message never reached the thread, [retry it](/docs/react/chat/guides/error-handling) with the same ID. `useAgentSession()` works with optional session props. `@threadplane/a2ui` becomes an optional peer.
+
+### 0.4.0-rc.5
+
+`@threadplane/react` ships on npm for the first time. Stopping a LangGraph run during a tool call records a result for the unanswered call. Chat shows **Stopped** and the next message can proceed.
+
+</div>
+
+<CardGroup cols={3}>
+  <Card title="Installation" href="/docs/react/chat/getting-started/installation">
+    Check your React app and install matching packages.
+  </Card>
+  <Card title="Upgrade guide" href="/docs/react/chat/migrations/upgrading">
+    Check your imports and session cleanup.
+  </Card>
+  <Card title="All releases" href="https://github.com/cacheplane/threadplane/releases" external>
+    Read the full notes for every Threadplane package.
+  </Card>
+</CardGroup>

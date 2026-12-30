@@ -1,34 +1,129 @@
 ---
 title: Coding agents
-description: A maintained setup prompt for Claude Code, Codex and other coding agents adding Threadplane to an Angular app, plus the references they should read first.
+description: Give a coding agent a standalone Angular chat task. Try the result, test Stop and connection errors, then connect LangGraph or AG-UI.
 ---
 
-# Coding agents
+# Add Angular chat with a coding agent
 
-Threadplane publishes maintained, machine-readable setup context. Give your coding agent the prompt below; it starts with a fake agent, verifies the Angular surface, then connects LangGraph or AG-UI.
+Copy the **Build chat** prompt. Send two messages here, then try them in your app.
 
-The prompt starts from provideFakeAgent(), renders the smallest accessible chat surface, adds a focused test, and only then explains the LangGraph or AG-UI configuration.
+<ChatPrompts framework="angular">
 
 ```text
-Add Threadplane to this Angular application.
+Use https://threadplane.ai/AGENTS.md to add chat to this Angular app. Install matching Threadplane packages and reuse the app’s layout.
 
-1. Read https://threadplane.ai/AGENTS.md and the current Threadplane quickstart.
-2. Inspect this repository's Angular version, application configuration, design
-   system, test runner, and existing agent/backend code.
-3. Begin with Threadplane's provideFakeAgent() path so the UI can be verified
-   without a server or LLM.
-4. Render the smallest accessible <chat> experience using the app's existing
-   layout and styles.
-5. Add a focused test for the integration.
-6. After the fake path passes, explain the exact configuration needed for
-   either LangGraph or AG-UI. Do not invent credentials, endpoint URLs, or
-   backend capabilities.
-7. Run the repository's relevant lint, test, and build commands and report
-   every changed file.
+Use provideFakeAgent() from @threadplane/angular/testing. Bind the result of injectAgent() to ChatComponent. Reply locally with “Start at Powell’s Books. Walk to the food carts.”
+
+Test two sends in one chat. Expect four messages in order. Run the project’s type checks and tests. Report changes and results.
 ```
 
-## What the agent should read
+```text
+Test Stop in the Angular chat. Use injectFakeAgentSession() in the component’s injector to control the reply.
 
-- [AGENTS.md](/AGENTS.md), the repository-level playbook.
-- [The full agent reference](/llms-full.txt), every docs page in one file.
-- [Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend), the human quickstart the prompt starts from.
+Send “Plan a day in Portland”. Stream “Start at Powell’s Books.” Click Stop, then try to append “ Walk to the food carts.” after three seconds. Drive the stream directly to skip the wait.
+
+Assert that only the first sentence remains and the session is idle. Send a follow-up and check it completes. Run the test.
+```
+
+```text
+Test a connection failure in the Angular chat. Override the component’s provider in TestBed. Use provideFakeAgent with a session.onSubmit handler.
+
+Call fake.setError with kind "connection", message "The trip planner is offline." and retryable false. Return "error" before starting a reply.
+
+Send “Plan a day in Portland”. Assert that the chat shows the error and the original question once, with no assistant message. Run the test. Keep the working reply in the app.
+```
+
+</ChatPrompts>
+
+Start with a standalone Angular 20–22 app. If you have several apps in the same repository, tell the agent which one to change. [Check the package versions](/docs/angular/chat/getting-started/installation).
+
+## Review the change
+
+Look for one provider on the component that owns the conversation. Call `injectAgent()` in a field initializer so it runs in the [injection context](/docs/api/angular/injectAgent).
+
+```ts {9-12,22} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { provideFakeAgent } from '@threadplane/angular/testing';
+
+@Component({
+  selector: 'app-trip-chat',
+  imports: [ChatComponent],
+  providers: [
+    provideFakeAgent({
+      tokens: ['Start at Powell’s Books.', ' Walk to the food carts.'],
+      delayMs: 0,
+    }),
+  ],
+  template: `
+    <main style="height: 70dvh">
+      <chat [agent]="agent" />
+    </main>
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+}
+```
+
+The chat submits the question. The fake supplies the reply. If a question shows up twice, check for a second `agent.submit()` in your component.
+
+## Test the chat
+
+Use **Test Stop** and **Test errors** as follow-up prompts. Keep the delay and the connection error in your tests.
+
+| Prompt | What to check |
+| --- | --- |
+| **Build chat** | Send two questions. Count four messages, one reply per question. |
+| **Test Stop** | Stop after the first sentence. Three seconds later the reply still ends at Powell’s Books and the outcome is `aborted`. |
+| **Test errors** | Send one question. It stays visible with “The trip planner is offline.” The message count stays at one. |
+
+[See the Angular test](/docs/angular/chat/getting-started/try-without-a-backend#test-stop-without-waiting) to drive the stream directly with `TestBed`.
+
+## Connect your server
+
+Choose an [adapter](/docs/choosing-an-adapter). Give your agent the endpoint and, for LangGraph, the assistant ID. Keep credentials on the server.
+
+<Tabs>
+<Tab label="LangGraph">
+
+```text
+Connect this Angular chat to LangGraph. Replace provideFakeAgent with provideAgent from @threadplane/angular. Keep injectAgent() and the chat template. Keep the fake in tests.
+
+Use the matching version of @threadplane/langgraph. Forward the factory context to createSession({ ...context, apiUrl, assistantId }). Ask me for missing configuration.
+
+Send two questions. Verify that both runs use the same thread ID. Show the changed files and test results.
+```
+
+[Run the Portland graph locally](/docs/angular/chat/getting-started/quickstart) and compare the two requests in your browser.
+
+</Tab>
+<Tab label="AG-UI">
+
+```text
+Connect this Angular chat to AG-UI. Replace provideFakeAgent with provideAgent from @threadplane/angular. Keep injectAgent() and the chat template. Keep the fake in tests.
+
+Use the matching version of @threadplane/ag-ui. Forward the factory context to createSession({ ...context, url }). Ask me for the endpoint if it is missing.
+
+Send one question. Verify that the stream updates one assistant message. Show the changed files and test results.
+```
+
+[Follow a request to an AG-UI endpoint](/docs/angular/ag-ui/getting-started/quickstart) and inspect the events behind the reply.
+
+</Tab>
+</Tabs>
+
+## What should the agent read?
+
+<CardGroup cols={3}>
+  <Card title="AGENTS.md" href="/AGENTS.md">
+    Package versions, imports and setup for an existing app.
+  </Card>
+  <Card title="Angular example" href="/api/markdown/angular/chat/getting-started/try-without-a-backend">
+    The three replies and the Stop test in Markdown.
+  </Card>
+  <Card title="llms-full.txt" href="/llms-full.txt">
+    Generated API signatures and prompt recipes.
+  </Card>
+</CardGroup>

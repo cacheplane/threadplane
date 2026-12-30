@@ -46,34 +46,43 @@ const GUTTER_MIN_LINES = 4;
 type PreProps = React.HTMLAttributes<HTMLPreElement> & {
   /** Blog posts: a bar with the language and the copy button, and line numbers. */
   chrome?: boolean;
+  prompt?: boolean;
   'data-language'?: string;
   'data-line-count'?: string;
 };
 
-export function Pre({ children, className, chrome = false, ...props }: PreProps) {
+export function Pre({ children, className, chrome = false, prompt = false, ...props }: PreProps) {
   const ref = useRef<HTMLPreElement>(null);
-  const [copied, setCopied] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const copied = status === 'copied';
 
   const copy = async () => {
-    const text = ref.current?.textContent ?? '';
+    const source = ref.current?.textContent ?? '';
+    // The highlighter pads empty lines with a space. Keep prompt paragraphs intact.
+    const text = prompt ? source.replace(/^ +$/gm, '') : source;
     // The page can change while the browser waits for clipboard permission.
     const surface = chrome ? 'blog' : ref.current?.closest('.api-reference-page') ? 'api' : 'docs';
     try {
       await navigator.clipboard.writeText(text);
     } catch {
-      // Permission denied or Clipboard API unavailable.
+      if (prompt && ref.current) {
+        window.getSelection()?.selectAllChildren(ref.current);
+        setStatus('manual');
+      }
       return;
     }
-    observeInstallCopy(text);
+    if (!prompt) observeInstallCopy(text);
     const properties = { surface, cta_id: 'copy_code' } as const;
-    if (surface === 'blog') {
+    if (prompt) {
+      track(analyticsEvents.docsPromptCopied, { surface, cta_id: 'copy_prompt' });
+    } else if (surface === 'blog') {
       track(analyticsEvents.blogCodeCopied, properties);
     } else {
       track(analyticsEvents.docsCopyCodeClick, properties);
       track(analyticsEvents.docsCodeCopied, properties);
     }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setStatus('copied');
+    setTimeout(() => setStatus('idle'), 2000);
   };
 
   const copyButton = (
@@ -89,6 +98,19 @@ export function Pre({ children, className, chrome = false, ...props }: PreProps)
   const pre = (
     <pre ref={ref} {...props} className={className ? `${className} mdx-pre` : 'mdx-pre'}>{children}</pre>
   );
+
+  if (prompt) {
+    return (
+      <div className="chat-prompt">
+        <button type="button" data-mdx-chrome onClick={copy}>
+          {copied ? <CheckIcon /> : <CopyIcon />}
+          <span aria-live="polite">{copied ? 'Copied' : 'Copy prompt'}</span>
+        </button>
+        {status === 'manual' && <span role="status">Copy the selected text manually.</span>}
+        {pre}
+      </div>
+    );
+  }
 
   if (chrome) {
     const language = LANGUAGE_LABELS[props['data-language'] ?? ''];

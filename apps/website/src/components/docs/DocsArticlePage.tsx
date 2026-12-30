@@ -44,7 +44,9 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       ? getFrameworkDocuments(framework)
       : getNarrativeDocuments('shared')
   ).find((page) => page.library === library);
-  const headings = extractHeadings(doc.body);
+  const headings = extractHeadings(doc.body).filter(
+    ({ level }) => document.id !== 'chat/getting-started/changelog' || level === 2
+  );
   const workspacePage = await getWebsiteWorkspacePage({
     docsPath: pathname,
     title: doc.title,
@@ -128,7 +130,11 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       }`}
       data-docs-section={section}
       data-docs-framework={scope}
-      data-quickstart={document.id === 'getting-started/quickstart' || undefined}
+      data-quickstart={
+        library === 'chat' && section === 'getting-started'
+          ? 'chat'
+          : document.id === 'getting-started/quickstart' || undefined
+      }
       data-learning-article={document.id === 'getting-started/workbench' || undefined}
     >
       <div className="flex min-w-0 docs-article-layout">

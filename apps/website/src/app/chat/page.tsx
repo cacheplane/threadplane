@@ -3,7 +3,7 @@ import { createPageMetadata } from '../../lib/site-metadata';
 import '../../styles/product-chat.css';
 
 export const metadata = createPageMetadata({
-  title: 'Chat and conversations for Angular and React | Threadplane',
+  title: 'Chat and threads for Angular and React | Threadplane',
   description:
     'Add streaming AI chat, tool calls, subagents, and human approvals to Angular and React. Try the MIT-licensed components without a backend.',
   pathname: '/chat',
@@ -14,7 +14,7 @@ export default function Page() {
   return (
     <ProductPage
       slug="chat"
-      title="Chat and conversations"
+      title="Chat and threads"
       intro="Stream replies, track subagents and approve actions in Angular or React."
       paper="chat"
       bundle="chat"

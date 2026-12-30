@@ -2,7 +2,7 @@
 export const libraryLabels = {
   langgraph: 'LangGraph',
   'ag-ui': 'AG-UI',
-  chat: 'Chat and conversations',
+  chat: 'Chat and threads',
   render: 'Vercel json-render',
   a2ui: 'Google A2UI',
   'answer-ui': 'Intelligent Answer UI',

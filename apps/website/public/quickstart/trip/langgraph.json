@@ -1,0 +1,4 @@
+{
+  "dependencies": ["langgraph"],
+  "graphs": { "trip": "./graph.py:graph" }
+}

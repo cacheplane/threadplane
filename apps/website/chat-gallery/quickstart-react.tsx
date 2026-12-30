@@ -1,44 +1,54 @@
 import { useEffect, useState } from 'react';
-import { createFakeAgentSession } from '@threadplane/core/testing';
-import { Chat } from '@threadplane/react/chat';
-import { DELAY_MS, messages } from '../src/lib/quickstart-example';
+import {
+  createFakeAgentSession,
+  type FakeAgentSessionInit,
+} from '@threadplane/core/testing';
+import type { AgentSession } from '@threadplane/core';
+import { useAgent } from '@threadplane/react';
+import { Chat, TextTranscript } from '@threadplane/react/chat';
+import type { ChatView } from '../src/lib/quickstart-example';
 
 // The editable reply is message text, even when it includes a code fence.
 const generativeUi = { answerUi: false } as const;
 
-export default function ReactChat({ tokens }: { tokens: () => string[] }) {
-  const [session] = useState(
-    () =>
-      createFakeAgentSession({
-        messages,
-        async onSubmit(_, fake, options) {
-          const stops = fake.stopCount;
-          const stream = fake.stream();
-          const stopped = () =>
-            fake.disposed ||
-            fake.stopCount !== stops ||
-            options?.signal?.aborted;
-          for (const word of tokens()) {
-            if (stopped()) break;
-            stream.append(word);
-            await new Promise((resolve) =>
-              window.setTimeout(resolve, DELAY_MS)
-            );
-          }
-          const outcome = stopped() ? 'aborted' : 'success';
-          stream.complete(outcome);
-          return outcome;
-        },
-      }).session
-  );
+function TripHeader({ session }: { session: AgentSession }) {
+  const { messages } = useAgent(session);
+  return <strong>Portland · {messages.length} messages</strong>;
+}
+
+function Transcript({ session }: { session: AgentSession }) {
+  const { messages } = useAgent(session);
+  return <TextTranscript messages={messages} />;
+}
+
+export default function ReactChat({
+  config,
+  view,
+  onSession,
+  renderAnswers = false,
+}: {
+  config: FakeAgentSessionInit;
+  view?: ChatView;
+  onSession?: (session: AgentSession) => void;
+  renderAnswers?: boolean;
+}) {
+  const [session] = useState(() => createFakeAgentSession(config).session);
   useEffect(() => () => void session.dispose(), [session]);
+  useEffect(() => onSession?.(session), [session, onSession]);
   return (
     <div className="native react">
-      <Chat
-        session={session}
-        conversationLabel="React conversation"
-        generativeUi={generativeUi}
-      />
+      {view === 'transcript' ? (
+        <Transcript session={session} />
+      ) : (
+        <Chat
+          session={session}
+          header={
+            view === 'header' ? <TripHeader session={session} /> : undefined
+          }
+          conversationLabel="React conversation"
+          generativeUi={renderAnswers ? undefined : generativeUi}
+        />
+      )}
     </div>
   );
 }
