@@ -1,182 +1,174 @@
 ---
-description: Render a JSON spec as a live Angular component tree: build a component, define a registry, write a spec, then add reactive state with signalStateStore().
+title: Quick Start
+description: Build a Portland itinerary from JSON with two Angular components. Add a stop, change the order and debug a missing row.
 ---
 
-# Render your first Angular component from JSON
+# Render a weekend in Portland
 
-Try the [json-render component gallery](/docs/galleries/json-render) to compare native Angular and React views and inspect the JSON behind them.
+Start with a morning at the garden. Select **Two stops** to add a bookstore at noon. Only the JSON changes.
 
-Render a JSON spec as a live Angular component tree in 5 minutes.
+<ChatGuideDemo>
 
-<Callout type="info" title="Prerequisites">
-Angular 20–22 project with `@threadplane/angular/render` installed. See the [Installation](/docs/angular/render/getting-started/installation) guide if you need setup help.
-</Callout>
+<div data-view="one">
 
-<Steps>
-<Step title="Create a component to render">
-
-Start with a simple Angular component for the spec to render. Every rendered component receives inputs matching the `AngularComponentInputs` interface -- your custom props are spread alongside the standard inputs.
-
-```typescript
-// text.component.ts
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
-import type { Spec } from '@json-render/core';
-
-@Component({
-  selector: 'app-text',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<p>{{ label() }}</p>`,
-})
-export class TextComponent {
-  readonly label = input<string>('');
-  readonly childKeys = input<string[]>([]);
-  readonly spec = input.required<Spec>();
-}
-```
-
-</Step>
-<Step title="Define a registry">
-
-Map element type names to Angular component classes using `defineAngularRegistry()`.
-
-```typescript
-// ui-registry.ts
-import { defineAngularRegistry } from '@threadplane/angular/render';
-import { TextComponent } from './text.component';
-
-export const uiRegistry = defineAngularRegistry({
-  Text: TextComponent,
-});
-```
-
-</Step>
-<Step title="Build a spec">
-
-Now describe the UI tree itself. A spec is a flat map of elements, and the `root` key points to the entry element.
-
-```typescript
-// app.component.ts
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { RenderSpecComponent } from '@threadplane/angular/render';
-import type { Spec } from '@json-render/core';
-import { uiRegistry } from './ui-registry';
-
-@Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [RenderSpecComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <render-spec [spec]="spec" [registry]="registry" />
-  `,
-})
-export class AppComponent {
-  registry = uiRegistry;
-
-  spec: Spec = {
-    root: 'greeting',
-    elements: {
-      greeting: {
-        type: 'Text',
-        props: { label: 'Hello from @threadplane/angular/render!' },
-      },
+```json {2,7,9-12} title="saturday.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning"]
     },
-  };
-}
-```
-
-</Step>
-<Step title="Run your app">
-
-```bash
-ng serve
-```
-
-Open `http://localhost:4200`. You should see "Hello from @threadplane/angular/render!" rendered by your `TextComponent`.
-
-</Step>
-</Steps>
-
-## Adding Reactive State
-
-Specs get a lot more interesting once you connect them to a state store. Props with `$state` expressions read from the store reactively.
-
-```typescript
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { RenderSpecComponent, signalStateStore } from '@threadplane/angular/render';
-import type { Spec } from '@json-render/core';
-import { uiRegistry } from './ui-registry';
-
-@Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [RenderSpecComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <render-spec [spec]="spec" [registry]="registry" [store]="store" />
-    <button (click)="updateName()">Change Name</button>
-  `,
-})
-export class AppComponent {
-  registry = uiRegistry;
-  store = signalStateStore({ name: 'World' });
-
-  spec: Spec = {
-    root: 'greeting',
-    elements: {
-      greeting: {
-        type: 'Text',
-        props: { label: { $state: '/name' } },
-      },
-    },
-  };
-
-  updateName() {
-    this.store.set('/name', 'Angular');
+    "morning": {
+      "type": "Stop",
+      "props": { "time": "9:00 AM", "name": "Portland Japanese Garden" }
+    }
   }
 }
 ```
 
-Clicking the button updates the store, which reactively updates the rendered `TextComponent` label from "World" to "Angular".
+`Day` renders the heading. Its only child, `morning`, supplies the first row.
 
-## Using Spec-Embedded State
+</div>
 
-You can also embed initial state right in the spec. `RenderSpecComponent` creates an internal `signalStateStore` from `spec.state` when neither a `[store]` input nor a `store` in `provideRender()` is present. The internal store is created once for the component instance and reused across spec changes -- a later spec's `state` is not re-applied.
+<div data-view="both">
 
-```typescript
-spec: Spec = {
-  root: 'greeting',
-  elements: {
-    greeting: {
-      type: 'Text',
-      props: { label: { $state: '/message' } },
+```json {7,13-16} title="saturday.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
     },
-  },
-  state: {
-    message: 'State embedded in the spec!',
-  },
-};
+    "morning": {
+      "type": "Stop",
+      "props": { "time": "9:00 AM", "name": "Portland Japanese Garden" }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": { "time": "12:00 PM", "name": "Powell’s Books" }
+    }
+  }
+}
 ```
 
-```html
-<!-- No [store] input needed -- an internal store is created from spec.state -->
-<render-spec [spec]="spec" [registry]="registry" />
+`noon` points to another `Stop`. Both rows use the same registered component.
+
+</div>
+
+</ChatGuideDemo>
+
+## Install the renderer
+
+Use a standalone Angular 20–22 app. The itinerary runs locally. [Check the package versions](/docs/angular/render/getting-started/installation) if you already have Threadplane installed.
+
+```sh title="Install · Angular"
+npm install --save-exact @threadplane/angular@0.4.0 @json-render/core@0.16.0
 ```
 
-## Next Steps
+## Register Day and Stop
+
+Replace `src/app/app.ts`. Keep the root selector and class name your app bootstraps. `Day` gets an ordered list of keys. Each `<render-element>` looks up one child in the same spec.
+
+```ts {12-13,23,33,36,43} title="src/app/app.ts"
+import { Component, input } from '@angular/core';
+import type { Spec } from '@json-render/core';
+import {
+  defineAngularRegistry,
+  RenderElementComponent,
+  RenderSpecComponent,
+} from '@threadplane/angular/render';
+
+@Component({
+  imports: [RenderElementComponent],
+  template: `<h2>{{ title() }}</h2>
+    @for (key of childKeys(); track key) {
+      <render-element [elementKey]="key" [spec]="spec()" />
+    }`,
+})
+class Day {
+  readonly title = input.required<string>();
+  readonly childKeys = input<string[]>([]);
+  readonly spec = input.required<Spec>();
+}
+
+@Component({
+  template: `<p><time>{{ time() }}</time> {{ name() }}</p>`,
+})
+class Stop {
+  readonly time = input.required<string>();
+  readonly name = input.required<string>();
+}
+
+@Component({
+  selector: 'app-root',
+  imports: [RenderSpecComponent],
+  template: `<render-spec [spec]="trip" [registry]="registry" />`,
+})
+export class App {
+  readonly registry = defineAngularRegistry({ Day, Stop });
+  readonly trip: Spec = {
+    root: 'trip',
+    elements: {
+      trip: {
+        type: 'Day',
+        props: { title: 'Saturday in Portland' },
+        children: ['morning'],
+      },
+      morning: {
+        type: 'Stop',
+        props: { time: '9:00 AM', name: 'Portland Japanese Garden' },
+      },
+    },
+  };
+}
+```
+
+Run `npx ng serve`. Look for **Saturday in Portland** and a single 9:00 AM row. The example uses your app’s typography. The preview adds an illustration and card styles.
+
+## Add the bookstore
+
+Replace the value of `trip` with the JSON under **Two stops** above. The two edits go together.
+
+```diff title="Itinerary changes"
+- children: ['morning'],
++ children: ['morning', 'noon'],
+```
+
+```diff title="Inside elements, next to morning"
++ noon: {
++   type: 'Stop',
++   props: { time: '12:00 PM', name: 'Powell’s Books' },
++ },
+```
+
+Reverse the keys in `children`. The bookstore moves above the garden even though the times stay the same. Change the markup in `Stop` and both rows update.
+
+## Why is a row missing?
+
+| What you see | What to check |
+| --- | --- |
+| No heading | Does `root` point to `trip`? Is `Day` registered with the same capitalization? |
+| Only the heading | Does `Day` loop over `childKeys()` and pass the spec to each child? |
+| Only the garden | Check the spelling of `noon` in both `children` and `elements`. |
+| A missing name | Check that the spec sends `name` and the view reads `name()`. |
+
+To show a placeholder while a prop arrives, add a [readiness check](/docs/angular/render/guides/registry) to the registry entry.
+
+## Try a streamed spec
+
+Explore the [json-render component gallery](/docs/galleries/json-render) for more layouts. Each view has a spec you can inspect.
+
+Open [Specs and elements](/docs/angular/render/guides/specs) and choose **Run**. Pause the example before the last child arrives, then finish it. Compare the keys in the JSON with the views on screen.
 
 <CardGroup cols={2}>
-  <Card title="Registry Guide" href="/docs/angular/render/guides/registry">
-    Register multiple components and learn the input contract
+  <Card title="Repeat a stop" href="/docs/angular/render/guides/repeat-loops">
+    Give the renderer an array of stops and one row template.
   </Card>
-  <Card title="Specs Guide" href="/docs/angular/render/guides/specs">
-    Spec format, conditional rendering, and repeat loops
-  </Card>
-  <Card title="State Store Guide" href="/docs/angular/render/guides/state-store">
-    Reactive state management with signalStateStore()
-  </Card>
-  <Card title="Events Guide" href="/docs/angular/render/guides/events">
-    Event handlers and action dispatch
+  <Card title="Save a stop" href="/docs/angular/render/guides/events">
+    Connect a button to a handler in your application.
   </Card>
 </CardGroup>

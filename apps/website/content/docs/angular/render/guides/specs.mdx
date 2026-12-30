@@ -1,292 +1,177 @@
 ---
-description: How the spec rendering example streams a JSON spec into a live component tree, plus the spec format: root, elements, props, children, visibility and repeat.
+title: Specs
+description: Read a json-render spec as it streams into Angular. Follow the root and child keys, bind a time to state and control when a stop appears.
 ---
 
-# Specs
+# Read a streaming spec in Angular
 
-<DocsDemoVideo demo="ui" frontend="angular" />
+Find the missing bookstore in **First part**, then switch to **Complete**. The day already lists both stops. Check which entry Angular still needs before it can show the second one.
 
-A spec is the JSON object that describes an entire UI tree. It names a root element, holds every element in one flat map, and says for each element which component renders it, what props it receives, which children it owns, and when it is visible. The running example streams three specs one character at a time and renders each one as it arrives, so the format on this page is the format you can watch being parsed.
+<ChatGuideDemo>
 
-## Turn data into an application view
+<div data-view="first">
 
-The trip planner can show an itinerary as a list of components instead of asking the traveler to read a long paragraph. The agent supplies a specification containing component names and data. Your application supplies the matching components and decides which names and values it accepts.
-
-The specification is data, not downloaded JavaScript. Keep local interaction, such as the selected itinerary day, in application state; send an agent request only when the user asks the agent to change the plan. The example below isolates the rendering path so you can see where the specification, registry, and state meet.
-
-## What the demo does
-
-The Run tab is split in two. The left side is the live render output, the right side is the raw JSON as it streams, and the bar along the bottom is a transport: play and pause, a track you can scrub to any character, a character count, and 1x, 2x and 4x speeds.
-
-Three tabs across the top pick the spec. "Heading + Text" is a heading with one text child. "Card + Badge" is a card holding a badge and a paragraph. "Nested Layout" is a heading over two cards, each with its own text child. Picking a tab restarts the stream against that spec, and elements appear as soon as their props arrive. The Text, Heading and Card components draw a skeleton placeholder while they wait; the Badge component has none, so a badge simply appears once its label arrives.
-
-## How it is built
-
-The Code tab holds the component and the application config. Open it to read them in place.
-
-### The spec the demo streams
-
-The three specs live in `specs.ts`, beside the component, as plain JSON strings. This is the first one, and it is the whole format in miniature: a `root` key, a flat `elements` map, and a `children` array that holds keys rather than nested objects.
-
-```json
+```json {7} title="saturday.json"
 {
-  "root": "root",
+  "root": "trip",
   "elements": {
-    "root": {
-      "type": "Heading",
-      "props": { "content": "Welcome to Spec Rendering" },
-      "children": ["desc"]
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
     },
-    "desc": {
-      "type": "Text",
+    "morning": {
+      "type": "Stop",
       "props": {
-        "content": "This UI is rendered entirely from a JSON specification. Each element maps to a registered Angular component."
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
       }
     }
   }
 }
 ```
 
-Nothing in the spec names an Angular class: `Heading` and `Text` are registry keys, resolved at render time.
+The day lists two keys. Only `morning` has a definition so far.
 
-### The application configuration
+</div>
 
-`provideRender()` registers the render feature. This example passes an empty options object, because the registry and the store travel as inputs on the render surface instead.
+<div data-view="complete">
 
-<ExampleCode file="app.config.ts" />
-
-### The registry names the element types
-
-Every `type` string in a spec has to resolve to something. `defineAngularRegistry()` is where the four names the three specs use are bound to components, and `signalStateStore()` is the store that prop expressions and visibility conditions read from.
-
-<ExampleCode file="spec-rendering.component.ts" region="registry-and-store" title="spec-rendering.component.ts — the registry and the store" />
-
-The store starts empty here because these specs use literal props rather than state expressions.
-
-### Mounting the root element
-
-`<render-spec>` takes the spec, the registry, the store and a `loading` flag. It renders exactly one element, the one named by `spec.root`.
-
-<ExampleCode file="spec-rendering.component.ts" region="render-surface" title="spec-rendering.component.ts — the render surface" />
-
-While the simulator has produced no spec at all, the template shows a placeholder instead.
-
-### Children render because a component renders them
-
-An element's `children` array reaches the mounted component as a `childKeys` input, and the full `spec` arrives with it. A component that wants children loops over the keys and mounts a `<render-element>` for each, which is how the flat map turns into a tree of any depth.
-
-<ExampleCode file="spec-rendering.component.ts" region="child-rendering" title="spec-rendering.component.ts — a component that renders its children" />
-
-The text component in the same file declares `childKeys` and never loops over it, so a text element is a leaf even when a spec gives it children.
-
-### A partial spec still renders
-
-The spec does not arrive whole. `StreamingSimulator`, a shared helper that sits beside the examples rather than in the block below, is the piece that feeds characters into an incremental JSON parser and materializes whatever is complete so far, so the value handed to `<render-spec>` grows one element and one prop at a time.
-
-<ExampleCode file="spec-rendering.component.ts" region="streaming-source" title="spec-rendering.component.ts — the streaming source" />
-
-<Callout type="tip" title="Design elements for a half-built spec">
-A prop can be missing on the first mount and present a frame later. Give every input a default, and use the `loading` input to draw a placeholder rather than an empty element.
-</Callout>
-
-### The agent is not in the render path
-
-The capability also ships a backend, and it is worth being clear about what it does not do. This single-node LangGraph agent talks about render specs in prose; it never produces the specs on screen, which this example streams locally.
-
-<ExampleCode file="graph.py" />
-
-## Spec format
-
-A spec has one required key for the entry point, one for the elements, and an optional seed for state.
-
-```typescript
-import type { Spec } from '@json-render/core';
-
-const spec: Spec = {
-  root: 'page',
-  elements: {
-    page: { type: 'Container', props: {}, children: ['heading'] },
-    heading: { type: 'Text', props: { content: 'My App' } },
-  },
-  state: {
-    title: 'My App',
-  },
-};
-```
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `root` | `string` | The key in `elements` that rendering starts from |
-| `elements` | `Record<string, UIElement>` | A flat map of every element definition, keyed by a unique string |
-| `state` | `Record<string, unknown>` | Optional. Seeds the internal state store that `<render-spec>` creates when neither a `[store]` input nor a `provideRender({ store })` is supplied. The internal store is created once and is not re-seeded by a later spec |
-
-<Callout type="info" title="Flat element map">
-Elements are stored in a flat map rather than a nested tree. Parent-child relationships are expressed through the `children` property, which holds keys pointing at other entries in the same map. That keeps lookups constant-time and makes a spec easy for a model to emit and to patch one element at a time.
-</Callout>
-
-## Element properties
-
-Each entry in `elements` is a `UIElement`:
-
-```typescript
-interface UIElement {
-  type: string;
-  props: Record<string, unknown>;
-  children?: string[];
-  slots?: Record<string, string[]>;
-  visible?: VisibilityCondition;
-  repeat?: { statePath: string | { $item: string }; key?: string };
-  on?: Record<string, ActionBinding | ActionBinding[]>;
-  // Part of the spec schema; the Angular renderer does not act on it today
-  // (use `on` bindings or an effect over the store).
-  watch?: Record<string, ActionBinding | ActionBinding[]>;
+```json {16-22} title="saturday.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
+    },
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "12:00 PM"
+      }
+    }
+  }
 }
 ```
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `type` | `string` | The name looked up in the registry |
-| `props` | `Record<string, unknown>` | Inputs for the component. Static values or expressions |
-| `children` | `string[]` | Keys of child elements in the same `elements` map |
-| `slots` | `Record<string, string[]>` | Named child groups passed to the view as `slotKeys` |
-| `visible` | `VisibilityCondition` | Visibility condition, evaluated against the store |
-| `repeat` | `{ statePath: RepeatStatePath; key?: string }` | Render this element once per item in a state array. `key` is schema-level and is not used by the Angular renderer |
-| `on` | `Record<string, ActionBinding \| ActionBinding[]>` | Event name to the action or actions it fires |
-| `watch` | `Record<string, ActionBinding \| ActionBinding[]>` | State path to the actions that fire when the value there changes. Part of the spec schema; the Angular renderer does not act on it today (use `on` bindings or an effect over the store) |
+Once `elements.noon` arrives, the bookstore appears. The parent already knows where to put it.
 
-### Named slots
+</div>
 
-A card can declare `slots: { header: ['title'] }` alongside `children: ['body']`. In the card component, declare `readonly slotKeys = input<Record<string, string[]>>({})`. Render the header keys separately from `childKeys()` using the same spec and repeat scope.
+</ChatGuideDemo>
 
-```html
-<header>
-  @for (key of slotKeys()['header'] ?? []; track key) {
-    <render-element [elementKey]="key" [spec]="spec()" />
-  }
-</header>
-```
+## Spec format
+
+A spec describes the tree with two lookups. Follow `root` to `elements.trip`, then look up `Day` in the [registry](/docs/angular/render/guides/registry). The keys `morning` and `noon` identify different stops even though both use the same `Stop` view. The order in `children` determines which one appears first.
+
+## Element properties
+
+| Field | What it controls |
+| --- | --- |
+| `type` | Which registered view can render the element. |
+| `props` | The values the view receives. Use `{}` for a container without props. |
+| `children` | The ordered keys to [render inside the parent](/docs/angular/render/guides/element-rendering). |
+| `visible` | Whether to mount the element and its descendants. |
+| `repeat` | Mount the element once per [array item](/docs/angular/render/guides/repeat-loops). |
+| `on` | Which [actions](/docs/angular/render/guides/events) to run when the view fires an event. |
+
+`Spec` from `@json-render/core` also accepts `watch`. Angular 0.4.0 ignores it. Use an event binding or subscribe to the store for changes.
+
+The optional top-level `state` supplies initial values. Providing a store to `<render-spec>` overrides that seed. Once the renderer has created its own store, a new spec leaves that store intact. Use a [store you control](/docs/angular/render/guides/state-store) to change the data as the traveler edits the trip.
 
 ## Prop expressions
 
-A prop is a literal unless it is an object with one of these reserved keys. Expressions are resolved fresh whenever the store or the surrounding repeat scope changes.
+Keep the name literal and let the traveler edit just the time. Change the morning element to this definition and seed the store with `{ "arrival": "9:00 AM" }`.
 
-| Expression | Resolves to |
-|------------|-------------|
-| `{ $state: '/user/name' }` | The value at that JSON Pointer path in the store |
-| `{ $bindState: '/form/email' }` | The value at that path, plus the path itself in `bindings` |
-| `{ $item: 'name' }` | A field on the current repeat item. Use `''` for the whole item |
-| `{ $bindItem: 'name' }` | The same field, plus its absolute path in `bindings` |
-| `{ $index: true }` | The current zero-based repeat index |
-| `{ $cond, $then, $else }` | `$then` when the condition holds, otherwise `$else` |
-| `{ $computed: 'uppercase', args }` | The return value of a registered function, called with resolved `args` |
-| `{ $template: 'Hi ${/user/name}' }` | The string with each `${/path}` replaced by the value at that path |
-
-Arrays and plain objects are walked, so an expression nested inside a prop object is resolved too.
-
-### Two-way binding
-
-`$bindState` resolves like `$state` and additionally populates the component's `bindings` input with the path, so the component can write back:
-
-```typescript
-const props = {
-  value: { $bindState: '/form/email' },
-};
-// The component receives:
-//   value = the current value at /form/email
-//   bindings = { value: '/form/email' }
+```json {5} title="morning.json"
+{
+  "type": "Stop",
+  "props": {
+    "name": "Portland Japanese Garden",
+    "time": { "$bindState": "/arrival" }
+  }
+}
 ```
 
-`$bindItem` does the same inside a repeat loop, resolving the item-relative path against the item's base path.
+The view gets `9:00 AM` and the path `/arrival` in `bindings` under `time`. Call `injectRenderHost()` in the view and use the host to write edits. For a read-only display, use `$state` instead.
 
-### Computed values
-
-`$computed` names a function in the `functions` map. Each function is a `ComputedFunction` from `@json-render/core`, so it takes a record of already-resolved arguments and returns a value:
-
-```typescript
-import type { ComputedFunction } from '@json-render/core';
-
-const functions: Record<string, ComputedFunction> = {
-  uppercase: (args) => String(args['text']).toUpperCase(),
-};
-```
-
-```typescript
-const props = {
-  label: { $computed: 'uppercase', args: { text: { $state: '/name' } } },
-};
-```
-
-Pass the map through the `[functions]` input on `<render-spec>`, or register it once with [`provideRender()`](/docs/angular/render/guides/computed-functions). An unregistered name resolves to `undefined` and logs a warning.
+| Expression | What the view gets |
+| --- | --- |
+| `{ "$state": "/arrival" }` | The current value at the JSON Pointer. |
+| `{ "$item": "name" }` | The name on a repeated item. Use `$bindItem` to get the path too. |
+| `{ "$index": true }` | The zero-based position in the array. |
+| `{ "$template": "Arrive at ${/arrival}" }` | The string `Arrive at 9:00 AM`. |
+| `{ "$cond": { "$state": "/saved" }, "$then": "Saved", "$else": "Save" }` | The label selected by the condition. |
+| `{ "$computed": "formatTime", "args": { "at": { "$state": "/arrival" } } }` | The return value of a [registered function](/docs/angular/render/guides/computed-functions) called with the resolved time. |
 
 ## Conditional rendering
 
-The `visible` property decides whether an element mounts. When it evaluates to false the element and everything under it stays out of the DOM. Omitting it means visible.
+Use `$cond` to change a value inside a view. To hide the entire stop, set `visible` on the element. For example, only show the bookstore if the traveler has opted in and has at least 30 minutes free.
 
-```typescript
-import type { UIElement } from '@json-render/core';
-
-const never: UIElement = {
-  type: 'Text',
-  props: { content: 'Never shown' },
-  visible: false,
-};
-
-const whenFlag: UIElement = {
-  type: 'Text',
-  props: { content: 'Shown when the flag is truthy' },
-  visible: { $state: '/showMessage' },
-};
-
-const whenOverFive: UIElement = {
-  type: 'Text',
-  props: { content: 'Shown when the count is over five' },
-  visible: { $state: '/count', gt: 5 },
-};
+```json {4-9} title="noon.json"
+{
+  "type": "Stop",
+  "props": { "name": "Powell’s Books", "time": "12:00 PM" },
+  "visible": {
+    "$and": [
+      { "$state": "/includeBooks" },
+      { "$state": "/minutesFree", "gte": 30 }
+    ]
+  }
+}
 ```
 
-A single condition reads `$state`, `$item`, `$index` or a `$value` expression and applies at most one comparison operator: `eq`, `neq`, `gt`, `gte`, `lt` or `lte`. With no operator it checks truthiness, and `not: true` inverts the result. An array of conditions is an implicit AND; `{ $and: [...] }` and `{ $or: [...] }` are the explicit forms and may nest.
+Without a comparison the condition tests truthiness. Use one of `eq`, `neq`, `gt`, `gte`, `lt` or `lte`, and add `"not": true` to invert the test. An array requires every condition to pass. Nest `$and` and `$or` to combine groups. Omit `visible` to show the element by default.
 
 ## Repeat loops
 
-`repeat` renders one copy of the element for each item in a state array:
+When the number of stops changes, keep one child key and move the list into `state.stops`. Put `repeat: { statePath: '/stops' }` on the `Stop` element. Its `name` can now read `{ "$item": "name" }`. See [repeat loops](/docs/angular/render/guides/repeat-loops) for editable rows and per-item visibility.
 
-```typescript
-import type { UIElement } from '@json-render/core';
+### Named slots
 
-const item: UIElement = {
-  type: 'ListItem',
-  props: {
-    label: { $item: 'name' },
-    position: { $index: true },
-  },
-  repeat: { statePath: '/todos' },
-};
-```
+In stable **0.4.0**, place a heading in `Day` using the `title` prop and render the stops through `childKeys`. With **0.5.0-rc.6** and `@json-render/core` 0.24, the heading can be a separate element. Add `slots: { header: ['title'] }` alongside `children` and define `elements.title`. Declare `slotKeys` as an `input<Record<string, string[]>>({})` and loop over `slotKeys()['header'] ?? []` in the header. Use the same `<render-element>` template as for the body.
 
-For each item the renderer builds a repeat scope holding the item, its index and its base path (`/todos/0`, `/todos/1`, and so on), provides that scope through a child injector, and resolves the element's props inside it, so `$item`, `$bindItem` and `$index` mean something different in every copy.
+## A partial spec still renders
 
-<Callout type="info" title="Filter rows without changing their paths">
-Angular evaluates `visible` for each item. With `visible: { $item: 'done', eq: false }`, a hidden first row leaves the second row at index `1`. A nested repeat can use `statePath: { $item: 'tasks' }` to read that row’s tasks.
-</Callout>
+Open **Run**, choose **Nested Layout** under **Sample** and press **Play**. Pause when **Section One** appears. Drag **Playback position** forward until the second card has its text, then press **Finish**. Try **Heading + Text** or **Card + Badge** for a shorter stream.
 
-The [repeat loops guide](/docs/angular/render/guides/repeat-loops) covers the scope and the write-back paths in full.
+<DocsDemoVideo demo="ui" frontend="angular" />
 
-## What's Next
+The simulator feeds local JSON to an incremental parser. Pass the object it has assembled so far to `<render-spec>`. A missing key contributes no view. An existing element with a missing prop can still mount, so give its inputs defaults or [wait for required fields](/docs/angular/render/guides/registry#fallbacks-and-schema-gating).
+
+<ExampleCode file="spec-rendering.component.ts" region="streaming-source" title="spec-rendering.component.ts" />
+
+The example enables rendering in the app config and registers four types on the page. They use literal props, so the example starts with an empty store.
+
+<ExampleCode file="app.config.ts" />
+
+<ExampleCode file="spec-rendering.component.ts" region="registry-and-store" title="spec-rendering.component.ts" />
+
+The parent supplies the current spec and playing flag. The heading and card place child elements in their templates. Text and badge views end the branch.
+
+<ExampleCode file="spec-rendering.component.ts" region="render-surface" title="spec-rendering.component.ts" />
+
+<ExampleCode file="spec-rendering.component.ts" region="child-rendering" title="spec-rendering.component.ts" />
+
+The Python agent answers questions about specs. Playback works without calling it. For a spec that actually arrives in an assistant reply, see [generative UI in chat](/docs/angular/chat/guides/generative-ui).
+
+<ExampleCode file="graph.py" />
 
 <CardGroup cols={2}>
-  <Card title="Component Registry" href="/docs/angular/render/guides/registry">
-    How type names resolve and what a registered component receives
+  <Card title="Choose a view" href="/docs/angular/render/guides/registry">
+    Render the same stop as a card or a row.
   </Card>
-  <Card title="State Store" href="/docs/angular/render/guides/state-store">
-    Reading and writing the store that expressions resolve against
-  </Card>
-  <Card title="Events Guide" href="/docs/angular/render/guides/events">
-    Event handler bindings and action dispatch
-  </Card>
-  <Card title="RenderSpecComponent API" href="/docs/angular/render/guides/element-rendering">
-    Full API reference for the entry-point component
-  </Card>
-  <Card title="Using this in chat" href="/docs/angular/chat/guides/generative-ui">
-    How an agent streams a spec that chat renders inline
+  <Card title="Render children" href="/docs/angular/render/guides/element-rendering">
+    Follow a child key from the day to the stop.
   </Card>
 </CardGroup>

@@ -98,7 +98,9 @@ export function ConversationPreview({
           precedence="library"
         />
       )}
-      {(guide?.group === 'rich' || guide?.group === 'a2ui') && (
+      {(guide?.group === 'rich' ||
+        guide?.group === 'a2ui' ||
+        guide?.slug === 'json-render-vs-a2ui') && (
         <link
           rel="stylesheet"
           href="/chat-gallery/catalog.css"

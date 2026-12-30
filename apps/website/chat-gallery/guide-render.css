@@ -1,0 +1,103 @@
+tp-quickstart-chat > .trip-preview.native {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
+  gap: 14px;
+  overflow-y: auto;
+  background: #f6f7fa;
+  padding: clamp(14px, 5cqi, 32px);
+  color: #15253e;
+  font: 500 15px/1.4 var(--tplane-chat-font-family);
+  box-sizing: border-box;
+  color-scheme: light;
+}
+.trip-preview .trip-print {
+  width: 100%;
+  max-width: 388px;
+  box-sizing: border-box;
+  border: 1px solid #d4dde6;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 6px 15px -10px #162a4930;
+  overflow: hidden;
+  flex: none;
+}
+.trip-print:not([data-scene='compact'], [data-scene='surface'])::before {
+  content: '';
+  display: block;
+  aspect-ratio: 420 / 156;
+  background: #ffcf80 url('/quickstart/portland-garden.svg') center/cover;
+}
+.trip-print[data-scene='books']::before {
+  background-image: url('/quickstart/portland-books.svg');
+}
+.trip-print[data-scene='surface'] {
+  padding: 20px;
+}
+tp-quickstart-chat[data-group='render'] .trip-preview .trip-print h2,
+.trip-preview .render-stop strong {
+  color: inherit;
+  font: 600 clamp(19px, 5.6cqi, 23px) / 1.2 var(--tplane-chat-font-family);
+  letter-spacing: -0.035em;
+  margin: 0;
+  padding: 0;
+}
+tp-quickstart-chat[data-group='render'] .trip-preview .trip-print h2,
+.trip-preview .render-stop,
+.trip-preview .trip-line,
+.trip-preview .trip-total {
+  padding: clamp(14px, 5cqi, 22px);
+}
+.trip-preview .render-stop {
+  display: grid;
+  gap: 6px;
+}
+.trip-preview time {
+  color: #38665e;
+  font: 600 13px/1.4 var(--font-mono, monospace);
+  white-space: nowrap;
+}
+.trip-preview .render-stop button {
+  min-height: 44px;
+  border: none;
+  border-radius: 10px;
+  margin-top: 9px;
+  background: #15253e;
+  color: white;
+  font: 600 15px/1.2 var(--tplane-chat-font-family);
+  cursor: pointer;
+}
+.trip-preview .render-stop button:hover {
+  background: #244365;
+}
+.trip-preview .render-stop button:focus-visible {
+  outline: 3px solid #b67c00;
+  outline-offset: 2px;
+}
+.trip-preview .trip-line,
+.trip-preview .trip-day .render-stop,
+.trip-preview .trip-total {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.trip-preview .trip-day .render-stop {
+  padding-block: 12px;
+  border-top: 1px solid #dde3eb;
+}
+.trip-preview .trip-day .render-stop strong,
+.trip-preview .trip-line {
+  font: 500 15px/1.3 var(--tplane-chat-font-family);
+  letter-spacing: -0.01em;
+}
+.trip-preview .trip-total {
+  justify-content: space-between;
+}
+.trip-total strong {
+  font: 600 30px/1.1 var(--tplane-chat-font-family);
+}
+.trip-preview output {
+  font: 500 13px/1.5 var(--font-mono, monospace);
+  text-align: center;
+}

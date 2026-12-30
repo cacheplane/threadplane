@@ -1,181 +1,157 @@
 ---
-description: Register the registry, store, computed functions, and handlers that every render surface in an application uses by default.
+title: Computed Functions
+description: Calculate ticket totals from a state path in Angular and handle incomplete arguments as a json-render spec streams in.
 ---
 
 # Computed Functions
 
-`provideRender()` registers the defaults that every `<render-spec>` in an application falls back to: a component registry, a state store, the named functions a spec may call through `$computed`, and the handlers its actions dispatch to. It returns `EnvironmentProviders`, so it belongs in `ApplicationConfig.providers` or in a `bootstrapApplication()` call. The running example is the computed-functions demo, whose four functions are registered exactly this way, and this page walks the files that make it work.
+Tickets cost $12 each. Switch from **One guest** to **Three guests**. The total changes to **$36** even though the spec never supplies that amount.
 
-## What the demo does
+<ChatGuideDemo>
 
-The Run tab shows a split view. On the left is a live render surface; on the right is the spec JSON that feeds it, arriving character by character. Nothing streams until you press play in the transport bar at the bottom, which also lets you scrub the timeline and change the speed.
+<div data-view="one">
 
-Press play and the first spec streams in: `hello world` comes out uppercased and `streaming` comes out reversed. Switch to Data Display and an ISO timestamp comes out as a local date while `7 x 6` comes out as `42`. None of those results are in the spec. The spec asks for a function by name, and the four functions registered in `provideRender()` produce the text. The Spec tabs in the header hold three specs -- Text Transforms, Data Display, and Mixed Functions -- and each tab restarts the stream with a different mix of the same four functions.
+```ts {5-6,8} title="tickets.ts"
+import { signalStateStore }
+  from '@threadplane/angular/render';
 
-## How it is built
+export const total = {
+  $computed: 'total',
+  args: { price: 12, guests: { $state: '/guests' } },
+};
+export const store = signalStateStore({ guests: 1 });
+```
 
-Four pieces carry the feature: an application config that registers the functions, a registry and store held by the demo component, the `<render-spec>` element that mounts the surface, and a view component that receives the finished value. Open the Code tab to read them in place.
+`price` is a literal. The renderer reads `guests` from the store and calls `total` with `{ price: 12, guests: 1 }`.
 
-### Registering the computed functions
+</div>
 
-The whole application config is one call. `provideRender()` receives a `functions` map, and every key in it becomes a name a spec may call.
+<div data-view="three">
 
-<ExampleCode file="app.config.ts" title="app.config.ts" />
+```ts {5-6,8} title="tickets.ts"
+import { signalStateStore }
+  from '@threadplane/angular/render';
 
-Each function takes a single `args` object and returns a value, which is the `ComputedFunction` contract from `@json-render/core`. The argument names are yours: `formatDate` and `uppercase` and `reverse` read `args['value']`, and `multiply` reads `args['a']` and `args['b']`, so a spec that calls `multiply` has to supply those two keys.
+export const total = {
+  $computed: 'total',
+  args: { price: 12, guests: { $state: '/guests' } },
+};
+export const store = signalStateStore({ guests: 3 });
+```
 
-<Callout type="info" title="A computed function runs on every resolution pass">
-Prop resolution runs whenever the spec or the bound state changes, which during a stream is many times a second. Keep these functions pure and cheap, and memoize anything expensive outside the function body.
-</Callout>
+The same expression now passes `3` for `guests`. The `Tickets` view receives the string `'$36'`.
 
-A spec calls one of them with a `$computed` expression in place of a literal prop value. The demo's first spec asks for two of the four:
+</div>
 
-```typescript
-const upper = {
-  type: 'Value',
-  props: {
-    label: 'Uppercase',
-    value: { $computed: 'uppercase', args: { value: 'hello world' } },
+</ChatGuideDemo>
+
+## What does the function receive?
+
+Supply a function under the exact name in `$computed`. Pass the map to `[functions]` on `<render-spec>`. The renderer resolves each argument first, so `total` can multiply two numbers without reading the store itself.
+
+```ts title="ticket-counter.component.ts"
+import { Component, input } from '@angular/core';
+import {
+  defineAngularRegistry, RenderSpecComponent, signalStateStore,
+} from '@threadplane/angular/render';
+import type { ComputedFunction } from '@json-render/core';
+import type { Spec } from '@json-render/core';
+
+export const spec: Spec = {
+  root: 'tickets',
+  elements: {
+    tickets: {
+      type: 'Tickets',
+      props: {
+        total: {
+          $computed: 'total',
+          args: { price: 12, guests: { $state: '/guests' } },
+        },
+      },
+    },
   },
 };
 
-const reversed = {
-  type: 'Value',
-  props: {
-    label: 'Reversed',
-    value: { $computed: 'reverse', args: { value: 'streaming' } },
-  },
+const functions: Record<string, ComputedFunction> = {
+  total: ({ price, guests }) =>
+    typeof price === 'number' && typeof guests === 'number'
+      ? '$' + price * guests
+      : 'Choose a guest count',
 };
+
+@Component({
+  selector: 'app-tickets',
+  template: `<output>{{ total() }}</output>`,
+})
+class Tickets {
+  readonly total = input('');
+}
+
+@Component({
+  selector: 'app-ticket-counter',
+  imports: [RenderSpecComponent],
+  template: `
+    <render-spec [spec]="spec" [registry]="registry"
+      [store]="store" [functions]="functions" />
+    <button type="button" (click)="store.set('/guests', 3)">Three guests</button>
+  `,
+})
+export class TicketCounterComponent {
+  readonly spec = spec;
+  readonly functions = functions;
+  readonly registry = defineAngularRegistry({ Tickets });
+  readonly store = signalStateStore({ guests: 1 });
+}
 ```
 
-The `args` values are themselves prop expressions, so an argument may be a literal, as it is here, or a `$state` reference that reads from the store.
+Try starting with an empty store. The view displays **Choose a guest count** until you click **Three guests**. A type check keeps a missing argument from producing `NaN` and still lets zero guests produce **$0**.
 
-### The registry and store the surface renders with
-
-This example puts its functions in the global config and keeps the other two pieces local. The component builds a registry of three inline view components with `defineAngularRegistry()` and an empty store with `signalStateStore()`.
-
-<ExampleCode file="computed-functions.component.ts" region="registry-and-store" title="computed-functions.component.ts -- registry and store" />
-
-Both are equally valid in `provideRender()`. Keeping them on the component is what you do when one surface needs its own component set, which is the case here because the three view components exist only for this demo.
-
-### Mounting the surface
-
-`<render-spec>` takes the spec and, because this example did not put them in the global config, the registry and store as inputs. The `loading` input tells the registered components that the spec is still arriving, which is how the skeleton rows appear ahead of the real values.
-
-<ExampleCode file="computed-functions.component.ts" region="live-output" title="computed-functions.component.ts -- the render surface" />
-
-No `functions` input appears here, so the component falls back to the map registered in `provideRender()`.
-
-### What a view component receives
-
-A view component never sees a `$computed` expression. It declares plain inputs and receives resolved values.
-
-<ExampleCode file="computed-functions.component.ts" region="value-inputs" title="computed-functions.component.ts -- the Value view" />
-
-`label` and `value` are the props the spec sets; `childKeys`, `spec`, `bindings`, `emit`, and `loading` are supplied by the render engine to every registered component. `value` is typed as `unknown` and coerced for display because mid-stream a `$computed` expression can still be half-parsed, and the demo prefers a skeleton row over rendering a partial object.
-
-### The graph that ships with the example
-
-The example also carries a LangGraph graph. It plays no part in the render pipeline: nothing in the Angular application connects to it, and the spec that streams on the left comes from a local simulator, not from an agent. The graph is a single node that answers questions about computed functions, and it is included here because the Code tab shows it.
-
-<ExampleCode file="graph.py" title="graph.py" />
-
-## Import
-
-```typescript
-import { provideRender, RENDER_CONFIG } from '@threadplane/angular/render';
-```
-
-## API reference
-
-See the generated [provideRender](/docs/api/angular/render/provideRender), [RenderConfig](/docs/api/angular/render/RenderConfig), and [RENDER_CONFIG](/docs/api/angular/render/RENDER_CONFIG) reference for declarations and configuration fields. Supply only the application defaults you need.
-
-## The RENDER_CONFIG token
-
-The configuration object is stored under the `RENDER_CONFIG` injection token, which is exported alongside `provideRender()`. Inject it when you need to read the defaults yourself:
-
-```typescript
-import { inject } from '@angular/core';
-import { RENDER_CONFIG } from '@threadplane/angular/render';
-
-const config = inject(RENDER_CONFIG, { optional: true });
-// null when provideRender() was not called
-```
-
-## How do I add a custom directive?
-
-A directive lets a spec use a short expression such as `{ $count: { $state: '/stops' } }`. Register the resolver in application code. Call `resolvePropValue` on the inner expression so state and item references still work.
-
-~~~ts
-import { createDirectiveRegistry, resolvePropValue } from '@json-render/core';
-import { z } from 'zod';
-
-const count = z.object({ $count: z.unknown() });
-export const directives = createDirectiveRegistry([{
-  name: '$count',
-  schema: count,
-  resolve(raw, context) {
-    const parsed = count.safeParse(raw);
-    if (!parsed.success) return undefined;
-    const items = resolvePropValue(parsed.data.$count, context);
-    return Array.isArray(items) ? items.length : undefined;
-  },
-}]);
-~~~
-
-Use `visible: { $value: { $count: { $state: '/stops' } }, gt: 0 }` to show a view only when the list has entries. The same registry applies to props and action parameters.
-
-Pass the registry to `provideRender({ directives })` or supply `[directives]="directives"` on `<render-spec>`.
+Angular can resolve the prop again when state or the spec changes. Return plain data synchronously. Put reservations and store writes in an [action handler](/docs/angular/render/guides/events). Inside a [repeat](/docs/angular/render/guides/repeat-loops), arguments can also read `$item` or `$index`.
 
 ## Resolution priority
 
-`RenderSpecComponent` resolves each value independently, and an input always wins over the global default.
+For calculations shared by several renderers, move the function map into `provideRender({ functions })` in the application or route providers. Leave `[functions]` off the template to use those defaults. A local map replaces the entire default map, so a local `total` alone would also hide a shared `formatDate`.
 
-| Value | Priority |
-|-------|----------|
-| `registry` | `[registry]` input, then `RENDER_CONFIG`, then the `VIEW_REGISTRY` token from `provideViews()`, then an empty registry |
-| `store` | `[store]` input, then `RENDER_CONFIG`, then an internal `signalStateStore()` seeded from `spec.state` |
-| `functions` | `[functions]` input, then `RENDER_CONFIG` |
-| `directives` | `[directives]` input, then `RENDER_CONFIG` |
-| `handlers` | `[handlers]` input, then `RENDER_CONFIG` |
+| Input | Fallback when omitted |
+| --- | --- |
+| `[functions]` | The function map from `provideRender()` |
+| `[handlers]` | The handler map from `provideRender()` |
+| `[registry]` | The configured registry, then `VIEW_REGISTRY` from `provideViews()`, then an empty registry |
+| `[store]` | The configured store, then an internal store seeded from `spec.state` |
 
-Because the fallbacks are per value, a surface may take one piece from the global config and override another. The example does exactly that in reverse: it registers `functions` globally and passes `registry` and `store` as inputs.
+Each input resolves independently. You can supply a [local store](/docs/angular/render/guides/state-store) and still share functions. To inspect the defaults, call `inject(RENDER_CONFIG, { optional: true })` in an injection context. It returns `null` without a provider. See [provideRender](/docs/api/angular/render/provideRender) and [RenderConfig](/docs/api/angular/render/RenderConfig).
 
-```typescript
-// Global: one registry and one handler map for the whole application
-provideRender({
-  registry: baseRegistry,
-  handlers: { log: (params: Record<string, unknown>) => console.log(params) },
-});
-```
+## What happens while an argument is incomplete?
 
-```html
-<!-- This surface keeps the global registry and handlers, but binds its own store -->
-<render-spec [spec]="spec" [store]="localStore" />
-```
+Open **Run**, select **Data Display** and press **Play**. Pause and drag **Playback position** through the `multiply` expression. Press **Finish** to see **42** and a date formatted for your browser. Try **Text Transforms** for **HELLO WORLD** and **gnimaerts**, then **Mixed Functions** for **60** and **COMPUTED FUNCTIONS**.
 
-## Calling provideRender is optional
+The example registers four functions in the application config and passes the registry and store directly to `<render-spec>`.
 
-`provideRender()` is not required. Skip it and `<render-spec>` still renders, as long as the registry reaches it another way -- an input, or the `VIEW_REGISTRY` token -- and the internal store fallback covers state.
+<ExampleCode file="app.config.ts" title="app.config.ts" />
 
-```html
-<!-- Works without provideRender() -- every value arrives as an input -->
-<render-spec [spec]="spec" [registry]="registry" [store]="store" />
-```
+<ExampleCode file="computed-functions.component.ts" region="registry-and-store" title="computed-functions.component.ts -- registry and store" />
 
-## What's Next
+<ExampleCode file="computed-functions.component.ts" region="live-output" title="computed-functions.component.ts -- the render surface" />
+
+While the JSON arrives, a value can still be an incomplete expression object. The `Value` component checks what it can display and shows a placeholder while loading.
+
+<ExampleCode file="computed-functions.component.ts" region="value-inputs" title="computed-functions.component.ts -- the Value view" />
+
+Playback uses local JSON. The optional Python graph in **Code** answers questions about computed functions independently of the player.
+
+<ExampleCode file="graph.py" title="graph.py" />
+
+## How do I add a custom directive?
+
+Threadplane 0.4.0 uses `$computed` for named calculations. In the 0.5 prerelease with `@json-render/core` 0.24, you can also define syntax such as `{ $count: { $state: '/stops' } }`. Register `$count` with `createDirectiveRegistry`, validate its shape and pass the inner expression to `resolvePropValue` with the current context. This preserves state and row lookups.
+
+Supply that registry through `provideRender({ directives })` or `[directives]`. The same resolver can count stops in a prop, an action parameter or a condition such as `visible: { $value: { $count: { $state: '/stops' } }, gt: 0 }`.
 
 <CardGroup cols={2}>
-  <Card title="RenderSpecComponent" href="/docs/angular/render/guides/element-rendering">
-    The inputs and outputs of the element that mounts a spec.
+  <Card title="Update a stop" href="/docs/angular/render/guides/state-store">
+    Change a destination without replacing the spec.
   </Card>
-  <Card title="defineAngularRegistry()" href="/docs/api/angular/render/defineAngularRegistry">
-    Build the registry you pass to the config or to an input.
-  </Card>
-  <Card title="signalStateStore()" href="/docs/api/angular/render/signalStateStore">
-    Create the signal-backed store that `$bindState` paths read and write.
-  </Card>
-  <Card title="Specs and elements" href="/docs/angular/render/guides/specs">
-    The spec shape that `$computed` expressions live in.
+  <Card title="Save a stop" href="/docs/angular/render/guides/events">
+    Handle a button press and inspect its parameters.
   </Card>
 </CardGroup>

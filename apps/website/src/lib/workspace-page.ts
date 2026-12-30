@@ -124,7 +124,7 @@ export async function getWebsiteWorkspacePage(options: {
   const example = getWorkspacePresentation(resolution, frontend);
   const slug = document?.scope === 'framework' ? document.slug.join('/') : '';
   const localReply = localRepliesByGuide.get(slug);
-  const guide = resolution.kind === 'docs-only' && getChatGuide(slug);
+  const guide = example.kind === 'docs-only' && getChatGuide(slug);
   const presentation = borrowedRuntimeSlug(document) && example.kind === 'capability'
     ? { ...example, codeAssetPaths: [], backendAssetPaths: [], promptAssetPaths: [] }
     : example;

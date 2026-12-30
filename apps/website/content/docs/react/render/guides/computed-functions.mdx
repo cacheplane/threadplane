@@ -1,91 +1,125 @@
 ---
-title: "Computed Functions"
-description: "Calculate a trip total from changing React state with a named function in a render spec."
+title: Computed Functions
+description: Calculate ticket totals from a state path in React and handle incomplete arguments as a json-render spec streams in.
 ---
 
 # How do I calculate a value in a spec?
 
-Let's calculate the cost of staying in Portland.
-If a room costs $150 a night, how much will two nights cost?
+Tickets cost $12 each. Switch from **One guest** to **Three guests**. The total changes to **$36** even though the spec never supplies that amount.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="one">
+
+```ts {5-6,8} title="tickets.ts"
+import { createRenderState }
+  from '@threadplane/content/render-state';
+
+export const total = {
+  $computed: 'total',
+  args: { price: 12, guests: { $state: '/guests' } },
+};
+export const store = createRenderState({ guests: 1 });
+```
+
+`price` is a literal. The renderer reads `guests` from the store and calls `total` with `{ price: 12, guests: 1 }`.
+
+</div>
+
+<div data-view="three">
+
+```ts {5-6,8} title="tickets.ts"
+import { createRenderState }
+  from '@threadplane/content/render-state';
+
+export const total = {
+  $computed: 'total',
+  args: { price: 12, guests: { $state: '/guests' } },
+};
+export const store = createRenderState({ guests: 3 });
+```
+
+The same expression now passes `3` for `guests`. The `Tickets` view receives the string `'$36'`.
+
+</div>
+
+</ChatGuideDemo>
+
+## What does the function receive?
+
+Supply a function under the exact name in `$computed`. Pass the map to the `functions` prop on `RenderSpec`. The renderer resolves each argument first, so `total` can multiply two numbers without reading the store itself.
+
+```tsx title="TicketCounter.tsx"
 'use client';
 
 import { useState } from 'react';
+import { createRenderState } from '@threadplane/content/render-state';
 import {
-  RenderSpec,
-  type ReactRenderFunctions,
-  type ReactRenderRegistry,
-  type RenderSpecData,
+  RenderSpec, type ReactRenderFunctions, type ReactRenderRegistry,
 } from '@threadplane/react/render';
+import type { RenderSpecData } from '@threadplane/react/render';
 
-const functions: ReactRenderFunctions = {
-  total: ({ rate, nights }) =>
-    typeof rate === 'number' && typeof nights === 'number'
-      ? '$' + (rate * nights).toFixed(2)
-      : 'Choose your dates',
-};
-
-const registry: ReactRenderRegistry = {
-  Total: ({ props }) => <output>{String(props['amount'])}</output>,
-};
-
-const spec: RenderSpecData = {
-  root: 'cost',
+export const spec: RenderSpecData = {
+  root: 'tickets',
   elements: {
-    cost: {
-      type: 'Total',
+    tickets: {
+      type: 'Tickets',
       props: {
-        amount: {
+        total: {
           $computed: 'total',
-          args: { rate: 150, nights: { $state: '/nights' } },
+          args: { price: 12, guests: { $state: '/guests' } },
         },
       },
     },
   },
 };
 
-export function HotelCost() {
-  const [nights, setNights] = useState(2);
+const functions: ReactRenderFunctions = {
+  total: ({ price, guests }) =>
+    typeof price === 'number' && typeof guests === 'number'
+      ? '$' + price * guests
+      : 'Choose a guest count',
+};
+const registry: ReactRenderRegistry = {
+  Tickets: ({ props }) => <output>{String(props['total'])}</output>,
+};
+
+export function TicketCounter() {
+  const [store] = useState(() => createRenderState({ guests: 1 }));
   return (
     <>
-      <RenderSpec spec={spec} registry={registry} functions={functions} state={{ nights }} />
-      <button onClick={() => setNights((n) => n + 1)}>Add a night</button>
+      <RenderSpec spec={spec} registry={registry}
+        store={store} functions={functions} />
+      <button type="button" onClick={() => store.set('/guests', 3)}>
+        Three guests
+      </button>
     </>
   );
 }
-~~~
+```
 
-You should see **$300.00**.
-Click **Add a night** and the amount changes to **$450.00**.
+Try starting with an empty store. The view displays **Choose a guest count** until you click **Three guests**. A type check keeps a missing argument from producing `NaN` and still lets zero guests produce **$0**.
 
-## What does the function receive?
-
-`$computed` names a function in the `functions` prop.
-`RenderSpec` resolves the arguments before calling it.
-Our `rate` is a literal and `nights` comes from state.
-In a [repeat](/docs/react/render/guides/repeat-loops), you can use `$item` and `$index` in the arguments as well.
-
-The arguments are frozen, including nested objects.
-Return plain data synchronously.
-React may repeat the calculation, so put a reservation request or a state change in an [action handler](/docs/react/render/guides/events).
+React can repeat this calculation. The renderer freezes the argument object and its nested values. Return plain data synchronously. Put reservations and store writes in an [action handler](/docs/react/render/guides/events). Inside a [repeat](/docs/react/render/guides/repeat-loops), arguments can also read `$item` or `$index`.
 
 ## What happens while an argument is incomplete?
 
-Choose **Run**, pick a sample and press **Play**.
-Pause while a number is arriving, then drag **Playback position** forward and back.
-Imagine displaying a nightly rate of $1 while you're still waiting for the 5 and the 0!
+Open **Run**, select **Data Display** and press **Play**. Pause and drag **Playback position** through the `multiply` expression. Press **Finish** to see **42** and a date formatted for your browser. Try **Text Transforms** for **HELLO WORLD** and **gnimaerts**, then **Mixed Functions** for **60** and **COMPUTED FUNCTIONS**.
+
+A numeric type check alone cannot tell whether a streamed `1` is the start of `12`. This example prepares each partial spec before passing it to `RenderSpec`. It waits for the complete expression and its arguments.
+
+The four functions run in the browser. The views only receive the finished values.
+
+**Reset** clears the output. Selecting another sample starts a new paused playback.
+
+<ExampleCode file="cockpit/render/computed-functions/react/src/playback.ts" />
+
+<details className="chat-starter">
+<summary>Inspect the four functions, their inputs and the React views</summary>
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/specs.ts" />
 
-The three samples use four named functions.
-Press **Finish** and compare the results.
-
-- **Text Transforms** displays **HELLO WORLD** and **gnimaerts**.
-- **Data Display** multiplies 7 by 6 to get **42** and formats a date.
-- **Mixed Functions** displays **60**, **COMPUTED FUNCTIONS** and another date.
-
-Dates depend on your browser's locale and time zone.
+<ExampleCode file="cockpit/render/computed-functions/react/src/projection.ts" />
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/functions.ts" />
 
@@ -93,49 +127,19 @@ Dates depend on your browser's locale and time zone.
 
 <ExampleCode file="cockpit/render/computed-functions/react/src/views.tsx" />
 
-This example waits for a complete expression and all of its arguments before giving the calculation to `RenderSpec`.
-The demo makes that decision while preparing the partial spec.
-
-<ExampleCode file="cockpit/render/computed-functions/react/src/projection.ts" />
-
-**Reset** clears the display.
-Changing samples starts a fresh, paused playback.
-Playing a completed sample starts it over.
-
-<ExampleCode file="cockpit/render/computed-functions/react/src/playback.ts" />
+</details>
 
 ## How do I add a custom directive?
 
-A directive lets a spec use a short expression such as `{ $count: { $state: '/stops' } }`. Register the resolver in application code. Call `resolvePropValue` on the inner expression so state and item references still work.
+Threadplane 0.4.0 uses `$computed` for named calculations. In the 0.5 prerelease with `@json-render/core` 0.24, you can also define syntax such as `{ $count: { $state: '/stops' } }`. Register `$count` with `createDirectiveRegistry`, validate its shape and pass the inner expression to `resolvePropValue` with the current context. This preserves state and row lookups.
 
-~~~ts
-import { createDirectiveRegistry, resolvePropValue } from '@json-render/core';
-import { z } from 'zod';
-
-const count = z.object({ $count: z.unknown() });
-export const directives = createDirectiveRegistry([{
-  name: '$count',
-  schema: count,
-  resolve(raw, context) {
-    const parsed = count.safeParse(raw);
-    if (!parsed.success) return undefined;
-    const items = resolvePropValue(parsed.data.$count, context);
-    return Array.isArray(items) ? items.length : undefined;
-  },
-}]);
-~~~
-
-Use `visible: { $value: { $count: { $state: '/stops' } }, gt: 0 }` to show a view only when the list has entries. The same registry applies to props and action parameters.
-
-Pass the registry to `<RenderSpec spec={spec} registry={registry} directives={directives} />`. Declare `@json-render/core@0.24.0` and `zod@^4` in the application when importing these helpers.
-
-## What's next?
+Pass the resulting registry as the `directives` prop on `RenderSpec`. The same resolver can count stops in a prop, an action parameter or a condition such as `visible: { $value: { $count: { $state: '/stops' } }, gt: 0 }`.
 
 <CardGroup cols={2}>
-  <Card title="Handle an action" href="/docs/react/render/guides/events">
-    Follow a click from a rendered button to your application.
+  <Card title="Update a stop" href="/docs/react/render/guides/state-store">
+    Change a destination without replacing the spec.
   </Card>
-  <Card title="Show a result in chat" href="/docs/react/chat/guides/generative-ui">
-    Put an interactive view beside the agent's answer.
+  <Card title="Save a stop" href="/docs/react/render/guides/events">
+    Handle a button press and inspect its parameters.
   </Card>
 </CardGroup>

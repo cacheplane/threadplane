@@ -1,371 +1,186 @@
 ---
-description: How spec elements dispatch actions through the on property, how handlers are registered and resolved, and what the render-spec events output reports.
+title: Events
+description: Connect a json-render button to Angular handlers, pass the current stop as a parameter and update the itinerary after a save succeeds.
 ---
 
-# Events
+# Route a button press to a handler
 
-Elements in a spec can define event handlers via the `on` property. When a rendered component calls its `emit` function, the library looks up the corresponding action binding and dispatches it to a registered handler.
+Click **Save stop**. Switch to **Remove** and click **Remove stop**. The preview reports the action and destination. Both buttons emit the same event, `press`.
 
-## How Events Work
+<ChatGuideDemo>
 
-The event flow has three parts:
+<div data-view="save">
 
-1. **Element definition** -- the `on` property maps event names to action bindings
-2. **Component** -- calls `emit('eventName')` when the user interacts
-3. **Handler** -- a registered function that executes the action
+```ts {7,10-12} title="morning.ts"
+const name = 'Portland Japanese Garden';
 
-<RenderEventFlow />
-
-## Defining Event Handlers in a Spec
-
-The `on` property on a `UIElement` maps event names to action bindings:
-
-```typescript
-{
-  type: 'Button',
-  props: { label: 'Submit' },
+export const morning = {
+  type: 'Stop',
+  props: {
+    name, time: '9:00 AM',
+    label: 'Save stop',
+  },
   on: {
-    click: { action: 'handleSubmit', params: { formId: 'login' } },
+    press: {
+      action: 'save',
+      params: { name },
+    },
   },
-}
+};
 ```
 
-Each binding is an `ActionBinding` from `@json-render/core`, and this renderer honors every field of it:
+The renderer looks up `on.press`, then calls `handlers.save` with the stop name. Look for **save · Portland Japanese Garden**.
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `action` | `string` | The key used to look up the handler function |
-| `params?` | `Record<string, DynamicValue>` | Parameters passed to the handler, resolved before the call |
-| `confirm?` | `ActionConfirm` | Ask the user to confirm before running the handler |
-| `onSuccess?` | `ActionOnSuccess` | What to do once the handler settles successfully |
-| `onError?` | `ActionOnError` | What to do if the handler throws or rejects |
-| `preventDefault?` | `boolean` | Call `preventDefault()` on the emitted DOM event |
+</div>
 
-### Resolved params
+<div data-view="remove">
 
-`params` are `DynamicValue`s and go through the same resolver an element prop does, in the element's repeat scope. A `$state` expression reads the store, and `$item` / `$index` resolve against the current repeat item:
+```ts {7,10-12} title="morning.ts"
+const name = 'Portland Japanese Garden';
 
-```typescript
-{
-  type: 'Button',
-  props: { label: 'Open' },
+export const morning = {
+  type: 'Stop',
+  props: {
+    name, time: '9:00 AM',
+    label: 'Remove stop',
+  },
   on: {
-    click: { action: 'open', params: { id: { $state: '/selected' } } },
+    press: {
+      action: 'remove',
+      params: { name },
+    },
   },
-}
+};
 ```
 
-With `/selected` holding `'row-7'`, the handler receives `{ id: 'row-7' }`. Anything a component passes as the emit payload is merged on top, so a payload key wins over a param of the same name.
+Changing the label only changes the button text. Changing `action` routes the press to `handlers.remove`. The preview records the request locally and keeps the stop on screen.
 
-### Confirmation
+</div>
 
-`confirm` asks before the handler runs. A declined confirmation skips the handler, and the `onSuccess` and `onError` follow-ups with it:
+</ChatGuideDemo>
 
-```typescript
-on: {
-  click: {
-    action: 'deleteAccount',
-    confirm: { title: 'Delete account', message: 'This cannot be undone. Continue?' },
+## How events work
+
+The registered `Stop` component receives an `emit` input. The first call in `emit()('press')` reads the input signal. The second calls the function it returned.
+
+```ts title="stop-actions.component.ts"
+import { Component, input, signal } from '@angular/core';
+import type { Spec } from '@json-render/core';
+import {
+  defineAngularRegistry, RenderSpecComponent,
+} from '@threadplane/angular/render';
+
+const name = 'Portland Japanese Garden';
+const spec: Spec = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: { name, time: '9:00 AM', label: 'Save stop' },
+      on: { press: { action: 'save', params: { name } } },
+    },
   },
-}
-```
-
-The prompt is the browser's own confirmation dialog, asked through the injected `DOCUMENT`'s default view. Where there is no default view -- server-side rendering -- there is nobody to ask, and the handler proceeds.
-
-### Follow-ups
-
-`onSuccess` runs after the handler returns, or after the promise it returned resolves. Supply one step or an array of steps. The renderer waits for each step to finish before starting the next.
-
-| Shape | Effect |
-|-------|--------|
-| `{ set: { '/path': value } }` | Writes each entry into the state store |
-| `{ action: 'name', params: { id: { $state: '/id' } } }` | Calls a registered handler with optional parameters resolved when the step runs |
-| `{ navigate: '/path' }` | Navigates the browser to that path |
-
-`onError` runs when the handler throws or its promise rejects, and takes the `set` and `action` shapes. Inside an `onError` `set` map the literal string `'$error.message'` is replaced by the thrown error's message:
-
-```typescript
-on: {
-  click: {
-    action: 'saveForm',
-    onSuccess: [
-      { set: { '/saved': true } },
-      { action: 'refresh', params: { saved: { $state: '/saved' } } },
-    ],
-    onError: { set: { '/error': '$error.message' } },
-  },
-}
-```
-
-`refresh` receives `saved: true`. If a success step fails, the remaining success steps stop and `onError` runs. The two lists share a limit of 64 steps per binding.
-
-### preventDefault
-
-`preventDefault: true` calls `preventDefault()` on the emitted payload when that payload is a DOM `Event` -- either the event itself, or a payload record carrying it under `event`. Use it for a component that emits the raw event from a link or a form submit.
-
-### Multiple Handlers per Event
-
-An event can trigger multiple actions by using an array:
-
-```typescript
-on: {
-  click: [
-    { action: 'trackAnalytics', params: { event: 'button_click' } },
-    { action: 'handleSubmit', params: { formId: 'login' } },
-  ],
-}
-```
-
-Both handlers are called in order when the component emits `click`.
-
-## The Emit Function
-
-Every rendered component receives an `emit` input -- a function with the signature `(event: string) => void`. Call it from your component to dispatch an event:
-
-```typescript
-import { Component, ChangeDetectionStrategy, input } from '@angular/core';
+};
 
 @Component({
-  selector: 'app-button',
-  standalone: true,
-  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-stop',
   template: `
-    <button (click)="onClick()">{{ label() }}</button>
+    <p>{{ time() }} · {{ name() }}</p>
+    <button type="button" (click)="emit()('press')">{{ label() }}</button>
   `,
 })
-export class ButtonComponent {
-  readonly label = input<string>('');
-  readonly emit = input<(event: string) => void>(() => {});
-  readonly childKeys = input<string[]>([]);
-  readonly spec = input<unknown>(null);
-
-  onClick() {
-    this.emit()('click');
-  }
+class Stop {
+  readonly name = input('');
+  readonly time = input('');
+  readonly label = input('');
+  readonly emit = input.required<(event: string) => void>();
 }
-```
 
-<Callout type="info" title="Emit is a Signal">
-Because `emit` is declared with `input()`, it is a Signal. Call `this.emit()` to get the function, then invoke it with the event name: `this.emit()('click')`.
-</Callout>
-
-## Registering Handlers
-
-Handlers are plain functions registered either globally via `provideRender()` or per-instance on `<render-spec>`:
-
-<Tabs>
-<Tab label="Per-instance">
-
-```typescript
 @Component({
-  selector: 'app-root',
-  standalone: true,
+  selector: 'app-stop-actions',
   imports: [RenderSpecComponent],
   template: `
-    <render-spec
-      [spec]="spec"
-      [registry]="registry"
-      [store]="store"
-      [handlers]="handlers"
-    />
+    <render-spec [registry]="registry" [spec]="spec" [handlers]="handlers" />
+    <output>{{ last() }}</output>
   `,
 })
-export class AppComponent {
-  store = signalStateStore({ submitted: false });
-
-  handlers = {
-    handleSubmit: (params: Record<string, unknown>) => {
-      console.log('Form submitted:', params['formId']);
-      this.store.set('/submitted', true);
-    },
-    trackAnalytics: (params: Record<string, unknown>) => {
-      console.log('Analytics event:', params['event']);
-    },
+export class StopActionsComponent {
+  readonly spec = spec;
+  readonly registry = defineAngularRegistry({ Stop });
+  readonly last = signal('');
+  readonly handlers = {
+    save: (params: Record<string, unknown>) =>
+      this.last.set('save · ' + String(params['name'])),
+    remove: (params: Record<string, unknown>) =>
+      this.last.set('remove · ' + String(params['name'])),
   };
 }
 ```
 
-</Tab>
-<Tab label="Global (provideRender)">
+Swap the `morning` entry for the **Remove** version to exercise the second handler.
 
-```typescript
-// app.config.ts
-import { provideRender } from '@threadplane/angular/render';
+<RenderEventFlow />
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideRender({
-      registry: myRegistry,
-      handlers: {
-        handleSubmit: (params) => {
-          console.log('Submit:', params);
-        },
-      },
-    }),
-  ],
+## Registering handlers
+
+`[handlers]` takes precedence over `provideRender({ handlers })` for the whole map. If a button does nothing, check that `on.press.action` names a function in the active map. A missing handler skips the action.
+
+Handlers run in an Angular injection context. Call `inject` before the first `await`, then use that service inside your asynchronous work. Return the promise so the renderer can tell when the operation succeeds or fails.
+
+## Resolved params
+
+If the destination can change, replace `params: { name }` with `params: { name: { $state: '/name' } }`. The renderer reads the [store](/docs/angular/render/guides/state-store) at dispatch time. In a [repeat](/docs/angular/render/guides/repeat-loops), `$item` and `$index` refer to the row that emitted the event.
+
+To include data from the component, capture `readonly host = injectRenderHost()` in the view and call `this.host.emit('press', { source: 'editor' })`. A payload key overrides a parameter with the same name.
+
+## Confirmation
+
+For a form submission, pass the DOM event with `this.host.emit('press', { event })`. A binding with `preventDefault: true` prevents the default before asking for confirmation. Declining skips both the handler and its follow-ups. Without a browser dialog the action proceeds, so check permissions in the application.
+
+## Follow-ups
+
+This binding reads the latest name, asks before removing the stop and writes the outcome to the store.
+
+```ts title="remove-stop.ts"
+import type { ActionBinding } from '@json-render/core';
+
+export const removeStop: ActionBinding = {
+  action: 'remove',
+  params: { name: { $state: '/name' } },
+  confirm: { title: 'Remove stop', message: 'Remove this stop from the trip?' },
+  onSuccess: { set: { '/status': 'Removed' } },
+  onError: { set: { '/status': '$error.message' } },
 };
 ```
 
-</Tab>
-</Tabs>
+Use it as `on: { press: removeStop }` and bind a status label to `/status`. Return a promise from `remove` if the trip lives on a server. When it resolves, the status becomes **Removed**. If it rejects, the renderer substitutes the error message.
 
-### Handler Signature
+An array of `on.press` bindings starts the handlers in order without waiting for earlier promises. To run a second action only after the first succeeds, use `onSuccess: { action: 'refresh' }`.
 
-Each handler receives a `params` object and can return a value or a `Promise`:
+| Follow-up in Threadplane 0.4.0 | When you can use it |
+| --- | --- |
+| `{ set: { '/status': 'Saved' } }` | Success or error. Requires a writable store. |
+| `{ action: 'refresh' }` | Success or error. Calls the named handler with an empty parameter object. |
+| `{ navigate: '/trips' }` | Success only. Accepts relative, HTTP and HTTPS URLs. |
 
-```typescript
-type Handler = (params: Record<string, unknown>) => unknown | Promise<unknown>;
-```
+The 0.5 prerelease with `@json-render/core` 0.24 also accepts ordered arrays in `onSuccess` and `onError`. Each step waits for the previous one. A failed success step skips the remaining success steps and starts `onError`. Both lists share a limit of 64 steps per binding.
 
-### Injection Context
+## Observing render events
 
-Handlers execute inside Angular's `runInInjectionContext`. This means you can call `inject()` to access services:
+Bind `(events)="record($event)"` on `<render-spec>`. Give `record` a `RenderEvent` parameter from `@threadplane/angular/render` and narrow it by `type`.
 
-```typescript
-const handlers = {
-  saveForm: async (params: Record<string, unknown>) => {
-    const http = inject(HttpClient);
-    const snapshot = store.getSnapshot();
-    await firstValueFrom(http.post('/api/forms', snapshot));
-    store.set('/saved', true);
-  },
-};
-```
-
-This works for handlers passed via `[handlers]` on `<render-spec>`, `provideRender()`, or other render-enabled components like `ChatComponent` (from `@threadplane/angular/chat`).
-
-### Resolution Priority
-
-Handlers resolve with the same priority as other inputs:
-
-1. `handlers` input on `<render-spec>` (highest priority)
-2. `handlers` in `provideRender()` config (fallback)
-
-## Action Dispatch Pattern
-
-A common pattern is to use handlers to update the state store in response to user interactions. That creates a unidirectional data flow:
-
-When a handler writes to the store, bound props update through Angular signals, completing the optional return path in the [event flow](#how-events-work) above.
-
-The following is a complete example:
-
-```typescript
-const spec: Spec = {
-  root: 'app',
-  elements: {
-    app: {
-      type: 'Container',
-      props: {},
-      children: ['counter', 'increment'],
-    },
-    counter: {
-      type: 'Text',
-      props: { label: { $state: '/count' } },
-    },
-    increment: {
-      type: 'Button',
-      props: { label: 'Increment' },
-      on: {
-        click: { action: 'increment', params: {} },
-      },
-    },
-  },
-  state: { count: 0 },
-};
-
-const store = signalStateStore({ count: 0 });
-
-const handlers = {
-  increment: () => {
-    const current = store.get('/count') as number;
-    store.set('/count', current + 1);
-  },
-};
-```
-
-## Async Handlers
-
-Handlers can be asynchronous. The library does not block on the return value, but it does observe a returned Promise: the `handler` render event carries its settled `result`, and the binding's `onSuccess` or `onError` follow-up runs once it settles.
-
-```typescript
-const handlers = {
-  saveForm: async (params: Record<string, unknown>) => {
-    const snapshot = store.getSnapshot();
-    await fetch('/api/forms', {
-      method: 'POST',
-      body: JSON.stringify(snapshot),
-    });
-    store.set('/saved', true);
-  },
-};
-```
-
-## Observing Render Events
-
-Beyond dispatching handlers, `<render-spec>` emits a single stream of every notable thing that happens during rendering through its `events` output. Bind to it to observe handler dispatch, state changes, and mount/destroy lifecycle in one place:
-
-```html
-<render-spec
-  [spec]="spec"
-  [registry]="registry"
-  [store]="store"
-  [handlers]="handlers"
-  (events)="onEvent($event)"
-/>
-```
-
-```typescript
-import type { RenderEvent } from '@threadplane/angular/render';
-
-onEvent(event: RenderEvent) {
-  switch (event.type) {
-    case 'handler':
-      console.log('handler ran:', event.action, event.params, event.result);
-      break;
-    case 'stateChange':
-      console.log('state changed:', event.path, event.value);
-      break;
-    case 'lifecycle':
-      console.log('lifecycle:', event.event, event.scope, event.elementType);
-      break;
-    case 'result':
-      console.log('component result:', event.elementKey, event.value);
-      break;
-  }
-}
-```
-
-`RenderEvent` is a discriminated union of four variants, keyed by `type`:
-
-| `type` | Interface | Fires when | Notable fields |
-|--------|-----------|------------|----------------|
-| `'handler'` | `RenderHandlerEvent` | A handler finishes running | `action`, `params`, `result?` |
-| `'stateChange'` | `RenderStateChangeEvent` | The store value changes | `path` (the mutated pointer), `value` (the value written there), `snapshot` |
-| `'lifecycle'` | `RenderLifecycleEvent` | The spec or one of its elements mounts or is destroyed | `event` (`'mounted'` \| `'destroyed'`), `scope` (`'spec'` \| `'element'`), `elementKey?`, `elementType?` |
-| `'result'` | `RenderResultEvent` | A mounted view component calls `injectRenderHost().result(value)` | `value`, `elementKey?` |
-
-A `stateChange` event names the path that changed. `StateStore.subscribe` hands its listener nothing, so the path comes from `lastChange()` on the store: a store built by [`signalStateStore()`](/docs/api/angular/render/signalStateStore) records its last mutation and the event reports that pointer and the value written there. A store from another implementation has no `lastChange`, so its events fall back to `path: '/'` with the full snapshot as `value`. Either way `snapshot` is the whole state model.
-
-Element-scope lifecycle events (`scope: 'element'`) fire for every element the renderer mounts, carrying that element's `elementKey` and `elementType`. A spec with three elements therefore emits one spec-scope `mounted` event and three element-scope ones, and an element that leaves the tree emits an element-scope `destroyed` event as it is torn down.
-
-All four interfaces are exported from `@threadplane/angular/render`. This output is the single source the [Lifecycle guide](/docs/angular/render/guides/lifecycle) builds its `RENDER_LIFECYCLE` signals on top of -- both observe the same stream, so there is no double-counting.
-
-## Next Steps
+| Type | What to inspect |
+| --- | --- |
+| `handler` | `action`, resolved `params` and the returned `result`. A rejected promise reports `undefined` as its result. |
+| `stateChange` | The changed `path`, its `value` and the full `snapshot`. A store without `lastChange()` reports `/` and the snapshot as its value. |
+| `result` | The `elementKey` and `value` reported by `host.result(value)`. Reporting a result alone dispatches no action. |
+| `lifecycle` | The `scope` and `event`, plus the key and type for an element. [Track a stop as it mounts and leaves](/docs/angular/render/guides/lifecycle). |
 
 <CardGroup cols={2}>
-  <Card title="Registry Guide" href="/docs/angular/render/guides/registry">
-    The emit input and component contract
+  <Card title="Watch a view mount" href="/docs/angular/render/guides/lifecycle">
+    Track when a stop appears and disappears.
   </Card>
-  <Card title="Lifecycle Guide" href="/docs/angular/render/guides/lifecycle">
-    Per-context lifecycle signals derived from the events stream
-  </Card>
-  <Card title="State Store Guide" href="/docs/angular/render/guides/state-store">
-    Updating state from handlers
-  </Card>
-  <Card title="Specs Guide" href="/docs/angular/render/guides/specs">
-    The on property and event binding format
-  </Card>
-  <Card title="RenderSpecComponent API" href="/docs/angular/render/guides/element-rendering">
-    Passing handlers to render-spec
+  <Card title="Update a stop" href="/docs/angular/render/guides/state-store">
+    Change a destination without replacing the spec.
   </Card>
 </CardGroup>

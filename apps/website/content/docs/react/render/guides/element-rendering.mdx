@@ -1,103 +1,175 @@
 ---
-title: "Element Rendering"
-description: "Show or hide a nested React view with a state binding and see how RenderSpec handles child order and missing references."
+title: Element Rendering
+description: Choose which child views to render, place them in a React layout and toggle a stop without rewriting the spec.
 ---
 
 # How do I hide a child element?
 
-Let's show the name of a stop and let the traveler decide whether to see directions.
+Compare **One stop** with **Two stops**. Both versions define the bookstore. Follow `children` to see why it stays hidden in the first itinerary.
 
-~~~tsx
-'use client';
+<ChatGuideDemo>
 
-import { useState } from 'react';
-import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
+<div data-view="morning">
 
-const registry: ReactRenderRegistry = {
-  Card: ({ children }) => <article>{children}</article>,
-  Text: ({ props }) => <p>{String(props['text'])}</p>,
-};
-
-const spec: RenderSpecData = {
-  root: 'stop',
-  elements: {
-    stop: { type: 'Card', props: {}, children: ['name', 'directions'] },
-    name: { type: 'Text', props: { text: 'Portland Japanese Garden' } },
-    directions: {
-      type: 'Text',
-      props: { text: 'Take the shuttle through Washington Park.' },
-      visible: { $state: '/showDetail' },
+```json {7} title="day.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning"]
     },
-  },
-};
-
-export function Stop() {
-  const [showDetail, setShowDetail] = useState(false);
-  return (
-    <>
-      <label>
-        <input type="checkbox" checked={showDetail}
-          onChange={(event) => setShowDetail(event.currentTarget.checked)} />
-        Show directions
-      </label>
-      <RenderSpec spec={spec} registry={registry} state={{ showDetail }} />
-    </>
-  );
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "12:00 PM"
+      }
+    }
+  }
 }
-~~~
+```
 
-Check **Show directions**.
-`RenderSpec` evaluates `visible` against the new state and mounts the second `Text`.
-Uncheck it and that view unmounts.
-If the child keeps local React state, hiding it discards that state.
+The map includes `noon`, but the day only asks for `morning`.
+
+</div>
+
+<div data-view="both">
+
+```json {7} title="day.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
+    },
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "12:00 PM"
+      }
+    }
+  }
+}
+```
+
+Adding `noon` after `morning` puts the bookstore below the garden.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Who renders the children?
 
-`RenderSpec` resolves the child IDs in the order you specified.
-`Card` decides where to put the resulting `children`.
-If you forget to include `children` in its JSX, even a perfectly good child spec won't appear.
+`RenderSpec` starts at `trip` and looks up `Day` in the [registry](/docs/react/render/guides/registry). It creates React nodes in the order of the child keys. `Day` decides where to put `{children}` in the JSX. Leave it out and you’ll only see the heading.
 
-Missing IDs and references back to an ancestor are skipped.
-The same child can appear under different parents.
-Listing its ID twice under one parent throws a `TypeError`.
-An unknown type uses your [fallback](/docs/react/render/guides/registry) if you've supplied one.
+For a traveler who wants to hide a stop temporarily, keep both child keys. Add `visible` to the bookstore and let a checkbox change the value it reads.
+
+```tsx {9,20,26,35-36,39} title="itinerary.tsx"
+'use client'
+
+import { useState } from 'react'
+import { RenderSpec, type ReactRenderRegistry,
+  type RenderSpecData } from '@threadplane/react/render'
+
+const registry: ReactRenderRegistry = {
+  Day: ({ props, children }) => (
+    <section><h2>{String(props['title'])}</h2>{children}</section>
+  ),
+  Stop: ({ props }) => (
+    <p>{String(props['time'])} {String(props['name'])}</p>
+  ),
+}
+
+const trip: RenderSpecData = {
+  root: 'trip',
+  elements: {
+    trip: { type: 'Day', props: { title: 'Saturday in Portland' },
+      children: ['morning', 'noon'] },
+    morning: { type: 'Stop',
+      props: { name: 'Portland Japanese Garden', time: '9:00 AM' } },
+    noon: {
+      type: 'Stop',
+      props: { name: 'Powell’s Books', time: '12:00 PM' },
+      visible: { $state: '/showDetail' },
+    },
+  },
+}
+
+export function Itinerary() {
+  const [showDetail, setShowDetail] = useState(false)
+  return (
+    <>
+      <label><input type="checkbox" checked={showDetail}
+        onChange={event => setShowDetail(event.currentTarget.checked)} />
+        Include bookstore
+      </label>
+      <RenderSpec spec={trip} registry={registry} state={{ showDetail }} />
+    </>
+  )
+}
+```
+
+Check **Include bookstore**, then clear it. Hiding the stop unmounts it and discards any local React state. Keep edits in a [shared store](/docs/react/render/guides/state-store) if the traveler should see them again. The `state` prop here gives views read-only access to the checkbox value.
+
+## Diagnose a missing child
+
+| Check | Renderer behavior |
+| --- | --- |
+| Is the key in `children` and in `elements`? | A missing reference leaves a gap until the [definition arrives](/docs/react/render/guides/specs). |
+| Does the key point to an ancestor? | The renderer skips references that would create a cycle. |
+| Did the parent list a key twice? | Duplicate siblings throw a `TypeError`. Different parents can reference the same key. |
+| Does the type match a registry key? | Unknown types use the tree’s `fallback` if supplied. Otherwise the element is skipped. |
+| Is a bound prop still `undefined`? | A registered view can show its [pending placeholder](/docs/react/render/guides/registry#choose-a-fallback). |
 
 ## What if the visibility condition arrives last?
 
-Choose **Run**, select **Visibility** and press **Finish**.
-Uncheck **Show detail**.
-Only the conditional text disappears.
-Choose **Reset**, then **Play** and watch for that text while the JSON arrives.
-It should stay hidden.
+Open **Run**, choose **Visibility** and press **Finish**. Uncheck **Show detail**. Only the conditional text disappears. Choose **Reset**, then **Play**. Watch the JSON reach the second paragraph. The text should stay hidden even when its content arrives before `visible`.
 
-Try **Parent + Children** to see two children below a heading, then **Deep Nesting** to see a leaf inside two cards.
+The example waits for the entire condition before passing the paragraph to `RenderSpec`. Omitting `visible` on an intermediate render would show the text briefly.
 
-<ExampleCode file="cockpit/render/element-rendering/react/src/specs.ts" />
+The parent owns the checkbox. Its value survives a pause, a seek or a change of sample. Reload to restore the checked state.
+
+Try **Parent + Children** to follow two siblings, then **Deep Nesting** to find a leaf inside two cards. Compare how `Heading` and `Card` place their children. To inspect which views mounted, open [RenderDevtools](/docs/react/render/guides/lifecycle).
 
 <ExampleCode file="cockpit/render/element-rendering/react/src/views.tsx" />
 
-The checkbox belongs to the React component that passes `state` to the renderer.
-It keeps its value when you pause, seek or change samples.
-Reloading checks it again.
+<details className="chat-starter">
+<summary>See how the example handles a partial visibility condition</summary>
 
-<ExampleCode file="cockpit/render/element-rendering/react/src/app.tsx" />
-
-The example waits for the complete `visible` expression before including the conditional text.
-Otherwise, the text could appear briefly while the parser is still reading its condition.
+<ExampleCode file="cockpit/render/element-rendering/react/src/specs.ts" />
 
 <ExampleCode file="cockpit/render/element-rendering/react/src/projection.ts" />
 
+<ExampleCode file="cockpit/render/element-rendering/react/src/app.tsx" />
+
 <ExampleCode file="cockpit/render/element-rendering/react/src/playback.ts" />
 
-To see the difference between a hidden element and a pending one, try [RenderDevtools](/docs/react/render/guides/lifecycle).
-
-## What's next?
+</details>
 
 <CardGroup cols={2}>
-  <Card title="Repeat a row" href="/docs/react/render/guides/repeat-loops">
-    Keep each stop's fields together when you reorder the list.
+  <Card title="Update a stop" href="/docs/react/render/guides/state-store">
+    Change a destination without replacing the spec.
   </Card>
-  <Card title="Handle an action" href="/docs/react/render/guides/events">
-    Follow a click from a rendered button to your application.
+  <Card title="Repeat a row" href="/docs/react/render/guides/repeat-loops">
+    Build the itinerary from an array of stops.
   </Card>
 </CardGroup>

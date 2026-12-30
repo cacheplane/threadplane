@@ -1,112 +1,180 @@
 ---
-title: "Component Registry"
-description: "Map element types to React components and choose what to show when a type is missing or its props are still loading."
+title: Component Registry
+description: Map a json-render type to two React layouts and choose what to show for an unknown type or a missing prop.
 ---
 
 # How do I register a React component?
 
-A `ReactRenderRegistry` maps the type in a spec to a React component.
-Let's register a heading and wait for the name of our destination.
+Show the same stop on a trip page and in a sidebar. Switch from **Card** to **Compact** and watch what happens to the time and place when you change the component registered for `Stop`.
 
-~~~tsx
-'use client';
+<ChatGuideDemo>
 
-import { useState } from 'react';
-import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
+<div data-view="card">
 
-const registry: ReactRenderRegistry = {
-  Heading: {
-    kind: 'readiness',
-    component: ({ props }) => <h2>{String(props['city'] ?? 'Where to?')}</h2>,
-    isReady: ({ city }) => typeof city === 'string' && city.length > 0,
-    fallback: () => <p>Choosing a destination…</p>,
-  },
-};
+```tsx {6-11,14} title="stop-card.tsx"
+import type {
+  ReactRenderRegistry, RenderViewProps,
+} from '@threadplane/react/render'
 
-const spec: RenderSpecData = {
-  root: 'destination',
-  elements: {
-    destination: { type: 'Heading', props: { city: { $state: '/city' } } },
-  },
-};
-
-export function Destination() {
-  const [city, setCity] = useState('');
+function StopCard({ props }: RenderViewProps) {
   return (
-    <>
-      <RenderSpec spec={spec} registry={registry} state={{ city }} />
-      <button onClick={() => setCity('Portland')}>Choose Portland</button>
-    </>
-  );
+    <article>
+      <small>{String(props['time'] ?? '')}</small>
+      <h3>{String(props['name'] ?? '')}</h3>
+    </article>
+  )
 }
-~~~
 
-You'll see **Choosing a destination…** until you click **Choose Portland**.
-An empty string is a defined value, so we used `isReady` to wait for at least one character.
-The predicate must return a boolean synchronously.
+export const registry: ReactRenderRegistry = { Stop: StopCard }
+```
 
-## Do I need a predicate for every component?
+The card puts the time above the heading. The view also supplies the illustration in the preview.
 
-No.
-For an ordinary entry such as `Heading: MyHeading`, `RenderSpec` shows `RenderPendingFallback` while any resolved prop is `undefined`.
-Once the component mounts, it stays mounted even if a value later goes missing.
-Each [repeat row](/docs/react/render/guides/repeat-loops) waits independently.
+</div>
 
-| What happened? | What gets rendered? |
-| --- | --- |
-| The type is missing from the registry. | The tree's `fallback` mounts immediately. Without one, the element is omitted. |
-| A registered component is waiting on a prop. | The tree's `pendingFallback`, which defaults to `RenderPendingFallback`. |
-| A readiness predicate returns `false`. | The entry's own `fallback`, then the tree's placeholder if no fallback was specified. |
+<div data-view="compact">
 
-Pass `pendingFallback={null}` to skip the default wait for ordinary entries.
-An explicit `isReady` still applies.
-Use `isReady: () => true` to allow just one component to handle missing props itself.
+```tsx {7-10,14} title="stop-row.tsx"
+import type {
+  ReactRenderRegistry, RenderViewProps,
+} from '@threadplane/react/render'
+
+function StopRow({ props }: RenderViewProps) {
+  return (
+    <p>
+      <strong>{String(props['time'] ?? '')}</strong>
+      {' '}{String(props['name'] ?? '')}
+    </p>
+  )
+}
+
+export const registry: ReactRenderRegistry = { Stop: StopRow }
+```
+
+The row fits both fields on one line. Keep the registry key `Stop` so saved trips can use either view.
+
+</div>
+
+</ChatGuideDemo>
 
 ## What does my component receive?
 
-`RenderViewProps` includes the resolved `props`, `elementKey`, `loading`, optional `bindings` and rendered `children`.
-Use `emit`, `result` and the optional `set` for [interactions](/docs/react/render/guides/events).
-A pending placeholder gets the current props and metadata without children or interaction callbacks.
+Pass either registry to `<RenderSpec spec={trip} registry={registry} />`. Both versions render this same JSON.
 
-Keep the components and predicates outside the rendering function when you can.
-Changing their identity can restart the wait and discard component state.
+```json {5} title="morning.json"
+{
+  "root": "morning",
+  "elements": {
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    }
+  }
+}
+```
+
+`RenderSpec` looks up `morning` in `elements` and `Stop` in the registry. The view gets `elementKey="morning"`. Read `props['name']` and `props['time']` inside the view. React groups the resolved values under `props` alongside these other fields on `RenderViewProps`.
+
+| Field | Use it to |
+| --- | --- |
+| `children` | Place [child views](/docs/react/render/guides/element-rendering) in the layout. |
+| `loading` | Show progress while more JSON arrives. |
+| `bindings` and `set` | Write a new value to a [bound path](/docs/react/render/guides/state-store) when the tree has a writable store. |
+| `emit` and `result` | [Run a named action or report a selection](/docs/react/render/guides/events). |
+
+## Do I need a predicate for every component?
+
+A plain component waits when a prop resolves to `undefined`. Try changing the time to `{ "$state": "/arrival" }` and leave `arrival` out of state. You’ll see `RenderPendingFallback` until the path resolves. An empty string counts as a value. A prop omitted entirely never enters the check.
+
+If you need a nonblank arrival time, give `Stop` a synchronous `isReady` predicate. The button below fills in the time.
+
+```tsx {10-12,24,33-34} title="schedule.tsx"
+'use client'
+
+import { useState } from 'react'
+import { RenderSpec, type ReactRenderRegistry,
+  type RenderSpecData } from '@threadplane/react/render'
+
+const registry: ReactRenderRegistry = {
+  Stop: {
+    kind: 'readiness',
+    isReady: ({ time }) =>
+      typeof time === 'string' && time.trim().length > 0,
+    fallback: () => <p>Waiting for the schedule…</p>,
+    component: ({ props }) => (
+      <p>{String(props['time'])} {String(props['name'])}</p>
+    ),
+  },
+}
+
+const trip: RenderSpecData = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: { name: 'Portland Japanese Garden', time: { $state: '/arrival' } },
+    },
+  },
+}
+
+export function Schedule() {
+  const [arrival, setArrival] = useState('')
+  return (
+    <>
+      <RenderSpec registry={registry} spec={trip} state={{ arrival }} />
+      <button onClick={() => setArrival('9:00 AM')}>Set arrival</button>
+    </>
+  )
+}
+```
+
+The predicate replaces the default check. Include every field you need before the first mount. Clearing a value later leaves the mounted component in place. Keep the component and predicate outside `Schedule` so their identities stay stable across renders. Each [repeated row](/docs/react/render/guides/repeat-loops) waits independently.
+
+### Choose a fallback
+
+| What happened | What renders |
+| --- | --- |
+| No registry entry for the type | The tree’s `fallback` mounts immediately. Omit it to skip the element. |
+| A registered component has an unresolved prop | The tree’s `pendingFallback`, which defaults to `RenderPendingFallback`. |
+| `isReady` returned `false` | The entry’s `fallback`, or the tree’s pending placeholder if the entry has none. |
+
+Set `pendingFallback={null}` to let ordinary components mount immediately. Explicit predicates still run. To opt out for a single view, use `isReady: () => true` on its readiness entry.
+
+A pending placeholder gets current props and metadata without children or interaction callbacks. It can still count as a mount in the [lifecycle log](/docs/react/render/guides/lifecycle).
 
 ## What does a missing badge look like?
 
-Choose **Run**, select **Card Layout** or **Mixed Components**, then **Finish**.
-Change **Badge display** from **Registered** to **Omitted** and then **Fallback**.
-Watch the badge disappear and its label come back in a different view.
-Try **Basic Types** as well.
-
-<ExampleCode file="cockpit/render/registry/react/src/specs.ts" />
-
-The demo switches between two registries.
-One includes `Badge` and the other leaves it out.
-The last option passes a fallback with the same resolved label and loading flag.
+Open **Run**, choose **Card Layout** and press **Finish**. Change **Badge display** from **Registered** to **Omitted** and then **Fallback**. The badge disappears, then its label returns as text. Try **Mixed Components** to see the same change in two cards.
 
 <ExampleCode file="cockpit/render/registry/react/src/views.tsx" />
 
+**Omitted** and **Fallback** both use the registry without `Badge`. Only the latter passes `FallbackBadge` to `RenderSpec`.
+
+The local parser still accepts `Badge` in all three modes. Compare the sample with the code that checks the four type names and literal props.
+
+The choice survives seeking, resetting and switching samples. Reload to restore **Registered**.
+
+<details className="chat-starter">
+<summary>See how the example switches registries during playback</summary>
+
 <ExampleCode file="cockpit/render/registry/react/src/app.tsx" />
 
-The sample still accepts the same four types and literal props before playback.
-Changing the registry doesn't change what the parser accepts.
+<ExampleCode file="cockpit/render/registry/react/src/specs.ts" />
 
 <ExampleCode file="cockpit/render/registry/react/src/projection.ts" />
 
-Your choice survives play, pause, seeking, reset and switching samples.
-Reload to restore **Registered**.
-
 <ExampleCode file="cockpit/render/registry/react/src/playback.ts" />
 
-See [lifecycle events](/docs/react/render/guides/lifecycle) to find out why a placeholder can count as a mount.
-
-## What's next?
+</details>
 
 <CardGroup cols={2}>
-  <Card title="Render an element" href="/docs/react/render/guides/element-rendering">
-    Decide what to show while a view is loading.
+  <Card title="Render children" href="/docs/react/render/guides/element-rendering">
+    Follow a child key from the day to the stop.
   </Card>
-  <Card title="Keep form state" href="/docs/react/render/guides/state-store">
-    Read and update the same value in two components.
+  <Card title="Stream a spec" href="/docs/react/render/guides/specs">
+    Pause partway through a layout and inspect the tree.
   </Card>
 </CardGroup>

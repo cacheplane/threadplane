@@ -1,54 +1,45 @@
 ---
-description: Put interactive blocks in a React chat answer, choose how much of the rendering you own, and learn what the isolated guest can reach.
+description: Add an interactive calculator to an assistant reply in React. Test a saved thread, choose which blocks run and validate the answer on your server.
 ---
 
 # Answer UI
 
-An answer can be interactive while its formulas are still arriving.
-The model writes a small, restricted JSX program inside a Markdown answer, and the reader changes its inputs without another model request.
+Set **Coffees** to 5. The total changes from $8 to $20 without another model request. Switch to **Saved thread** and press **Run** to try the same calculator from history.
 
-<Callout type="info" title="On by default, experimental">
-React chat runs these blocks by default in `0.5.0-rc.6`. Stable `0.4.0` displays them as code.
-The example on this page replays a local recording in your browser.
-</Callout>
+<ChatReleaseDemo framework="react">
 
-## Goals
+~~~md title="Assistant reply"
+Plan on **$4 per cup**.
 
-1. Edit an answer before it finishes streaming.
-2. Get interactive blocks in a chat answer, and know which ones run by themselves.
-3. Choose between the ready-made renderer, your own controls and a headless binding.
-4. Know what the guest can reach, which limits apply and what is not promised.
+```answer-ui-v1
+function Answer() {
+  const [cups, setCups] = useState(2)
+  return (
+    <stack>
+      <input type="range"
+        label="Coffees"
+        min={1} max={8}
+        value={cups}
+        onChange={setCups} />
+      <metric label="Total"
+        value={"$" + cups * 4} />
+    </stack>
+  )
+}
+```
+~~~
 
-## Change an unfinished answer
+</ChatReleaseDemo>
 
-1. In **Run**, choose **Print studio** and press **Restart**. The stream pauses after the first slider.
-2. Set **Copies** to 31. Press **Next** to add one component at a time or **Play** to finish the quote. The total should be $92 for 31 matte copies at $2 each and two designs at $15 each.
-3. Change **Copies** to 32. The total becomes $94. **Changed components** lists the slider, total and expense breakdown. The line chart stays fixed because it compares five preset quantities.
-4. Change **Paper** to Gloss. The new rate changes both charts. Switch to **Team retreat** to try a different set of calculations.
-5. Choose **Room planner**. Set **People** to 2 while **Rooms** is 3. The slider returns to 4 and explains the conflict. Reduce **Rooms** to 2, then try again. The total stays at $200.
-6. Wait for availability, then press **Hold for 30s**. Change **Rooms** to 1. The search updates while the receipt still shows the original two rooms. The countdown ends the hold and refreshes the search. All inventory is simulated locally.
+The assistant writes Markdown with a short program in an `answer-ui-v1` code fence. The browser runs this restricted JSX in a worker. The program tracks the cup count and calculates the total. React draws the controls.
 
-Open `room-service.ts` in **Code** to see how the host connects a resource to an application action. The model can declare when to refresh and which controls feed the search. Only a button press can place a hold. The host uses the receipt deadline to restore the timer after the answer returns to view.
+Answer UI is experimental. React chat enables it by default in `0.5.0-rc.6`. Stable `0.4.0` shows the fence as code.
 
-## Follow a revision
-
-Open **Code**. In `prepare.mts` the compiler reads a restricted region containing state declarations, expressions and a stack of components. It emits one program per component and the offset reached in the source. The example saves these steps at build time. The source pane shows the original text up to the displayed revision.
-
-`playback.ts` streams the recorded programs as newline-delimited JSON. The React hook installs them in order. The first program creates a guest and its state. Each later program appends a component using the current values. A control event sends its node index and an integer to the guest. The guest tracks which values each expression reads, reevaluates affected calculations, and returns the changed nodes. The host validates the reply and keeps the same objects for untouched nodes.
-
-### Connect React components
-
-In `main.tsx`, `useAnswerUi` reads the stream and returns the current frame and a stable input callback. The host maps each node to a memoized child. The node index works as a key because the compiler can only append siblings. This is the headless level described under [Choose a level](#choose-a-level).
-
-<ExampleCode file="cockpit/render/answer-ui/react/src/main.tsx" region="preview" title="Connect the React hook" />
-
-The slider accepts a local draft while the worker handles input. Its ref synchronizes the acknowledged value. The hook cancels the stream and releases the worker on unmount.
-
-The bar chart labels each value. Expand the line chart’s table to read every point. The renderer creates the SVG geometry and displays labels as text.
+To edit a quote before the answer finishes streaming, [try the print studio](#change-an-unfinished-answer).
 
 ## Install the matching packages
 
-Start with an existing [React 19 app](/docs/react/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.6` in the same install.
+Start with a [React 19 app](/docs/react/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.6` in the same install.
 
 ```sh
 npm install --save-exact @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
@@ -64,30 +55,7 @@ npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
 
 ## Put blocks in a chat answer
 
-In chat, the answer is ordinary Markdown.
-A block is a fenced code block at the top level of the message whose language is exactly `answer-ui-v1` and whose opening fence starts in column one.
-The prose around it stays Markdown.
-
-~~~md
-You have **$650** saved. Change the monthly deposit to see how long the rest takes.
-
-```answer-ui-v1
-function Answer() {
-  const [monthly, setMonthly] = useState(90)
-  const months = Math.ceil((2500 - 650) / monthly)
-  return (
-    <stack>
-      <input label="Monthly deposit" type="range" min={10} max={300} step={10} value={monthly} onChange={setMonthly} />
-      <text>{months + " months"}</text>
-    </stack>
-  )
-}
-```
-
-This assumes no interest or withdrawals.
-~~~
-
-`Chat` runs the block with nothing to set up:
+Pass your existing [agent session](/docs/react/chat/getting-started/quickstart) to `Chat`. No registration is required.
 
 ```tsx
 import type { AgentSession } from '@threadplane/core';
@@ -98,74 +66,52 @@ export function Conversation({ session }: { session: AgentSession }) {
 }
 ```
 
-### What a block can draw
+Send the coffee example above as **assistant message text**. Start the opening fence in column one, at the top level of the message. Keep the price in the prose so the answer still makes sense when someone copies it.
 
-A block is written with the tags for layout, text, inputs, tables, charts and SVG shapes, and with fifteen that each draw one kind of figure from its data.
-The model gives the facts, and the host works out the scale, the labels, the colors and the words for a screen reader.
+### What chat does with the rest of the message
 
-| What the answer is about | Tags |
-| --- | --- |
-| Code, a command or a string taken apart | `code`, `tokens`, `formula` |
-| One amount against its limits, or a curve | `meter`, `plot` |
-| Time, order and who calls whom | `timeline`, `steps`, `sequence`, `player` |
-| Things and the links or places between them | `graph`, `cells` |
-| Direction, position and wind | `map`, `compass`, `vectors`, `runway` |
-
-This block draws a runway wind. The compass works out both parts of the wind for each end and marks the ends that keep the crosswind within the limit, by the gust when there is one.
-
-~~~md
-```answer-ui-v1
-function Answer() {
-  const [from, setFrom] = useState(300)
-  return (
-    <stack>
-      <input label="Wind from" type="range" min={0} max={350} step={10} value={from} onChange={setFrom} />
-      <compass label="Wind on runways 06/24 and 15/33" strips={[[60, "06/24"], [150, "15/33"]]} winds={[[from, 15, 25]]} parts limit={15} mark />
-    </stack>
-  )
-}
-```
-~~~
+Chat keeps the surrounding Markdown, message actions and block order. **Copy** copies the prose without the program. To render a whole message as a component tree or a form, see [three formats in one conversation](/docs/react/chat/guides/generative-ui#three-formats-in-one-conversation).
 
 ### Tell the model how to write a block
 
-On your server, import `messageInstructions` from `@threadplane/answer-ui/compiler`. Call `messageInstructions(questions)` with the user’s messages in order, including the current question. Add the result to the system instructions on the same request that streams the reply.
+On your server, pass the user messages to `messageInstructions` in order, including the current question. Append the result to the system prompt for the request that streams the reply.
 
-The compiler selects relevant instructions locally. To let the answering model choose the format, use `messageInstructions(questions, { intent: 'agent' })`. Neither option adds a model call.
+```ts {6} title="Build the system prompt"
+import { messageInstructions } from '@threadplane/answer-ui/compiler';
 
-For a server in another language, `npx @threadplane/answer-ui@0.5.0-rc.6 instructions --message` prints the full set. See [Prompt and validate on the server](#prompt-and-validate-on-the-server).
-
-### Allow blocks in a content security policy
-
-Skip this step if your page sends no Content Security Policy.
-A strict policy has to allow WebAssembly and a worker made by the page:
-
-```txt
-script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:
+export function systemPrompt(questions: string[]) {
+  return [
+    'Explain the unit price before the calculator.',
+    messageInstructions(questions),
+  ].join('\n\n');
+}
 ```
 
-Without `'wasm-unsafe-eval'` every block says that it is unavailable.
-Without `blob:` most builds use a worker file of your build instead, and the browser reports one refused worker for each page.
-A build that is a single script needs `blob:`.
-`'unsafe-eval'` is not needed.
-If your `style-src` takes a nonce, call `installAnswerUiStyles(document, { nonce })` from `@threadplane/answer-ui/react` before the first block.
+The compiler selects instructions locally. To let the answering model choose the format, pass `{ intent: 'agent' }` as the second argument. Both options use your existing model call. For Python and other servers, [generate the instructions at build time](#prompt-and-validate-on-the-server).
 
 ### Which blocks run by themselves?
 
-A block runs at once in a new reply: an assistant message that this page saw arrive.
-That includes a run that the page joins, if it had the question before the answer, so load the history of the thread first.
+The **New reply** and **Saved thread** tabs use identical source. Chat decides when to run it from the order in which the messages arrived.
 
-In any other message, such as those of a reopened conversation, chat shows "This interactive block has not run yet." and a **Run** button.
-Chat cannot tell where a stored message came from, so it leaves the decision to the reader.
-Nothing of the block is compiled or run before the press.
-Chat remembers both for as long as the session object lives, so mounting `Chat` again does not ask again. Another thread is another session, also under `AgentProvider`. Every change of thread there starts a new session, so a thread that you open again asks again, also for blocks that already ran. Give `Chat` the provider's session as it is: a copy of it, such as `{...session}`, keeps one memory for every thread.
-A finished block whose program already ran in this session, letter for letter, runs again without asking, because a server may give its messages new IDs.
+| What chat received | Default behavior |
+| --- | --- |
+| A new assistant reply to a question already on the page | Run as the reply arrives. This also works when joining a run after loading thread history. |
+| A saved reply, a question and answer in one update, or a reply that started and finished while chat was unmounted | Wait for **Run** before compiling or executing the block. |
+| A user message or tool result containing the same fence | Show the source as code. |
 
-A question and its reply that arrive in one update count as stored, so that block waits for **Run** too.
-So does a block in a reply that started and ended while `Chat` was not mounted.
+Within a session, chat remembers which blocks ran. If the server changes a message ID, a completed block with the exact same source can run again without asking. Pass the original session object to `Chat`. Remounting with the same session preserves those decisions. Switching threads with `AgentProvider` starts a fresh session, even for a thread you opened earlier.
 
-Only assistant messages can host a block.
-A user message, a tool result or fetched text that contains the same fence stays an inert code block.
+### Allow blocks in a content security policy
+
+If your page sends a Content Security Policy, merge these sources into the existing directives.
+
+```txt title="Content Security Policy"
+script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:
+```
+
+- **Every block is unavailable.** Check that `script-src` permits WebAssembly with `'wasm-unsafe-eval'`. You can leave `'unsafe-eval'` disabled.
+- **The browser reports a blocked worker.** Without `blob:`, most builds fall back to a bundled worker file after one refusal per page. A single-script build requires `blob:`.
+- **The controls have no styles.** If `style-src` requires a nonce, call `installAnswerUiStyles(document, { nonce })` from `@threadplane/answer-ui/react` before the first block.
 
 ### Turn blocks off
 
@@ -173,35 +119,27 @@ A user message, a tool result or fetched text that contains the same fence stays
 <Chat session={session} generativeUi={{ answerUi: false }} />
 ```
 
-`registry` and `renderA2ui` leave blocks on.
+Pass `false` explicitly. With `undefined`, chat still runs new blocks. Disabling blocks shows the fences as ordinary code.
 
-The fence then shows as an ordinary code block, and a build that splits code downloads nothing extra.
+With code splitting, the renderer, compiler and worker load when the first block runs. A single-script widget bundles them up front even when blocks are off.
 
-A build that is one script, such as a widget for other sites, cannot download anything later.
-It includes the compiler and the engine even when blocks are off.
-To leave them out, turn blocks off and let your bundler replace `@threadplane/answer-ui/react/chat` with a module of one line.
-In Vite that is `resolve.alias`, and in esbuild it is `alias`.
+<details className="chat-starter">
+<summary>Exclude Answer UI from a single-script widget</summary>
+
+Disable blocks on every chat. Then alias `@threadplane/answer-ui/react/chat` to this module with `resolve.alias` in Vite or `alias` in esbuild.
 
 ```js
 // no-answer-ui.js
 export const answerUi = () => ({ render: () => null });
 ```
 
-### What chat does with the rest of the message
-
-Chat renders the Markdown and the blocks in order.
-The message is still prose, so it keeps its built-in actions, and Copy copies the text without the source of the blocks.
-The renderer, the compiler and the worker load with the first block that runs, so in a build that splits code a transcript that is all Markdown never downloads them.
-The bundler of your application carries the worker and the engine, so there are no files to copy.
-
-The [Generative UI guide](/docs/react/chat/guides/generative-ui#three-formats-in-one-conversation) shows this format next to JSON Render and A2UI in one conversation.
+</details>
 
 ## Change the defaults
 
-`answerUi()` makes a registration for `generativeUi.answerUi`, and every option may be left out.
-Add `@threadplane/answer-ui` to your own dependencies, at the version of your other `@threadplane` packages, when you import from it.
+Change the saved-thread button from **Run** to **Start**. Add `@threadplane/answer-ui` to the app as a direct dependency before importing `answerUi`.
 
-```jsx
+```jsx {6,10} title="Conversation.jsx"
 import { Chat } from '@threadplane/react/chat';
 import { answerUi } from '@threadplane/answer-ui/react/chat';
 
@@ -215,48 +153,47 @@ export function Conversation({ session }) {
 }
 ```
 
-You can also pass an object of your own, the `MessageAnswerUi` type of `@threadplane/react/chat`: `labels` to change words, or `render` to draw a block yourself.
+You can also supply a `MessageAnswerUi` object from `@threadplane/react/chat`. Use `labels` to change wording or `render` to draw the block yourself.
 
 ### Decide which blocks run
 
-`accepts` replaces the rule of chat.
-Pass it when your application knows better which messages to trust, for example to run the blocks of a reopened conversation with no press.
+Set `accepts` only if your app can verify where a reply came from. It replaces the default **Run** prompt. Returning `true` runs the block immediately, including after a reload. Returning `false` displays the source.
 
-```jsx
+```ts {4,6,9} title="Create a registration for one session"
 import { answerUi } from '@threadplane/answer-ui/react/chat';
 
-// The IDs of the answers your own session received from a route you trust.
-const trustedIds = new Set();
-
-export const answers = answerUi({
-  accepts: (message) => trustedIds.has(message.id),
-});
+export function createSessionAnswers() {
+  const trustedIds = new Set<string>();
+  const answers = answerUi({
+    accepts: (message) => trustedIds.has(message.id),
+  });
+  function recordTrustedReply(id: string) {
+    trustedIds.add(id);
+  }
+  return { answers, recordTrustedReply };
+}
 ```
 
-Its answer decides alone.
-The blocks of an accepted message run at once, and those of any other message show as code.
-Return `true` only for a message your application trusts because of where it came from, such as an answer that your own session received from a route you configured to produce these blocks.
-Never decide from the text of the message, from an ID that a client supplied, or from the presence of a fence.
-Chat asks `accepts` on every projection, so a message accepted later gains its blocks and one whose acceptance is withdrawn loses them.
+Call `createSessionAnswers()` once per session and pass its `answers` as `generativeUi.answerUi`. The empty set starts with every block disabled. Call `recordTrustedReply(id)` only as replies arrive from a trusted route, before projecting those messages. Chat checks the set each time it projects the conversation.
 
-A server can mark its answers in message metadata, so that your application still trusts them after a reload.
-A LangGraph run that is stopped while the model writes saves nothing of its answer, and the client saves the text without the mark.
-Mark the question too, in a graph step that finishes before the model starts, and trust the answers to a marked question.
-Otherwise the blocks the reader kept come back as source code.
-The chat examples in the repository keep such a record, so their marked answers run after a reload with no press.
+Never infer trust from a fence, the message text or a client-supplied ID.
+
+<details className="chat-starter">
+<summary>Keep trusted replies interactive after reloading a LangGraph thread</summary>
+
+Store a server-issued marker in the message metadata. A stopped run can leave the client with partial text and no server marker on the reply. To cover that case, mark the question in a graph step that finishes before generation. Verify the reply belongs to that trusted run when restoring history.
+
+</details>
 
 ### Messages you draw yourself
 
-A custom `renderMessage` draws every row, so blocks stay in the text it receives.
-Pass an `answerUi` object beside it, and an empty one is enough: `row.presentation.parts` then holds the blocks.
-Draw each part of type `answer-ui` with `<AnswerUiBlock>` from `@threadplane/answer-ui/react`.
-Your code decides when a block runs, because chat does not ask there.
+A custom `renderMessage` receives the original text. Set `answerUi: {}` alongside it to populate `row.presentation.parts`. Render each `answer-ui` part with `<AnswerUiBlock>` from `@threadplane/answer-ui/react`. Your code decides when to mount it.
 
-`MessageList` on its own, and `Chat` with a `content` projector, run the blocks of each message that the projector accepts: `createMessageContent({ answerUi: accepts })` from `@threadplane/content/messages`.
+For standalone `MessageList` or `Chat` with a custom `content` projector, use `createMessageContent({ answerUi: accepts })` from `@threadplane/content/messages`. The projector decides which messages get blocks. There is no built-in **Run** prompt.
 
 ### Serve the engine files yourself
 
-An application that must load the engine from a place of its own copies the files after each update and says where they are.
+By default the bundler includes the worker and engine. If you host them separately, copy the files after each upgrade and point `loadRuntime` at the matching build.
 
 ```sh
 npx @threadplane/answer-ui@0.5.0-rc.6 assets public/runtime
@@ -275,12 +212,13 @@ export const answers = answerUi({ options: { loadRuntime } });
 
 | Level | What you write | What you own |
 | --- | --- | --- |
-| Ready-made | Nothing in chat, or `<AnswerUiBlock part={part} />` outside it | Outside chat, which blocks run |
+| Ready-made | Default chat, or `<AnswerUiBlock part={part} />` outside it | When to run blocks outside chat |
 | Composable | `answerUi({ components: { range: Stepper } })` | Selected controls and theme tokens |
 | Headless | `useAnswerUiPart(part, { rowId })` or `useAnswerUi(source)` | Rendering, accessibility and error UI |
 
-One typed override ships: `range`.
-It replaces every range input and every frame-level slider in the blocks it is registered for.
+### Replace the range control
+
+Use the `range` override to replace every range input and frame-level slider with a pair of buttons. In the coffee example, pressing **More** once should raise the total by $4.
 
 ```jsx
 import { answerUi } from '@threadplane/answer-ui/react/chat';
@@ -288,6 +226,7 @@ import { answerUi } from '@threadplane/answer-ui/react/chat';
 function Stepper({ label, value, display, step, min, max, disabled, change }) {
   return (
     <div role="group" aria-label={label}>
+      <span>{label}</span>
       <button type="button" disabled={disabled || value <= min} onClick={() => change(value - step)}>
         Less
       </button>
@@ -303,41 +242,122 @@ export const answers = answerUi({ components: { range: Stepper } });
 ```
 
 The component receives the `RangeControl` props (`label`, `min`, `max`, `step`, `value`, `display`, `disabled` and `change`) and nothing else.
-`display` is the amount in the words of the answer, such as `$6.40`, and is not always there.
-Show it in place of `value` when it is.
-An override cannot reach guest functions or application commands, and its `change` callback goes inert when its control is replaced.
+Use `display` when present to keep formatting such as `$6.40`. Fall back to `value` for a plain number. The callback stops accepting changes when the renderer replaces the control. The override has no access to guest functions or application commands.
 
-Theme the default renderer with six CSS custom properties on the block or any ancestor: `--tp-answer-ui-ink`, `--tp-answer-ui-paper`, `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` (text on the accent), `--tp-answer-ui-muted` and `--tp-answer-ui-tint`.
-Each one defaults to the chat theme of the page.
-Buttons use the accent of the chat as it is, and charts, sliders and shapes adjust its lightness when it is too close to the color of `--tp-answer-ui-paper`.
-When that accent is black, white, gray or very dark, drawings use an amber accent so that they do not look like text.
-A color that you set with `--tp-answer-ui-signal` is used everywhere without a change.
-No CSS written by the model crosses the boundary.
+### Style the default renderer
 
-For the headless level inside a transcript, pass each interactive part of `row.presentation.parts` to `useAnswerUiPart(part, { rowId })`.
+Set these CSS properties on the block or an ancestor. The defaults follow the chat theme.
+
+| Property | Purpose |
+| --- | --- |
+| `--tp-answer-ui-ink`, `--tp-answer-ui-paper` | Text and background |
+| `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal` | Accent and text on the accent |
+| `--tp-answer-ui-muted`, `--tp-answer-ui-tint` | Secondary text and tinted backgrounds |
+
+Charts, sliders and shapes adjust the default accent against the paper color. Drawings use amber for neutral or very dark accents. An explicit `--tp-answer-ui-signal` overrides those adjustments, so check contrast in both light and dark themes.
+
+### Render a frame yourself
+
+In a transcript, pass each interactive part of `row.presentation.parts` to `useAnswerUiPart(part, { rowId })`.
 A part key is unique only within one message, so pass the row ID as well.
 `AnswerUiView` draws one frame with the default markup when you want your own loading and error states around it.
 
-My recommendation is to start with the ready-made level.
-The cost is that you accept the default markup until you replace a control or go headless.
+## Change an unfinished answer
+
+Open the **Run** tab for this guide. It replays compiled programs outside chat, so you can pause between components. The examples run locally without a model or a reservation service.
+
+### Check the price before the chart arrives
+
+1. Choose **Print studio** and press **Restart**. The stream pauses after the first slider.
+2. Set **Copies** to 31. Press **Next** to add one component at a time or **Play** to finish. Look for **$92** from 31 matte copies at $2 each plus two designs at $15 each.
+3. Set **Copies** to 32. The total rises to **$94**. Check **Changed components**. The slider, total and expense breakdown changed. The line chart still compares five preset quantities.
+4. Change **Paper** to **Gloss**. Both charts use the new rate. Expand the line chart table to read every point.
+
+Try **Team retreat** for a different calculation or **Stop answer** to release the worker. **Pause** leaves the controls usable.
+
+### Try a conflicting edit
+
+Choose **Room planner**. With **Rooms** at 3, set **People** to 2. The slider returns to 4 and explains the conflict. Reduce **Rooms** to 2 and try again. The nightly total stays at **$200**.
+
+Wait for availability, press **Hold for 30s** and set **Rooms** to 1. The search updates while the receipt keeps the original two rooms. When the hold expires, the search refreshes.
+
+Open `room-service.ts` in **Code**. The app connects a resource to a command. The program can request a refresh, but only a button press places a hold. The app uses the receipt deadline to restore the timer when the answer returns to view.
+
+## Follow a revision
+
+1. At build time, `prepare.mts` compiles the recorded source into one program per component. Each program includes the source offset you see in the preview.
+2. `playback.ts` streams those programs as newline-delimited JSON. The first starts an isolated JavaScript runtime called a guest. Each later program appends a component using the current values, including edits made while the stream was paused.
+3. When you move **Copies**, the guest receives the node index and the new value. It recalculates only expressions that read that value. The app validates the reply and reuses unchanged nodes.
+
+### Connect React components
+
+In `main.tsx`, `useAnswerUi` reads the stream and returns the current frame and a stable input callback. The host maps each node to a memoized child. The node index works as a key because the compiler can only append siblings.
+
+<ExampleCode file="cockpit/render/answer-ui/react/src/main.tsx" region="preview" title="Connect the React hook" />
+
+The slider accepts a local draft while the worker handles input. Its ref synchronizes the acknowledged value. The hook cancels the stream and releases the worker on unmount.
+
+## Connect a stream outside chat
+
+To replace the recording with your own endpoint, keep model credentials on the server. Feed text from one designated region into `createCompiler` from `@threadplane/answer-ui/compiler`. Call `finish()` at completion. Send the numbered programs over an authenticated connection.
+
+**Only accept programs from a compiler you control.** These programs contain executable guest code. Never accept raw model output as a compiled program.
+
+Import `useAnswerUi` from `@threadplane/answer-ui/react` and call `useAnswerUi('/api/quote')` inside your component. A custom fetch function should be stable across renders and forward the supplied abort signal.
+
+Use `status` to tell when the guest has accepted the final revision. A rejected edit leaves the controls active. On a terminal error, show a fallback and offer `retry()` to start again.
+
+Start with a dedicated worker per answer. A shared pool uses fewer workers, but a stalled worker can delay other answers. For a policy that suspends offscreen work, pass the card element as `target`.
+
+## What a block can draw
+
+Alongside inputs, tables, charts and SVG shapes, the renderer provides specialized figures. Supply values and labels. The renderer calculates scales, draws the figure and supplies screen reader descriptions.
+
+| Use | Tags |
+| --- | --- |
+| Explain code or a formula | `code`, `tokens`, `formula` |
+| Compare a value with a limit or trace a curve | `meter`, `plot` |
+| Follow events or calls over time | `timeline`, `steps`, `sequence`, `player` |
+| Explore connections or positions | `graph`, `cells` |
+| Show direction, location or wind | `map`, `compass`, `vectors`, `runway` |
+
+<details className="chat-starter">
+<summary>Draw a wind compass with one slider</summary>
+
+The slider changes wind direction. The compass calculates wind components at each runway end and uses the gust to check the crosswind limit.
+
+~~~md title="Assistant reply"
+```answer-ui-v1
+function Answer() {
+  const [from, setFrom] = useState(300)
+  return (
+    <stack>
+      <input label="Wind from" type="range"
+        min={0} max={350} step={10}
+        value={from} onChange={setFrom} />
+      <compass label="Wind on runways 06/24 and 15/33"
+        strips={[[60, "06/24"], [150, "15/33"]]}
+        winds={[[from, 15, 25]]} parts limit={15} mark />
+    </stack>
+  )
+}
+```
+~~~
+
+</details>
 
 ## What is isolated, and what is not promised
 
-What the design isolates:
+Each block runs in its own QuickJS guest in a worker. The guest has no DOM, network, independent timers or direct access to application commands, handlers or the render store. The host runs timers and validates every frame. It never evaluates model text as browser JavaScript, HTML or a React template.
 
-- **Where the program runs.** Model output runs only inside a QuickJS guest in a worker, one guest for each block. It runs in a new reply, after the reader presses **Run**, or in a message that your `accepts` allows.
-- **What the guest can reach.** It has no DOM, no network, no timers of its own and no access to your render store, your handlers or your application commands. The host owns the real timers.
-- **What the host evaluates.** The host never evaluates model text as JavaScript, HTML or a framework template. It validates every frame before it renders one.
-- **What a request costs.** Rendering, remounting, a local edit, replay and Retry make no model request. A repair is a new user turn that your application sends on purpose.
+| Check | What to expect |
+| --- | --- |
+| Change the coffee count to 1 and 8 | The totals should be $4 and $32. A valid program can still contain a wrong formula. |
+| Reload a saved answer | The source survives when the transport restores it. Local edits reset to the authored defaults. |
+| Retry a runtime failure | Retry replays the source locally. Asking the model for a correction requires another request. |
+| Test a heavily throttled device | Wall-clock deadlines can interrupt even a valid program. |
 
-What it does not promise:
-
-- **Unrestricted browser JavaScript.** The language is a restricted subset of JSX with bounded state, pure functions and bounded clocks. Arbitrary scripts, imports, `fetch` and DOM access do not run, and that is not a goal.
-- **Correct arithmetic.** A valid frame shows that an interaction can render. It does not show that the formula is right. Check the ends of each range.
-- **Durable edits.** A value the reader changed is not restored after a reload. A restored block starts from the defaults the model authored.
-- **Timing on every device.** Guest deadlines use wall-clock time, so a heavily throttled device can reject a valid block.
-
-Chat wraps each block in an error boundary, so a renderer that throws shows the `unavailable` label and the rest of the message stays.
+Chat wraps each block in a React error boundary. A render failure shows the `unavailable` label while the rest of the message stays visible.
 
 ## Limits
 
@@ -350,30 +370,42 @@ Chat wraps each block in an error boundary, so a renderer that throws shows the 
 | Guest deadline | 2 s to start, 1 s for each operation |
 | State | 16 slots |
 
-Read the tag and the two message limits from `answerUiLimits()` in `@threadplane/content/messages` instead of copying the numbers.
+Read the fence language and message limits from `answerUiLimits()` in `@threadplane/content/messages`.
 
-A fifth block, or any block in a message over the length limit, is replaced by a labelled fallback.
-So is a block whose closing fence never arrived.
-**A finished block stays when the reply does not finish.** When the run is stopped, fails or loses its connection, only the block that was cut off is replaced. The others keep their controls and the values the reader set.
-**A broken block leaves its neighbors usable**: the prose and the other blocks stay on screen and keep working.
-Chat shows five English strings. `waiting` and `run` are for a block that waits, `incomplete` is for a block that was cut off or is over a limit, and `unavailable` and `retry` are for a renderer that fails.
-Replace them with `labels` on the registration.
-The registration also takes `loading`, the text in the placeholder a block shows before its first control. It is English unless you replace it.
+| What happened | What the reader sees |
+| --- | --- |
+| A fifth block, an oversized message or a missing closing fence | An `incomplete` notice in place of each affected block. |
+| The stream stops, fails or disconnects mid-block | The unfinished block shows a notice. Finished blocks keep their controls and current values. |
+| The compiler rejects the source | An `unavailable` notice. The source needs a correction. |
+| The worker fails after compilation | An `unavailable` notice and **Retry**. |
+| An edit would produce an invalid result | The control returns to its previous value. A screen reader announces the change once per drag. |
 
-**A change the block cannot draw is undone.** The control goes back, and a short text beside it says so for a few seconds. Screen readers hear each one once, and a whole drag counts as one.
-Replace its words with the labels `wentBack`, `undone`, `conflict` and `stopped`, or pass `notices: false` to the registration to handle it yourself.
+<details className="chat-starter">
+<summary>Customize loading, error and recovery messages</summary>
+
+Set `labels` on the registration. Change `waiting` and `run` for saved replies, `loading` before the first control, `incomplete` for a cut-off block, and `unavailable` and `retry` for runtime failures.
+
+Use `wentBack`, `undone`, `conflict` and `stopped` to explain a rejected edit. If your own renderer announces these changes, set `notices: false` to avoid duplicate feedback.
+
+</details>
 
 ## Prompt and validate on the server
 
-The server decides which format the next answer uses, tells the model how to write a block, and can check the answer before accepting it.
-All three helpers are experimental.
-`@threadplane/middleware` 0.1.0 and `threadplane-middleware` 0.3.0 still use former names: `intelligentUIAnswer` for `answerUiNode`, `intelligent_ui_answer` for `answer_ui_node` and the format `intelligent-ui`. The next versions add the names on this page and keep the former ones working.
+`messageInstructions` and `compileMessage` come from the `/compiler` entry of `@threadplane/answer-ui`. Use the first to prompt the model and the second to check the completed reply.
 
-`selectGenerativeUiFormat` keeps three questions apart: what the next answer should use, what the client said it can render, and what the deployment may produce.
+**When a block is invalid or the message is over a limit, `compileMessage` rejects the whole message.** A valid reply passes through unchanged. Validation checks syntax and policy. Test the arithmetic separately.
+
+If you need to withhold an invalid answer, buffer it and validate **before** sending any text. A check after streaming can fail the run, but the reader already has the text and can still use finished blocks.
+
+### Select the format for a LangGraph run
+
+The following examples use the experimental APIs from `@threadplane/middleware` 0.1.0 and `threadplane-middleware` 0.3.0. These versions call the format `intelligent-ui`. The next middleware releases rename the format and nodes to `answer-ui`, `answerUiNode` and `answer_ui_node`. The Markdown fence stays `answer-ui-v1`.
+
+Use the requested format only when the deployment allows it and the client supports it. Missing or unknown preferences fall back to Markdown by default. An omitted list of supported formats leaves the choice to the server. Client capabilities never authorize execution in the browser.
 
 ```ts
 import {
-  answerUiNode,
+  intelligentUIAnswer,
   selectGenerativeUiFormat,
 } from '@threadplane/middleware/langgraph';
 import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
@@ -388,72 +420,57 @@ export function nextFormat(state: SubmitState) {
   return selectGenerativeUiFormat({
     preference: state.gen_ui_mode,
     supported: state.gen_ui_formats,
-    allowed: ['a2ui', 'json-render', 'answer-ui'],
+    allowed: ['a2ui', 'json-render', 'intelligent-ui'],
   });
 }
 
-type Model = Parameters<typeof answerUiNode>[0];
+type Model = Parameters<typeof intelligentUIAnswer>[0];
 
 // A final node for a dedicated route. Pass a model with no tools bound.
 export function answerNode(model: Model) {
-  return answerUiNode(model, messageInstructions, { compile: compileMessage });
+  return intelligentUIAnswer(model, messageInstructions(), { compile: compileMessage });
 }
 ```
+
+Route the selected format to the matching node. The example uses `gen_ui_mode` and `gen_ui_formats` as application-defined state keys. Pass a model without tools to the answer node. It preserves the streamed message ID, keeps instructions out of saved history and rejects tool calls, empty text, a detected truncation or a missing usable ID.
+
+The example uses `messageInstructions()` for the same guidance on every turn. With a middleware version that supports a function, pass `messageInstructions` itself to select guidance from the last three user turns in order.
+
+### Use Python middleware
+
+Generate the same fixed instructions at build time. Regenerate the file whenever the compiler changes.
+
+```sh
+npx @threadplane/answer-ui@0.5.0-rc.6 instructions --message > instructions.txt
+```
+
+Supply your own `validate` callback that raises on an invalid answer. The Python helper takes the preference and supported formats as its first two arguments.
 
 ```python
 from pathlib import Path
 from threadplane.middleware.langgraph import (
-    answer_ui_node,
+    intelligent_ui_answer,
     select_generative_ui_format,
 )
 
 choice = select_generative_ui_format(
     state.get("gen_ui_mode"),
     state.get("gen_ui_formats"),
-    allowed=["a2ui", "json-render", "answer-ui"],
+    allowed=["a2ui", "json-render", "intelligent-ui"],
 )
 
-# Written at build time by: answer-ui instructions --message
 instructions = Path("instructions.txt").read_text(encoding="utf-8")
-answer = answer_ui_node(model, instructions, compile_message=validate)
+answer = intelligent_ui_answer(model, instructions, compile_message=validate)
 ```
-
-The result is the preference when the deployment allows it and the client did not rule it out.
-Otherwise it is the fallback, which is Markdown unless you set another.
-A missing or unknown preference is the fallback too.
-`gen_ui_mode` and `gen_ui_formats` are names your application chooses for its own submit state.
-The Python helper takes the preference and the supported list as its first two arguments.
-Advertised support only stops the server from producing something the client cannot read.
-It has no say in which blocks run in the browser.
-
-`messageInstructions` and `compileMessage` come from the `/compiler` entry of `@threadplane/answer-ui`.
-Pass `messageInstructions` itself to `answerUiNode` to select instructions for each answer.
-The node calls it with an array of strings from the last three user turns, oldest first.
-Selection runs locally with no extra network call. The model receives the selected instructions and the full history.
-For the same instructions on every turn, pass `messageInstructions()` as the second argument. It returns the same text as `answer-ui instructions --message`.
-Either way, keep `compile: compileMessage` to validate the answer.
-
-A Python server reads the instructions from a file written at build time and validates through a callback of its own.
-The answer node returns the original assistant message, so the streamed message ID survives, and it keeps the instructions out of graph history.
-It rejects an answer that has tool calls, no text, a truncated response or no message ID.
-
-Validation is optional.
-Without it, a broken block is contained in the browser as described under [Limits](#limits).
-With it, a valid answer passes through unchanged. When any block is invalid or the message is over a limit, `compileMessage` rejects the whole message and the run ends with an error.
-**That error does not take the answer back.** The tokens streamed before the check ran, so the text stays on the page. So does every finished block that runs, even if the check refused it.
-A check that must keep a block from the reader has to run before the text is sent.
-Validation checks syntax and policy.
-It does not check the arithmetic.
 
 ## Which transports carry it?
 
-A block is part of the message text, so any transport that delivers assistant text can carry one.
-The transports differ in whether the text arrives token by token and whether a reload restores it.
+Save the Markdown in the assistant message. A transient event alone cannot restore the answer after a reload.
 
 | Path | Live tokens | Restore after reload | Notes |
 | --- | --- | --- | --- |
 | LangGraph, JavaScript or Python, with `@threadplane/langgraph` | Yes | Yes, from checkpoints | A restored block starts from its authored defaults. |
-| AG-UI, including the Python LangGraph bridge | Yes | From `messages`, replay or persistence | Set `emit_raw_events=False` on the server. Keep the ID that the client gave the user message: a reply sent only in a `MESSAGES_SNAPSHOT` that renames it waits for **Run**. |
+| AG-UI, including the Python LangGraph bridge | Yes | From `messages`, replay or persistence | Set `emit_raw_events=False` on the server. Keep the ID that the client gave the user message. A reply sent only in a `MESSAGES_SNAPSHOT` that renames it waits for **Run**. |
 | B4.run AG-UI with an `after` hook | No, the hook buffers the answer | Yes | Use it when server validation matters more than early interaction. |
 | B4.run native Agent Protocol | Yes | No | Covers one fresh POST with one assistant message. Reconnects, tool loops and interrupted runs are out of scope. |
 
@@ -464,36 +481,15 @@ Filtering in the browser is too late, because the bytes were already sent.
 </Callout>
 
 <Callout type="danger" title="The B4.run example is anonymous and local">
-The example under `libs/answer-ui/examples/b4` in the repository has no authentication, no ownership check and no quota.
-It is unsuitable for public deployment.
+The repository example in `libs/answer-ui/examples/b4` has no authentication, no ownership check and no quota.
 Keep it on loopback, and add authentication, per-user authorization and rate limits before you expose a route built from it.
 </Callout>
 
-A transient custom event is never the only copy of an answer.
-The durable copy is the message content.
-
-## Connect a stream outside chat
-
-The example on this page does not use chat.
-It reads compiled programs from a stream that the application owns.
-
-Keep model credentials on the server. Feed text deltas from one designated region to `createCompiler` from `@threadplane/answer-ui/compiler` and call `finish()` at completion. Send its numbered programs over an authenticated connection. Import `useAnswerUi` from `@threadplane/answer-ui/react` and call `useAnswerUi('/api/quote')` inside your component. A custom fetch function should be stable across renders and forward the supplied abort signal.
-
-Use `status` to tell when the guest has accepted the final revision. A rejected edit leaves the controls active. On a terminal error, show a fallback and offer `retry()` to start again.
-
-The programs contain executable guest code. Only accept output from a compiler you control. Use a dedicated worker for each answer by default. Pass the card element as `target` to suspend offscreen work. A shared worker pool reduces the cost of restoring several answers, but a stalled worker can also delay its neighbors.
-
-## Conclusion
-
-For me, the useful property is that the answer keeps working after the model stops.
-The reader moves a slider and the guest recomputes, with no second request.
-The trade is a narrow language: the model composes a fixed set of primitives, and anything outside that set does not run.
-
-## What's Next
+## Next steps
 
 <CardGroup cols={2}>
   <Card title="Generative UI in chat" href="/docs/react/chat/guides/generative-ui">
-    Use JSON Render, A2UI and Answer UI in one conversation.
+    Use json-render, A2UI and Answer UI in one conversation.
   </Card>
   <Card title="Computed functions" href="/docs/react/render/guides/computed-functions">
     Calculate values with functions registered by the host.

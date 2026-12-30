@@ -1,62 +1,110 @@
 ---
-title: "Introduction"
-description: "Learn how RenderSpec uses a JSON layout, React components and your data to display an itinerary."
+title: Introduction
+description: Render a JSON itinerary with your own React components. Follow the spec from an agent through the Threadplane registry to a live view.
 ---
 
-# Render a JSON layout in React
+# Vercel json-render in React
 
-Try the [json-render component gallery](/docs/galleries/json-render) to compare native Angular and React views and inspect the JSON behind them.
+Your trip planner picks the next stop. Your app already has a component for it. Switch from **Garden** to **Books** and watch what changes when the planner sends a different `name`.
 
-Let's say your trip planner returns a list of stops in Portland.
-You already have a React component that displays a stop.
-How do you let the planner choose where to put it?
+<ChatGuideDemo>
 
-## What does the planner send?
+<div data-view="garden">
 
-It sends a specification, or spec for short.
-Here's a spec with one element.
-
-~~~json
+```json {5,7} title="morning.json"
 {
   "root": "morning",
   "elements": {
-    "morning": { "type": "Stop", "props": { "name": "Portland Japanese Garden" } }
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    }
   }
 }
-~~~
+```
 
-The `root` tells `RenderSpec` where to start.
-The `type` tells it which component to look up in your [registry](/docs/react/render/guides/registry).
-Your `Stop` component receives the garden's name in `props.name` and decides how to display it.
+The agent supplies the time and place. Your component chooses the illustration and layout.
 
-## What if the itinerary changes?
+</div>
 
-You could send a new spec.
-For a change as small as the name of a stop, I'd bind the name to [state](/docs/react/render/guides/state-store).
-That adds a path to the spec, but you can update the itinerary without rebuilding the layout.
+<div data-view="books">
 
-| What would you like to do? | What would you use? |
+```json {5,7} title="morning.json"
+{
+  "root": "morning",
+  "elements": {
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "9:00 AM"
+      }
+    }
+  }
+}
+```
+
+The place changed. The app still renders `Stop` at 9:00 AM.
+
+</div>
+
+</ChatGuideDemo>
+
+## How does the JSON become a component?
+
+1. **Find the first element.** `root` points to `morning` in the `elements` map.
+2. **Look up the type.** The [registry](/docs/react/render/guides/registry) maps `Stop` to a React component in your app.
+3. **Pass in the data.** Your view receives the resolved values in `props.time` and `props.name`.
+
+<RenderHowItFits framework="react" />
+
+[Vercel json-render](https://github.com/vercel-labs/json-render) defines the spec format. `@json-render/core` evaluates expressions. `@threadplane/react/render` mounts your components and connects them to state and actions.
+
+## Where does my code go?
+
+Start with the stop. The preview adds artwork and styles. This version renders the same two values as text.
+
+```tsx {5-10,14} title="Morning.tsx"
+import { RenderSpec, type ReactRenderRegistry, type RenderSpecData }
+  from '@threadplane/react/render';
+
+const registry: ReactRenderRegistry = {
+  Stop: ({ props }) => (
+    <article>
+      <time>{String(props['time'])}</time>
+      <strong>{String(props['name'])}</strong>
+    </article>
+  ),
+};
+
+export function Morning({ spec }: { spec: RenderSpecData }) {
+  return <RenderSpec spec={spec} registry={registry} />;
+}
+```
+
+Pass the JSON object to `Morning`. `RenderSpec` looks up the root and supplies the props for `Stop`.
+
+## What should the agent control?
+
+Give the agent a small catalog of types, props and actions. Validate incoming values, child references and allowed actions before rendering. Keep authorization on the server when an action changes saved data.
+
+| What changes | What to send |
 | --- | --- |
-| Display a card with a heading and a list | [Child elements](/docs/react/render/guides/element-rendering) |
-| Show one row for each stop | [Repeat loops](/docs/react/render/guides/repeat-loops) |
-| Add up the admission fees | [Computed functions](/docs/react/render/guides/computed-functions) |
-| Let the traveler save a stop | [Events and handlers](/docs/react/render/guides/events) |
-| Find out when a stop first appeared | [Lifecycle events](/docs/react/render/guides/lifecycle) |
+| Another stop at noon | A [child key and element](/docs/react/render/guides/element-rendering) |
+| A new arrival time | A [state update](/docs/react/render/guides/state-store) for a bound prop |
+| The number of stops | An array for a [repeat loop](/docs/react/render/guides/repeat-loops) |
+| A traveler saves a stop | An [event binding](/docs/react/render/guides/events) to a handler your app provides |
 
-## Do I need an agent?
-
-No.
-`RenderSpec` works with an object you create right in your component.
-If the spec comes from outside your app, validate the types, relationships, props and allowed actions before rendering it.
-The registry controls which components can run, but it can't tell you if a particular trip is valid.
-
-If your agent sends a series of surface updates, take a look at [json-render and A2UI](/docs/react/render/concepts/json-render-vs-a2ui).
+You can build the whole trip locally before connecting an agent. Explore the [component gallery](/docs/galleries/json-render) to see more specs in both frameworks.
 
 <CardGroup cols={2}>
-  <Card title="Installation" href="/docs/react/render/getting-started/installation">
-    Set up the renderer and check that a heading appears.
+  <Card title="Build the itinerary" href="/docs/react/render/getting-started/quickstart">
+    Render a day and add a second stop.
   </Card>
-  <Card title="Quickstart" href="/docs/react/render/getting-started/quickstart">
-    Build a Portland itinerary and try changing the registry.
+  <Card title="json-render or A2UI?" href="/docs/react/render/concepts/json-render-vs-a2ui">
+    Compare the same stop in two wire formats.
   </Card>
 </CardGroup>

@@ -124,6 +124,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
   });
   const contentBundle = browserContentBundle(workspacePage.contentBundle);
   const entryReading =
+    library === 'render' ||
     section === 'getting-started' ||
     (library === 'chat' &&
       (section === 'guides' ||
@@ -139,7 +140,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       data-docs-section={section}
       data-docs-framework={scope}
       data-quickstart={
-        library === 'chat' && entryReading
+        (library === 'chat' || library === 'render') && entryReading
           ? 'chat'
           : document.id === 'getting-started/quickstart' || undefined
       }

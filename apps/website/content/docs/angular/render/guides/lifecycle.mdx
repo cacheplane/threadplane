@@ -1,100 +1,172 @@
 ---
-description: How RENDER_LIFECYCLE exposes mount, state-change, and handler signals, why provideRender() is required, and what mountCount actually counts.
+title: Lifecycle
+description: Track one json-render element as it mounts and leaves an Angular page. Read mount counts and timestamps from RENDER_LIFECYCLE.
 ---
 
-# Render Lifecycle Signals
+# Track a stop as it mounts and leaves
 
-The `@threadplane/angular/render` entry point exposes per-context lifecycle signals through the `RENDER_LIFECYCLE` injection token. The signals are fed by the same `RenderEvent` stream `<render-spec>` emits, through three `notify*` methods on `RenderLifecycleService`, so there is no double-counting.
+Select **Hide**, then **Show**. Watch the event for `morning` change from `destroyed` to `mounted`. Keep the renderer on the page so it can report both events.
 
-## Prerequisite: provideRender()
+<ChatGuideDemo>
 
-`RENDER_LIFECYCLE` is provided by `provideRender()`, and by nothing else. Call it at the application injector (or a feature route's) before injecting the token:
+<div data-view="show">
 
-```typescript
-// app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideRender } from '@threadplane/angular/render';
+```ts {4,6-7} title="morning.ts"
+import type { Spec } from '@json-render/core';
 
-export const appConfig: ApplicationConfig = {
-  providers: [provideRender({ registry })],
+export const stop: Spec = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: {
+        name: 'Portland Japanese Garden',
+        time: '9:00 AM',
+      },
+    },
+  },
 };
+
+export const current = stop;
 ```
 
-Without `provideRender()` the token has no provider at all, so `inject(RENDER_LIFECYCLE)` throws a `NullInjectorError`. `<render-spec>` itself injects the backing service optionally, so a spec still renders without the provider -- the signals simply never exist. The scope of the signals follows the `provideRender()` call: one set per injector that calls it.
+The renderer mounts the element with key `morning` and type `Stop`. Filter by key if the itinerary has several stops.
 
-## Interface
+</div>
 
-```typescript
-import { InjectionToken, Signal } from '@angular/core';
+<div data-view="hide">
 
-export interface RenderLifecycle {
-  /** First mount event in this render context. Sticky — does not reset. */
-  readonly firstMountAt: Signal<{ kind: 'spec' | 'element'; elementType?: string; at: number } | null>;
-  /** Total mount count since render context started. */
-  readonly mountCount: Signal<number>;
-  /** Epoch ms of the most recent mount event. */
-  readonly lastMountAt: Signal<number | null>;
-  /** Epoch ms of the most recent state-change event. */
-  readonly lastStateChangeAt: Signal<number | null>;
-  /** Most recent handler invocation. */
-  readonly lastHandlerInvokedAt: Signal<{ action: string; at: number } | null>;
+```ts {16} title="morning.ts"
+import type { Spec } from '@json-render/core';
+
+export const stop: Spec = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: {
+        name: 'Portland Japanese Garden',
+        time: '9:00 AM',
+      },
+    },
+  },
+};
+
+export const current = null;
+```
+
+Pass `null` as the spec to remove the stop. The Angular component listening for events stays mounted.
+
+</div>
+
+</ChatGuideDemo>
+
+## Listen for one element
+
+Bind `(events)` on `<render-spec>`. The renderer reports its own mount with `scope: 'spec'`. Filter on `scope: 'element'` before updating the readout so the spec event cannot overwrite it.
+
+```ts title="stop-monitor.component.ts"
+import { Component, input, signal } from '@angular/core';
+import {
+  defineAngularRegistry, RenderSpecComponent, type RenderEvent,
+} from '@threadplane/angular/render';
+import type { Spec } from '@json-render/core';
+
+export const spec: Spec = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: {
+        name: 'Portland Japanese Garden',
+        time: '9:00 AM',
+      },
+    },
+  },
+};
+
+@Component({
+  selector: 'app-stop',
+  template: `<p>{{ time() }} · {{ name() }}</p>`,
+})
+class Stop {
+  readonly name = input('');
+  readonly time = input('');
 }
 
-export const RENDER_LIFECYCLE = new InjectionToken<RenderLifecycle>('RENDER_LIFECYCLE');
-```
+@Component({
+  selector: 'app-stop-monitor',
+  imports: [RenderSpecComponent],
+  template: `
+    <button type="button" (click)="show.set(!show())">
+      {{ show() ? 'Hide' : 'Show' }}
+    </button>
+    <render-spec [spec]="show() ? spec : null"
+      [registry]="registry" (events)="record($event)" />
+    <output>{{ last() }}</output>
+  `,
+})
+export class StopMonitorComponent {
+  readonly spec = spec;
+  readonly registry = defineAngularRegistry({ Stop });
+  readonly show = signal(true);
+  readonly last = signal('');
 
-## How the signals are fed
-
-`RenderLifecycleService` does not subscribe to anything. `RenderSpecComponent` taps every `RenderEvent` it emits and pushes it into the service, which updates the signals:
-
-| Signal | Pushed by |
-|--------|-----------|
-| `firstMountAt` | the first `RenderLifecycleEvent` with `event === 'mounted'` |
-| `mountCount` | every `RenderLifecycleEvent` with `event === 'mounted'` |
-| `lastMountAt` | every `RenderLifecycleEvent` with `event === 'mounted'` |
-| `lastStateChangeAt` | every `RenderStateChangeEvent` |
-| `lastHandlerInvokedAt` | every `RenderHandlerEvent` |
-
-Only mounts are recorded. `destroyed` lifecycle events are pushed through the same tap but the service ignores them, so nothing decrements and no signal reports teardown. See the [Events guide](/docs/angular/render/guides/events) for the full event union.
-
-<Callout type="info" title="mountCount counts mounts, not live elements">
-`<render-spec>` emits one spec-scope `mounted` event in `ngOnInit`, and `<render-element>` emits one element-scope `mounted` event per element it mounts. A three-element spec therefore leaves `mountCount` at `4`. The counter only ever climbs: `destroyed` events are ignored, so a spec that mounts and tears down elements as it streams keeps adding to the total rather than reporting how many elements are on screen right now.
-</Callout>
-
-## Reading the signals
-
-```typescript
-import { Component, inject, effect } from '@angular/core';
-import { RENDER_LIFECYCLE } from '@threadplane/angular/render';
-
-@Component({ /* ... */ })
-export class MyComponent {
-  private lifecycle = inject(RENDER_LIFECYCLE);
-
-  constructor() {
-    effect(() => {
-      const first = this.lifecycle.firstMountAt();
-      if (first) {
-        console.log('First render at', first.at, 'kind:', first.kind);
-      }
-    });
+  record(event: RenderEvent) {
+    if (event.type === 'lifecycle' && event.scope === 'element'
+        && event.elementKey === 'morning') {
+      this.last.set(event.elementKey + ' · ' + event.event);
+    }
   }
 }
 ```
 
-All four of the non-sticky signals keep moving in an ordinary application: every store write, every dispatched handler, and every element the renderer mounts updates one of them.
+The event tracks the `<render-element>` wrapper. A `visible` condition can hide the view inside that wrapper while the wrapper stays mounted. Setting the spec to `null` removes the wrapper itself. If you destroy `<render-spec>` instead, Angular tears down its output during cleanup. Use `DestroyRef.onDestroy` for cleanup that must run when the parent leaves.
+
+## Count mounts across renderers
+
+The `events` output works with a local registry alone. For shared measurements, add `provideRender({})` to the application or route providers. If you already call `provideRender` for a registry, that call also provides `RENDER_LIFECYCLE`.
+
+```ts title="mount-count.component.ts"
+import { Component, inject } from '@angular/core';
+import {
+  provideRender, RENDER_LIFECYCLE,
+} from '@threadplane/angular/render';
+
+export const renderProviders = provideRender({});
+
+@Component({
+  selector: 'app-mount-count',
+  template: `<output>Mounts {{ lifecycle.mountCount() }}</output>`,
+})
+export class MountCountComponent {
+  readonly lifecycle = inject(RENDER_LIFECYCLE);
+}
+```
+
+Add `renderProviders` to `ApplicationConfig.providers` and render `<app-mount-count />` beside the monitor. Without a provider, injecting `RENDER_LIFECYCLE` throws.
+
+## How the signals are fed
+
+Start with the monitor as the only renderer in its injector. The count reaches **2** after the spec and the stop mount. **Hide** leaves the count at **2**. **Show** adds one element mount for a total of **3**.
+
+| Signal | What it records |
+| --- | --- |
+| `firstMountAt()` | The first mount, including `kind`, optional `elementType` and time `at`. Starts at `null`. |
+| `mountCount()` | Every spec and element mount since the provider was created. |
+| `lastMountAt()` | The latest mount time in milliseconds since the Unix epoch. |
+| `lastStateChangeAt()` | The latest render store change. Toggling the local `show` signal leaves it alone. |
+| `lastHandlerInvokedAt()` | The last reported action name and time. |
 
 ## Reset semantics
 
-`firstMountAt` is sticky for the life of the render context -- once set, it does not reset. The remaining four signals update on every relevant event, and none of them reset when a spec is replaced or destroyed.
-
-## Next Steps
+Every renderer using the same provider contributes to the same signals. The provider keeps the first mount and accumulated count across spec replacements. For independent measurements per route, scope [provideRender](/docs/api/angular/render/provideRender) to that route. For individual removals, use the [events output](/docs/angular/render/guides/events).
 
 <CardGroup cols={2}>
-  <Card title="Events Guide" href="/docs/angular/render/guides/events">
-    The RenderEvent union these signals are derived from
+  <Card title="Stream a spec" href="/docs/angular/render/guides/specs">
+    Pause partway through a layout and inspect the tree.
   </Card>
-  <Card title="provideRender() API" href="/docs/angular/render/guides/computed-functions">
-    The provider that registers RENDER_LIFECYCLE
+  <Card title="Save a stop" href="/docs/angular/render/guides/events">
+    Handle a button press and inspect its parameters.
   </Card>
 </CardGroup>

@@ -1,150 +1,211 @@
 ---
-title: "Repeat Loops"
-description: "Edit a stop in a repeated React view, reverse the itinerary and see how a stable key keeps each row’s state with the stop."
+title: Repeat Loops
+description: Render a React row for every stop, write edits through item bindings and use stable keys to keep local state with each stop when the order changes.
 ---
 
 # How do I repeat a row for each stop?
 
-Let's reverse the order of two stops.
-If you checked off the first stop, you'd expect the checkmark to move with it.
+Switch from **Two stops** to **Three stops**. Find the new afternoon visit in the array. The day still has a single child key.
+
+<ChatGuideDemo>
+
+<div data-view="two">
+
+```json {8,20-21} title="stops.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["stop"],
+      "repeat": { "statePath": "/stops" }
+    },
+    "stop": {
+      "type": "Stop",
+      "props": {
+        "name": { "$item": "name" },
+        "time": { "$item": "time" }
+      }
+    }
+  },
+  "state": {
+    "stops": [
+      { "name": "Portland Japanese Garden", "time": "9:00 AM" },
+      { "name": "Powell’s Books", "time": "12:00 PM" }
+    ]
+  }
+}
+```
+
+The garden and bookstore share the `stop` definition. Each row reads a different object from `/stops`.
+
+</div>
+
+<div data-view="three">
+
+```json {22} title="stops.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["stop"],
+      "repeat": { "statePath": "/stops" }
+    },
+    "stop": {
+      "type": "Stop",
+      "props": {
+        "name": { "$item": "name" },
+        "time": { "$item": "time" }
+      }
+    }
+  },
+  "state": {
+    "stops": [
+      { "name": "Portland Japanese Garden", "time": "9:00 AM" },
+      { "name": "Powell’s Books", "time": "12:00 PM" },
+      { "name": "Lan Su Chinese Garden", "time": "3:00 PM" }
+    ]
+  }
+}
+```
+
+Lan Su Chinese Garden comes from `/stops/2`. The list still has one child key.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Where does the repeat belong?
 
-Put `repeat` on the container.
-React renders the container once and repeats its children for each item in `statePath`.
+Put `repeat` on the container in React. `Day` renders once and places `{children}` below the title. `RenderSpec` repeats those children for each item at `/stops`. A missing path, a non-array value or an empty array gives the day no rows.
 
-~~~tsx
-'use client';
+Both previews start with a fresh `state` seed. For a mounted tree, update a [writable store](/docs/react/render/guides/state-store) or pass a new read-only `state` prop. Replacing `spec.state` alone leaves the initial store intact.
 
-import { useState } from 'react';
-import { createRenderState } from '@threadplane/content/render-state';
-import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
+## Keep an edit with the right stop
+
+Give each stop an ID before allowing reorders. In this example, check the garden, press **Reverse stops** and edit the garden’s name. Reverse again. The checkmark and the new name should both follow the garden.
+
+```tsx {11,16-18,29,32,46-47} title="editable-itinerary.tsx"
+'use client'
+
+import { useState } from 'react'
+import { createRenderState } from '@threadplane/content/render-state'
+import { RenderSpec, type ReactRenderRegistry,
+  type RenderSpecData } from '@threadplane/react/render'
 
 const registry: ReactRenderRegistry = {
-  List: ({ children }) => <ol>{children}</ol>,
+  Day: ({ children }) => <ol>{children}</ol>,
   Stop: ({ props, bindings, set }) => {
-    const path = bindings?.['name'];
+    const path = bindings?.['name']
     return (
       <li>
-        <input type="checkbox" aria-label={'Visited ' + String(props['id'])} />
+        <input type="checkbox" aria-label={'Visited ' + String(props['name'])} />
         <input aria-label={'Stop ' + (Number(props['index']) + 1)}
-          value={String(props['name'])}
-          onChange={(event) => {
-            if (path) set?.(path, event.currentTarget.value);
+          value={String(props['name'] ?? '')}
+          onChange={event => {
+            if (path) set?.(path, event.currentTarget.value)
           }} />
       </li>
-    );
+    )
   },
-};
+}
 
-const spec: RenderSpecData = {
-  root: 'day',
+const trip: RenderSpecData = {
+  root: 'trip',
   elements: {
-    day: {
-      type: 'List', props: {}, children: ['stop'],
-      repeat: { statePath: '/stops', key: 'id' },
-    },
+    trip: { type: 'Day', props: {}, children: ['stop'],
+      repeat: { statePath: '/stops', key: 'id' } },
     stop: {
       type: 'Stop',
-      props: { id: { $item: 'id' }, name: { $bindItem: 'name' }, index: { $index: true } },
+      props: { name: { $bindItem: 'name' }, index: { $index: true } },
     },
   },
-};
+}
 
 export function Itinerary() {
   const [store] = useState(() => createRenderState({
-    stops: [{ id: 'garden', name: 'Japanese Garden' }, { id: 'books', name: "Powell's" }],
-  }));
+    stops: [
+      { id: 'garden', name: 'Portland Japanese Garden' },
+      { id: 'books', name: 'Powell’s Books' },
+    ],
+  }))
+
   function reverse() {
-    const stops = store.get('/stops');
-    if (Array.isArray(stops)) store.set('/stops', [...stops].reverse());
+    const stops = store.get('/stops')
+    if (Array.isArray(stops)) store.set('/stops', [...stops].reverse())
   }
+
   return (
     <>
-      <RenderSpec spec={spec} registry={registry} store={store} />
+      <RenderSpec spec={trip} registry={registry} store={store} />
       <button onClick={reverse}>Reverse stops</button>
     </>
-  );
+  )
 }
-~~~
+```
 
-Check the garden, reverse the stops, and rename the garden **Portland Japanese Garden**.
-Reverse them again.
-The text and checkmark both follow the garden, but for different reasons.
+The checkbox keeps its value in the DOM. The text input reads the store. Here’s what changes after the first reversal.
 
-- `$item` reads the current item. The `id` supplies the stable key that keeps the checkbox with its row.
-- `$index` reads the zero-based position, so the accessible name changes as the row moves.
-- `$bindItem` supplies the current path. After the first reversal, editing the garden writes to `/stops/1/name`.
+| What identifies the garden | Before | After |
+| --- | --- | --- |
+| `repeat.key` reads the `id` field | `garden` | `garden` |
+| `$index` supplies the position | `0` | `1` |
+| `$bindItem` supplies the write path | `/stops/0/name` | `/stops/1/name` |
 
-Use unique string or finite numeric keys.
-A missing or unusable key falls back to the index, which can leave the checkmark with the wrong stop.
-Duplicate identities throw a `TypeError`.
-A missing collection or a value that isn't an array produces no rows.
+Use `$item` to read a field or `{ "$item": "" }` for the whole item. A child can also use `visible: { $item: 'show' }` to hide individual rows. A hidden item keeps its array position. Each visible row [waits for its own props](/docs/react/render/guides/registry).
+
+Remove `key: 'id'` and try reversing again. The checkmark can stay in the first position while the text moves. Use unique strings or finite numbers as IDs. A missing or unusable ID falls back to the index. Duplicate identities throw a `TypeError`.
 
 ## How do I repeat stops inside each day?
 
-Give each day a `stops` array. The outer container repeats its children for each day. The inner container reads that day's array and filters its rows.
+With stable **0.4.0**, give each day an absolute path such as `/days/0/stops`. If you use **0.5.0-rc.6**, the inner repeat can read a field on the current day. For a parent repeating over `/days`, put this definition inside its `elements` map and include the key in its `children`.
 
-~~~tsx
-import type { RenderSpecData } from '@threadplane/react/render';
+```json {4-5} title="day.json"
+{
+  "type": "Day",
+  "props": { "title": { "$item": "title" } },
+  "repeat": { "statePath": { "$item": "stops" } },
+  "children": ["stop"]
+}
+```
 
-export const itinerary: RenderSpecData = {
-  root: 'days',
-  state: { days: [{ stops: [
-    { name: 'Hotel', show: false },
-    { name: 'Garden', show: true },
-  ] }] },
-  elements: {
-    days: { type: 'Days', props: {}, repeat: { statePath: '/days' }, children: ['stops'] },
-    stops: {
-      type: 'List', props: {}, children: ['stop'],
-      repeat: { statePath: { $item: 'stops' } },
-      visible: { $item: 'show' },
-    },
-    stop: { type: 'Stop', props: { name: { $bindItem: 'name' } } },
-  },
-};
-~~~
-
-Register `Days` and `List` as views that render their children. The first visible stop is Garden. Editing it through its binding writes to `/days/0/stops/1/name`, preserving the original array index.
-A relative repeat without an enclosing row has no items.
+The first day now reads `/days/0/stops`. If its first stop is hidden, editing the second still writes to `/days/0/stops/1/name`. Without an enclosing day, the relative path has no items.
 
 ## Can I add or remove items during playback?
 
-Choose **Run**, select **Simple List** and press **Finish**.
-Use **Add Item**, **Reverse items** and **Remove**.
-Try removing every item and adding one back.
-The demo limits this list to 32 items.
-
-<ExampleCode file="cockpit/render/repeat-loops/react/src/specs.ts" />
-
-This example passes an immutable array through `state`.
-The surrounding controls change the array, and the repeated `Text` reads each item's label, ID and index.
-
-<ExampleCode file="cockpit/render/repeat-loops/react/src/views.tsx" />
+Open **Run**, select **Simple List** and press **Finish**. Choose **Add Item**, **Reverse items** and **Remove Beta**. Remove every item, then add one back. This example limits the list to 32 items.
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/items.ts" />
 
-<ExampleCode file="cockpit/render/repeat-loops/react/src/app.tsx" />
+Here the controls own the edits and the renderer receives a read-only snapshot through `state`. The card repeats its `Text` child. Each row uses the ID for identity and the index for its displayed number.
 
-The demo waits for the collection path and key before displaying the repeating card.
-Pause, seek, reset, or switch to **Task List** and **Sections**, which use literal layouts.
-When you return to **Simple List**, your edits should still be there.
-Reload to restore Alpha, Beta and Gamma.
+Pause and seek or switch to **Task List** and **Sections**. Both use explicit child keys. Return to **Simple List** to see your edits. Reload to restore Alpha, Beta and Gamma.
+
+The parser waits for the collection path and key before displaying the repeated list. This keeps a partial stream from assigning temporary index keys to the rows.
+
+<details className="chat-starter">
+<summary>See how the example keeps edits across samples</summary>
+
+<ExampleCode file="cockpit/render/repeat-loops/react/src/specs.ts" />
+
+<ExampleCode file="cockpit/render/repeat-loops/react/src/views.tsx" />
+
+<ExampleCode file="cockpit/render/repeat-loops/react/src/app.tsx" />
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/projection.ts" />
 
 <ExampleCode file="cockpit/render/repeat-loops/react/src/playback.ts" />
 
-Next, let's [calculate a total](/docs/react/render/guides/computed-functions) for the trip.
-
-## What's next?
+</details>
 
 <CardGroup cols={2}>
-  <Card title="Calculate a value" href="/docs/react/render/guides/computed-functions">
-    Update the total when a traveler changes the itinerary.
+  <Card title="Save a stop" href="/docs/react/render/guides/events">
+    Handle a button press and inspect its parameters.
   </Card>
-  <Card title="Handle an action" href="/docs/react/render/guides/events">
-    Follow a click from a rendered button to your application.
+  <Card title="Calculate a total" href="/docs/react/render/guides/computed-functions">
+    Recalculate admission when the guest count changes.
   </Card>
 </CardGroup>

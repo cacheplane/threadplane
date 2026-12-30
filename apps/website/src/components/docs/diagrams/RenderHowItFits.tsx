@@ -5,42 +5,41 @@ import { DiagramPill } from './DiagramPill';
 
 const SLUG = 'render-how-it-fits';
 
-/**
- * The three-step pipeline from `@threadplane/angular/render`'s intro: an agent (or
- * your own code) produces a JSON spec, `@threadplane/angular/render` validates and
- * renders it against a registry/state/functions/handlers, and the result is
- * a live tree of your own Angular components.
- */
-export function RenderHowItFits() {
+export function RenderHowItFits({
+  framework = 'angular',
+}: {
+  framework?: 'angular' | 'react';
+}) {
+  const name = framework === 'angular' ? 'Angular' : 'React';
+  const renderer = `@threadplane/${framework}/render`;
   return (
     <DiagramFrame
-      title="From a JSON spec to your Angular components"
+      title={`From a JSON spec to your ${name} components`}
       slug={SLUG}
       viewWidth={640}
       viewHeight={280}
-      label="Pipeline: a JSON spec flows into @threadplane/angular/render, which renders it into your Angular components."
-      description="An agent or your application produces a JSON specification. @threadplane/angular/render resolves it using your component registry, state store, functions and event handlers. Bindings pass values into trusted Angular components; component events call the handlers your application registered. The specification selects from that registry rather than executing arbitrary generated component code."
+      label={`${renderer} turns a JSON spec into ${name} components.`}
+      description={`An agent or your app produces the spec. ${renderer} looks up each type in your registry and passes resolved values to your ${name} components. Events call the handlers you register.`}
     >
       <DiagramNode
         x={170}
         y={16}
         w={300}
         h={44}
-        title="Agent or app output — a JSON Spec"
+        title="Agent or application"
         align="middle"
         titleStyle="sans"
         tone="dim"
       />
       <DiagramEdge d="M320 60 V70" slug={SLUG} />
-      <DiagramPill cx={320} cy={82} w={90} label="JSON Spec" />
+      <DiagramPill cx={320} cy={82} w={90} label="JSON spec" />
       <DiagramEdge d="M320 94 V104" slug={SLUG} arrow />
       <DiagramNode
         x={170}
         y={108}
         w={300}
         h={64}
-        eyebrow="Renderer"
-        title="@threadplane/angular/render"
+        title={renderer}
         meta="registry · state store · functions · handlers"
         tone="accent"
       />
@@ -52,7 +51,7 @@ export function RenderHowItFits() {
         y={220}
         w={300}
         h={44}
-        title="Your Angular components"
+        title={`Your ${name} components`}
         align="middle"
         titleStyle="sans"
       />

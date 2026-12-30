@@ -1,22 +1,122 @@
 ---
-title: "Events"
-description: "Wire a React button to a named render action, update the store and observe a view result alongside handler and lifecycle events."
+title: Events
+description: Connect a json-render button to React handlers, pass the current stop as a parameter and update the itinerary after a save succeeds.
 ---
 
-# How do I handle events in a render spec?
+# Route a button press to a handler
 
-Let's edit a destination and save it locally.
-The spec names the action, the button emits a press, and your React application supplies the handler.
+Click **Save stop**. Switch to **Remove** and click **Remove stop**. The preview reports the action and destination. Both buttons emit the same event, `press`.
 
-## Goals
+<ChatGuideDemo>
 
-- Write a bound input to the store.
-- Call a handler with the current destination.
-- See what the view reports and what the handler returns.
+<div data-view="save">
+
+```ts {7,10-12} title="morning.ts"
+const name = 'Portland Japanese Garden';
+
+export const morning = {
+  type: 'Stop',
+  props: {
+    name, time: '9:00 AM',
+    label: 'Save stop',
+  },
+  on: {
+    press: {
+      action: 'save',
+      params: { name },
+    },
+  },
+};
+```
+
+The renderer looks up `on.press`, then calls `handlers.save` with the stop name. Look for **save · Portland Japanese Garden**.
+
+</div>
+
+<div data-view="remove">
+
+```ts {7,10-12} title="morning.ts"
+const name = 'Portland Japanese Garden';
+
+export const morning = {
+  type: 'Stop',
+  props: {
+    name, time: '9:00 AM',
+    label: 'Remove stop',
+  },
+  on: {
+    press: {
+      action: 'remove',
+      params: { name },
+    },
+  },
+};
+```
+
+Changing the label only changes the button text. Changing `action` routes the press to `handlers.remove`. The preview records the request locally and keeps the stop on screen.
+
+</div>
+
+</ChatGuideDemo>
+
+## How events work
+
+The registered `Stop` view calls `emit?.('press')` when the button fires. The spec decides which handler runs. Keep the view independent of the action so another spec can reuse it.
+
+```tsx title="StopActions.tsx"
+'use client';
+
+import { useState } from 'react';
+import {
+  RenderSpec, type ReactRenderHandlers, type ReactRenderRegistry,
+  type RenderSpecData,
+} from '@threadplane/react/render';
+
+const name = 'Portland Japanese Garden';
+const spec: RenderSpecData = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: { name, time: '9:00 AM', label: 'Save stop' },
+      on: { press: { action: 'save', params: { name } } },
+    },
+  },
+};
+
+const registry: ReactRenderRegistry = {
+  Stop: ({ props, emit }) => (
+    <>
+      <p>{String(props['time'])} · {String(props['name'])}</p>
+      <button type="button" onClick={() => emit?.('press')}>
+        {String(props['label'])}
+      </button>
+    </>
+  ),
+};
+
+export function StopActions() {
+  const [last, setLast] = useState('');
+  const handlers: ReactRenderHandlers = {
+    save: ({ name }) => setLast('save · ' + String(name)),
+    remove: ({ name }) => setLast('remove · ' + String(name)),
+  };
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry} handlers={handlers} />
+      <output>{last}</output>
+    </>
+  );
+}
+```
+
+Swap the `morning` entry for the **Remove** version to exercise the second handler. If a press has no effect, check that `on.press.action` names a function in `handlers`.
 
 ## What happens when I click Save?
 
-~~~tsx
+For an editable destination, read the [store](/docs/react/render/guides/state-store) when the user clicks **Save trip**. This form reports the field value on blur and saves it locally on press. Open the console to compare those events.
+
+```tsx title="TripEditor.tsx"
 'use client';
 
 import { useState } from 'react';
@@ -89,50 +189,46 @@ export function TripEditor() {
     </>
   );
 }
-~~~
+```
 
-Clear the field and click **Save trip**.
-The handler throws and `onError` writes **Enter a destination.** to `/status`.
-Enter **Portland** and try again.
-`onSuccess` now writes **Saved** and you'll see Portland below the form.
+Clear the field and click **Save trip**. The handler throws and `onError` writes **Enter a destination.** to `/status`. Enter **Portland** and try again. The handler returns the city and `onSuccess` writes **Saved**.
 
 ## What gets passed to the handler?
 
-`emit` takes an event name, an optional plain object and an optional source event.
-The renderer resolves `params` in the current row and merges the object over those values.
-Here the handler receives both `destination` and `source`.
-Pass the browser or React event as the third argument.
-Putting it in the payload throws a `TypeError`.
+The renderer resolves `params` in the current [row](/docs/react/render/guides/repeat-loops), then merges the plain object from `emit` over those values. Here `saveTrip` receives `destination` from the store and `source` from the button. The payload wins when both supply the same key.
 
-A binding can set `preventDefault: true` and request confirmation with `confirm` and its `message`.
-The renderer prevents the default first, even if you decline.
-An action that's missing from `handlers` has no handler to run.
+Pass the React or browser event as the third argument. Putting it in the payload throws a `TypeError`. A binding with `preventDefault: true` prevents the default first. If the binding also supplies `confirm` and the user declines its prompt, the renderer skips the handler and follow-ups.
 
 ## Can a handler return a promise?
 
-Yes.
-The renderer starts a list of bindings in order, without waiting for each promise to settle.
-Use `onSuccess` when the next step depends on the previous one finishing.
-It can write values, call another named action or navigate to an HTTP, HTTPS or relative URL.
-`onError` can write values or call another action.
-Both fields accept one step or an ordered array. For example, `onSuccess: [{ set: { '/status': 'Saved' } }, { action: 'notify', params: { message: { $state: '/status' } } }]` calls `notify` with the updated status.
-Each step waits for the previous one. A failed success step skips the remaining success steps and starts `onError`. The two lists share a limit of 64 steps per binding.
-A synchronous throw without `onError` propagates to the caller.
+Return the promise from the handler to delay `onSuccess` until it resolves. A rejection runs `onError`, as does a synchronous throw. Without `onError` a synchronous throw propagates to the caller. Unmounting the renderer drops late notifications and follow-ups. The application still owns cancellation of the request.
 
-Unmounting the renderer drops late follow-ups and notifications.
-Your application still owns cancellation of any request it started.
+An array of `on.press` bindings starts the handlers in order without waiting for earlier promises. To run a second action only after the first succeeds, use `onSuccess: { action: 'refresh' }`.
+
+| Follow-up in Threadplane 0.4.0 | When you can use it |
+| --- | --- |
+| `{ set: { '/status': 'Saved' } }` | Success or error. Requires a writable store. |
+| `{ action: 'refresh' }` | Success or error. Calls the named handler with an empty parameter object. |
+| `{ navigate: '/trips' }` | Success only. Accepts relative, HTTP and HTTPS URLs. |
+
+The 0.5 prerelease with `@json-render/core` 0.24 also accepts ordered arrays in `onSuccess` and `onError`. Each step waits for the previous one. A failed success step skips the remaining success steps and starts `onError`. Both lists share a limit of 64 steps per binding.
 
 ## What should I see in the console?
 
-| `onEvent` type | When it fires | What to inspect |
-| --- | --- | --- |
-| `stateChange` | You type or a follow-up writes to the store. | `path`, `value` and `snapshot` |
-| `result` | The field calls `result` on blur. | `elementKey` and `value` |
-| `handler` | The action returns or its promise settles. | `action`, resolved `params` and `result` |
-| `lifecycle` | An element or the spec mounts or leaves. | `scope`, `event` and the element's key and type when applicable |
+Narrow the `RenderEvent` passed to `onEvent` by its `type`.
 
-## Conclusion
+| Type | What to inspect |
+| --- | --- |
+| `handler` | `action`, resolved `params` and the returned `result`. A rejected promise reports `undefined` as its result. |
+| `stateChange` | The changed `path`, its `value` and the full `snapshot`. A store without `lastChange()` reports `/` and the snapshot as its value. |
+| `result` | The `elementKey` and `value` reported by `result?.(value)`. Reporting a result alone dispatches no action. |
+| `lifecycle` | The `scope` and `event`, plus the key and type for an element. [Track a stop as it mounts and leaves](/docs/react/render/guides/lifecycle). |
 
-A view can report its value without saving anything.
-Calling `emit` is what starts the action.
-Let's use those same events to [measure when the tree mounts](/docs/react/render/guides/lifecycle).
+<CardGroup cols={2}>
+  <Card title="Watch a view mount" href="/docs/react/render/guides/lifecycle">
+    Track when a stop appears and disappears.
+  </Card>
+  <Card title="Update a stop" href="/docs/react/render/guides/state-store">
+    Change a destination without replacing the spec.
+  </Card>
+</CardGroup>

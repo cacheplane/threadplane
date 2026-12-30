@@ -1,161 +1,208 @@
 ---
-description: How the element rendering example drives render-spec with a streaming spec, a registry and a store, plus the component inputs, outputs and resolution order.
+title: Element Rendering
+description: Mount a json-render spec in Angular, render child keys in order and let a traveler hide a stop with a store value.
 ---
 
 # Element Rendering
 
-`RenderSpecComponent` is the entry point for rendering a `@json-render/core` spec as an Angular component tree. It takes the spec plus the pieces needed to interpret it — a registry of element types, a state store, computed functions and action handlers — and mounts the root element. The running example streams a spec in one character at a time and renders it live, so every input on this page has a visible effect you can watch.
+Switch from **One stop** to **Two stops**. Both versions include the bookstore in the JSON. Find the line that makes it appear under Saturday.
 
-## What the demo does
+<ChatGuideDemo>
 
-The Run tab is split in two. On the left is the live render output; on the right is the raw JSON as it arrives, plus a checkbox. Press play on the transport bar at the bottom and the spec streams in character by character, materializing into rendered elements as soon as each one is complete.
+<div data-view="morning">
 
-Three specs sit behind the tabs at the top. "Parent + Children" is a heading with two text children. "Deep Nesting" is a card wrapping a card wrapping a text element. "Visibility" adds an element whose `visible` condition reads `/showDetail` from the store, which is what the checkbox toggles: uncheck it and that element disappears without the spec changing at all.
-
-## How it is built
-
-The agent is not in the render path. The spec arrives from a local streaming simulator rather than a model, which keeps the moving parts down to the spec, the registry and the store. There is a `graph.py` in the capability, but this Angular application never calls it — its `app.config.ts` registers nothing but the render feature.
-
-### The application configuration
-
-`provideRender()` registers the shared `RENDER_CONFIG` token and the internal lifecycle service. This example passes an empty options object, because it supplies the registry and store per instance instead.
-
-<ExampleCode file="app.config.ts" />
-
-### Registering element types and state
-
-`defineAngularRegistry()` maps the `type` string of an element to the Angular component that renders it. The three types in this demo are `Text`, `Heading` and `Card`. Alongside it, `signalStateStore()` creates the store that visibility conditions read from, seeded with `showDetail: true`.
-
-<ExampleCode file="element-rendering.component.ts" region="registry-and-store" title="element-rendering.component.ts — registry and store" />
-
-The constructor subscribes to the store and mirrors `/showDetail` into an Angular signal, which is the value the checkbox binds against.
-
-### Mounting the spec
-
-`<render-spec>` takes the partially materialized spec, the registry, the store, and a `loading` flag wired to whether the simulator is still playing. While the spec is `null` the template shows a placeholder instead.
-
-<ExampleCode file="element-rendering.component.ts" region="render-spec-host" title="element-rendering.component.ts — the render-spec host" />
-
-`loading` is passed down to every rendered component as an input of the same name, which is how the view components below know to draw skeletons instead of empty text.
-
-### Rendering children recursively
-
-This is the part the API surface does not make obvious: `<render-spec>` renders exactly one element, the one named by `spec.root`. Children are rendered because a view component asks for them. Every mounted component receives a `childKeys` input holding `element.children`, and a component that wants to render them loops over the keys and mounts a `<render-element>` for each.
-
-<ExampleCode file="element-rendering.component.ts" region="child-recursion" title="element-rendering.component.ts — a view component that renders its children" />
-
-`DemoTextComponent` in the same file declares `childKeys` but never loops over it, which is why text elements are leaves in this demo even when a spec gives them children.
-
-<Callout type="info" title="Framework inputs are filtered to what the component declares">
-`RenderElementComponent` passes five framework inputs — `bindings`, `emit`, `loading`, `childKeys` and `spec` — alongside the element's resolved props, then drops any key the target component does not declare, so a simple view component is not warned about inputs it ignores. The view components in this example declare all five.
-</Callout>
-
-### Driving visibility from the store
-
-The checkbox writes to the store, not to the spec. `RenderElementComponent` derives each element's visibility from a `computed` that reads the store, so a write to `/showDetail` re-evaluates the `{ $state: '/showDetail' }` condition on the conditional element and mounts or unmounts it.
-
-<ExampleCode file="element-rendering.component.ts" region="visibility-toggle" title="element-rendering.component.ts — toggling a bound state path" />
-
-## Import
-
-```typescript
-import { RenderSpecComponent } from '@threadplane/angular/render';
-```
-
-The selector is `render-spec`, and the component is standalone, so add it to a component's `imports` array.
-
-## API reference
-
-See the generated [RenderSpecComponent reference](/docs/api/angular/render/RenderSpecComponent) for inputs, outputs, and their declared types.
-
-## Resolution order
-
-`registry`, `store`, `functions` and `handlers` are each resolved independently, in this order:
-
-1. The component input, when it is set.
-2. `RENDER_CONFIG`, the configuration registered by `provideRender()`.
-3. For `registry` only, the `VIEW_REGISTRY` token registered by `provideViews()`, converted with `toRenderRegistry()`.
-4. A last-resort fallback. For `store`, an internal `signalStateStore()` built from `spec.state`. For `registry`, an empty registry, in which case no element type resolves and nothing renders.
-
-Because each is resolved on its own, a per-instance override of one leaves the rest on their global defaults:
-
-```typescript
-provideRender({
-  registry: defaultRegistry,
-  store: globalStore,
-  handlers: { log: (params) => console.log(params) },
-});
-```
-
-```html
-<!-- registry is overridden here; store and handlers still come from provideRender -->
-<render-spec [spec]="spec" [registry]="customRegistry" />
-```
-
-## The render context
-
-`RenderSpecComponent` provides a `RENDER_CONTEXT` token to its children through `viewProviders`. Every `RenderElementComponent` under it injects that context to find the registry, the store, and the rest:
-
-See [RenderContext](/docs/api/angular/render/RenderContext) and [RENDER_CONTEXT](/docs/api/angular/render/RENDER_CONTEXT) for the generated context declarations.
-
-The context is a `computed` signal, so it is rebuilt when any input changes. A component mounted inside the tree can inject it directly:
-
-```typescript
-import { inject } from '@angular/core';
-import { RENDER_CONTEXT } from '@threadplane/angular/render';
-
-const context = inject(RENDER_CONTEXT);
-context.store.get('/showDetail');
-```
-
-## Template behavior
-
-The component template is a single `<render-element>` for the key named by `spec.root`:
-
-```html
-@if (spec()?.root; as rootKey) {
-  <render-element [elementKey]="rootKey" [spec]="spec()!" />
+```json {7} title="day.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning"]
+    },
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "12:00 PM"
+      }
+    }
+  }
 }
 ```
 
-Everything below the root is mounted by view components that render their `childKeys`, as the example section above shows.
+The map includes `noon`, but the day only asks for `morning`.
 
-## The internal store
+</div>
 
-When no store is supplied — neither as an input nor through `RENDER_CONFIG` — the component lazily creates one with `signalStateStore()` from `spec.state`. It is created once and reused across spec changes, so it is not rebuilt when a later spec arrives with different `state`:
+<div data-view="both">
 
-```typescript
-const spec: Spec = {
-  root: 'root',
-  elements: {
-    root: { type: 'Text', props: { content: { $state: '/message' } } },
-  },
-  state: { message: 'Hello' },
-};
+```json {7} title="day.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
+    },
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "12:00 PM"
+      }
+    }
+  }
+}
 ```
 
-```html
-<!-- No store input: one is created from spec.state -->
-<render-spec [spec]="spec" [registry]="registry" />
+Adding `noon` after `morning` puts the bookstore below the garden.
+
+</div>
+
+</ChatGuideDemo>
+
+## Rendering children recursively
+
+`<render-spec>` starts with the element at `spec.root`. Here that is `trip`. The [registry](/docs/angular/render/guides/registry) maps its type to `Day`, which gets the full spec and the ordered keys in `childKeys`.
+
+Import `RenderElementComponent` in `Day`. Loop over the keys where the stops belong in the template. Each `<render-element>` looks up one key in the same spec.
+
+```ts {9-10,15-16,28,32} title="itinerary.ts"
+import { Component, input } from '@angular/core'
+import type { Spec } from '@json-render/core'
+import { defineAngularRegistry, RenderElementComponent,
+  RenderSpecComponent } from '@threadplane/angular/render'
+
+@Component({
+  imports: [RenderElementComponent],
+  template: `<h2>{{ title() }}</h2>
+    @for (key of childKeys(); track key) {
+      <render-element [elementKey]="key" [spec]="spec()" />
+    }`,
+})
+class Day {
+  readonly title = input('')
+  readonly childKeys = input<string[]>([])
+  readonly spec = input.required<Spec>()
+}
+
+@Component({ template: `<p>{{ time() }} {{ name() }}</p>` })
+class Stop {
+  readonly name = input('')
+  readonly time = input('')
+}
+
+@Component({
+  selector: 'app-itinerary',
+  imports: [RenderSpecComponent],
+  template: `<render-spec [spec]="trip()" [registry]="registry" />`,
+})
+export class Itinerary {
+  readonly trip = input.required<Spec>()
+  readonly registry = defineAngularRegistry({ Day, Stop })
+}
 ```
 
-## Change detection
+Pass either JSON object to `<app-itinerary [trip]="saturday" />`. Reverse the keys in `children` to put the bookstore first. Remove the loop and only the heading remains. `Stop` can stay a leaf because it only displays values.
 
-The component uses `ChangeDetectionStrategy.OnPush`, and so does `RenderElementComponent`. Every reactive path runs through Angular signals: prop expressions, visibility conditions and the resolved context are all `computed` values.
+## Driving visibility from the store
 
-## What's Next
+Let a traveler hide the bookstore without editing the itinerary. Keep both keys in `children` and use this definition for `elements.noon`.
+
+```json {4} title="noon.json"
+{
+  "type": "Stop",
+  "props": { "name": "Powell’s Books", "time": "12:00 PM" },
+  "visible": { "$state": "/showDetail" }
+}
+```
+
+Pass a [signal store](/docs/angular/render/guides/state-store) to the renderer and write to that same store from a checkbox. This wrapper takes the spec and registry as inputs.
+
+```ts {8-11,16} title="trip-preview.ts"
+import { Component, input } from '@angular/core'
+import type { Spec } from '@json-render/core'
+import { type AngularRegistry, RenderSpecComponent,
+  signalStateStore } from '@threadplane/angular/render'
+
+@Component({
+  imports: [RenderSpecComponent],
+  template: `<label><input #detail type="checkbox"
+    [checked]="store.get('/showDetail') === true"
+    (change)="store.set('/showDetail', detail.checked)" /> Include bookstore</label>
+    <render-spec [spec]="trip()" [registry]="registry()" [store]="store" />`,
+})
+export class TripPreview {
+  readonly trip = input.required<Spec>()
+  readonly registry = input.required<AngularRegistry>()
+  readonly store = signalStateStore({ showDetail: false })
+}
+```
+
+Unchecking the box removes the whole conditional subtree. Keep any edits that should survive a second visit in the store. Local component state goes away with the view.
+
+## Resolution order
+
+`RenderSpecComponent` resolves each setting independently. A local registry can share the app store and handlers. A local handlers map replaces the configured map in full.
+
+| Setting | First choice | App default | If neither exists |
+| --- | --- | --- | --- |
+| Registry | `[registry]` | `provideRender({ registry })` | The map from `provideViews()`, then an empty registry |
+| Store | `[store]` | `provideRender({ store })` | A new signal store for this renderer |
+| Functions | `[functions]` | `provideRender({ functions })` | No custom computations |
+| Handlers | `[handlers]` | `provideRender({ handlers })` | No app actions |
+
+### The internal store
+
+The internal store starts from the available `spec.state` or an empty object. Sending another spec to the same renderer does not seed that store again. When the traveler switches trips, supply the store for the selected trip or mount a fresh renderer.
+
+### The render context
+
+`RenderSpecComponent` provides [RENDER_CONTEXT](/docs/api/angular/render/RENDER_CONTEXT) to its descendants. Every nested `<render-element>` can use the same registry and store. For a view that needs to write or report a selection, use [`injectRenderHost()`](/docs/angular/render/guides/registry#talking-back-through-the-render-host).
+
+Pass `[loading]` while streaming and listen on `(events)` for [lifecycle and interaction events](/docs/angular/render/guides/lifecycle). See the [RenderSpecComponent API](/docs/api/angular/render/RenderSpecComponent) for the full input and output types.
+
+## Check the tree in the running example
+
+Open **Run**, choose **Visibility** under **Sample** and press **Finish**. Clear **Show Detail**. The first line stays in place and the conditional line disappears. Compare the unchanged JSON with the checkbox handler.
+
+<ExampleCode file="element-rendering.component.ts" region="visibility-toggle" title="element-rendering.component.ts" />
+
+The example registers `Heading`, `Card` and `Text` and starts with `showDetail` set to `true`. The config leaves those choices to the page.
+
+<ExampleCode file="app.config.ts" />
+
+<ExampleCode file="element-rendering.component.ts" region="registry-and-store" title="element-rendering.component.ts" />
+
+While the local simulator parses JSON, the parent passes the current spec and the playing flag to Angular.
+
+<ExampleCode file="element-rendering.component.ts" region="render-spec-host" title="element-rendering.component.ts" />
+
+Choose **Parent + Children** to follow two sibling keys. Then try **Deep Nesting**. Each of the two cards follows the same steps to reach the innermost text.
+
+<ExampleCode file="element-rendering.component.ts" region="child-recursion" title="element-rendering.component.ts" />
 
 <CardGroup cols={2}>
-  <Card title="Component Registry" href="/docs/angular/render/guides/registry">
-    Map element type names to components, with fallbacks and schema gating.
+  <Card title="Update a stop" href="/docs/angular/render/guides/state-store">
+    Change a destination without replacing the spec.
   </Card>
-  <Card title="State Store" href="/docs/angular/render/guides/state-store">
-    Read and write the store that prop expressions and visibility conditions use.
-  </Card>
-  <Card title="Specs" href="/docs/angular/render/guides/specs">
-    The spec format: root, elements, props, children and visibility.
-  </Card>
-  <Card title="provideRender()" href="/docs/angular/render/guides/computed-functions">
-    Register a registry, store, functions and handlers as application defaults.
+  <Card title="Repeat a row" href="/docs/angular/render/guides/repeat-loops">
+    Build the itinerary from an array of stops.
   </Card>
 </CardGroup>

@@ -1,93 +1,165 @@
 ---
-title: "Lifecycle"
-description: "Count spec and element mounts with createRenderLifecycle and inspect pending or hidden views with RenderDevtools."
+title: Lifecycle
+description: Track one json-render element as it mounts and leaves a React page. Count mounts with createRenderLifecycle and inspect missing views in RenderDevtools.
 ---
 
-# When did my component mount?
+# Track a stop as it mounts and leaves
 
-Let's count how often a stop mounts as we show and hide it.
+Select **Hide**, then **Show**. Watch the event for `morning` change from `destroyed` to `mounted`. Keep the renderer on the page so it can report both events.
 
-~~~tsx
-'use client';
+<ChatGuideDemo>
 
-import { useState, useSyncExternalStore } from 'react';
-import {
-  createRenderLifecycle,
-  RenderDevtools,
-  RenderSpec,
-  type ReactRenderRegistry,
-  type RenderSpecData,
-} from '@threadplane/react/render';
+<div data-view="show">
 
-const registry: ReactRenderRegistry = {
-  Stop: ({ props }) => <p>{String(props['name'])}</p>,
-};
-const spec: RenderSpecData = {
+```ts {4,6-7} title="morning.ts"
+import type { RenderSpecData } from '@threadplane/react/render';
+
+export const stop: RenderSpecData = {
   root: 'morning',
   elements: {
     morning: {
       type: 'Stop',
-      props: { name: 'Portland Japanese Garden' },
-      visible: { $state: '/show' },
+      props: {
+        name: 'Portland Japanese Garden',
+        time: '9:00 AM',
+      },
     },
   },
 };
 
-export function TripMeasurements() {
-  const [show, setShow] = useState(false);
+export const current = stop;
+```
+
+The renderer mounts the element with key `morning` and type `Stop`. Filter by key if the itinerary has several stops.
+
+</div>
+
+<div data-view="hide">
+
+```ts {16} title="morning.ts"
+import type { RenderSpecData } from '@threadplane/react/render';
+
+export const stop: RenderSpecData = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: {
+        name: 'Portland Japanese Garden',
+        time: '9:00 AM',
+      },
+    },
+  },
+};
+
+export const current = null;
+```
+
+Pass `null` as the spec to remove the stop. The React component listening for events stays mounted.
+
+</div>
+
+</ChatGuideDemo>
+
+## Listen for one element
+
+Pass `onEvent` to `RenderSpec`. The renderer reports its own mount with `scope: 'spec'`. Filter on `scope: 'element'` before updating the readout so the spec event cannot overwrite it.
+
+```tsx title="StopMonitor.tsx"
+'use client';
+
+import { useState, useSyncExternalStore } from 'react';
+import {
+  createRenderLifecycle, RenderDevtools, RenderSpec,
+  type ReactRenderRegistry, type RenderEvent,
+} from '@threadplane/react/render';
+import type { RenderSpecData } from '@threadplane/react/render';
+
+export const spec: RenderSpecData = {
+  root: 'morning',
+  elements: {
+    morning: {
+      type: 'Stop',
+      props: {
+        name: 'Portland Japanese Garden',
+        time: '9:00 AM',
+      },
+    },
+  },
+};
+
+const registry: ReactRenderRegistry = {
+  Stop: ({ props }) => (
+    <p>{String(props['time'])} · {String(props['name'])}</p>
+  ),
+};
+
+export function StopMonitor() {
+  const [show, setShow] = useState(true);
+  const [last, setLast] = useState('');
   const [lifecycle] = useState(createRenderLifecycle);
   const { mountCount } = useSyncExternalStore(
     lifecycle.subscribe, lifecycle.getSnapshot, lifecycle.getSnapshot,
   );
+
+  function record(event: RenderEvent) {
+    lifecycle.onEvent(event);
+    if (event.type === 'lifecycle' && event.scope === 'element'
+        && event.elementKey === 'morning') {
+      setLast(event.elementKey + ' · ' + event.event);
+    }
+  }
+
   return (
     <>
-      <button onClick={() => setShow((value) => !value)}>Toggle stop</button>
-      <p>Mounts: {mountCount}</p>
+      <button type="button" onClick={() => setShow(!show)}>
+        {show ? 'Hide' : 'Show'}
+      </button>
       <RenderDevtools surface="portland">
-        <RenderSpec spec={spec} registry={registry} state={{ show }}
-          onEvent={lifecycle.onEvent} />
+        <RenderSpec spec={show ? spec : null} registry={registry} onEvent={record} />
       </RenderDevtools>
+      <output>{last}</output>
+      <p>Mounts {mountCount}</p>
     </>
   );
 }
-~~~
-
-Click **Toggle stop** three times.
-The count increases when the stop appears, stays put when it disappears, and increases again when it returns.
+```
 
 ## Why does the count start above zero?
 
-`mountCount` includes the spec itself and every element mount, including each row of a repeat.
-Removing a view doesn't subtract from the count.
-In development, Strict Mode can run the mount effect again.
-I find it more useful to watch the change in the count than to expect a particular starting number.
+`record` forwards every event to the recorder before filtering for `morning`. On the first production mount, the spec and its one visible element bring `mountCount` to **2**. **Hide** leaves it at **2**. **Show** brings it to **3**. Strict Mode can repeat mount effects in development, so check the change in the count when debugging.
 
-`firstMountAt` records the first mount's kind, time and optional element type.
-React runs child effects first, so an initially visible child can appear there before the spec.
-`lastMountAt`, `lastStateChangeAt` and `lastHandlerInvokedAt` track the latest mount, store write and reported action.
-Changing `show` in this example updates a React prop, so it won't record a store write.
+A [pending placeholder](/docs/react/render/guides/registry) counts as an element mount. Resolving its props and showing the real view keeps the same element mounted. If you need to time the first display of real data, measure that inside the view.
 
-A [pending placeholder](/docs/react/render/guides/registry) counts as the element mounting.
-Swapping in the actual view doesn't produce a second element mount.
-Create a new recorder when you want to start measuring a different trip.
+| Snapshot field | What it records |
+| --- | --- |
+| `firstMountAt` | The first mount, including `kind`, optional `elementType` and time `at`. React runs child effects first, so the stop can precede the spec. |
+| `lastMountAt` | The latest spec or element mount time in milliseconds since the Unix epoch. |
+| `lastStateChangeAt` | The latest [store write](/docs/react/render/guides/state-store). Toggling the React state variable `show` leaves it alone. |
+| `lastHandlerInvokedAt` | The latest [reported action](/docs/react/render/guides/events) and its timestamp. |
+
+Create a recorder for each trip you want to measure independently. Passing one recorder to multiple trees combines their counts.
 
 ## Why can't I see a mounted element?
 
-Wrap one `RenderSpec` in `RenderDevtools` to inspect it in the Threadplane DevTools extension during development.
-The report includes registry names and element keys, types and states.
-It leaves out prop values.
+During development, wrap one `RenderSpec` in `RenderDevtools` as above. The Threadplane DevTools extension reports registry names, element keys, types and states. It omits prop values. In production the wrapper renders only its children.
 
 | State | What to check |
 | --- | --- |
-| `mounted` | The view rendered. For a repeat, at least one row reached this state. |
-| `fallback` | A registered view is waiting for its props or readiness predicate. |
-| `unresolved` | The type is missing from the registry, even if you supplied a fallback. |
-| `hidden` | The registered element has no live view. Check visibility, children and empty lists. |
-
-In production the wrapper renders only its children.
+| `mounted` | The view rendered. In a repeat, at least one row reached this state. |
+| `fallback` | Check the unresolved props or readiness predicate. |
+| `unresolved` | The registry has no matching type, even if you supplied a fallback. |
+| `hidden` | Check visibility, child keys and empty lists. |
 
 ## Who cleans up?
 
-Unmounting `RenderSpec` removes its subscriptions.
-The code that created an external store, parser or playback loop still owns that work.
-In [Specs & Elements](/docs/react/render/guides/specs), seeking rebuilds the parser and cancels callbacks that could otherwise replace the new frame.
+Unmounting `RenderSpec` removes its subscriptions. The code that created an external store, parser or playback loop still owns its cleanup. The [streaming example](/docs/react/render/guides/specs) cancels old callbacks when you seek so a late update cannot replace the new frame.
+
+<CardGroup cols={2}>
+  <Card title="Stream a spec" href="/docs/react/render/guides/specs">
+    Pause partway through a layout and inspect the tree.
+  </Card>
+  <Card title="Save a stop" href="/docs/react/render/guides/events">
+    Handle a button press and inspect its parameters.
+  </Card>
+</CardGroup>

@@ -1,28 +1,83 @@
 ---
-title: "Installation"
-description: "Set up the React render entry point, check its dependencies and verify a component renders locally."
+title: Installation
+description: Install Threadplane 0.4.0 for React, check the json-render core version and render a heading before connecting an agent.
 ---
 
-# Set up React Render
+# Install json-render for React
 
-The `RenderSpec` component is part of `@threadplane/react/render`.
-That's an entry point in the React package.
+Start with a TypeScript app using React and React DOM `^19.2.4`. Import `@threadplane/react/render` from the React package. You can render a spec locally without installing an agent adapter.
 
-## Which packages do I need?
+```sh title="Install · React"
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
+```
 
-Start with the [React installation guide](/docs/react/chat/getting-started/installation).
-You'll need React and React DOM (both `^19.2.4`), `@threadplane/react` and its matching `@threadplane/core` and `@threadplane/content` peers.
-The React package includes `@json-render/core@0.24.0`. If you import helpers such as `createDirectiveRegistry` directly, also declare `@json-render/core@0.24.0` in your application.
+```sh title="Check the installed versions"
+npm ls @threadplane/react @threadplane/core @threadplane/content @json-render/core
+```
 
-You can skip the agent adapters for this example.
-If you also plan to render [A2UI surfaces](/docs/react/a2ui/getting-started/quickstart), include `@threadplane/a2ui`.
+Look for `0.4.0` on the Threadplane packages and `0.16.0` on `@json-render/core`. The React package includes that dependency. If you import its helpers directly, also run `npm install --save-exact @json-render/core@0.16.0`.
 
-## How do I check the installation?
+<details className="chat-starter">
+<summary>Which versions go together?</summary>
 
-Let's render a single heading.
-Use this as `App.tsx` in your React app.
+| Threadplane client packages | `@json-render/core` | Use for |
+| --- | --- | --- |
+| `0.4.0` | `0.16.0` | The stable renderer and this quickstart |
+| `0.5.0-rc.6` | `0.24.0` | The [Answer UI walkthrough](/docs/react/render/guides/answer-ui#install-the-matching-packages) |
 
-~~~tsx
+Keep `react` and `react-dom` on matching versions. The React package requires matching Threadplane core and content peers. The A2UI package is optional for this renderer.
+
+If npm reports `ERESOLVE`, check for a direct pin from a different release. Update the client packages and core together, then check your lockfile.
+
+</details>
+
+## Render a heading
+
+Select **Seattle**. The heading below comes from a single prop, `title`. The preview adds the artwork.
+
+<ChatGuideDemo>
+
+<div data-view="portland">
+
+```json {5-6} title="heading.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Heading",
+      "props": { "title": "Portland" }
+    }
+  }
+}
+```
+
+`trip` identifies this heading. `Heading` is the key in the registry.
+
+</div>
+
+<div data-view="seattle">
+
+```json {5-6} title="heading.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Heading",
+      "props": { "title": "Seattle" }
+    }
+  }
+}
+```
+
+Change `title` to `Seattle`. The registry stays the same.
+
+</div>
+
+</ChatGuideDemo>
+
+In a Vite app, replace `src/App.tsx`.
+
+```tsx {6,11-14} title="src/App.tsx"
 'use client';
 
 import { RenderSpec, type ReactRenderRegistry } from '@threadplane/react/render';
@@ -33,26 +88,32 @@ const registry: ReactRenderRegistry = {
 
 export default function App() {
   return (
-    <RenderSpec
-      registry={registry}
-      spec={{
-        root: 'trip',
-        elements: { trip: { type: 'Heading', props: { title: 'Portland' } } },
-      }}
-    />
+    <RenderSpec registry={registry} spec={{
+      root: 'trip',
+      elements: { trip: { type: 'Heading', props: { title: 'Portland' } } },
+    }} />
   );
 }
-~~~
+```
 
-Start your application.
-You should see **Portland** in a second-level heading.
-Your components supply their own styles.
-If you use the default loading placeholder, the chat or A2UI stylesheet includes its styles.
+Run `npm run dev`. Inspect the heading in your browser. You should see `<h2>Portland</h2>`. Edit the title in the spec and save. The same heading should now read **Seattle**.
 
 ## Why is the page blank?
 
-Check the keys first.
-`root` must match an element ID, and `type` must match a registry key, including case.
-If you see a module resolution error, check that you've installed the React package in the app that imports `@threadplane/react/render`.
+| Symptom | Check |
+| --- | --- |
+| Cannot resolve the import | Run `npm ls @threadplane/react` from the app that builds the page. |
+| No heading in the DOM | Match `root` to `elements.trip` and `type` to the registry key `Heading`. Both are case-sensitive. |
+| Heading with no text | Read `title` from the view’s `props` object. |
+| Plain text instead of the illustrated card | The registered component owns its markup and styles. |
 
-In the [quickstart](/docs/react/render/getting-started/quickstart) we'll add a card and a fallback for a missing type.
+In a React Server Components app, keep the registry and `RenderSpec` inside a client component. Pass the JSON across the boundary and register the functions on the client.
+
+<CardGroup cols={2}>
+  <Card title="Build a day in Portland" href="/docs/react/render/getting-started/quickstart">
+    Nest two stops under the heading.
+  </Card>
+  <Card title="Component registry" href="/docs/react/render/guides/registry">
+    See what happens when a type or prop is missing.
+  </Card>
+</CardGroup>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 156">
+  <defs>
+    <g id="books">
+      <path fill="#1b4054" d="M0 0h144v72H0z"/>
+      <path fill="#ffbe48" d="M5 10h9v57H5zm45 6h16v51H50zm72 8h9v43h-9z"/>
+      <path fill="#d25732" d="M16 16h14v51H16zm52-9h11v60H68zm35 10h8v50h-8z"/>
+      <path fill="#9acabc" d="M32 8h7v59h-7zm50 14h17v45H82zm51-12h9v57h-9z"/>
+      <path fill="#fff1c8" d="M41 19h7v48h-7zm72-8h7v56h-7z"/>
+      <path stroke="#fff2c2" stroke-width="3" d="M16 24h14M16 57h14M5 18h9m36 9h16m2-11h11m3 42h17m4-32h8m11 29h9"/>
+    </g>
+    <pattern id="shelf" patternUnits="userSpaceOnUse" width="144" height="78">
+      <path fill="#bf6c3d" d="M0 0h144v78H0z"/>
+      <use href="#books"/>
+    </pattern>
+  </defs>
+  <path fill="url(#shelf)" d="M0 0h420v156H0z"/>
+  <path fill="#12283d" d="M49 0h10v156H49zM362 0h10v156h-10zM0 70h420v5H0z"/>
+  <path fill="#ffcb64" stroke="#12283d" stroke-width="6" d="M109 22h202v107H109z"/>
+  <path fill="none" stroke="#a54a32" stroke-width="2" d="M118 31h184v89H118z"/>
+  <path fill="#fffbde" stroke="#12283d" stroke-width="4" stroke-linejoin="round" d="M210 57q-20-14-46-8v49q26-6 46 8 20-14 46-8V49q-26-6-46 8zm0 0v49"/>
+  <path stroke="#46737b" stroke-width="2" fill="none" d="M174 63q13-2 26 4m-26 6q13-2 26 4m-26 6q13-2 26 4m20-20q13-6 26-4m-26 14q13-6 26-4m-26 14q13-6 26-4"/>
+  <path fill="#c85235" d="M230 48l10-1v28l-5-5-5 6z"/>
+</svg>
