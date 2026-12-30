@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import type { AnswerUiControls } from '@threadplane/core';
 import type { AnswerUiMemory } from './answer-ui-memory.js';
 
 /**
@@ -13,6 +14,10 @@ export interface TranscriptHost {
   readonly inputBlocked: boolean;
   /** Set when blocks run by chat's own rule: those of no new reply wait. */
   readonly answerUi?: AnswerUiMemory;
+  /** Owned by the current session, independently of provenance policy. */
+  readonly answerUiControls?: AnswerUiControls;
+  /** Even identical source and message IDs in a new session need a fresh guest. */
+  readonly answerUiSession?: number;
 }
 
 export const TranscriptHostContext = createContext<TranscriptHost | null>(null);

@@ -128,7 +128,9 @@ export function AnswerUiMessageBlock({
   readonly options?: MessageGenerativeUi;
 }) {
   const { render = builtIn.render, labels: custom } = options.answerUi || {};
-  const memory = useContext(TranscriptHostContext)?.answerUi;
+  const host = useContext(TranscriptHostContext);
+  const memory = host?.answerUi;
+  const answerUiControls = host?.answerUiControls;
   // One object per set of labels, so a memoized renderer keeps its props.
   const labels = useMemo(() => ({ ...LABELS, ...custom }), [custom]);
   const status = (text: string) => (
@@ -149,7 +151,7 @@ export function AnswerUiMessageBlock({
   const block = (
     <Remembered memory={memory} part={part}>
       <SurfaceBoundary
-        key={part.key}
+        key={host?.answerUiSession + ':' + part.key}
         source={part.phase}
         fallback={status(labels.unavailable)}
       >
@@ -162,7 +164,9 @@ export function AnswerUiMessageBlock({
           <Suspense
             fallback={<GenerativeUiSkeleton label={options.skeletonLabel} />}
           >
-            <Rendered render={render} value={{ part, message, labels }} />
+            <Rendered render={render} value={{
+              part, message, labels, ...(answerUiControls && { answerUiControls }),
+            }} />
           </Suspense>
         </div>
       </SurfaceBoundary>

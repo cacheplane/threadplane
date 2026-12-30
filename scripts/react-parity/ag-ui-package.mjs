@@ -36,6 +36,7 @@ export const reviewedSources = [
   ...[
     'activity-messages',
     'agent-session',
+    'answer-ui-controls',
     'apply-patch',
     'bridge-citations-state',
     'child-projection',

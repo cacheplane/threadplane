@@ -1751,10 +1751,13 @@ export class ChatComponent {
       }
       const rendered = this.#renderedOnce();
       const runtime = rendered ? answerUiRuntime() : undefined;
-      const { replies, ran } = answerUiMemory(this.agent());
+      const agent = this.agent();
+      const { replies, ran } = answerUiMemory(agent);
       const asks = !renderer?.accepts && !replies.has(current.id);
       // The loaded code asks the application itself.
-      if (runtime) return (row ??= runtime())(renderer, current, this.answerUiLabels(), ran, asks);
+      if (runtime) return (row ??= runtime())(
+        renderer, current, this.answerUiLabels(), ran, asks, agent.answerUiControls,
+      );
       row = undefined;
       // Without the code a fence stays ordinary code.
       if (runtime === null) return undefined;

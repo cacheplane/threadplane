@@ -19,7 +19,7 @@ import {
   reportRenderer,
   UNLOADED,
 } from './preload.js';
-import type { AnswerUiSettings } from './settings.js';
+import { chatSettings, type AnswerUiSettings, type SyncControls } from './settings.js';
 
 export type { AnswerUiSources, TraceField } from './api.js';
 export type { AnswerUiBindingOptions, AnswerUiEvent, WorkerPolicy } from './binding.js';
@@ -35,6 +35,7 @@ export {
   type AnswerUiRendered,
   type AnswerUiSettings,
   type AnswerUiTurn,
+  type SyncControls,
 } from './settings.js';
 
 // The renderer, the feed and everything behind them load with the first
@@ -88,6 +89,8 @@ export interface AnswerUiSlotProps<M> {
   readonly part: AnswerUiPart;
   readonly message: M;
   readonly labels: AnswerUiSlotLabels;
+  /** @internal Supplied by Chat, never by a message. */
+  readonly answerUiControls?: unknown;
 }
 
 /** Options for `answerUi()` that control which blocks React chat runs and how it renders them. */
@@ -128,10 +131,13 @@ export interface AnswerUiOptions<M, P = never> {
    */
   readonly options?: AnswerUiBindingOptions;
   /**
-   * Remembers where people leave the controls of these blocks, for the next
-   * message. Left out, nothing is remembered. See `createAnswerUiSettings`.
+   * An app-owned store remains manual unless you explicitly opt into sync.
+   * Remove the app's submit-time read when transferring ownership to Chat.
    */
   readonly settings?: AnswerUiSettings;
+  /** Sync public controls on explicit turns with a verified receiver. Defaults
+   * to true without a manual store. False keeps rendering local. */
+  readonly syncControls?: SyncControls;
   /**
    * `createMessageParts` from `@threadplane/content/message-parts`, handed
    * to chat unchanged as the slot's `parts`. Leave it out and chat loads the
@@ -180,7 +186,7 @@ export function answerUi<M extends { readonly id: string }, P = never>(
 export function answerUi<M extends { readonly id: string }, P = never>(
   options: AnswerUiOptions<M, P> = {}
 ): AnswerUiSlot<M, P> {
-  const { accepts, components, labels, notices, parts, settings } = options;
+  const { accepts, components, labels, notices, parts } = options;
   const binding = chatOptions(options.options);
   const preload = createPreload(binding);
   function render(props: AnswerUiSlotProps<M>): ReactNode {
@@ -218,7 +224,7 @@ export function answerUi<M extends { readonly id: string }, P = never>(
         labels: merged,
         notices,
         options: binding,
-        settings,
+        ...chatSettings(options, props.answerUiControls, props.message, props.part),
       })
     );
   }

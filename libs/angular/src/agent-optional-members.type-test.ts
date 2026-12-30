@@ -27,6 +27,7 @@ type OptionalKeys<T> = {
 export type CoreOptional = Expect<
   Same<
     OptionalKeys<AgentSession>,
+    | 'answerUiControls'
     | 'onCustomEvent'
     | 'runWithoutMessage'
     | 'regenerate'
@@ -41,6 +42,7 @@ export type CoreOptional = Expect<
 export type LangGraphOptional = Expect<
   Same<
     OptionalKeys<LangGraphSession>,
+    | 'answerUiControls'
     | 'regenerate'
     | 'edit'
     | 'selectVersion'
@@ -53,6 +55,7 @@ export type LangGraphOptional = Expect<
 export type AgUiOptional = Expect<
   Same<
     OptionalKeys<AgUiSession>,
+    | 'answerUiControls'
     | 'onCustomEvent'
     | 'runWithoutMessage'
     | 'regenerate'

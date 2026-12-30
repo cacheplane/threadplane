@@ -21,7 +21,9 @@ const snapshot: AgentSnapshot = {
     },
   ],
 };
+const register = vi.fn();
 const session = {
+  answerUiControls: { version: 1, register },
   getSnapshot: () => snapshot,
   subscribe: () => () => undefined,
 } as unknown as AgentSession;
@@ -43,6 +45,7 @@ it('hydrates a block the server rendered', async () => {
     '.tp-chat-generative-ui__waiting button'
   );
   expect(button?.textContent).toBe('Run');
+  expect(register).not.toHaveBeenCalled();
 
   // The same page in a browser, where the block is a file of its own.
   vi.resetModules();
@@ -54,6 +57,7 @@ it('hydrates a block the server rendered', async () => {
   );
   await act(() => vi.dynamicImportSettled());
   expect(onRecoverableError).not.toHaveBeenCalled();
+  expect(register).not.toHaveBeenCalled();
   // React keeps what the server sent.
   expect(
     container.querySelector('.tp-chat-generative-ui__waiting button')

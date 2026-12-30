@@ -111,7 +111,7 @@ describe('the React chat shell', () => {
       void shell.getSnapshot().session.submit('Show me something');
       expect(opened[0].submit.mock.calls[0][0]).toEqual({
         message: 'Show me something',
-        state: { gen_ui_mode: mode, answer_ui_settings: [] },
+        state: { gen_ui_mode: mode },
       });
     }
   );
@@ -132,115 +132,37 @@ describe('the React chat shell', () => {
     });
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
       message: 'Again',
-      state: { gen_ui_mode: 'answer-ui', answer_ui_settings: [] },
+      state: { gen_ui_mode: 'answer-ui' },
     });
   });
 
-  it('sends where the person left the controls with every kind of turn', () => {
+  it('keeps controls out of graph state and run metadata, including stale caller fields', () => {
     const { shell, opened } = harness('answer-ui');
     const { session } = shell.getSnapshot();
-    opened[0].show([said('u1'), assistant('a1')]);
-    const used = { message: 'a1', block: 0, controls: [], shows: ['$42'] };
-    const forget = shell.settings.track(() => used);
-    expect(opened[0].submit).not.toHaveBeenCalled();
-    const sent = {
-      gen_ui_mode: 'answer-ui',
-      answer_ui_settings: [used],
+    const stale = {
+      gen_ui_mode: 'old',
+      answer_ui_settings: [{ value: 731 }],
+      answer_ui_rendered: { message: 'a1', controls: ['number'], changed: true },
+      threadplane_answer_ui: { version: 1 },
     };
-    void session.submit('With what I set there');
-    expect(opened[0].submit.mock.calls[0][0]).toEqual({
-      message: 'With what I set there',
-      state: sent,
-    });
-    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
-    void session.regenerate?.('a2');
-    expect(opened[0].regenerate).toHaveBeenCalledWith('a2', { metadata: sent });
-    void session.edit?.('u2', 'Again');
-    expect(opened[0].edit).toHaveBeenCalledWith('u2', 'Again', {
-      metadata: sent,
-    });
-    forget();
-    void session.submit('Next');
-    expect(opened[0].submit.mock.calls[1][0]).toEqual({
-      message: 'Next',
-      state: { gen_ui_mode: 'answer-ui', answer_ui_settings: [] },
-    });
-  });
-
-  it('uses the live reply before the prompt on submit, regenerate and edit', () => {
-    const { shell, opened } = harness('answer-ui');
-    const { session } = shell.getSnapshot();
-    const before = { message: 'a1', controls: ['number'], changed: true } as const;
-    const latest = { message: 'a2', controls: ['text'], changed: false } as const;
-    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
-    shell.settings.track(
-      () => undefined,
-      (id) => (id === before.message ? before : undefined)
-    );
-    const release = shell.settings.track(
-      () => undefined,
-      (id) => (id === latest.message ? latest : undefined)
-    );
-
-    void session.submit('What is in the box?');
-    expect(opened[0].submit.mock.calls[0][0]).toMatchObject({
-      state: { answer_ui_rendered: latest, answer_ui_settings: [] },
-    });
-    void session.regenerate?.('a2');
-    void session.edit?.('u2', 'Again');
-    const rerun = { metadata: { answer_ui_rendered: before } };
-    expect(opened[0].regenerate.mock.calls[0][1]).toMatchObject(rerun);
-    expect(opened[0].edit.mock.calls[0][2]).toMatchObject(rerun);
-
-    release();
-    void session.submit({
-      message: 'Next',
-      state: { answer_ui_rendered: latest },
-    });
-    expect(opened[0].submit.mock.calls[1][0]).toMatchObject({
-      state: { answer_ui_rendered: undefined },
-    });
-  });
-
-  it('clears prior rendered hints when switching formats', () => {
-    const { shell, opened } = harness('answer-ui');
-    const { session } = shell.getSnapshot();
-    const live = { message: 'a1', controls: ['drag'], changed: true } as const;
     opened[0].show([said('u1'), assistant('a1')]);
-    shell.settings.track(() => undefined, () => live);
+    const options = { metadata: { ...stale, source: 'demo' } };
+    void session.submit({ message: 'Next', state: stale }, options);
+    expect(opened[0].submit).toHaveBeenCalledWith(
+      { message: 'Next', state: { gen_ui_mode: 'answer-ui' } },
+      { metadata: { source: 'demo' } }
+    );
+    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
+    void session.regenerate?.('a2', options);
+    expect(opened[0].regenerate).toHaveBeenCalledWith('a2', {
+      metadata: { gen_ui_mode: 'answer-ui', source: 'demo' },
+    });
     shell.setMode('json-render');
-    void session.submit('Next');
-    expect(opened[0].submit.mock.calls[0][0]).toEqual({
-      message: 'Next',
-      state: { gen_ui_mode: 'json-render', answer_ui_settings: [] },
+    void session.edit?.('u2', 'Again', options);
+    expect(opened[0].edit).toHaveBeenCalledWith('u2', 'Again', {
+      metadata: { gen_ui_mode: 'json-render', source: 'demo' },
     });
-    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
-    void session.regenerate?.('a2', { metadata: { answer_ui_rendered: live } });
-    expect(opened[0].regenerate.mock.calls[0][1]).toMatchObject({
-      metadata: { gen_ui_mode: 'json-render', answer_ui_rendered: undefined },
-    });
-  });
-
-  it('counts what was said after a control moved, for every kind of turn', () => {
-    const { shell, opened } = harness('answer-ui');
-    const { session } = shell.getSnapshot();
-    const counts: (number | undefined)[] = [];
-    void session.submit('One');
-    opened[0].show([said('u1'), assistant('a1')]);
-    // Moved after the first message.
-    const moved = shell.settings.sent();
-    shell.settings.track((since) => {
-      counts.push(since?.(moved));
-      return undefined;
-    });
-    void session.submit('Two');
-    opened[0].show([said('u1'), assistant('a1'), said('u2'), assistant('a2')]);
-    void session.regenerate?.('a2');
-    void session.edit?.('u2', 'Two again');
-    void session.submit('Three');
-    void session.edit?.('u1', 'One again');
-    // The second message is the first since, also when it is sent again.
-    expect(counts).toEqual([0, 0, 0, 1, 0]);
+    expect(options.metadata.answer_ui_settings).toHaveLength(1);
   });
 
   it('passes a run without a message through untouched', () => {
@@ -257,7 +179,7 @@ describe('the React chat shell', () => {
     expect(opened[0].submit).toHaveBeenCalledTimes(1);
     expect(opened[0].submit.mock.calls[0][0]).toEqual({
       message: JSON.stringify(action),
-      state: { gen_ui_mode: 'json-render', answer_ui_settings: [] },
+      state: { gen_ui_mode: 'json-render' },
     });
   });
 
@@ -293,7 +215,7 @@ describe('the React chat shell', () => {
       void shell.getSnapshot().session.regenerate?.('a1');
       expect(opened[0].regenerate).toHaveBeenCalledTimes(1);
       expect(opened[0].regenerate).toHaveBeenCalledWith('a1', {
-        metadata: { gen_ui_mode: mode, answer_ui_settings: [] },
+        metadata: { gen_ui_mode: mode },
       });
       expect(opened[0].submit).not.toHaveBeenCalled();
     }
@@ -316,7 +238,6 @@ describe('the React chat shell', () => {
       metadata: {
         source: 'edit',
         gen_ui_mode: 'answer-ui',
-        answer_ui_settings: [],
       },
     });
   });

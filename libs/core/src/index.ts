@@ -1,3 +1,11 @@
+export type {
+  AnswerUiControls,
+  AnswerUiControlTurn,
+  AnswerUiControlSource,
+  AnswerUiControlSnapshot,
+  AnswerUiReceiver,
+  ɵAnswerUiAdmission,
+} from './contracts/answer-ui-controls.js';
 export {
   agentStateUpdateFromEvent,
   onAgentStateUpdate,

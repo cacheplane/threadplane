@@ -207,6 +207,8 @@ export interface AgentConfig<TSession extends AgentSessionLike = AgentSession> {
   readonly optionalCommands?: readonly string[];
 }
 
+const CONTROL_HOOK = 'answerUiControls';
+
 /**
  * The session members that the core contract or a first-party backend's
  * session type declares optional (`name?`): a session may leave each one out,
@@ -223,6 +225,7 @@ const OPTIONAL_MEMBERS: readonly string[] = [
   'selectVersion',
   'resume',
   'clientTools',
+  CONTROL_HOOK,
   'checkStatus',
   'retry',
   // Both first-party backends.
@@ -738,7 +741,7 @@ export function createAgent<TSession extends AgentSessionLike>(
       held = computed(
         () =>
           holds((shown() ?? {}) as Members, key) ||
-          holds(source() as Members, key)
+          (key !== CONTROL_HOOK && holds(source() as Members, key))
       );
       presence.set(key, held);
     }
@@ -824,6 +827,9 @@ export function createAgent<TSession extends AgentSessionLike>(
   function read(key: string): unknown {
     if (Object.hasOwn(controls, key)) return controls[key];
     if (PLUMBING.has(key)) return undefined;
+    // A received snapshot can never declare a control receiver. Track the
+    // actual session even when both sides of a thread switch support sync.
+    if (key === CONTROL_HOOK) return (shown() as AgentSession | undefined)?.[key];
     // The commands every session has exist before the first one is adopted.
     if (!active && REQUIRED_COMMANDS.has(key)) return command(key);
     // An optional member comes and goes with the session: read its presence

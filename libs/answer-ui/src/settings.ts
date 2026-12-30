@@ -1,3 +1,5 @@
+import type { AnswerUiPart } from './language.js';
+
 // Type aliases, not interfaces: only an alias is assignable to the plain JSON
 // types a session takes for state and metadata.
 /** One control as the person left it, by the name on screen. */
@@ -17,7 +19,7 @@ export type AnswerUiControl = {
    */
   readonly saidSince?: number;
 };
-/** What one interactive block shows now. Plain data, ready to send. */
+/** The manual reader's local snapshot of one block, including displayed text. */
 export type AnswerUiBlockSettings = {
   /** The id of the message that holds the block. */
   readonly message: string;
@@ -149,6 +151,82 @@ export interface AnswerUiTurn {
   /** The message given to regenerate or edit. Left out for a new message. */
   readonly target?: string;
 }
+
+/** A session with a verified receiver also checks its own mode and policy. */
+export type SyncControls = boolean | ((turn: { readonly mode: string }) => boolean);
+
+/** @internal A literal label and, for a choice, all its literal options. */
+export type AuthoredControls = Map<string, {
+  kind: 'number' | 'toggle' | 'choice';
+  options?: readonly string[];
+}>;
+
+// Structural, so neither the compiler nor a standalone renderer needs core.
+interface SourceMessage {
+  readonly id: string;
+  readonly role: string;
+  readonly content?: unknown;
+  readonly blocks?: readonly { readonly type: string; readonly text?: string }[];
+  readonly delivery?: {
+    readonly generation: string;
+    readonly phase: string;
+    readonly outcome?: string;
+  };
+}
+/** @internal The session has already resolved the exact prefix for a fork. */
+export interface ControlTurn {
+  readonly messages: readonly SourceMessage[];
+  readonly mode: string;
+  readonly turnId: string;
+}
+/** @internal */
+export interface ControlSource {
+  enabled(turn: ControlTurn): boolean;
+  advance(turn: ControlTurn): void;
+  capture(turn: ControlTurn): {
+    readonly rendered?: AnswerUiRendered;
+    readonly settings: readonly Omit<AnswerUiBlockSettings, 'shows'>[];
+  } | undefined;
+}
+/** @internal */
+export interface ControlBinding {
+  readonly hook: { register(source: ControlSource): () => void };
+  readonly policy: SyncControls;
+  readonly message: string;
+  readonly generation: string;
+  readonly content: string;
+  readonly part: Pick<AnswerUiPart, 'key' | 'index' | 'position' | 'source'>;
+}
+
+/** @internal Only stock Chat supplies the mounted session's hook. */
+export function chatSettings(
+  { settings, syncControls }: { settings?: AnswerUiSettings; syncControls?: SyncControls },
+  hook: unknown,
+  source: unknown,
+  part: AnswerUiPart | null
+): { settings?: AnswerUiSettings; controlBinding?: ControlBinding } {
+  const receiver = hook as (ControlBinding['hook'] & { version?: number }) | undefined;
+  const message = source as SourceMessage | undefined;
+  if (
+    receiver?.version !== 1 || typeof receiver.register !== 'function' ||
+    (settings && syncControls === undefined) ||
+    message?.role !== 'assistant' || typeof message.content !== 'string' ||
+    typeof message.id !== 'string' || !message.id.trim() || message.id.length > 256 ||
+    (message.blocks && (message.blocks.length !== 1 ||
+      message.blocks[0].type !== 'text' || message.blocks[0].text !== message.content)) ||
+    message.delivery?.phase !== 'complete' || message.delivery.outcome !== 'success' ||
+    !message.delivery.generation || part?.phase !== 'complete' ||
+    !Number.isSafeInteger(part.index) || part.index < 0
+  ) return { settings: syncControls ? undefined : settings };
+  return {
+    ...(syncControls === false && { settings }),
+    controlBinding: {
+      hook: receiver, policy: syncControls ?? true,
+      message: message.id, generation: message.delivery.generation,
+      content: message.content, part,
+    },
+  };
+}
 /**
  * Where people left the controls of the blocks on this page. See
  * `createAnswerUiSettings`.
@@ -208,9 +286,9 @@ const questions = (messages: AnswerUiTurn['messages']) =>
 const BLOCKS = 8;
 
 /**
- * Remember where people leave the controls, so the next message can say so.
- * Give one to the chat registration and call `read()` when a message is
- * sent. Nothing is sent or stored when a control moves.
+ * Keep a local, app-owned view of the controls. The manual reader can include
+ * typed text and displayed results. Keep it out of graph inputs and metadata.
+ * For automatic sharing use Chat's filtered `syncControls` path instead.
  *
  * @example
  * ```ts
@@ -218,10 +296,8 @@ const BLOCKS = 8;
  * const answers = answerUi({ accepts, settings });
  * // When the person sends a message:
  * const { messages } = session.getSnapshot();
- * session.submit({
- *   message,
- *   state: { answer_ui_settings: settings.read({ messages }) },
- * });
+ * const rendered = settings.rendered?.({ messages });
+ * const localSettings = settings.read({ messages });
  * ```
  */
 export function createAnswerUiSettings(): AnswerUiSettings {

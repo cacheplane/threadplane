@@ -1,4 +1,5 @@
 import type { AnswerUiSource } from './binding.js';
+import type { ControlBinding } from './settings.js';
 import type { AnswerUiPart, StreamEvent } from './api.js';
 export type { AnswerUiPart } from './api.js';
 import { createBlockLines } from './block-lines';
@@ -11,6 +12,10 @@ export { reportCompiler };
 // a transcript with no authorized block never pays for it. The package build
 // points this import at the packaged compiler entry.
 const loadCompiler = () => import('./page-compiler');
+let review: Awaited<ReturnType<typeof loadCompiler>>['authoredControls'] | undefined;
+
+/** @internal Never starts an import. The feed has loaded the compiler by the ready frame. */
+export const authoredControlsFor = (source: string, binding: ControlBinding) => review?.(source, binding);
 /**
  * Start loading the compiler ahead of the first `open`.
  *
@@ -226,12 +231,13 @@ export function createPartFeed(): PartFeed {
           await released(signal);
           check();
         }
-        const { createCompiler } = await loadFile(
+        const { createCompiler, authoredControls } = await loadFile(
           loadCompiler,
           signal,
           reportCompiler
         );
         check();
+        review = authoredControls;
         return new Promise<void>((resolve, reject) => {
           let lines: ReturnType<typeof createBlockLines>;
           let revision = 0;

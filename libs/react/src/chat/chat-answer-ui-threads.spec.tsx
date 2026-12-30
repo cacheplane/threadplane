@@ -4,16 +4,19 @@ import {
   completeDelivery,
   streamingDelivery,
   type AgentSnapshot,
+  type AgentSession,
   type Message,
 } from '@threadplane/core';
 import { AgentProvider } from '../agent-provider';
 import { Chat, type AnswerUiPartProps } from './index';
 
+const observed = vi.hoisted(() => vi.fn());
 vi.mock('@threadplane/answer-ui/react/chat', () => ({
   answerUi: () => ({
-    render: ({ message, part }: AnswerUiPartProps) => (
-      <section data-program={message.id + ':' + part.source.trim()} />
-    ),
+    render: ({ message, part, answerUiControls }: AnswerUiPartProps & { answerUiControls?: unknown }) => {
+      observed(answerUiControls);
+      return <section data-program={message.id + ':' + part.source.trim()} />;
+    },
   }),
 }));
 afterEach(cleanup);
@@ -43,7 +46,7 @@ function sess(messages: Message[], status: 'idle' | 'running') {
   return {
     getSnapshot: () => snap,
     subscribe: (l: () => void) => (ls.add(l), () => ls.delete(l)),
-    submit: async () => undefined,
+    submit: async () => 'success' as const,
     stop: async () => undefined,
     dispose: async () => undefined,
     push(m: Message[], s: 'idle' | 'running') {
@@ -57,6 +60,28 @@ const flush = () =>
     await new Promise((r) => setTimeout(r, 20));
     await vi.dynamicImportSettled();
   });
+
+it('takes control support only from the active provider session or a direct session', async () => {
+  const open = (): AgentSession => Object.assign(sess([user('u1'), done('a', 'SAME')], 'idle'), {
+    answerUiControls: { version: 1 as const, register: vi.fn() },
+  });
+  const first = open();
+  const second = open();
+  const make = async ({ threadId }: { threadId: string | null }) =>
+    threadId === 'B' ? second : first;
+  const chat = <Chat generativeUi={{ answerUi: { accepts: () => true } }} />;
+  const provider = (threadId: string) =>
+    <AgentProvider threadId={threadId} createSession={make}>{chat}</AgentProvider>;
+  const view = render(provider('A'));
+  await flush();
+  expect(observed).toHaveBeenLastCalledWith(first.answerUiControls);
+  view.rerender(provider('B'));
+  await flush();
+  expect(observed).toHaveBeenLastCalledWith(second.answerUiControls);
+  view.rerender(<Chat session={first} generativeUi={{ answerUi: { accepts: () => true } }} />);
+  await flush();
+  expect(observed).toHaveBeenLastCalledWith(first.answerUiControls);
+});
 
 async function run(
   a: ReturnType<typeof sess>,

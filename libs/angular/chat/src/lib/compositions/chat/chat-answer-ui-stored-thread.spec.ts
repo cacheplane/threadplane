@@ -170,6 +170,7 @@ describe('<chat>, asked before a stored LangGraph thread was on screen', () => {
 
   it('lets an answer wait that the loaded history did not have yet', async () => {
     const chat = await open(async () => [saved([human('u1')])]);
+    expect(chat.agent.answerUiControls).toBeUndefined();
     const id = await chat.ask('Now?');
     await chat.state(human('u1'), answer('s1'), human(id));
     expect(chat.programs()).toEqual([]);

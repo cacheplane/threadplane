@@ -1,4 +1,5 @@
 import type { CompleteOutcome, PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields } from '@threadplane/core/tools';
 import { copyData } from './copy-data.js';
 import type {
   CommandProps,
@@ -14,7 +15,7 @@ import {
   initialObservation,
   type Observation,
 } from './session-observation.js';
-import { NO_STATE } from './state.js';
+import { NO_STATE, ownState } from './state.js';
 import { earlierSubagents, type Subagents } from './subagents.js';
 import { ownTranscript, type Transcript } from './transcript.js';
 
@@ -159,6 +160,15 @@ function ownPause(value: unknown): SavedPause | undefined {
       !isRecord(attempt.forwardedProps.command)
     )
       throw new TypeError('Invalid saved command answer');
+    // A restored command must never revive an old receiver envelope.
+    if (attempt.forwardedProps) {
+      const forwardedProps = ɵwithoutAnswerUiFields(attempt.forwardedProps);
+      if (forwardedProps !== attempt.forwardedProps)
+        return Object.freeze({
+          ...pause,
+          attempt: Object.freeze({ ...attempt, forwardedProps: Object.freeze(forwardedProps) }),
+        });
+    }
   }
   return pause;
 }
@@ -192,7 +202,7 @@ export function ownContent(value: unknown): ThreadContent {
   const replyOutcomes = ownReplyOutcomes(value['replyOutcomes']);
   return Object.freeze({
     messages,
-    ...(state !== undefined && { state: copyData(state, true) as PlainValue }),
+    ...(state !== undefined && { state: ownState(state) }),
     ...(subagents !== undefined && {
       subagents: copyData(subagents, true) as Subagents,
     }),

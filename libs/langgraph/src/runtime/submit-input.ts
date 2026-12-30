@@ -1,4 +1,5 @@
 import type { ContentBlock, PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields } from '@threadplane/core/tools';
 import { captureInputBlocks } from './content-blocks.js';
 import { ownValue } from './ownership.js';
 
@@ -78,9 +79,10 @@ export function captureInputState(
   )
     throw new TypeError('Application input requires a plain data record.');
   const ancestors = new Set<object>([state]);
+  const application = ɵwithoutAnswerUiFields(state);
   return Object.freeze(
     Object.fromEntries(
-      Object.keys(state)
+      Object.keys(application)
         .filter((key) => key !== 'messages' && key !== 'client_tools')
         .map((key) => [key, ownValue(state[key], ancestors)])
     )

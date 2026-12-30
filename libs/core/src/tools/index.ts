@@ -1,3 +1,9 @@
+// Keep the SDK's private request helpers with the adapter-only runtime.
+// Chat imports the public control types from core without loading this code.
+export {
+  ɵcreateAnswerUiControls,
+  ɵwithoutAnswerUiFields,
+} from '../contracts/answer-ui-controls.js';
 export type {
   ClientToolContinuationLimitEvent,
   ClientToolContinuationPolicy,

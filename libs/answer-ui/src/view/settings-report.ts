@@ -1,9 +1,11 @@
 import type { AnswerUiNode, Frame, InputRejection } from '../api.js';
-import { privateFrame, renderedControls } from '../rendered-controls.js';
+import { authoredControlsFor } from '../part-feed.js';
+import { createControlReporter, privateFrame, renderedControls } from '../rendered-controls.js';
 import type {
   AnswerUiBlockSettings,
   AnswerUiControl,
   AnswerUiSettings,
+  ControlBinding,
 } from '../settings.js';
 import { markOf, rowMarks, rowsOf } from './part.js';
 import { isPart, partLines, partSettings } from './parts.js';
@@ -205,8 +207,10 @@ export function createSettingsReporter(
   settings: () => AnswerUiSettings | undefined,
   where: () =>
     | { readonly message: string | undefined; readonly block: number }
-    | undefined
+    | undefined,
+  review = authoredControlsFor
 ) {
+  const automatic = createControlReporter(review);
   let frame: Frame | null = null;
   let ready = false;
   let local = false;
@@ -257,12 +261,18 @@ export function createSettingsReporter(
   };
   return {
     /** The frame on screen, or null when no controls are. */
-    frame(next: Frame | null, complete = true, rejection?: InputRejection | null) {
+    frame(
+      next: Frame | null,
+      complete = true,
+      rejection?: InputRejection | null,
+      binding?: ControlBinding
+    ) {
       // A conditional can hide the local view without ending its block.
       local = next !== null && (local || privateFrame(next));
       // Delivery publishes the frame before its refusal. A renderer can see
       // either a single snapshot or both notifications for the same frame.
       const refused = rejection && rejection.code !== 'clock-stopped';
+      automatic.frame(binding, next, complete && !refused);
       if (refused && next === frame && provisional) result = provisional.previous;
       provisional = undefined;
       // Only the response to an edit counts. A later tick may move controls.
@@ -285,6 +295,7 @@ export function createSettingsReporter(
     },
     /** Called before a use reaches the answer, so the frame is from before it. */
     used() {
+      automatic.used();
       const store = settings();
       if (!frame || !store) return;
       const { controls } = describeFrame(frame);
@@ -299,6 +310,7 @@ export function createSettingsReporter(
       forget = store.track(read, rendered);
     },
     release() {
+      automatic.release();
       drop();
       frame = null;
       ready = false;

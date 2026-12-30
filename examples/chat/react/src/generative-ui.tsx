@@ -22,7 +22,7 @@ import type { Shell } from './shell';
  *   renderer, the compiler and the worker load with the first such block.
  */
 export function createGenerativeUi(
-  shell: Pick<Shell, 'accepts' | 'sendAction' | 'settings'>
+  shell: Pick<Shell, 'accepts' | 'sendAction'>
 ): MessageGenerativeUi {
   return {
     registry: a2uiBasicCatalog(),
@@ -35,7 +35,8 @@ export function createGenerativeUi(
     ),
     answerUi: answerUi({
       accepts: shell.accepts,
-      settings: shell.settings,
+      // The standard LangGraph endpoint only supports local rendering.
+      syncControls: false,
     }),
   };
 }

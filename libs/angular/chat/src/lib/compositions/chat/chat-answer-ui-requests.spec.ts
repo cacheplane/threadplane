@@ -35,6 +35,8 @@ const BLOCK = 'Before.\n\n```answer-ui-v1\nfunction Answer() {}\n```';
 it('asks for nothing until a block is shown, and for no renderer until one runs', async () => {
   const fixture = TestBed.createComponent(ChatComponent);
   const agent = mockAgent({ messages: [answer('a1', 'Plain.'), answer('a2', '```ts\nconst a = 1;\n```')] });
+  const register = vi.fn();
+  Object.assign(agent, { answerUiControls: { version: 1, register } });
   fixture.componentRef.setInput('agent', agent);
   const settle = async () => {
     for (let turn = 0; turn < 3; turn++) {
@@ -58,6 +60,7 @@ it('asks for nothing until a block is shown, and for no renderer until one runs'
   fixture.componentRef.setInput('answerUi', undefined);
   await settle();
   expect(asked.files).toEqual(['host']);
+  expect(register).not.toHaveBeenCalled();
   root.querySelector<HTMLButtonElement>('button.chat-answer-ui__run')!.click();
   await settle();
   expect(asked.files).toEqual(['host', 'renderer']);

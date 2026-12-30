@@ -1,4 +1,5 @@
 import type { AgentSnapshot } from './agent-snapshot.js';
+import type { AnswerUiControls } from './answer-ui-controls.js';
 import type { AgentClientTools } from './client-tools.js';
 import type { ContentBlock } from './content-block.js';
 import type { CompleteOutcome } from './delivery.js';
@@ -63,6 +64,8 @@ export type AgentSession<
 > = TTools extends unknown
   ? {
       getSnapshot(): AgentSnapshot<TTools, TState>;
+      /** Registration is available only on explicitly verified receivers. */
+      readonly answerUiControls?: AnswerUiControls;
       /** Changes only. Read the initial aggregate through getSnapshot. */
       subscribe(notify: () => void): () => void;
       /**

@@ -9602,6 +9602,13 @@
       "note": "Composes physical HTTP ownership with captured caller identity, synchronous cancellation and first terminal outcome. Framework-neutral session projection, transcript fidelity and public parity remain separate migration work. Child-attributed RUN_* events are unsupported when delivered by the SDK; protobuf decoding can erase attribution."
     },
     {
+      "id": "source:libs/ag-ui/src/runtime/answer-ui-controls.ts",
+      "taskIds": ["T12", "T13"],
+      "treatment": "internal",
+      "status": "in-progress",
+      "reason": "Bind one admitted control snapshot to an explicitly verified HTTP receiver."
+    },
+    {
       "id": "source:libs/ag-ui/src/runtime/create-session.ts",
       "taskIds": [
         "T12",
