@@ -280,8 +280,8 @@ export function createInstruments(options: InstrumentOptions) {
           )
         : send,
     /** A `RUN_ERROR` as a protected session admits it: the event, and nothing the server put in it. */
-    redact: <T extends AGUIEvent>(event: T): T =>
-      reportOperationFailure && event.type === 'RUN_ERROR'
+    redact: <T extends AGUIEvent>(event: T, sentControls = false): T =>
+      (reportOperationFailure || sentControls) && event.type === 'RUN_ERROR'
         ? ({ type: 'RUN_ERROR', message: PROTECTED_COPY } as T)
         : event,
     /** The state a request sends, with the advertised capabilities when it is a record. */

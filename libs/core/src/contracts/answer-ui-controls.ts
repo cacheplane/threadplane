@@ -1,5 +1,30 @@
 import type { Message } from './message.js';
 
+// Match the ingress protocol, including names used by older clients.
+const reserved = [
+  'threadplane_answer_ui', 'threadplaneAnswerUi',
+  'threadplane_answer_ui_ref', 'threadplaneAnswerUiRef',
+  'tp_ref', 'tpRef', 'tp_mode', 'tpMode',
+  'untrusted_controls', 'untrustedControls',
+  'answer_ui_settings', 'answerUiSettings',
+  'answer_ui_rendered', 'answerUiRendered',
+];
+
+/**
+ * @internal Remove reserved fields at an SDK-owned record boundary. Do not
+ * walk nested app data, tool results or text. Leave validation and ownership
+ * to the adapter, and never invoke a reserved getter.
+ */
+export function ɵwithoutAnswerUiFields<T>(value: T): T {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return value;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+  if (!reserved.some((key) => Object.hasOwn(value, key))) return value;
+  const fields = Object.getOwnPropertyDescriptors(value);
+  for (const key of reserved) Reflect.deleteProperty(fields, key);
+  return Object.create(prototype, fields);
+}
+
 /** Declare only on an endpoint verified to strip v1 controls before creating a run. */
 export interface AnswerUiReceiver {
   readonly version: 1;

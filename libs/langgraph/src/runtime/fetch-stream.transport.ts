@@ -20,6 +20,12 @@ export function bindAnswerUiControls(signal: AbortSignal, admission: ɵAnswerUiA
   admissions.set(signal, admission);
 }
 
+export function takeAnswerUiControls(signal: AbortSignal) {
+  const admission = admissions.get(signal);
+  admissions.delete(signal);
+  return admission;
+}
+
 /**
  * Production transport that connects to a LangGraph Platform API via HTTP and SSE.
  *
@@ -36,7 +42,7 @@ export function bindAnswerUiControls(signal: AbortSignal, admission: ɵAnswerUiA
  */
 export class FetchStreamTransport implements AgentTransport {
   private client: Client;
-  private readonly controlClient: (admission: ɵAnswerUiAdmission) => Client;
+  private readonly controlClient: (admission: ɵAnswerUiAdmission, markSent: () => void) => Client;
   private onThreadId?: (id: string) => void;
   private readonly protectErrors: boolean;
   private readonly reportOperationFailure?: RuntimeOperationFailureReporter;
@@ -61,9 +67,10 @@ export class FetchStreamTransport implements AgentTransport {
     this.protectErrors = clientOptions?.defaultHeaders !== undefined || reportOperationFailure !== undefined;
     this.protectsOperationErrors = this.protectErrors;
     this.reportOperationFailure = reportOperationFailure;
-    const send = this.protectErrors ? createLangGraphRuntimeFetch(reportOperationFailure) : createLangGraphObservingFetch();
+    const protectedSend = createLangGraphRuntimeFetch(reportOperationFailure);
+    const send = this.protectErrors ? protectedSend : createLangGraphObservingFetch();
     this.client = ɵcreateProtectedLangGraphClient(apiUrl, clientOptions, send);
-    this.controlClient = (admission) =>
+    this.controlClient = (admission, markSent) =>
       ɵcreateProtectedLangGraphClient(apiUrl, clientOptions, async (input, init) => {
         if (init?.method !== 'POST' || typeof init.body !== 'string' ||
             !/\/threads\/[^/]+\/runs\/stream$/.test(new URL(String(input)).pathname))
@@ -71,7 +78,8 @@ export class FetchStreamTransport implements AgentTransport {
         const payload = await admission.read();
         if (!payload) return send(input, init);
         init.signal?.throwIfAborted();
-        return send(input, {
+        markSent();
+        return protectedSend(input, {
           ...init, redirect: 'error',
           body: JSON.stringify({ ...JSON.parse(init.body), threadplane_answer_ui: payload }),
         });
@@ -109,11 +117,14 @@ export class FetchStreamTransport implements AgentTransport {
       return this.rethrowLocalError(error, signal);
     }
     let run: ReturnType<Client['runs']['stream']>;
+    // One physical request only. Subsequent tool runs can reuse the signal.
+    let sentControls = false;
     beginRunCreation(signal);
     try {
-      const admission = admissions.get(signal);
-      admissions.delete(signal);
-      const client = admission ? this.controlClient(admission) : this.client;
+      const admission = takeAnswerUiControls(signal);
+      const client = admission
+        ? this.controlClient(admission, () => { sentControls = true; })
+        : this.client;
       run = client.runs.stream(
         thread,
         assistantId,
@@ -123,7 +134,7 @@ export class FetchStreamTransport implements AgentTransport {
       this.rethrowOperationError(error, signal);
     }
     try {
-      yield* this.iterateSdkRun(run, signal);
+      yield* this.iterateSdkRun(run, signal, () => sentControls);
     } catch (error) {
       // A creation request that `fetch` rejected with no response is told
       // apart from every failure a server could have had a part in.
@@ -327,6 +338,7 @@ export class FetchStreamTransport implements AgentTransport {
   private async *iterateSdkRun(
     run: ReturnType<Client['runs']['stream']> | ReturnType<Client['runs']['joinStream']>,
     signal: AbortSignal,
+    sentControls?: () => boolean,
   ): AsyncIterable<StreamEvent> {
     let iterator: AsyncIterator<{ event: string; data: unknown; id?: unknown }>;
     try {
@@ -349,7 +361,13 @@ export class FetchStreamTransport implements AgentTransport {
           return;
         }
         try {
-          yield { ...normalizeSdkEvent(next.value.event as StreamEvent['type'], next.value.data), sseId: typeof next.value.id === 'string' ? next.value.id : undefined };
+          const type = next.value.event as StreamEvent['type'];
+          // A streamed failure can also reflect the request. Strip before
+          // normalization, which copies application data onto the event.
+          const data = sentControls?.() && getBaseEventType(type) === 'error'
+            ? { message: 'The LangGraph request failed.' }
+            : next.value.data;
+          yield { ...normalizeSdkEvent(type, data), sseId: typeof next.value.id === 'string' ? next.value.id : undefined };
         } catch (error) {
           return this.rethrowLocalError(error, signal);
         }

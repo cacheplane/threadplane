@@ -1,5 +1,5 @@
 import type { Config, StreamMode } from '@langchain/langgraph-sdk';
-import type { DeepReadonly, PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields, type DeepReadonly, type PlainValue } from '@threadplane/core';
 import { ownValue } from './ownership.js';
 import type { LangGraphSubmitOptions } from './transport.types.js';
 
@@ -131,7 +131,7 @@ function captureRunSettings(run: LangGraphRunSettings): CapturedRunSettings {
       throw new TypeError('Answer a pause with resume(), not run.command.');
     const { update, goto } = command;
     captured['command'] = ownValue({
-      ...(update !== undefined ? { update } : {}),
+      ...(update !== undefined ? { update: ɵwithoutAnswerUiFields(update) } : {}),
       ...(goto !== undefined ? { goto } : {}),
     });
   }
@@ -143,7 +143,7 @@ function captureRunSettings(run: LangGraphRunSettings): CapturedRunSettings {
       !checkpoint.checkpoint_id
     )
       throw new TypeError('run.checkpoint requires a checkpoint_id.');
-    captured['checkpoint'] = ownValue(checkpoint as PlainValue);
+    captured['checkpoint'] = ownValue(ɵwithoutAnswerUiFields(checkpoint) as PlainValue);
   }
   const checkpointId = run.checkpointId;
   if (checkpointId !== undefined) {
@@ -190,7 +190,7 @@ function captureConfig(config: NonNullable<LangGraphRunOptions['config']>) {
     const ancestors = new Set<object>([configurable]);
     application = Object.freeze(
       Object.fromEntries(
-        Object.keys(configurable)
+        Object.keys(ɵwithoutAnswerUiFields(configurable))
           .filter((key) => !routingKeys.has(key))
           .map((key) => [key, ownValue(configurable[key], ancestors)])
       )
@@ -222,8 +222,8 @@ export function captureRunOptions(
   if (metadata !== undefined) requireRecord(metadata);
   return Object.freeze({
     ...(config !== undefined ? { config: captureConfig(config) } : {}),
-    ...(context !== undefined ? { context: ownValue(context) } : {}),
-    ...(metadata !== undefined ? { metadata: ownValue(metadata) } : {}),
+    ...(context !== undefined ? { context: ownValue(ɵwithoutAnswerUiFields(context)) } : {}),
+    ...(metadata !== undefined ? { metadata: ownValue(ɵwithoutAnswerUiFields(metadata)) } : {}),
     ...(run !== undefined ? { run: captureRunSettings(run) } : {}),
   }) as CapturedRunOptions;
 }
