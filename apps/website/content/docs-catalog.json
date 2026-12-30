@@ -2046,20 +2046,21 @@
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/overview.mdx",
-        "description": "Follow a flight search from LangGraph to a native Angular form using the A2UI 1.0 Basic catalog.",
+        "description": "Render an A2UI flight search in Angular chat, inspect the action and decide which events go back to the agent.",
         "lessonId": "chat-a2ui-python",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/chat/a2ui",
+          "angular/a2ui",
+          "content/a2ui"
         ]
       },
       "react": {
         "source": "react/chat/a2ui/overview.mdx",
-        "description": "Render a 1.0 message with the React chat callback and keep local edits while the response streams.",
+        "description": "Render a flight search in React chat, keep edits as the message streams and send the completed action to the session.",
         "lessonId": "chat-a2ui-python-react",
         "apiEntrypointIds": [
+          "react/chat",
           "react/a2ui",
           "content/a2ui"
         ]
@@ -2076,19 +2077,19 @@
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-component.mdx",
-        "description": "Mount a live session by surface ID, receive actions and display read-only snapshots in Angular.",
+        "description": "Render a booking form outside chat in Angular, inspect the action with the selected seats and show a read-only copy.",
         "apiEntrypointIds": [
-          "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/a2ui",
+          "a2ui",
+          "content/a2ui"
         ]
       },
       "react": {
         "source": "react/chat/a2ui/surface-component.mdx",
-        "description": "Mount a live session by surface ID, receive actions and display read-only snapshots in React.",
+        "description": "Render a booking form outside chat in React, inspect the action with the selected seats and show a read-only copy.",
         "apiEntrypointIds": [
           "react/a2ui",
+          "a2ui",
           "content/a2ui"
         ]
       }
@@ -2104,21 +2105,21 @@
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/surface-store.mdx",
-        "description": "Keep a session across turns, observe Angular surface updates and dispose the store when the conversation ends.",
+        "description": "Keep an A2UI booking live across turns in Angular. Update the gate, preserve local edits and remove one form from a conversation.",
         "apiEntrypointIds": [
-          "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/a2ui",
+          "content/a2ui",
+          "a2ui"
         ]
       },
       "react": {
         "source": "react/chat/a2ui/surface-store.mdx",
         "apiEntrypointIds": [
           "react/a2ui",
-          "content/a2ui"
+          "content/a2ui",
+          "a2ui"
         ],
-        "description": "Keep a session across turns, observe React surface updates and dispose the store when the conversation ends."
+        "description": "Keep an A2UI booking live across turns in React. Update the gate, preserve local edits and remove one form from a conversation."
       }
     }
   },
@@ -2132,22 +2133,24 @@
     "variants": {
       "angular": {
         "source": "angular/chat/a2ui/catalog.mdx",
-        "description": "Use the 18 native Basic components, opt in to experimental Foundation and customize individual Angular views.",
+        "description": "Build a fare alert in Angular with the A2UI Basic catalog. Replace one view and add a Foundation switch when the client supports it.",
         "apiEntrypointIds": [
-          "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/chat/a2ui",
+          "angular/a2ui",
+          "angular/a2ui/foundation",
+          "angular/render",
+          "a2ui/foundation"
         ]
       },
       "react": {
         "source": "react/chat/a2ui/catalog.mdx",
         "apiEntrypointIds": [
           "react/a2ui",
-          "content/a2ui",
-          "react/render"
+          "react/a2ui/foundation",
+          "react/render",
+          "a2ui/foundation"
         ],
-        "description": "Use the 18 native Basic components, opt in to experimental Foundation and customize individual React views."
+        "description": "Build a fare alert in React with the A2UI Basic catalog. Replace one view and add a Foundation switch when the client supports it."
       }
     }
   },

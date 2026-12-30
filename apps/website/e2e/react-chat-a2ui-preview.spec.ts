@@ -54,7 +54,10 @@ test('native Chat A2UI keeps canonical Docs, Code and Run aligned', async ({ pag
   await hydrated(page, 'Docs');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(page.getByRole('heading', { name: 'How do I render A2UI in chat?', exact: true })).toBeVisible();
+  await page.getByText('Trace the flight form from Python to React', { exact: true }).click();
   await expect(page.locator('[data-example-file="libs/cockpit-a2ui-react/src/protocol.ts"]')).toBeVisible();
+  await page.getByText('Trace the flight form from Python to React', { exact: true }).click();
+  await page.getByRole('heading', { level: 1 }).first().scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath('react-chat-a2ui-docs-desktop.png') });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: testInfo.outputPath('react-chat-a2ui-docs-mobile.png') });

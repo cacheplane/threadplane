@@ -12,6 +12,7 @@ test.describe('ExampleCode on a docs page', () => {
   test('large files keep their text and height as highlighting comes into view', async ({ page }) => {
     await page.goto('/docs/react/chat/a2ui/overview');
     await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+    await page.getByText('Trace the flight form from Python to React', { exact: true }).click();
     const pre = page.locator('.mdx-example-code[data-example-file$="/graph.py"] pre');
     const colors = pre.locator('span[style*="color"]');
     await expect(pre).not.toBeInViewport();

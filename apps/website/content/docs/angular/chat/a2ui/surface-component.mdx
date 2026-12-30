@@ -1,29 +1,123 @@
 ---
-description: "Mount a live session by surface ID, receive actions and display read-only snapshots in Angular."
+description: Render a booking form outside chat in Angular, inspect the action with the selected seats and show a read-only copy.
 ---
 
 # Render one surface in Angular
 
-Use `A2uiSurfaceComponent` from `@threadplane/angular/a2ui`. The session owner decides which agent receives each action. Keep the runtime alive across render passes.
+Use `A2uiSurfaceComponent` to put a form beside the conversation. Choose how many seats you need on the flight to Portland, then press **Review seats**.
 
-```html
-<a2ui-surface [runtime]="runtime" surfaceId="booking" />
+<ChatGuideDemo>
+
+<div data-view="live">
+
+```html {2-3} title="booking.component.ts · template"
+<a2ui-surface
+  [runtime]="runtime"
+  surfaceId="booking"
+/>
 ```
 
-Include `A2uiSurfaceComponent` in the standalone component’s `imports`. The surface subscribes to the selected runtime. A root that has not arrived yet leaves the surface empty. Replacing or deleting the surface discards its view state.
+Moving the slider writes to `/seats`. The button sends the current count in `action.context.seats`.
 
-## Select the right input
+</div>
 
-| Source | Angular usage |
+<div data-view="snapshot">
+
+```html {2} title="booking.component.ts · template"
+<a2ui-surface
+  [surface]="snapshot"
+/>
+```
+
+Switch back to **Live** and move the slider. **Read-only** shows that count with both controls disabled.
+
+</div>
+
+</ChatGuideDemo>
+
+## Wire the slider to the button
+
+Install the [A2UI 1.0 prerelease packages](/docs/angular/a2ui/getting-started/quickstart) together at `0.5.0-rc.6`. On `0.4.0`, standalone Basic 1.0 uses the [`/v1` imports](/docs/angular/a2ui/guides/message-protocol).
+
+Bind the slider and the action to the same path. The runtime resolves `{ '@path': '/seats' }` when you press the button.
+
+```ts {13,19,30,34} title="booking.component.ts"
+import { Component, OnDestroy } from '@angular/core';
+import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
+import { A2uiSurfaceComponent } from '@threadplane/angular/a2ui';
+
+@Component({
+  selector: 'app-booking',
+  imports: [A2uiSurfaceComponent],
+  template: '<a2ui-surface [runtime]="runtime" surfaceId="booking" />',
+})
+export class BookingComponent implements OnDestroy {
+  readonly runtime = createA2uiRuntime({
+    send(frame) {
+      if ('action' in frame) console.log(frame.action);
+    },
+  });
+
+  constructor() {
+    const runtime = this.runtime;
+    const seats = { '@path': '/seats' };
+    runtime.apply({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'booking',
+        catalogId: basicCatalogId,
+        dataModel: { seats: 2 },
+        components: [
+          { id: 'root', component: 'Column', children: ['seats', 'review'] },
+          {
+            id: 'seats', component: 'Slider', label: 'Seats',
+            value: seats, min: 1, max: 6, steps: 5,
+          },
+          {
+            id: 'review', component: 'Button', child: 'label', variant: 'primary',
+            action: { event: { name: 'reviewSeats', context: { seats } } },
+          },
+          { id: 'label', component: 'Text', text: 'Review seats' },
+        ],
+      },
+    });
+  }
+
+  ngOnDestroy() {
+    this.runtime.dispose();
+  }
+}
+```
+
+Render `<app-booking />` in your trip panel. This component owns the runtime, so it disposes it when the panel closes.
+
+Set **Seats** to **4** and choose **Review seats**. The console shows `reviewSeats` with `context.seats` set to `4`.
+
+## Choose the source
+
+| Source | Angular binding |
 | --- | --- |
-| Live runtime | `[runtime]="runtime" surfaceId="booking"` |
-| Live store | `[state]="booking()"` |
-| Detached Basic snapshot | `[surface]="snapshot"` |
+| One live form | `[runtime]="runtime" surfaceId="booking"` |
+| A form in a [surface store](/docs/angular/chat/a2ui/surface-store) | `[state]="booking()"` |
+| A saved Basic form | `[surface]="snapshot"` |
 
-The runtime’s `send(frame, metadata)` callback receives outbound frames. With the live store form you can also use `(action)` and `(validationError)` to observe events. Choose a single path for submission so a user click reaches the agent once.
+The view stays empty until `booking` has a `root` component. Deleting the surface removes the view. Creating it again starts a new form.
 
-## History and lifecycle
+For a connected form, route `send(frame, metadata)` back to the agent that created it. The store binding also exposes `(action)` and `(validationError)` for this surface. Forward actions through one handler so a click submits once.
 
-Detached snapshots are read-only. For an archived Foundation surface, create an isolated runtime with `{ ...extension.runtime, readOnly: true }` and pass its registered `catalogs`. Never replay privileged operations into an active session. Call `runtime.dispose()` when the creating agent’s session ends.
+## Show an earlier answer
 
-See the [local form](/docs/angular/a2ui/getting-started/quickstart) and [surface store](/docs/angular/chat/a2ui/surface-store).
+Keep the signal from `store.surface('booking')` as `booking`. To save a receipt, capture `booking()` while the form is live. Pass that snapshot to `[surface]` to keep the original count as the booking changes.
+
+For a saved [Foundation surface](/docs/angular/chat/a2ui/catalog), replay its frames in a separate runtime with `{ ...extension.runtime, readOnly: true }` and supply the registered `catalogs`. Keep replayed operations out of the live session.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Update a live booking" href="/docs/angular/chat/a2ui/surface-store">
+    Change the gate while keeping the selected seats.
+  </Card>
+  <Card title="Render inside chat" href="/docs/angular/chat/a2ui/overview">
+    Let Chat manage a form that belongs to a single reply.
+  </Card>
+</CardGroup>

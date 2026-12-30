@@ -7,7 +7,7 @@ import { getWebsiteWorkspacePage } from './workspace-page';
 
 const guides = getNarrativeDocuments().filter(
   ({ id }) =>
-    /^chat\/(guides|concepts|components)\//.test(id) &&
+    /^chat\/(guides|concepts|components|a2ui)\//.test(id) &&
     id !== 'chat/guides/layout-modes'
 );
 
