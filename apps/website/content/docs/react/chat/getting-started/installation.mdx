@@ -5,7 +5,7 @@ description: Install Threadplane in React 19, check your package versions, and s
 
 # Install Threadplane for React
 
-Use React and React DOM `^19.2.4` with TypeScript. Choose **Local** to try chat without a server.
+Start with a TypeScript app using React and React DOM `^19.2.4`. Choose **Local** for a scripted reply or [pick an adapter](/docs/choosing-an-adapter) for your server.
 
 <ChatInstall>
 
@@ -47,11 +47,11 @@ npm ls @threadplane/react @threadplane/core @threadplane/content @threadplane/ag
 
 </ChatInstall>
 
-Check for `0.4.0` next to each package and commit the lockfile. [Compare adapters](/docs/choosing-an-adapter).
+Check that `npm ls` shows `0.4.0` for each package, then commit your lockfile.
 
 ## Send a message
 
-In Vite, clear the starter styles in `src/index.css` and replace `src/App.tsx`. Run `npm run dev`.
+In Vite, replace the starter styles in `src/index.css` with `body { margin: 0; }` so the chat fits the viewport. Replace `src/App.tsx` and run `npm run dev`.
 
 <div data-install-path="local">
 
@@ -112,7 +112,7 @@ Save both files in an empty folder. In a second terminal, use [uv](https://docs.
 uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
 ```
 
-The `trip` graph counts questions in a thread. The first answer is **Suggestion 1: Powell’s Books.**
+The `trip` graph counts questions in a thread. The first answer is **Suggestion 1: Powell's Books.**
 
 </details>
 
@@ -150,7 +150,7 @@ export default function App() {
 
 </div>
 
-Filter the **Network** panel by `runs/stream`. Send a follow-up and [compare the thread IDs](/docs/react/chat/getting-started/quickstart#send-two-messages). Passing `...context` lets the adapter reuse the thread.
+Filter the **Network** panel by `runs/stream`. Send a follow-up and [compare the thread IDs](/docs/react/chat/getting-started/quickstart#send-two-messages). Both requests should use the same ID.
 
 </div>
 
@@ -167,7 +167,7 @@ Save <a href="/quickstart/agent.py" download="agent.py">agent.py</a> in an empty
 uv run agent.py
 ```
 
-Enter your model ID and API key when prompted. Requests use your OpenAI account. Open your app on port `5173` so the browser can reach the example agent.
+Enter your model ID and API key when prompted. Requests use your OpenAI account. Open `http://localhost:5173` or add your app’s origin to `allow_origins` in `agent.py`.
 
 </details>
 
@@ -204,13 +204,13 @@ export default function App() {
 
 </div>
 
-In **Network**, look for a `POST` to `/agent`. Watch the [AG-UI events](/docs/react/ag-ui/getting-started/quickstart) update one assistant message. Your model may suggest a different stop.
+In **Network**, open the `POST` to `/agent`. Each [`TEXT_MESSAGE_CONTENT` event](/docs/react/ag-ui/reference/event-mapping) adds text to the same reply. Your model may suggest a different stop.
 
 </div>
 
 ## Prerequisites
 
-React and React DOM must both satisfy `^19.2.4`.
+Check that React and React DOM are on the same version.
 
 ```sh title="Check React and React DOM"
 npm ls react react-dom
@@ -226,9 +226,9 @@ npm install react@^19.2.4 react-dom@^19.2.4
 npm install -D @types/react@19 @types/react-dom@19
 ```
 
-Switching from a local build? [Remove file references](/docs/react/chat/migrations/upgrading) before you install.
-
 </details>
+
+Switching from a local build? [Remove file references](/docs/react/chat/migrations/upgrading#which-imports-change) before you install.
 
 ## Add to an existing chat
 
@@ -242,23 +242,21 @@ npm install --save-exact @threadplane/langgraph@0.4.0
 npm install --save-exact @threadplane/ag-ui@0.4.0
 ```
 
-If the agent sends A2UI surfaces, add the matching protocol package.
+If your agent sends A2UI 0.9 or 0.9.1 messages, add the optional protocol package.
 
 ```sh title="A2UI on 0.4.0"
 npm install --save-exact @threadplane/a2ui@0.4.0
 ```
 
+For [Google A2UI 1.0 in chat](/docs/react/a2ui/getting-started/quickstart) or [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages), upgrade all your Threadplane packages together to `0.5.0-rc.6`.
+
 For a working app with a server proxy, [run the native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native#setup-and-commands).
-
-Threadplane is MIT-licensed. No registration or license key is required.
-
-For `0.5.0-rc.6`, use the matching packages for [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) or [Google A2UI](/docs/react/a2ui/getting-started/quickstart).
 
 ## Troubleshooting
 
 | Symptom | What to check |
 | --- | --- |
-| npm reports `ERESOLVE` | Check React and React DOM. Use the same release for all three Threadplane packages. |
+| npm reports `ERESOLVE` | Check React and React DOM. Pin all Threadplane packages, including the adapter, to the same release. |
 | The chat has no styles | Import `@threadplane/react/chat/styles.css` once at the root. The `/chat` import ships with `@threadplane/react`. |
 | Chat has no session | Wrap `Chat` in `AgentProvider` or pass a `session` prop and dispose of the session yourself. |
 | The request returns `404` | Check the LangGraph URL and assistant ID or the full AG-UI endpoint path. |

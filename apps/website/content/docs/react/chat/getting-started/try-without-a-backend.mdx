@@ -65,9 +65,9 @@ export async function createSession() {
 
 ## What did Stop change?
 
-**Stop** closes the stream and keeps the first sentence. The session goes back to `idle`. The reply’s **Outcome** is `aborted`.
+**Stop** closes the stream and keeps the first sentence. In the preview, **Status** returns to `idle` so you can send another message. **Outcome** shows `aborted` for the partial reply.
 
-Send another message and wait three seconds. This time `fake.stopCount` stays the same, so the handler appends the second sentence to the same reply. The session is `idle` again, but the reply’s outcome is `success`.
+Send another message and wait three seconds. This time `fake.stopCount` stays the same, so the handler adds the second sentence. Look for `idle` and `success`.
 
 ## Try it in your app
 
@@ -77,7 +77,7 @@ Install the [React packages](/docs/react/chat/getting-started/installation) in a
 npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
 ```
 
-Copy **Slow reply** above into `src/trip.ts`. In a Vite app, clear the starter styles in `src/index.css` and replace `src/App.tsx`.
+Copy **Slow reply** into `src/trip.ts`. In Vite, replace the starter styles in `src/index.css` with `body { margin: 0; }` so the chat fits the viewport. Replace `src/App.tsx`.
 
 ```tsx {9-11} title="src/App.tsx"
 import { AgentProvider } from '@threadplane/react';
@@ -100,16 +100,16 @@ Run `npm run dev`. Open the URL Vite prints and send **Plan a day in Portland**.
 
 ## Change the reply
 
-Choose **Instant** or **Error** in the preview. Each starts a fresh chat with a scripted reply. To try it locally, replace `src/trip.ts` with the selected code and reload.
+Choose **Instant** or **Error** in the preview and send the same question. Each option starts a fresh chat. To try it locally, replace `src/trip.ts` with the selected code.
 
-- **Instant** opens and completes the stream in the same call. Look for two messages, one question and one answer.
-- **Error** calls `fake.setError`. The chat shows a [connection error](/docs/react/chat/guides/error-handling) and keeps your question. There is no assistant message to mark complete.
+- **Instant** opens and completes the stream in the same call. You get one question and one answer.
+- **Error** calls `fake.setError` before a reply starts. The chat shows a [connection error](/docs/react/chat/guides/error-handling) and keeps your question. **Outcome** shows a dash because there is no reply.
 
 ## Test Stop without waiting
 
-Use the **Slow reply** version of `src/trip.ts`. Vitest can move the clock past the three-second delay as soon as you stop the session.
+Restore **Slow reply** in `src/trip.ts`. This test stops the session directly. Vitest advances the clock three seconds to check that the second sentence never arrives.
 
-```ts {8-10,12-18} title="src/trip.test.ts"
+```ts {8-11,13-19} title="src/trip.test.ts"
 import { expect, it, vi } from 'vitest';
 import { createSession } from './trip';
 
@@ -119,6 +119,7 @@ it('keeps the first sentence after Stop', async () => {
   try {
     const turn = session.submit('Plan a day in Portland');
     await session.stop();
+    expect(session.getSnapshot().status).toBe('idle');
     await vi.advanceTimersByTimeAsync(3000);
 
     expect(await turn).toBe('aborted');
@@ -140,9 +141,7 @@ Install Vitest with `npm install -D vitest` if you need it, then run `npx vitest
 
 ## Connect your agent
 
-The fake keeps the conversation in memory. Reload the page to start with an empty chat.
-
-Replace the fake `createSession` in `src/trip.ts` with the factory for your [adapter](/docs/choosing-an-adapter). Keep `AgentProvider` and `Chat` in place.
+The fake stores the chat in memory until you reload. To connect a server, replace `createSession` in `src/trip.ts` with the factory for your [adapter](/docs/choosing-an-adapter). Keep `AgentProvider` and `Chat` in place.
 
 <CardGroup cols={3}>
   <Card title="LangGraph" href="/docs/react/chat/getting-started/quickstart">

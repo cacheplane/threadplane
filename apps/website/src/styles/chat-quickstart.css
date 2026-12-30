@@ -1,3 +1,30 @@
+[data-quickstart='chat'] .docs-prose > p,
+[data-quickstart='chat']
+  .docs-prose
+  :is(.chat-starter, [data-install-path], .mdx-card-body)
+  > p,
+[data-quickstart='chat'] .docs-prose :is(summary, .mdx-card-title) {
+  text-wrap: pretty;
+}
+[data-quickstart='chat'] .docs-prose .mdx-card-row {
+  gap: 8px;
+}
+@container quickstart (680px <= width < 820px) {
+  [data-quickstart='chat'] .docs-prose .mdx-card-group {
+    --qs-pad: 16px;
+  }
+  [data-quickstart='chat'] .docs-prose .mdx-card-group .mdx-card-title {
+    letter-spacing: -0.02em;
+  }
+}
+[data-quickstart='chat']
+  .docs-prose
+  .mdx-tabs
+  [role='tabpanel']
+  > div
+  > figure:first-child {
+  margin-top: 0;
+}
 [data-quickstart='chat'] .docs-prose :not(pre) > code {
   padding-inline: 4px;
 }
@@ -94,6 +121,7 @@
 .chat-trace code em {
   color: #ffda83;
   font-style: normal;
+  white-space: nowrap;
 }
 .chat-downloads {
   display: flex;
@@ -105,12 +133,16 @@
   margin: 0;
   border-radius: 12px;
 }
+[data-quickstart='chat'] .docs-prose [data-rehype-pretty-code-title] {
+  padding-block: 4px;
+  overflow-wrap: anywhere;
+}
 .docs-workspace-article[data-quickstart='chat']
   .docs-prose
+  [data-rehype-pretty-code-figure]:not(:has(> figcaption))
   .mdx-pre-wrap:has(pre[data-language='sh'])
   > .mdx-pre-copy {
   top: 8px;
-  right: 8px;
 }
 @container quickstart (width < 820px) {
   [data-quickstart] .chat-trace {

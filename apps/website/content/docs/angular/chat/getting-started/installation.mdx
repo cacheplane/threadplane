@@ -5,7 +5,7 @@ description: Install Threadplane in Angular 20–22, check your package versions
 
 # Install Threadplane for Angular
 
-In an Angular 20–22 app, choose **Local** to try chat without a server or pick your adapter.
+In a standalone Angular 20–22 app, choose **Local** for a scripted reply or [pick an adapter](/docs/choosing-an-adapter) for your server.
 
 <ChatInstall>
 
@@ -47,11 +47,11 @@ npm ls @threadplane/angular @threadplane/ag-ui
 
 </ChatInstall>
 
-Check for `0.4.0` next to each package and commit the lockfile. [Compare adapters](/docs/choosing-an-adapter).
+Check that `npm ls` shows `0.4.0` for each package, then commit your lockfile.
 
 ## Send a message
 
-Replace `src/app/app.ts`. Keep your root selector and class name. Run `npx ng serve`.
+Replace `src/app/app.ts`, keeping your root selector and class name. Set `body { margin: 0; }` in your global stylesheet so the chat fits the viewport. Run `npx ng serve`.
 
 <div data-install-path="local">
 
@@ -92,7 +92,7 @@ export class App {
 
 </div>
 
-`provideFakeAgent` supplies the reply. `injectAgent()` reads the agent from the root component. [Try a slow reply and an error](/docs/angular/chat/getting-started/try-without-a-backend).
+`injectAgent()` gets the agent you registered with `provideFakeAgent`. [Try a slow reply and an error](/docs/angular/chat/getting-started/try-without-a-backend).
 
 </div>
 
@@ -114,7 +114,7 @@ Save both files in an empty folder. In a second terminal, use [uv](https://docs.
 uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
 ```
 
-The `trip` graph counts questions in a thread. The first answer is **Suggestion 1: Powell’s Books.**
+The `trip` graph counts questions in a thread. The first answer is **Suggestion 1: Powell's Books.**
 
 </details>
 
@@ -155,7 +155,7 @@ export class App {
 
 </div>
 
-Filter the **Network** panel by `runs/stream`. Send a follow-up and [compare the thread IDs](/docs/angular/chat/getting-started/quickstart#send-two-messages). Passing `...context` lets the adapter reuse the thread.
+Filter the **Network** panel by `runs/stream`. Send a follow-up and [compare the thread IDs](/docs/angular/chat/getting-started/quickstart#send-two-messages). Both requests should use the same ID.
 
 </div>
 
@@ -172,7 +172,7 @@ Save <a href="/quickstart/agent.py" download="agent.py">agent.py</a> in an empty
 uv run agent.py
 ```
 
-Enter your model ID and API key when prompted. Requests use your OpenAI account. Open your app on port `4200` so the browser can reach the example agent.
+Enter your model ID and API key when prompted. Requests use your OpenAI account. Open `http://localhost:4200` or add your app’s origin to `allow_origins` in `agent.py`.
 
 </details>
 
@@ -212,7 +212,7 @@ export class App {
 
 </div>
 
-In **Network**, look for a `POST` to `/agent`. Watch the [AG-UI events](/docs/angular/ag-ui/getting-started/quickstart) update one assistant message. Your model may suggest a different stop.
+In **Network**, open the `POST` to `/agent`. Each [`TEXT_MESSAGE_CONTENT` event](/docs/angular/ag-ui/reference/event-mapping#the-events-one-turn-produces) adds text to the same reply. Your model may suggest a different stop.
 
 </div>
 
@@ -252,11 +252,11 @@ npm view @threadplane/angular@0.4.0 peerDependencies
 
 </details>
 
-Threadplane is MIT-licensed. No registration or license key is required.
+Chat in `0.4.0` accepts A2UI 0.9 and 0.9.1. For [Google A2UI 1.0 in chat](/docs/angular/a2ui/getting-started/quickstart) or [Intelligent Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages), upgrade all your Threadplane packages together to `0.5.0-rc.6`.
 
-For `0.5.0-rc.6`, use the matching packages for [Intelligent Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages) or [Google A2UI](/docs/angular/a2ui/getting-started/quickstart).
+<span id="stable-037" />
 
-## Stable 0.3.7
+## Legacy 0.3.7
 
 Still importing `provideAgent` from `@threadplane/langgraph`? Keep both packages at `0.3.7` until you [migrate to the Angular package](/docs/angular/chat/migrations/upgrading).
 
@@ -267,33 +267,29 @@ Still importing `provideAgent` from `@threadplane/langgraph`? Keep both packages
 npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7
 ```
 
-Add a lazy route to the Angular CLI router configuration to test the install without a server.
+Replace `src/app/app.ts`, keeping your root selector and class name.
 
-```ts title="app.routes.ts"
-import { Routes } from '@angular/router';
-
-export const routes: Routes = [
-  { path: '', loadComponent: () => import('./chat-page') },
-];
-```
-
-```ts title="chat-page.ts"
+```ts title="src/app/app.ts"
 import { Component } from '@angular/core';
 import { ChatComponent } from '@threadplane/chat';
 import { injectAgent, provideFakeAgent } from '@threadplane/langgraph';
 
 @Component({
+  selector: 'app-root',
   providers: [provideFakeAgent({ tokens: ['Hello', ' from', ' Threadplane.'] })],
   imports: [ChatComponent],
-  template: `<chat [agent]="agent" />`,
+  template: `
+    <main style="height: 100dvh">
+      <chat [agent]="agent" />
+    </main>
+  `,
 })
-export default class ChatPage {
-  protected readonly agent = injectAgent();
+export class App {
+  readonly agent = injectAgent();
 }
 ```
 
-Run `npx ng serve`, open the root route and send a message. The reply is
-**Hello from Threadplane.**
+Run `npx ng serve` and send a message. The reply is **Hello from Threadplane.**
 
 </details>
 

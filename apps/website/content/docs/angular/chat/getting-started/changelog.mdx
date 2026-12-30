@@ -24,7 +24,7 @@ description: Compare Angular chat in 0.4.0 and 0.5.0-rc.6. Try the same interact
 
 </div>
 
-In `0.4.0`, you see a code block. In RC.6, Chat runs `answer-ui-v1` blocks in new replies by default. Switch to **Saved thread** to see when Chat asks you to press **Run**.
+In `0.4.0`, Chat shows `answer-ui-v1` blocks as code. RC.6 runs them automatically in new replies. Switch to **Saved thread** and press **Run** to try the same block from history.
 
 <ChatReleaseDemo framework="angular">
 
@@ -53,7 +53,9 @@ function Answer() {
 
 Move **Coffees** from 2 to 5. The total changes from $8 to $20 without another model call.
 
-To keep showing the source, pass `[answerUi]="false"` to `<chat>`. An omitted or `undefined` setting enables [Intelligent Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages), which is still experimental.
+[Intelligent Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages) is experimental. To get blocks from your model, add [`messageInstructions(questions)`](/docs/angular/render/guides/answer-ui#prompt-and-validate-on-the-server) to the system prompt on your server.
+
+To keep blocks as code, pass `[answerUi]="false"` to `<chat>`. `undefined` now enables the renderer.
 
 <details className="chat-starter">
 <summary>What else changes in RC.6?</summary>
@@ -105,11 +107,11 @@ Chat renders [native A2UI 1.0](/docs/angular/chat/a2ui/overview). Each frame mus
 
 </div>
 
-Upgrading from 0.3.7? [Replace the old Angular packages](/docs/angular/chat/migrations/upgrading#move-to-the-session-provider). Import `ChatComponent` from `@threadplane/angular/chat` and `provideAgent()` and `injectAgent()` from `@threadplane/angular`.
+[Replace the 0.3.7 packages](/docs/angular/chat/migrations/upgrading#move-to-the-session-provider). Import `ChatComponent` from `@threadplane/angular/chat` and `provideAgent()` and `injectAgent()` from `@threadplane/angular`.
 
 | In 0.3.7 | In 0.4.0 |
 | --- | --- |
-| Providers from the adapter | Pass an async `createSession` factory to `provideAgent`. |
+| Provider from the adapter | Pass an async `createSession` factory to `provideAgent`. |
 | `agent.isLoading()` | `agent.status() === 'running'` |
 | `agent.interrupt()` | `agent.interrupts()?.[0]` |
 | `agent.regenerate(index)` | `agent.regenerate(message.id)` |
@@ -172,7 +174,7 @@ Angular takes over dependency injection. Both adapters expose an [async session 
 
 ## 0.3 releases
 
-These versions use `@threadplane/chat`. For an app still on that package, [check the 0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037).
+Still using `@threadplane/chat`? [Check the 0.3.7 setup](/docs/angular/chat/getting-started/installation#legacy-037).
 
 <div className="chat-history">
 

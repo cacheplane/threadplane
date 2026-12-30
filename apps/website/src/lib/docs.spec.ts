@@ -509,11 +509,12 @@ describe('website docs bindings', () => {
       const id = `${library}/${section}/${slug}`;
       let current = doc.content;
       if (id === 'chat/getting-started/installation') {
-        const stable = current.match(/^## Stable 0\.3\.7\n[\s\S]*?(?=^## )/m)?.[0];
-        if (!stable) throw new Error('Missing stable chat installation example');
-        expect(stable).toContain('@threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7');
-        expect(findPackageImports(stable)).toEqual(['@threadplane/chat', '@threadplane/langgraph']);
-        current = current.replace(stable, '');
+        const legacy = current.match(/^## Legacy 0\.3\.7\n[\s\S]*?(?=^## )/m)?.[0];
+        if (!legacy) throw new Error('Missing legacy chat installation example');
+        expect(current).toContain('id="stable-037"');
+        expect(legacy).toContain('@threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7');
+        expect(findPackageImports(legacy)).toEqual(['@threadplane/chat', '@threadplane/langgraph']);
+        current = current.replace(legacy, '');
       }
       for (const pkg of findPackageImports(current)) {
         const comparison = id === 'langgraph/concepts/conversation-turns'

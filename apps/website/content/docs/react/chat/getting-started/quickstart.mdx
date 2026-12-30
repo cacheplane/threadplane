@@ -21,16 +21,16 @@ Already running LangGraph? [Connect the chat](#connect-the-chat) with your serve
 
 ## Start LangGraph
 
-The `trip` graph counts questions in a thread. It suggests Powell’s Books first and Cannon Beach next, regardless of what you ask. You can test thread history without a model or an API key.
+The `trip` graph counts questions in a thread. It suggests Powell’s Books first and Cannon Beach after that. It runs without a model or API key.
 
-Save both files in an empty directory. Use Python 3.12 and `uv` to run the graph.
+Save both files in an empty directory.
 
 <div className="chat-downloads">
   <a className="qs-download" href="/quickstart/trip/graph.py" download="graph.py">Download graph.py</a>
   <a className="qs-download" href="/quickstart/trip/langgraph.json" download="langgraph.json">Download langgraph.json</a>
 </div>
 
-Run this command in that directory. Leave the server running.
+In that directory, start LangGraph with [uv](https://docs.astral.sh/uv/getting-started/installation/). Leave the server running.
 
 ```sh
 uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
@@ -40,7 +40,7 @@ The `trip` key in `langgraph.json` is the `assistantId`. The server listens at `
 
 ## Connect the chat
 
-In a Vite app, clear the starter styles in `src/index.css` and replace `src/App.tsx`. Import the chat stylesheet once.
+In Vite, replace the starter styles in `src/index.css` with `body { margin: 0; }` so the chat fits the viewport. Replace `src/App.tsx` with the following.
 
 ```tsx {8-10,17-19} title="src/App.tsx"
 import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
@@ -67,7 +67,7 @@ export default function App() {
 }
 ```
 
-`Chat` reads the session from the nearest `AgentProvider`. The provider disposes of it when it unmounts.
+`Chat` reads the session from the nearest `AgentProvider`. When the provider unmounts, it disposes of the session.
 
 <details className="chat-starter">
 <summary>Already manage your own session?</summary>
@@ -86,7 +86,7 @@ export function TripPlanner({ session }: { session: AgentSession }) {
 
 </details>
 
-Pass `...context` to `createSession`. It carries the selected `threadId` and the `onThreadId` callback that reports a newly created thread.
+`...context` gives the LangGraph adapter the selected `threadId`. When the adapter creates a thread, it reports the ID through `onThreadId`.
 
 ## Send two messages
 
@@ -95,7 +95,7 @@ In a second terminal, run `npm run dev` in your app. Open the URL it prints. In 
 <Steps>
 <Step title="Send the first message">
 
-Send **Plan a weekend in Portland.** You should see **Suggestion 1: Powell's Books.** LangGraph creates the thread on the first send.
+Send **Plan a weekend in Portland.** LangGraph creates a thread. The `trip` graph replies **Suggestion 1: Powell's Books.**
 
 </Step>
 <Step title="Ask a follow-up">
@@ -105,14 +105,14 @@ Send **Can we spend Sunday at the coast?** You should see **Suggestion 2: Cannon
 </Step>
 <Step title="Refresh and ask again">
 
-Refresh the tab. Send the coast question again. Back to **Suggestion 1**? The server still has your trip, but the app started a new thread.
+Refresh the tab and ask about the coast again. Look for **Suggestion 1** and a new thread ID. LangGraph still has the original thread, but the app lost its ID on refresh.
 
 </Step>
 </Steps>
 
 ## Keep the thread on refresh
 
-Save the ID in `sessionStorage` for this tab. Add this above `App` in `src/App.tsx`.
+For a browser-only app, save the ID in `sessionStorage`. LangGraph keeps the messages. Add this above `App` in `src/App.tsx`.
 
 ```ts title="src/App.tsx"
 const trip = {
@@ -123,11 +123,11 @@ const trip = {
 
 Change the opening tag to `<AgentProvider {...trip} createSession={createTripSession}>`. Add `autoLoad: true` next to `assistantId` in the LangGraph session options.
 
-Start with a blank tab. Send **Plan a weekend in Portland.** In **Network**, change the filter to `history` and refresh. Look for `POST /threads/{id}/history`. The first answer should reappear before you send anything.
+Open your app in a new tab and send **Plan a weekend in Portland.** Wait for **Suggestion 1**. Open **Network**, filter by `history` and refresh the tab.
 
-Ask about the coast again. This time you should get **Suggestion 2**.
+With `autoLoad` on, the adapter calls `POST /threads/{id}/history` for the saved ID. The first answer reappears. Ask **Can we spend Sunday at the coast?** This time you should get **Suggestion 2**.
 
-For more than one trip, [put the thread ID in the URL](/docs/react/chat/guides/thread-routing). In production, keep credentials on the server and check access to each thread.
+For server rendering or a shareable link, [put the thread ID in the URL](/docs/react/chat/guides/thread-routing). In production, keep credentials on the server and check access to each thread.
 
 <Callout type="info" title="Try a streaming reply">
   The local graph returns the whole answer at once. In the hosted example, ask **Plan a weekend in Portland, Oregon.** Press **Stop** while the answer streams. Choose **New conversation** to send another message.
