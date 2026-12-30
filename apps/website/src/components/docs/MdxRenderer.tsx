@@ -175,6 +175,16 @@ export function MdxRenderer({
       source={source}
       components={{
         ...mdxComponents,
+        ...(guide && guide.group === 'migrations'
+          ? {
+              input: (props: React.InputHTMLAttributes<HTMLInputElement>) =>
+                props.type === 'checkbox' ? (
+                  <input type="checkbox" defaultChecked={props.checked} />
+                ) : (
+                  <input {...props} />
+                ),
+            }
+          : {}),
         ...(layouts ? { ChatLayoutDemo, LayoutPreview } : {}),
         ...(guide || layouts
           ? {

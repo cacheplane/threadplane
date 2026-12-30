@@ -2164,17 +2164,25 @@
     "variants": {
       "angular": {
         "source": "angular/chat/migrations/upgrading.mdx",
-        "description": "Upgrade Angular integrations deliberately, move to provideAgent({ createSession }), and review AG-UI, A2UI, and persisted client-tool changes.",
+        "description": "Move Angular chat from 0.3.7 to 0.4.0. Replace the provider, update imports and verify saved threads with LangGraph or AG-UI.",
         "apiEntrypointIds": [
+          "angular",
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/testing",
+          "langgraph",
+          "ag-ui"
         ]
       },
       "react": {
         "source": "react/chat/migrations/upgrading.mdx",
-        "description": "Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup."
+        "description": "Replace checkout imports with the React 0.4.0 packages. Check session cleanup and restore saved threads with LangGraph or AG-UI.",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat",
+          "core",
+          "langgraph",
+          "ag-ui"
+        ]
       }
     }
   },

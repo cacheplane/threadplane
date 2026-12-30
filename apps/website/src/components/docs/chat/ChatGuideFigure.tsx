@@ -11,6 +11,7 @@ export type ChatGuideExample =
   | 'sidebar'
   | 'palette'
   | 'trips'
+  | 'upgrade'
   | 'gate'
   | 'booking'
   | 'versions';
@@ -63,6 +64,29 @@ export function ChatGuideFigure({
   }
 
   switch (example) {
+    case 'upgrade':
+      return (
+        <div className="chat-guide-pair">
+          <figure>
+            <figcaption>Seattle · Original thread</figcaption>
+            {screenshot(
+              'upgrade-seattle',
+              872,
+              1096,
+              'Seattle still has two messages about the ferry from Bainbridge Island.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>Portland · After switching back</figcaption>
+            {screenshot(
+              'upgrade-portland',
+              872,
+              1096,
+              'Portland has four messages, including the follow-up and the 8:20 AM train departure.'
+            )}
+          </figure>
+        </div>
+      );
     case 'gate':
       return (
         <div className="chat-guide-pair">

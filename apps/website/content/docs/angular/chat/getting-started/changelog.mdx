@@ -168,7 +168,7 @@ Client tools accept Standard JSON Schema validators. If you use Zod, [upgrade to
 
 ### 0.4.0-rc.0
 
-Angular takes over dependency injection. Both adapters expose an [async session factory](/docs/angular/chat/migrations/upgrading#make-the-session-factory-async). Chat loads json-render, threads and citations on demand. [Move the affected imports](/docs/angular/chat/migrations/upgrading#move-thread-citation-and-select-imports) and [opt in to math](/docs/angular/chat/migrations/upgrading#turn-math-rendering-back-on) if you use KaTeX.
+Angular takes over dependency injection. Pass an [async session factory](/docs/angular/chat/migrations/upgrading#make-the-session-factory-async) to `provideAgent`. Chat loads json-render, threads and citations on demand. [Move the affected imports](/docs/angular/chat/migrations/upgrading#move-thread-citation-and-select-imports) and [opt in to math](/docs/angular/chat/migrations/upgrading#turn-math-rendering-back-on) if you use KaTeX.
 
 </div>
 

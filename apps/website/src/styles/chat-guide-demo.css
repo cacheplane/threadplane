@@ -1,6 +1,50 @@
 .chat-guide-demo .qs-bar > span {
   padding-left: 12px;
 }
+[data-docs-section='migrations'] .docs-prose .contains-task-list {
+  display: grid;
+  gap: 8px;
+  padding: 0;
+  list-style: none;
+}
+[data-docs-section='migrations'] .docs-prose .task-list-item {
+  margin: 0;
+  padding: 0;
+}
+[data-docs-section='migrations'] .task-list-item label {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 12px;
+  padding: 14px var(--qs-pad);
+  background: #f4f6fa;
+  color: #15253e;
+  border-radius: var(--qs-radius);
+  cursor: pointer;
+}
+[data-docs-section='migrations'] .task-list-item input {
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  accent-color: #12664d;
+  cursor: pointer;
+}
+[data-docs-section='migrations'] .task-list-item label:has(:checked) {
+  background: #e6f6ef;
+}
+[data-docs-section='migrations'] .task-list-item label:has(:focus-visible) {
+  outline: 2px solid #345f9d;
+  outline-offset: 2px;
+}
+.chat-upgrade-table td:last-child code:first-child {
+  color: #12604a;
+  background: #e6f6ef;
+}
+@media (max-width: 40rem) {
+  .chat-upgrade-table .tp-table[data-shape='compact'] td:last-child::before {
+    content: '→ ' / '';
+    color: #12604a;
+  }
+}
 [data-quickstart='chat'][data-docs-section='a2ui']
   .tp-diagram-figure
   > div
@@ -10,6 +54,9 @@
 }
 .chat-overview.chat-guide-demo .qs-preview {
   flex-basis: 424px;
+}
+.chat-guide-demo[data-guide='upgrading'] .qs-preview {
+  flex-basis: 548px;
 }
 .docs-prose
   .chat-guide-demo:is(

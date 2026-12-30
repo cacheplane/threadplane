@@ -28,6 +28,7 @@ export function ChatGuideDemo({
   const name = useId();
   const renderProps = guide.group === 'props';
   const panel = guide.group === 'panels';
+  const tripsOnly = guide.group === 'migrations' && !children;
   const replay = !decision && (renderProps || guide.slug === 'streaming');
   const [selected, select] = useState(
     renderProps ? 'result' : guide.options[0][0]
@@ -59,12 +60,16 @@ export function ChatGuideDemo({
             ? 'Choose a forecast'
             : renderProps
             ? 'React render props'
+            : tripsOnly
+            ? 'Saved trips'
             : guide.label
         }
       >
         <div className="qs-bar">
           {decision ? (
             <span>City selection</span>
+          ) : tripsOnly ? (
+            <span>Saved trips</span>
           ) : (
             <fieldset>
               <legend className="sr-only">{guide.label}</legend>
