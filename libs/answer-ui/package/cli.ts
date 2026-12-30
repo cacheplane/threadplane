@@ -71,10 +71,11 @@ function correct(input: string, engine: GuestEngine) {
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
   if (command === 'instructions') {
-    if (rest.length && !(rest.length === 1 && rest[0] === '--message'))
+    if (rest.includes('--catalog') || rest.includes('--turns'))
       throw Error(
         'Only static instructions are available. Use createAnswerUi from @threadplane/middleware/answer-ui for per-turn instructions.'
       );
+    if (rest.length && !(rest.length === 1 && rest[0] === '--message')) throw Error(help);
     console.log(rest.length ? messageInstructions() : instructions());
     return;
   }

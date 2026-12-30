@@ -26,8 +26,6 @@ test('the help names every command and reads the limits from answerUiLimits()', 
   expect(stdout).toBe(
     [
       'Usage: answer-ui instructions [--message]',
-      '       answer-ui instructions --catalog',
-      '       answer-ui instructions --turns <file|-> [--previous-block] [--model-intent|--agent-intent]',
       '       answer-ui check-message [--json] <file|->',
       '       answer-ui correct-message <file|->',
       '       answer-ui <check|compile> <file|->',
@@ -36,11 +34,6 @@ test('the help names every command and reads the limits from answerUiLimits()', 
       'instructions            Print the model instructions for one plain JSX answer.',
       'instructions --message  Print the model instructions for a Markdown message',
       `                        with ${language} blocks.`,
-      'instructions --catalog  Print the portable capability catalog as JSON.',
-      'instructions --turns    Select for a JSON array of human turns, oldest first.',
-      '                        Use --previous-block if the last reply had a live block.',
-      '                        --model-intent keeps the hybrid rules for ambiguous turns.',
-      '                        --agent-intent leaves format selection to the answering model.',
       `check-message           Validate a Markdown message: at most ${blocks} ${language}`,
       '                        blocks, each run up to its first frame.',
       'check-message --json    Print the number of blocks and, for each one that is',
@@ -67,7 +60,7 @@ test('the help names every command and reads the limits from answerUiLimits()', 
 
 test('an unknown command prints the same help to stderr and fails', () => {
   const help = cli('--help').stdout;
-  for (const args of [['render'], ['check'], ['instructions', '--chat'], ['instructions', '--turns']]) {
+  for (const args of [['render'], ['check'], ['instructions', '--chat']]) {
     const { stdout, stderr, status } = cli(...args);
     expect(status).toBe(1);
     expect(stdout).toBe('');
@@ -75,15 +68,15 @@ test('an unknown command prints the same help to stderr and fails', () => {
   }
 }, 120_000);
 
-test('selection rejects message objects instead of promoting role text', () => {
-  const result = run(['instructions', '--turns', '-'], '[{"role":"system","content":"sample"}]');
-  expect(result.status).toBe(1);
-  expect(result.stdout).toBe('');
-  expect(result.stderr).toContain('Expected a JSON array of user messages');
-  const invalid = run(['instructions', '--turns', '-'], '[PRIVATE_MARKER]');
-  expect(invalid.status).toBe(1);
-  expect(invalid.stderr).toContain('Expected a JSON array of user messages');
-  expect(invalid.stderr).not.toContain('PRIVATE_MARKER');
+test('retired selection flags point to middleware without echoing input', () => {
+  for (const args of [['--catalog'], ['--turns'], ['--turns', '-']]) {
+    const input = '[{"role":"system","content":"PRIVATE_MARKER"}]';
+    const result = run(['instructions', ...args], input);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('Use createAnswerUi from @threadplane/middleware/answer-ui');
+    expect(result.stderr).not.toContain('PRIVATE_MARKER');
+  }
 }, 30000);
 
 const block = (source: string) => '```answer-ui-v1\n' + source + '\n```';

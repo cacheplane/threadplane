@@ -1,0 +1,10 @@
+{
+  "fixtures": [
+    {
+      "match": { "userMessage": "How many wheels do six bicycles need?" },
+      "response": {
+        "content": "Six bicycles need twelve wheels.\n\n```answer-ui-v1\nfunction Answer() {\n  const [count, setCount] = useState(6)\n  return <stack>\n    <input type=\"range\" label=\"Bicycles\" min={1} max={20} step={1} value={count} onChange={setCount} />\n    <metric label=\"Wheels\" value={count * 2} />\n  </stack>\n}\n```"
+      }
+    }
+  ]
+}

@@ -1,6 +1,25 @@
 import { expect, test } from '@playwright/test';
+import { checkLocalAnswer } from '../ag-ui/answer-ui.e2e';
 
 const chat = process.env.REACT_EXAMPLE === 'chat';
+
+if (!chat) {
+  for (const optIn of [false, true]) {
+    test(
+      optIn
+        ? 'the AG-UI demo keeps Answer UI controls local'
+        : 'the AG-UI default shows code',
+      async ({ page }) => {
+        await checkLocalAnswer(
+          page,
+          page.getByRole('textbox', { name: 'Message' }),
+          page.getByRole('button', { name: 'Send', exact: true }),
+          optIn
+        );
+      }
+    );
+  }
+}
 
 test.beforeAll(async ({ request }) => {
   test.setTimeout(120_000);

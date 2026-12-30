@@ -152,6 +152,7 @@ export class AgUiShell {
   // app.config wraps each session's submit/resume with `withRunState`, which
   // asks ItineraryRunState for the knobs as they are when a request is sent.
   readonly agent = injectAgent(ITINERARY_AGENT);
+  readonly answers = inject(ItineraryRunState).answers;
 
   constructor() {
     inject(ItineraryRunState).read = () => ({

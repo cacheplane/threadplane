@@ -76,7 +76,7 @@ export const appConfig: ApplicationConfig = {
               stateType: type<ItineraryState>(),
               interruptTransport: 'auto',
             }),
-            () => runState.read(),
+            runState,
           ),
       };
     }),

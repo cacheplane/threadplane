@@ -1,6 +1,9 @@
 import { Injectable, inject } from '@angular/core';
 import { createAgentRef } from '@threadplane/angular';
 import type { Session } from '@threadplane/ag-ui';
+import type { Message } from '@threadplane/core';
+import { answerUi } from '@threadplane/answer-ui/angular/chat';
+import { answerUiProvenance } from '../../../answer-ui-provenance';
 import { tools, action, view, ask, type ClientToolRegistry } from '@threadplane/angular/chat';
 import { z } from 'zod/v4';
 import { ItineraryStore } from './itinerary-store';
@@ -40,6 +43,12 @@ export const ITINERARY_AGENT = createAgentRef<ItinerarySession>('ItineraryAgent'
 @Injectable({ providedIn: 'root' })
 export class ItineraryRunState {
   read: () => ItineraryState = () => ({});
+  accepts: (message: Message) => boolean = () => false;
+  // The chat entry defers the runtime until the first accepted block.
+  readonly answers = answerUi<Message>({
+    accepts: message => this.accepts(message),
+    syncControls: false,
+  });
 }
 
 /**
@@ -48,7 +57,7 @@ export class ItineraryRunState {
  */
 export function withRunState(
   create: (fetch: typeof globalThis.fetch) => ItinerarySession,
-  read: () => ItineraryState,
+  palette: ItineraryRunState,
   send: typeof fetch = globalThis.fetch.bind(globalThis),
 ): ItinerarySession {
   let mode: string | undefined;
@@ -58,8 +67,9 @@ export function withRunState(
     body.forwardedProps = { ...body.forwardedProps, gen_ui_mode: mode };
     return send(input, { ...init, body: JSON.stringify(body) });
   });
+  palette.accepts = answerUiProvenance(session, () => mode);
   function capture() {
-    const knobs = read();
+    const knobs = palette.read();
     // The SDK rejects concurrent commands. A rejected command must not
     // overwrite the mode of an in-flight request or tool continuation.
     if (session.getSnapshot().status !== 'running') mode = knobs.gen_ui_mode;
