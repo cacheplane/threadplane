@@ -22,7 +22,7 @@ export function RenderHowItFits({
       viewHeight={306}
       narrow={
         <div className="render-flow">
-          <div className="render-flow-sources">
+          <div className="render-flow-sources" data-diagram-node>
             <span>Spec</span>
             <b>elements.trend</b>
             <span>Registry</span>
@@ -31,12 +31,13 @@ export function RenderHowItFits({
             <b>/delays</b>
           </div>
           <ArrowDown aria-hidden="true" size={18} />
-          <div className="render-flow-runtime">
-            {angular ? 'RenderSpecComponent' : 'RenderSpec'}
+          <div className="render-flow-runtime" data-diagram-node>
+            <b>{angular ? 'RenderSpecComponent' : 'RenderSpec'}</b>
           </div>
           <ArrowDown aria-hidden="true" size={18} />
-          <div>
-            BarChart<span>label + values</span>
+          <div data-diagram-node>
+            <b>BarChart</b>
+            <span>label + values</span>
           </div>
         </div>
       }

@@ -37,8 +37,12 @@ const delay = (ms: number) => new Promise((done) => setTimeout(done, ms));
 async function measureDiagram(region: Locator) {
   const snapshot = await region.evaluate((element) => {
     // Inline arrow icons are not the canvas of an HTML diagram.
-    const svg = element.querySelector('svg.tp-diagram-svg');
+    // A responsive diagram keeps its wide SVG in the DOM on phones.
+    const narrow = element.querySelector('.tp-diagram-narrow');
+    const mobile = narrow?.getClientRects().length ? narrow : null;
+    const svg = mobile ? null : element.querySelector('svg.tp-diagram-svg');
     const canvas =
+      mobile ??
       svg ??
       element.querySelector('.tp-lesson-diagram, .tp-human-approval-flow');
     if (!canvas) throw new Error('Diagram canvas missing');
@@ -46,13 +50,17 @@ async function measureDiagram(region: Locator) {
       const r = el.getBoundingClientRect();
       return { x: r.x, y: r.y, width: r.width, height: r.height };
     };
-    const nodeSelector = svg
+    const nodeSelector = mobile
+      ? '[data-diagram-node]'
+      : svg
       ? '.tp-diagram-node, .tp-network-node'
       : '.tp-diagram-card, .tp-sequence-event, .tp-human-approval-node';
     const nodeElements = [...canvas.querySelectorAll(nodeSelector)];
     const texts = [
       ...canvas.querySelectorAll(
-        svg
+        mobile
+          ? '[data-diagram-node] > :is(b, span)'
+          : svg
           ? 'text'
           : '.tp-diagram-card > strong, .tp-diagram-card > small, .tp-sequence-event > strong, .tp-sequence-event > small, .tp-sequence-route, .tp-state-transitions dt, .tp-state-transitions dd, .tp-erd-relations p, .tp-human-approval-node > strong, .tp-human-approval-node > small'
       ),
