@@ -5,7 +5,9 @@ description: Install Threadplane 0.4.0 for Angular, check the json-render core v
 
 # Install json-render for Angular
 
-Start with a standalone Angular 20–22 app. Import `@threadplane/angular/render` from the Angular package. You can render a spec locally without installing an agent adapter.
+Import `@threadplane/angular/render` from the Angular package. You can render a spec in a standalone app without installing an agent adapter.
+
+Supported Angular majors: 20, 21, and 22.
 
 ```sh title="Install · Angular"
 npm install --save-exact @threadplane/angular@0.4.0 @json-render/core@0.16.0
@@ -25,7 +27,9 @@ Look for `0.4.0` on the Threadplane packages and `0.16.0` on `@json-render/core`
 | `0.4.0` | `0.16.0` | The stable renderer and this quickstart |
 | `0.5.0-rc.6` | `0.24.0` | The [Answer UI walkthrough](/docs/angular/render/guides/answer-ui#install-the-matching-packages) |
 
-Keep Angular core, common, platform-browser and router on the same major. npm also resolves the required peers, including RxJS `~7.8.0` and marked 15 or 16. Check the [Angular compatibility matrix](https://angular.dev/reference/versions) for your Node version.
+Use a Node.js version supported by the selected Angular major. Angular 22 supports Node.js ^22.22.3, ^24.15.0, or ^26.0.0. See the [Angular compatibility matrix](https://angular.dev/reference/versions).
+
+Keep Angular core, common, platform-browser and router on the same major. npm also resolves the required peers, including RxJS `~7.8.0` and marked 15 or 16.
 
 If npm reports `ERESOLVE`, check for a direct pin from a different release. Update the client packages and core together, then check your lockfile.
 
