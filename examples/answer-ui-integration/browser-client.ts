@@ -1,8 +1,9 @@
 import { createSession as agui } from '@threadplane/ag-ui';
 import { createSession as langgraph } from '@threadplane/langgraph';
-import type { AnswerUiControlSnapshot } from '@threadplane/core';
+import type { AgentSession } from '@threadplane/core';
 
 type Options = {
+  framework: 'angular' | 'react';
   native: boolean;
   threadId: string;
   authorization: string;
@@ -12,12 +13,18 @@ type Options = {
 declare global {
   interface Window {
     runProbe: (options: Options) => Promise<string[]>;
-    editSlider: (id: string) => Promise<AnswerUiControlSnapshot>;
+    editSlider: (id: string) => Promise<void>;
     clearTurn: () => Promise<void>;
   }
 }
 
-window.runProbe = async ({ native, threadId, authorization, slider }) => {
+window.runProbe = async ({
+  framework,
+  native,
+  threadId,
+  authorization,
+  slider,
+}) => {
   const send = window.fetch.bind(window);
   const stream = native ? '/threads/' + threadId + '/runs/stream' : '/agent';
   // The SDK owns the request. Add only the test application's session credential.
@@ -48,12 +55,17 @@ window.runProbe = async ({ native, threadId, authorization, slider }) => {
       redirect: 'error',
     });
   };
+  let enabled = true;
   const common = {
     threadId,
     telemetry: false as const,
-    answerUiControls: { version: 1, verified: true } as const,
+    answerUiControls: {
+      version: 1,
+      verified: true,
+      enabled: () => enabled,
+    } as const,
   };
-  const session = native
+  const session: AgentSession = native
     ? langgraph({
         ...common,
         apiUrl: location.origin,
@@ -62,6 +74,11 @@ window.runProbe = async ({ native, threadId, authorization, slider }) => {
         clientOptions: { maxRetries: 0 },
       })
     : agui({ ...common, url: location.origin + stream, fetch: window.fetch });
+  const { mount } =
+    framework === 'angular'
+      ? await import('./angular-client')
+      : await import('./react-client');
+  const destroy = await mount(session, slider);
   const snapshots: string[] = [];
   const off = session.subscribe(() =>
     snapshots.push(JSON.stringify(session.getSnapshot()))
@@ -81,17 +98,15 @@ window.runProbe = async ({ native, threadId, authorization, slider }) => {
   }
   try {
     const id = await submit('Show slider', slider);
-    const snapshot = await window.editSlider(id);
-    const release = session.answerUiControls!.register({
-      capture: () => snapshot,
-    });
+    await window.editSlider(id);
     await submit('Use my setting', 'Applied.');
-    release();
+    enabled = false;
     await window.clearTurn();
     await submit('Next turn', 'Plain.');
     return snapshots;
   } finally {
     off();
+    destroy();
     await session.dispose();
     window.fetch = send;
   }

@@ -5,6 +5,8 @@
     "lib": ["es2023", "dom", "dom.iterable", "dom.asynciterable"],
     "types": ["node", "vite/client"],
     "target": "es2022",
+    "jsx": "react-jsx",
+    "experimentalDecorators": true,
     "composite": false,
     "declarationMap": false,
     "emitDeclarationOnly": false,
@@ -12,5 +14,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["*.ts", "node/*.ts"]
+  "include": ["*.ts", "*.tsx", "node/*.ts"]
 }

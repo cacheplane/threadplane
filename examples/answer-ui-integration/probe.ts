@@ -236,27 +236,32 @@ async function matrix(host: Host, path: Path) {
     await test(host, path, kind);
     assert.equal(broker.entries.size, 0);
   }
-  const r = await receiver(host, path, broker);
-  try {
-    const value = marker();
-    await browserTest(path, r, value);
-    const observations = broker.seen.filter(
-      (event) => event.thread === r.thread
-    );
-    assert.deepEqual(
-      observations.map((o) => o.turn),
-      r.turns
-    );
-    assert.deepEqual(
-      observations.map((o) => o.digest),
-      [null, digest(value), null]
-    );
-    await audit(host, r);
-  } finally {
-    await r.close();
+  const frameworks = ['angular', 'react'] as const;
+  for (const framework of frameworks) {
+    console.log('Checking', host.kind, path, framework);
+    const r = await receiver(host, path, broker);
+    try {
+      const value = marker();
+      await browserTest(path, r, value, framework);
+      const observations = broker.seen.filter(
+        (event) => event.thread === r.thread
+      );
+      assert.deepEqual(
+        observations.map((o) => o.turn),
+        r.turns
+      );
+      assert.deepEqual(
+        observations.map((o) => o.digest),
+        [null, digest(value), null]
+      );
+      await audit(host, r);
+    } finally {
+      await r.close();
+    }
   }
   console.log(
     JSON.stringify({
+      frameworks,
       host: host.kind,
       path,
       render: true,

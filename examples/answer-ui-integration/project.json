@@ -5,6 +5,12 @@
   "targets": {
     "probe": {
       "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "target": "build",
+          "projects": ["angular", "react", "core", "content", "langgraph", "ag-ui", "a2ui", "telemetry", "answer-ui"]
+        }
+      ],
       "cache": false,
       "options": {
         "command": "node --import tsx examples/answer-ui-integration/probe.ts"

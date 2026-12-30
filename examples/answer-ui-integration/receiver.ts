@@ -434,7 +434,8 @@ export async function receiver(
       }
       approved = id;
       markers.push(value);
-      pending = await capture(id, value);
+      // Chromium uses the mounted Chat view as its only source of values.
+      pending = browser ? undefined : await capture(id, value);
       scenario = kind;
       return pending;
     },
