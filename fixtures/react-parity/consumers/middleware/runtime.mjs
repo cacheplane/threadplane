@@ -1,5 +1,26 @@
 import assert from 'node:assert/strict';
 import * as middleware from '@threadplane/middleware/langgraph';
+import { createAnswerUi } from '@threadplane/middleware/answer-ui';
+import { AIMessage, HumanMessage } from '@langchain/core/messages';
+
+assert.equal(middleware.createAnswerUi, createAnswerUi);
+assert.equal(middleware.intelligentUIAnswer, middleware.answerUiNode);
+const ui = createAnswerUi({ defaultCapabilities: ['geometry'] });
+assert.match(ui.prepare().instructions, /slice:/);
+assert.doesNotMatch(ui.prepare().instructions, /lineage:/);
+const question = new HumanMessage('How many?');
+const input = middleware.answerUiMessages({ prepared: ui.prepare(), messages: [question] });
+assert.equal(input[1], question);
+const reply = new AIMessage({ id: 'streamed', content: '3' });
+const model = { invoke: async () => reply };
+for (const node of [
+  middleware.answerUiNode(model),
+  middleware.answerUiNode(model, { ui }),
+  middleware.answerUiNode(model, 'Static instructions'),
+  middleware.answerUiNode(model, () => 'Application guidance'),
+]) {
+  assert.deepEqual(await node({ messages: [question] }, {}), { messages: [reply] });
+}
 
 for (const name of [
   'extractClientToolResultMessages',

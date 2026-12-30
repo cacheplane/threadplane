@@ -15,7 +15,8 @@ export {
   type BindableModel,
 } from './middleware.js';
 export { clientToolsChannel } from './channel.js';
-export { answerUiNode, intelligentUIAnswer } from './answer-ui.js';
+export * from '../answer-ui/index.js';
+export { answerUiMessages, answerUiNode, intelligentUIAnswer, type AnswerUiNodeOptions } from './answer-ui.js';
 export {
   selectGenerativeUiFormat,
   type GenerativeUiFormat,

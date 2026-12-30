@@ -296,6 +296,11 @@ jobs:
           python-version: '3.12'
           # Isolated provider children do not populate the action's cache.
           enable-cache: false
+      - name: Verify the portable Answer UI catalog and offline preparation parity
+        if: matrix.lane == 'native'
+        run: |
+          npx nx run answer-ui:check-agent-catalog
+          node scripts/react-parity/verify-answer-ui-preparation.mjs
       - name: Verify native approval with canonical provider
         if: matrix.lane == 'native'
         timeout-minutes: 10

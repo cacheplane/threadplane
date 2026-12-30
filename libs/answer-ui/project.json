@@ -24,6 +24,13 @@
       "options": { "configFile": "libs/answer-ui/vitest.config.mts" }
     },
     "lint": { "executor": "@nx/eslint:lint" },
+    "check-agent-catalog": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx libs/answer-ui/package/write-agent-catalog.mts --check"
+      }
+    },
     "verify-fixtures": {
       "dependsOn": ["build-wasm"],
       "executor": "nx:run-commands",

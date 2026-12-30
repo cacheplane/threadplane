@@ -11,6 +11,7 @@
   "homepage": "https://github.com/cacheplane/threadplane#readme",
   "bugs": { "url": "https://github.com/cacheplane/threadplane/issues" },
   "exports": {
+    "./answer-ui": { "types": "./src/answer-ui/index.d.ts", "default": "./src/answer-ui/index.js" },
     "./langgraph": { "types": "./src/langgraph/index.d.ts", "default": "./src/langgraph/index.js" },
     "./README.md": "./README.md"
   },
