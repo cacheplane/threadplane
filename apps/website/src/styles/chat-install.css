@@ -1,0 +1,144 @@
+.chat-install {
+  margin-block: var(--qs-gap);
+}
+.chat-install fieldset {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+.chat-install label {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 16px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px #dce2eb;
+  background: #f5f7fa;
+  color: #15253e;
+  font: 600 18px/24px var(--font-sans);
+}
+.chat-install label:hover {
+  background: #edf1f7;
+}
+.chat-install label:has(:checked) {
+  box-shadow: inset 0 0 0 2px #ffbf31;
+  background: #fff4d6;
+}
+.chat-install label:has(:focus-visible) {
+  outline: 2px solid #345f9d;
+  outline-offset: 2px;
+}
+.chat-install input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.chat-install label span {
+  grid-column: 1 / -1;
+  color: #43516a;
+  font: 400 15px/20px var(--font-sans);
+}
+[data-quickstart] .docs-prose .chat-install label img {
+  margin: 0;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* One radio group controls both the shell commands and the matching app. */
+.docs-prose [data-install-path] {
+  display: none;
+}
+.docs-prose:has(.chat-install [value='local']:checked)
+  [data-install-path='local'],
+.docs-prose:has(.chat-install [value='langgraph']:checked)
+  [data-install-path='langgraph'],
+.docs-prose:has(.chat-install [value='ag-ui']:checked)
+  [data-install-path='ag-ui'] {
+  display: block;
+}
+.chat-install [data-install-path] {
+  overflow: hidden;
+  border-radius: var(--qs-radius);
+}
+[data-quickstart] .docs-prose .chat-install [data-rehype-pretty-code-figure] {
+  margin: 0;
+  border-radius: 0;
+}
+.chat-install figure + figure {
+  border-top: 1px solid var(--docs-code-title-rule);
+}
+.docs-workspace-article[data-quickstart]
+  .docs-prose
+  .chat-install
+  .mdx-pre-wrap
+  > .mdx-pre-copy {
+  right: 4px;
+  margin-right: 4px;
+}
+.docs-workspace-article[data-quickstart]
+  .docs-prose
+  .chat-install
+  [data-rehype-pretty-code-figure]
+  pre.mdx-pre {
+  padding-right: 8px;
+}
+[data-install-path] .qs-conversation {
+  align-self: stretch;
+}
+[data-install-path] .qs-preview {
+  flex-basis: 392px;
+}
+[data-quickstart] .docs-prose [data-install-path] .qs-example > img {
+  width: min(calc(100% - 32px), 376px);
+  margin: 16px auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+[data-install-path] .qs-recording {
+  display: flex;
+  flex-direction: column;
+}
+[data-quickstart] .docs-prose [data-install-path] .qs-recording > img {
+  max-width: min(calc(100% - 32px), 430px);
+}
+[data-install-path] > p {
+  max-width: 66ch;
+  line-height: 1.65;
+}
+@container quickstart (min-width: 680px) {
+  [data-install-path] .qs-example {
+    grid-template-columns: minmax(0, 4fr) minmax(304px, 3fr);
+  }
+}
+@container quickstart (width < 680px) {
+  [data-install-path] .qs-example > :is(.qs-recording, .qs-conversation) {
+    grid-row: 1;
+  }
+}
+@container quickstart (width < 600px) {
+  .chat-install fieldset {
+    gap: 8px;
+  }
+  .chat-install label {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 12px 0;
+    gap: 4px;
+    font-size: clamp(13px, 4cqi, 16px);
+  }
+  .chat-install label span {
+    display: none;
+  }
+}

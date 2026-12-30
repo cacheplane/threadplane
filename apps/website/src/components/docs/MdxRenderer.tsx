@@ -14,6 +14,10 @@ import { LearningWorkbenchEmbed } from '../workbench/LearningWorkbenchEmbed';
 import { WorkbenchOpen } from '../workbench/WorkbenchLauncher';
 import { WorkbenchExercise } from '../workbench/WorkbenchExercises';
 import { QuickstartChat } from './quickstart/QuickstartChat';
+import { ChatOverview, ChatPrompts, ChatReleaseDemo, LocalChatExample } from './chat/ChatOverview';
+import { ChatInstall, InstallChatPreview } from './chat/ChatInstall';
+import { ChatThreadReplay } from './chat/ChatThreadReplay';
+import { ChatLayouts } from './chat/ChatLayouts';
 import { QuickstartHeading, QuickstartMark } from './quickstart/QuickstartMark';
 import { QuickstartAnswer, QuickstartRecording } from './quickstart/QuickstartMedia';
 import { AdapterHeading, AdapterName, AdapterPicker, AdapterSetup } from './adapter/AdapterGuide';
@@ -164,6 +168,29 @@ export function MdxRenderer({
       source={source}
       components={{
         ...mdxComponents,
+        ...(docsPath?.endsWith('/chat/getting-started/introduction')
+          ? { ChatOverview, ChatLayouts, h2: QuickstartHeading }
+          : {}),
+        ...(docsPath?.endsWith('/chat/getting-started/quickstart')
+          ? { ChatThreadReplay }
+          : {}),
+        ...(docsPath?.endsWith('/chat/getting-started/installation')
+          ? { ChatInstall, InstallChatPreview, QuickstartRecording }
+          : {}),
+        ...(docsPath?.endsWith('/chat/getting-started/changelog')
+          ? { ChatReleaseDemo }
+          : {}),
+        ...(docsPath?.endsWith('/chat/getting-started/try-without-a-backend')
+          ? { LocalChatExample }
+          : {}),
+        ...(docsPath?.endsWith('/chat/getting-started/coding-agents')
+          ? {
+              ChatPrompts,
+              pre: (props: React.ComponentProps<typeof Pre>) => (
+                <Pre {...props} prompt={props['data-language'] === 'text'} />
+              ),
+            }
+          : {}),
         ...(docsPath === '/docs/choosing-an-adapter'
           ? {
               h2: AdapterHeading,

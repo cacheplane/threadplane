@@ -8,6 +8,8 @@ import {
   QUESTION,
   REPLY,
   tokensForReply,
+  type ChatView,
+  type LocalReply,
 } from '../../../lib/quickstart-example';
 import '../../../styles/quickstart.css';
 
@@ -55,14 +57,25 @@ function ReplySource({
   );
 }
 
-export function QuickstartChat({ framework }: { framework: Framework }) {
+export function ConversationPreview({
+  framework,
+  nextReply,
+  generation,
+  view,
+  scenario,
+  answer,
+}: {
+  framework: Framework;
+  nextReply?: string;
+  generation: number;
+  view?: ChatView;
+  scenario?: LocalReply;
+  answer?: 'new' | 'saved';
+}) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [reply, setReply] = useState(REPLY);
-  const [generation, setGeneration] = useState(0);
-  const nextReply = reply.trim() || REPLY;
   return (
-    <figure className="qs-live" aria-label="Try the scripted conversation">
+    <div className="qs-preview">
       <link
         rel="stylesheet"
         href="/chat-gallery/chat.css"
@@ -73,59 +86,79 @@ export function QuickstartChat({ framework }: { framework: Framework }) {
         href="/chat-gallery/quickstart.css"
         precedence="library"
       />
+      {/* A workspace remount can join an in-flight script (onLoad) or reuse
+          an already loaded one (onReady). */}
       <Script
         type="module"
+        crossOrigin="anonymous"
         src="/chat-gallery/quickstart.js"
+        onLoad={() => setReady(true)}
         onReady={() => setReady(true)}
         onError={() => setFailed(true)}
       />
+      {ready &&
+        createElement('tp-quickstart-chat', {
+          key: framework + generation + (scenario ?? answer ?? ''),
+          'data-framework': framework,
+          'data-reply': nextReply,
+          'data-view': view,
+          'data-scenario': scenario,
+          'data-answer': answer,
+        })}
+      <div className="qs-seed">
+        {scenario || answer ? null : (
+          <>
+            <span>{QUESTION}</span>
+            {REPLY}
+          </>
+        )}
+        {failed && (
+          <span role="status">
+            The preview couldn’t load. You can run the example locally.
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function QuickstartChat({ framework }: { framework: Framework }) {
+  const [reply, setReply] = useState(REPLY);
+  const [generation, setGeneration] = useState(0);
+  const nextReply = reply.trim() || REPLY;
+  return (
+    <figure className="qs-live" aria-label="Try the scripted conversation">
       <div className="qs-conversation">
         <div className="qs-bar">
           {framework === 'angular' ? 'Angular' : 'React'} chat
-          {ready && (
-            <button
-              type="button"
-              data-mdx-chrome
-              onClick={() => {
-                setReply(REPLY);
-                setGeneration((n) => n + 1);
-              }}
-            >
-              <RotateCcw size={15} aria-hidden="true" /> Reset
-            </button>
-          )}
+          <button
+            type="button"
+            data-mdx-chrome
+            onClick={() => {
+              setReply(REPLY);
+              setGeneration((n) => n + 1);
+            }}
+          >
+            <RotateCcw size={15} aria-hidden="true" /> Reset
+          </button>
         </div>
-        <div className="qs-preview">
-          {ready &&
-            createElement('tp-quickstart-chat', {
-              key: framework + generation,
-              'data-framework': framework,
-              'data-reply': nextReply,
-            })}
-          <div className="qs-seed">
-            <span>{QUESTION}</span>
-            {REPLY}
-            {failed && (
-              <span role="status">
-                The preview couldn’t load. You can run the example below.
-              </span>
-            )}
-          </div>
-        </div>
+        <ConversationPreview
+          generation={generation}
+          framework={framework}
+          nextReply={nextReply}
+        />
       </div>
       <div className="qs-script">
         <ReplySource framework={framework} reply={nextReply} />
-        {ready && (
-          <label className="qs-edit">
-            Change the next reply
-            <input
-              value={reply}
-              maxLength={80}
-              placeholder={REPLY}
-              onChange={(event) => setReply(event.target.value)}
-            />
-          </label>
-        )}
+        <label className="qs-edit">
+          Change the next reply
+          <input
+            value={reply}
+            maxLength={80}
+            placeholder={REPLY}
+            onChange={(event) => setReply(event.target.value)}
+          />
+        </label>
       </div>
     </figure>
   );

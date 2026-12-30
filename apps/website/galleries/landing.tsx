@@ -5,14 +5,15 @@ import type { ReactNode } from 'react';
 // from the same linked builds as the docs galleries.
 export function registerPreview(
   tag: string,
-  render: (host: HTMLElement) => ReactNode
+  render: (host: HTMLElement) => ReactNode,
+  attributes: string[] = []
 ) {
   if (customElements.get(tag)) return;
   customElements.define(
     tag,
     class extends HTMLElement {
       private root?: Root;
-      static observedAttributes = ['data-framework'];
+      static observedAttributes = ['data-framework', ...attributes];
       attributeChangedCallback() {
         this.root?.render(render(this));
       }

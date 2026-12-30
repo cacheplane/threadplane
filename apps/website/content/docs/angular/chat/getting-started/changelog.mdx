@@ -1,372 +1,283 @@
 ---
-description: Follow Angular chat releases from 0.0.19 through the move to @threadplane/angular, shared sessions and A2UI Basic 1.0 in 0.4.0.
+title: Changelog
+description: Compare Angular chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.
 ---
 
-# Changelog
+# Angular chat changelog
+
+<div className="chat-channels">
+  <a href="#040">
+    <strong>0.4.0</strong> Stable
+    <span>Angular providers and shared sessions</span>
+  </a>
+  <a href="#050-rc6">
+    <strong>0.5.0-rc.6</strong> Prerelease
+    <span>Interactive answers in Markdown</span>
+  </a>
+</div>
+
+<div className="chat-release-heading">
 
 ## 0.5.0-rc.6
 
-Angular chat runs experimental [Answer UI blocks](/docs/angular/render/guides/answer-ui) in new replies by default. Saved replies wait for the reader to press **Run**. A streaming reply keeps your place when you select text or use a control.
+[Dec 28, 2026 · Release notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.6)
 
-Review the [upgrade steps](/docs/angular/chat/migrations/upgrading) and [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.6). Stable installs still use `0.4.0`.
+</div>
 
-## 0.5.0-rc.5
+In `0.4.0`, you see a code block. In RC.6, Chat runs `answer-ui-v1` blocks in new replies by default. Switch to **Saved thread** to see when Chat asks you to press **Run**.
 
-Mounted Render views follow changes to the store, registry, handlers, functions and loading state. Invalid array indices now reject the whole update. Use `/items/1` instead of `/items/01`. Repeated clicks while the Chat debug panel loads open one panel for the current agent.
+<ChatReleaseDemo framework="angular">
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.5). Stable installs still use `0.4.0`.
+~~~md title="Assistant reply"
+Plan on **$4 per cup**.
 
-## 0.5.0-rc.4
+```answer-ui-v1
+function Answer() {
+  const [cups, setCups] = useState(2)
+  return (
+    <stack>
+      <input type="range"
+        label="Coffees"
+        min={1} max={8}
+        value={cups}
+        onChange={setCups} />
+      <metric label="Total"
+        value={"$" + cups * 4} />
+    </stack>
+  )
+}
+```
+~~~
 
-Chat keeps rendering when a Markdown code fence opens with a Unicode line or paragraph separator. If you added a parser override for RC.3, [remove it when you upgrade](/docs/angular/chat/migrations/upgrading).
+</ChatReleaseDemo>
 
-In development, the console and the debug panel’s A2UI tab explain why a message or surface did not render.
+Move **Coffees** from 2 to 5. The total changes from $8 to $20 without another model call.
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.4). Stable installs still use `0.4.0`.
+To keep showing the source, pass `[answerUi]="false"` to `<chat>`. An omitted or `undefined` setting enables [Intelligent Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages), which is still experimental.
 
-## 0.5.0-rc.3
+<details className="chat-starter">
+<summary>What else changes in RC.6?</summary>
 
-Chat now renders saved conversations on the server without calling `requestAnimationFrame`. Use [`localEvents`](/docs/angular/chat/a2ui/overview#handle-an-event-locally) for actions that belong in a local handler. Basic controls link to their validation errors.
+- A streaming reply keeps your place when you select text or use a control. A long draft or a window resize also leaves the transcript in place.
+- The reasoning panel closes when the answer starts or a tool runs. Use `message.delivery` to tell whether the reply is still streaming.
+- AG-UI saves stopped and failed outcomes with the thread. If your storage schema lists allowed fields, add `replyOutcomes`.
+- Angular applies `ngCspNonce` to the styles Chat adds. [Check the content security policy](/docs/angular/render/guides/answer-ui#allow-blocks-in-a-content-security-policy) if your page restricts workers.
 
-Chat keeps a rejected A2UI stream inactive as more chunks arrive and handles Windows line endings in fenced code. If you build message rows by hand, review the new `presentation` field in the [upgrade guide](/docs/angular/chat/migrations/upgrading).
+[Check the upgrade steps](/docs/angular/chat/migrations/upgrading#test-the-050-candidate-from-040).
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.3). Stable installs still use `0.4.0`.
+</details>
 
-## 0.5.0-rc.2
+## Earlier 0.5 previews
 
-Chat hydrates when the footer or welcome suggestions are absent. The optional `[loadRender]` input loads a json-render catalog on demand. TestBed can now compile the installed Chat component.
+<div className="chat-history">
 
-See the [prerelease notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.2) and [upgrade guidance](/docs/angular/chat/migrations/upgrading).
+### 0.5.0-rc.5
 
-## 0.5.0-rc.1
+Repeated clicks while Chat Devtools loads open a single panel. Mounted json-render views follow store and registry changes. An invalid array path such as `/items/01` rejects the update.
 
-Import `a2uiRenderer` and `a2uiRendererCapabilities` from `@threadplane/angular/chat/a2ui` to load the renderer on the first interactive message. Use `@threadplane/angular/a2ui` for server rendering. Reactive checks for optional commands such as `resume` now update when the session arrives or the thread changes.
+### 0.5.0-rc.4
 
-The [0.5.0-rc.1 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.1) also updates A2UI 1.0 and adds a Decisions tab to Chat Devtools. Basic is the default catalog. Foundation remains experimental and opt-in. [Install the matching packages](/docs/angular/a2ui/getting-started/quickstart).
+Markdown fences with Unicode line or paragraph separators render again. Remove any `@cacheplane/partial-markdown` override you added for RC.3. The A2UI debug panel explains why a surface did not render.
 
-## 0.5.0-rc.0
+### 0.5.0-rc.3
 
-The [0.5.0 prerelease](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.0) adds native A2UI 1.0 to [Angular Chat](/docs/angular/chat/a2ui/overview). Try the [guest form](/docs/angular/a2ui/getting-started/quickstart) without a backend.
+Chat renders saved conversations on the server. Use [`localEvents`](/docs/angular/chat/a2ui/overview#handle-an-event-locally) for actions your app handles locally. If you construct `MessageRow` objects, set `presentation` with `presentMessage`. A rejected A2UI stream stays inactive as more chunks arrive.
 
-**Breaking change.** The runtime requires `version: "1.0"` on each frame. Chat displays an inactive notice for older messages. Follow the [migration guide](/docs/angular/a2ui/guides/message-protocol) to update capability negotiation and regenerate existing surfaces.
+### 0.5.0-rc.2
+
+Chat hydrates without a footer or welcome suggestions. Use `[loadRender]` to load the json-render catalog on demand. TestBed can compile the installed component.
+
+### 0.5.0-rc.1
+
+Import `a2uiRenderer` and `a2uiRendererCapabilities` from `@threadplane/angular/chat/a2ui` to load the renderer on the first interactive reply. Chat Devtools adds a Decisions tab.
+
+### 0.5.0-rc.0
+
+Chat renders [native A2UI 1.0](/docs/angular/chat/a2ui/overview). Each frame must include `version: "1.0"`. [Update the producer](/docs/angular/a2ui/guides/message-protocol) and regenerate older surfaces before switching the renderer.
+
+</div>
+
+<div className="chat-release-heading">
 
 ## 0.4.0
 
-Upgrading from 0.3.7? Start with the [migration guide](/docs/angular/chat/migrations/upgrading).
-Install `@threadplane/angular` and your adapter together. Import `ChatComponent` from `@threadplane/angular/chat` and `provideAgent()` and `injectAgent()` from `@threadplane/angular`.
+[Dec 18, 2026 · Release notes](https://github.com/cacheplane/threadplane/releases/tag/v0.4.0)
 
-Your adapter creates a session. You can [try chat without a backend](/docs/angular/chat/getting-started/try-without-a-backend), then connect LangGraph or AG-UI without rewriting your template.
-If your agent sends A2UI Basic 1.0, [bind the runtime to a form](/docs/angular/a2ui/getting-started/quickstart) and inspect the edited values when you submit it.
+</div>
 
-## 0.4.0-rc.7
+Upgrading from 0.3.7? [Replace the old Angular packages](/docs/angular/chat/migrations/upgrading#move-to-the-session-provider). Import `ChatComponent` from `@threadplane/angular/chat` and `provideAgent()` and `injectAgent()` from `@threadplane/angular`.
 
-### Render an A2UI Basic 1.0 form
+| In 0.3.7 | In 0.4.0 |
+| --- | --- |
+| Providers from the adapter | Pass an async `createSession` factory to `provideAgent`. |
+| `agent.isLoading()` | `agent.status() === 'running'` |
+| `agent.interrupt()` | `agent.interrupts()?.[0]` |
+| `agent.regenerate(index)` | `agent.regenerate(message.id)` |
+| Adapter test helpers | Import `provideFakeAgent` from `@threadplane/angular/testing`. |
 
-Use [`A2uiV1SurfaceComponent`](/docs/angular/a2ui/getting-started/quickstart) to display a surface from a 1.0 runtime.
-The runtime checks the fields before sending the action with the edited values.
-That release still accepted 0.9 and 0.9.1. For the current version, [migrate producers to 1.0](/docs/angular/a2ui/guides/message-protocol).
+[Try a scripted reply](/docs/angular/chat/getting-started/try-without-a-backend) or [connect LangGraph](/docs/angular/chat/getting-started/quickstart). Both use the same `<chat [agent]="agent" />` template.
 
-## 0.4.0-rc.6
+<details className="chat-starter">
+<summary>Check your installed versions</summary>
 
-### A message that never reached the server can be sent again
+```sh title="Run in your app"
+npm ls @threadplane/angular @threadplane/core @threadplane/content
+```
 
-- On a LangGraph session, a request that failed before the server answered offered only Check status. When the check finds the message is not on the thread, the chat now says "Your message was not sent. Try again." and Retry sends it once. If the thread cannot be read when Retry runs, nothing is sent.
+Keep all direct `@threadplane/*` dependencies on the same version, including your adapter. [Choose an install command](/docs/angular/chat/getting-started/installation).
 
-### Measured history (experimental)
+</details>
 
-- An opt-in measured history keeps the reading position in long transcripts while answers stream, and message navigation reveals a loaded message by ID.
+## 0.4 previews
 
-## 0.4.0-rc.5
+<div className="chat-history">
 
-### A tool call that Stop interrupted gets an answer
+### 0.4.1-rc.0
 
-- On a LangGraph session, Stop during a tool call left the call without a result, so the next message on the thread failed. The session now writes a result for each unanswered call on the newest answer, and the chat shows such a call as Stopped, not Failed. `@threadplane/core` exports `STOPPED_TOOL_RESULT` and `isStoppedToolCall`.
+The `@json-render/core` peer moves from `^0.16.0` to `^0.24.0`. Chat keeps messages clear of docked Devtools as you resize the window.
 
-## 0.4.0-rc.4
+### 0.4.0-rc.7
 
-### A version that cannot be shown is announced
+Use `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1` to render a standalone A2UI Basic 1.0 form. The runtime validates the edited values before sending the action. Existing 0.9 and 0.9.1 integrations keep their imports in 0.4.0.
 
-- When the session refuses a version selection, the version on screen stays and the status region says "That version cannot be shown." Before, the switcher did nothing and said nothing.
+### 0.4.0-rc.6
 
-### Inline code stands out on light themes
+After a connection failure, choose **Check status**. If LangGraph confirms the message never reached the thread, [retry it](/docs/angular/chat/guides/error-handling) with the same ID. Measured history keeps your place in long conversations.
 
-- Inline code shares the code block fill and has a thin border, so it is visible on a white page. Dark themes look as they did.
+### 0.4.0-rc.5
 
-### The standalone markdown component shows code block titles
+Stopping a LangGraph run during a tool call records a result for the unanswered call. Chat shows **Stopped** and the next message can proceed.
 
-- `<threadplane-markdown>` renders the title from a fence's info string above the block, as the chat markdown does, and `<code>` carries a `language-*` class. A block without a title is unchanged.
+### 0.4.0-rc.4
 
-## 0.4.0-rc.3
+A refused version change keeps the current answer visible and announces the error. Inline code gains contrast on light themes. Standalone Markdown displays code block titles.
 
-### A stopped edit or regenerate keeps its answer
+### 0.4.0-rc.3
 
-- On a LangGraph session, Stop during an edit or a regenerate keeps the text streamed so far, and the version switcher can step to and past the stopped version.
+Stopped edits and regenerations keep the partial answer. Only the streaming row updates as tokens arrive. Resuming an AG-UI run after approval leaves the previous answer complete.
 
-### A streaming answer leaves the history alone
+### 0.4.0-rc.2
 
-- Each streamed delta updates only the row that is streaming. Earlier rows and their message controls are not rendered again, which keeps long conversations responsive.
+Edit a message and switch between versions with LangGraph `historyState: true`. Stopped answers survive a reload. Zod becomes optional. The AG-UI client peer moves to `^1.0.4`.
 
-### A resumed AG-UI run keeps the finished answer complete
+### 0.4.0-rc.1
 
-- A run resumed without a new user message, such as after an approval, no longer marks the last finished answer as streaming.
+Client tools accept Standard JSON Schema validators. If you use Zod, [upgrade to 4.2 or later](/docs/angular/chat/migrations/upgrading#upgrade-zod-to-42-or-later).
 
-## 0.4.0-rc.2
+### 0.4.0-rc.0
 
-### Edit a sent message and switch between versions
+Angular takes over dependency injection. Both adapters expose an [async session factory](/docs/angular/chat/migrations/upgrading#make-the-session-factory-async). Chat loads json-render, threads and citations on demand. [Move the affected imports](/docs/angular/chat/migrations/upgrading#move-thread-citation-and-select-imports) and [opt in to math](/docs/angular/chat/migrations/upgrading#turn-math-rendering-back-on) if you use KaTeX.
 
-- A user message has an Edit button. Editing resends the turn from that message, and with a LangGraph session that sets `historyState: true` a switcher steps between the versions of the turn. See the edit and versions guide.
+</div>
 
-### A stopped answer survives a reload
+## 0.3 releases
 
-- On a LangGraph session, the text streamed before Stop is written to the thread, so a reload keeps it and the next run knows what was said.
+These versions use `@threadplane/chat`. For an app still on that package, [check the 0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037).
 
-### zod is an optional peer
+<div className="chat-history">
 
-- `zod` is now an optional peer of `@threadplane/angular`. An application without client tools does not need it installed. An application that declares client tools with zod lists `zod` at `4.2` or later in its own dependencies.
+### 0.3.7
 
-### AG-UI client 1.0.4 or later
+Set the composer `placeholder`, project footer or status content, and clear an unsent draft with `clearDraft()`. Long drafts scroll inside the composer on mobile.
 
-- Action required for `@threadplane/ag-ui` consumers on `@ag-ui/client` 1.0.1 to 1.0.3: the peer range is now `^1.0.4`, so update the client. Earlier client releases depend on zod 3, which puts a second copy of zod in an application that uses zod 4.
+### 0.3.6
 
-## 0.4.0-rc.1
+Approvals appear in the transcript across full-page, popup and sidebar layouts. Message rows share a transcript snapshot during rendering.
 
-### zod 4.2 or later
+### 0.3.5
 
-- Breaking change for applications on zod 3.25, 4.0 or 4.1: the `zod` peer range is now `^4.2.0`. Client tool schemas describe themselves as JSON Schema through zod's own `toJSONSchema()` method, so chat no longer imports zod. A schema from an older zod throws an error that names the tool.
-- A minimal chat application with zod 4 and an AG-UI backend loads about 450 kB less JavaScript up front.
-- Client tools accept any validator that implements Standard JSON Schema.
+LangGraph matches history by message ID. Streaming text leaves unchanged tool and subagent state alone. Task controls improve keyboard navigation and bidirectional labels.
 
-## 0.4.0-rc.0
+### 0.3.4
 
-### Angular agent on the session contract
+Scrolling up during a stream keeps your place through completion. Popups and sidebars forward message actions.
 
-- Breaking change, action required for every Angular application: `provideAgent()` and `injectAgent()` move to `@threadplane/angular`, and take a `createSession` factory from the backend package. `@threadplane/langgraph` and `@threadplane/ag-ui` are framework-neutral and export `createSession()`; their Angular adapters (`LangGraphAgent`, `AgUiAgent`, `toAgent`, `LangGraphThreadsAdapter`, `mockLangGraphAgent` and their own `provideAgent`, `injectAgent` and `provideFakeAgent`) are removed. Install `@threadplane/angular` and `@threadplane/core`. See [Upgrade an integration](/docs/angular/chat/migrations/upgrading#move-to-the-session-provider).
-- The injected `Agent` is the session's snapshot fields as signals plus its commands. `isLoading()` becomes `status() === 'running'`, `interrupt()` becomes `interrupts()?.[0]`, `submit({ resume })` becomes `resume(responses)`, `regenerate(index)` takes a message `id`, `history()` becomes `checkpoints()`, `subagents()` is a list, and `events$` becomes `onCustomEvent()` and `customEvents()`.
-- Threads move to `provideThreadDirectory({ createDirectory })` and `injectThreadDirectory()` in `@threadplane/angular`, over `createLangGraphThreadDirectory()` from `@threadplane/langgraph`.
-- Testing: `provideFakeAgent()` ships in `@threadplane/angular/testing` and is re-exported by `@threadplane/angular/chat/testing`. `mockAgent()` builds an `Agent` with writable fields, and the conformance runners take a session factory.
-- Chat components keep their selectors and take the new `Agent`. `<chat-subagent-card>` and `<chat-subagents>` read the core `AgentSubagent` list.
-- LangGraph `throttle`, `historyState`, `restoreSubagents`, `rawMessages`, `transcriptNodeNames`, `subagentToolNames` and `autoLoad` are opt-in `createSession()` options, and per-run settings go under `options.run`. AG-UI `interruptTransport` defaults to `'protocol'` instead of `'auto'`.
+### 0.3.3
 
-### Math is opt in
+An inactive typing indicator takes up no space.
 
-- Breaking change for applications that render math: chat no longer imports `katex` itself, and `katex` is no longer a peer dependency. Add `provideChatMath(() => import('katex'))` from the new `@threadplane/angular/chat/math` entry point to turn math on. That entry point is small, so an application can provide math from its root configuration without loading the chat UI up front. Without it, math shows as its raw source. An application without KaTeX no longer fails under `ng serve`, where the development server had to resolve the import.
-- The chat and render entry points use `@threadplane/telemetry/browser/development`, which holds the development runtime without the opt-in PostHog service, so `posthog-js` no longer needs to resolve in applications that do not use it.
+### 0.3.2
 
-### A2UI moves to its own entry point
+Use [chatRunActivityTemplate](/docs/angular/chat/components/chat-run-activity-template) before the first assistant message and [chatInterruptTemplate](/docs/angular/chat/components/chat-interrupt-template) while the agent waits for input.
 
-- Breaking change for applications that render A2UI: every A2UI export moves from `@threadplane/angular/chat` to the new `@threadplane/angular/a2ui` entry point, which mirrors `@threadplane/react/a2ui`. `<chat>` renders A2UI through a new `[a2ui]` input, `a2uiRenderer()` from that entry point, instead of through the `[views]` catalog, which remains the json-render view registry. Without `[a2ui]`, A2UI content shows as text, and the chat UI bundles none of the A2UI code. See [Upgrade an integration](/docs/angular/chat/migrations/upgrading#move-a2ui-to-its-entry-point).
-- `ContentClassifier` exposes `a2uiSource()`, the content after the `---a2ui_JSON---` marker, instead of `a2uiSurfaces()` and `a2uiSurfaceStates()`; the renderer parses it.
-- The chat UI no longer feeds `a2ui-partial` custom events into a surface store, because nothing rendered that store. A2UI surfaces render from the message content.
+### 0.3.1
 
-### Generative UI loads on demand
+AG-UI can replay recorded events with `httpReplay`. Reloading a LangGraph thread restores reasoning and subagent cards. Chat displays tool calls that arrive without a parent message.
 
-- `<chat>` renders json-render specs, both generative UI in messages and client tool views, inside `@defer` blocks, so the renderer and `@json-render/core` load the first time a spec renders instead of with the chat UI. A minimal chat application loads about 30 percent less JavaScript before first paint. A spec shows a moment after its message while the renderer loads.
-- The render engine's view registries, state store, fallback component and devtools hook also live in `@threadplane/angular/render/registry`, which holds no json-render runtime. `@threadplane/angular/render` re-exports all of them, so existing imports keep working.
+### 0.3.0
 
-### Session factories are async
+The AG-UI adapter moves to the 1.0 protocol. Cancelled runs end as `aborted`. [chatActivityTemplate](/docs/angular/chat/components/chat-activity-template) lets you replace reasoning and tool calls for each assistant message.
 
-- Breaking change, action required for every Angular application: the `createSession` factory given to `provideAgent()` and `createAgent()` from `@threadplane/angular` must return a Promise of the session. Write `createSession: (context) => import('@threadplane/langgraph').then(({ createSession }) => createSession({ ...context, apiUrl, assistantId }))` and the backend package loads on demand, out of the application's initial bundle. An `async` arrow around a static import also works, without the bundle saving. See [Make the session factory async](/docs/angular/chat/migrations/upgrading#make-the-session-factory-async).
-- Until the first session resolves, the agent shows an empty idle conversation. During a thread switch it keeps the current thread until the new session resolves. Commands called meanwhile wait for the new session and then run on it; `stop` goes to the current session at once. When the factory rejects, the agent keeps its current session and the waiting commands reject with the same error.
-
-### Threads, citations and the select menu load on demand
-
-- Breaking change for applications that import these components directly: they move from `@threadplane/angular/chat` to new entry points. See [Move thread, citation and select imports](/docs/angular/chat/migrations/upgrading#move-thread-citation-and-select-imports).
-  - `@threadplane/angular/chat/threads`: `ChatThreadListComponent`, `ChatProjectListComponent`, `ChatOverflowMenuComponent`, `ChatConfirmDialogComponent`, `ChatSidenavComponent`, `ChatSidenavScrimComponent`, `ChatThreadSidebarComponent`, `ChatThreadRowTemplateDirective` and their types.
-  - `@threadplane/angular/chat/citations`: `ChatCitationsComponent`, `ChatCitationCardTemplateDirective`, `ChatCitationsCardComponent`, `ChatCitationPreviewComponent`, `MarkdownCitationReferenceComponent` and the citation display helpers, such as `deriveDomain()` and `citationSourceVisual()`.
-  - `@threadplane/angular/chat/select`: `ChatSelectComponent` and `ChatSelectOption`.
-  - `@threadplane/angular/chat/overlay`: `ChatOverlayOriginDirective`, `ChatConnectedOverlayDirective`, `ConnectedPosition` and `OverlayPositionResult`.
-- `<chat>` renders its thread list, its model picker and a message's citations inside `@defer` blocks, so their code loads the first time they show. A minimal chat application's initial JavaScript drops by about 73 kB. An inline citation marker shows its number as plain text until the citations code loads.
-- `CitationsResolverService` keeps its `@threadplane/angular/chat` import.
-
-## 0.3.7
-
-- Chat adds a configurable composer `placeholder`, public `clearDraft()` methods on `ChatComponent` and `ChatInputComponent`, and projected composer footer/status content.
-- Empty message-scoped tool-call groups skip unrelated grouping preparation. In the H1000 Angular regression fixture, 501 empty scopes avoid four configuration reads each during a fresh-wrapper tail update. Nonempty grouping and later live tool calls remain observable; native latency and FPS improvements have not been established.
-- Constrained textarea scrolling, mobile placeholder width, Firefox Markdown list flow, and message speaker positioning improve.
-
-## 0.3.6
-
-- Chat shares one transcript snapshot per render for previous-role and current-message bindings, avoiding repeated reads across long histories while preserving fresh and mutable message updates.
-- Chat, popup and sidebar render approvals inside their transcripts. Spacing, typography and radii follow the token scale.
-
-## 0.3.5
-
-- Full LangGraph history snapshots use indexed exact-ID reconciliation, avoiding repeated searches through the accumulated conversation.
-- Text-only streaming preserves empty tool-call and subagent state so unchanged derived state does not repeatedly invalidate historical consumers. Nonempty updates, removals and thread resets remain observable.
-- Chat task controls and accessibility improve, including running-state handling, keyboard behavior, message speaker labels and bidirectional text.
-
-## 0.3.4
-
-- Scrolling upward during a streamed reply now keeps the historical transcript in view when native scroll delivery overlaps token rendering. Later tokens and stream completion preserve that position; the native return control resumes following the latest response.
-- Popup and sidebar compositions forward their message action controls and outputs.
-
-## 0.3.3
-
-- An inactive `chat-typing-indicator` host now uses `display: none`, so it takes no layout space when the typing dots are hidden. The indicator's visibility conditions are unchanged.
-
-## 0.3.2
-
-- `chatRunActivityTemplate` renders while a run has no assistant message yet, so you can show turn-level activity during a slow first model call. It replaces the typing indicator only in that window. See [ChatRunActivityTemplate](/docs/angular/chat/components/chat-run-activity-template).
-- `chatInterruptTemplate` renders your interrupt UI at the end of the transcript while `agent.interrupt()` is pending. See [ChatInterruptTemplate](/docs/angular/chat/components/chat-interrupt-template).
-
-## 0.3.1
-
-- `@threadplane/ag-ui` takes a `replay` option, and the `httpReplay` helper rebuilds a reloaded thread from the protocol events your server recorded.
-- Reloading a LangGraph thread restores its subagent cards and reasoning.
-- An AG-UI tool call streamed without a parent message now renders inside an assistant message, and `chat.css` ships with `@threadplane/ag-ui`.
-- A `chatToolCallTemplate` projected through `<chat>` now renders.
-
-## 0.3.0
-
-### AG-UI 1.0
-
-- Breaking change, action required for `@threadplane/ag-ui` consumers: the peer range on `@ag-ui/client` and `@ag-ui/core` moves from `^0.0.59` to `^1.0.1`, so install both at `1.0.1` or later. The adapter imports validators from `@ag-ui/core/schemas`, which the 0.0.x line does not ship. The adapter also declares `protocolVersion` on every run.
-- The neutral agent contract gains an optional `usage` signal, an optional `parts` list on tool calls, and an `authoritativeIds` input to `selectPendingClientToolCalls`.
-- AG-UI cancelled run outcomes now settle as `aborted` without an error, and tool results delivered as content-part lists map to chat content blocks.
-- `@threadplane/ag-ui` exposes the raw protocol event stream as `rawEvents$`.
-
-### Chat
-
-- `chatActivityTemplate` is a per-message activity slot on `<chat>`. It replaces the reasoning pill and tool-call region of each assistant message with your own renderer. See [ChatActivityTemplate](/docs/angular/chat/components/chat-activity-template).
-- The `zod` peer range widens to `^3.25.0 || ^4.0.0`. The library imports only the `zod/v4` entry point, which both lines ship.
-- Reduced-motion support, disclosure semantics, and contrast fixes across the chat components.
+</div>
 
 ## 0.2.0
 
-### Interrupted streams
+A stream that closes without a terminal event now shows an [interruption](/docs/angular/chat/guides/error-handling). Chat offers **Retry** only when the adapter can safely repeat the request.
 
-- A stream that closes without terminal evidence is reported as an interruption rather than a completed turn, and only the recovery the adapter can prove is safe is offered. `retryable` on an interrupted `AgentError` is true only when the recovery is `retry`. See [Error Handling](/docs/angular/chat/guides/error-handling).
-
-### Adapter breaking changes
-
-- `@threadplane/langgraph`: `LangGraphClientOptions.apiKey` is removed and `defaultHeaders` is added. Send a per-user session token with `clientOptions.defaultHeaders`, and keep deployment credentials on an endpoint you own.
-- `@threadplane/ag-ui`: resume requires a pending interrupt batch and answers each native ID exactly once, and uncertain resumes require reconciliation before retry.
+LangGraph replaces `clientOptions.apiKey` with `defaultHeaders`. Keep deployment credentials on the server. AG-UI requires a pending interrupt batch and one response per interrupt ID.
 
 ## 0.1.0
 
-### First minor release
+The [first minor release](https://github.com/cacheplane/threadplane/releases/tag/v0.1.0) removes `provideChat()`, restores app-level Markdown overrides and adds `ChatComponent.scrollToBottom()`.
 
-- Releases move from patch-only bumps to minor bumps, and the six packages version in lockstep.
-- `provideChat()` is removed, app-level markdown registry overrides are fixed, and `ChatComponent` gains a public `scrollToBottom()`.
+## Early releases
 
-## 0.0.66
+<div className="chat-history">
 
-### Install telemetry
+### 0.0.66
 
-- The package now declares a peer dependency on `@threadplane/telemetry` and ships a `postinstall` step plus a `@threadplane/chat/development-install` subpath. Collection is inert in contributor workspaces and excludes automated browsers.
-- The published package surface was realigned to the Angular AI agent UI category, with a check that keeps it there.
+The chat package adds `@threadplane/telemetry` as a peer and introduces install telemetry.
 
-## 0.0.64
+### 0.0.64
 
-### Angular 22
+Angular 22 joins the [supported versions](/docs/angular/chat/getting-started/installation#prerequisites).
 
-- Angular 22 joins 20 and 21 in every peer range. See [Installation](/docs/angular/chat/getting-started/installation) for the supported majors.
+### 0.0.63
 
-## 0.0.63
+All Threadplane packages move to the MIT license. Chat drops the activation token.
 
-### MIT license
+### 0.0.58
 
-- Every Threadplane package moved to MIT for commercial and noncommercial use. `@threadplane/chat` no longer accepts or checks an activation token.
+A2UI moves to the 0.9.1 wire format with client functions, validation and data model updates.
 
-## 0.0.58
+### 0.0.57
 
-### A2UI v0.9.1
+[Client tools](/docs/angular/chat/guides/client-tools) gain continuation limits, execution guards and cancellation signals. Streaming Markdown uses the `document` input to track a reply.
 
-- `@threadplane/a2ui` migrated to the A2UI v0.9.1 stable wire format. This is a breaking protocol change: surfaces authored against the pre-1.0 draft need regenerating.
-- Client-side functions, validation checks with a client error message, and a live `sendDataModel` round-trip landed alongside the migration, together with a capabilities helper.
-- `<chat>` renders A2UI surface theme chrome, so an `agentDisplayName` and `iconUrl` on the surface show up in the rendered card. See the [A2UI guide](/docs/angular/chat/a2ui/overview).
+### 0.0.56
 
-## 0.0.57
+Citation cards distinguish source types.
 
-### Client tools
+### 0.0.54
 
-- Client-tool continuation is now batched, policy-driven, and bounded: pass `[clientToolContinuationPolicy]` to cap continuation groups per user turn and listen on `(clientToolContinuationLimit)` when the cap trips.
-- Client-tool execution claims arrived as the optional `[clientToolExecutionGuard]` input, so a non-idempotent browser tool is not executed twice, together with an abort signal passed to executing tools.
-- A client tool call is never left unanswered on the server. The `settle` / `flush` / `resolve` trio on the adapter capability keeps the thread free of a tool call with no matching result. See [Client Tools](/docs/angular/chat/guides/client-tools) and [Writing an Adapter](/docs/angular/chat/guides/writing-an-adapter).
+Markdown tables render row by row as the reply streams. Closing the sidebar cleans up its content.
 
-### Streaming lifecycle
+### 0.0.53
 
-- `<chat-streaming-md>` gained an explicit lifecycle contract driven by the atomic `[document]` input rather than a debounce. See [Markdown Rendering](/docs/angular/chat/guides/markdown).
-- Run lifecycle moved into one place across the adapters, and the library builds with Angular strict templates.
+Chat loads KaTeX on demand, groups consecutive reasoning steps and renders Material Symbols in A2UI surfaces.
 
-## 0.0.56
+### 0.0.52
 
-### Citations
+Chat classifies errors and offers **Retry** for recoverable failures. [Thread routing](/docs/angular/chat/guides/thread-routing) restores a thread from the URL. [Subagent cards](/docs/angular/chat/components/chat-subagent-card) show the full transcript.
 
-- A visual and interaction system for citations and sources, including source-type visual language on the citation cards.
+### 0.0.49
 
-## 0.0.54
+Chat adds inline citations, A2UI surfaces and [popup, sidebar and sidenav layouts](/docs/angular/chat/guides/layout-modes). Regenerate reruns a turn from the preceding question.
 
-### Streaming tables
+### 0.0.19
 
-- Markdown tables render while they stream instead of appearing as raw pipe characters. The built-in `'table'` renderer emits native `<tr>` / `<th>` / `<td>` elements so streamed rows stay attached to the same browser table.
-- `<chat-sidebar>` content layout and destroy-time cleanup were fixed.
+[Reasoning](/docs/angular/chat/components/chat-reasoning) collapses after the answer arrives. Named tool templates replace the single fallback template. Use `chatToolCallTemplate="*"` for a catch-all.
 
-## 0.0.53
+</div>
 
-### Math and reasoning
-
-- LaTeX and math render through a lazily-loaded KaTeX. `katex` is an optional peer dependency; without it, math nodes fall back to their source text.
-- Consecutive reasoning steps merge into one pill, so a multi-step agent shows a single "Thought for Ns · N steps" chip instead of a stack.
-- Message action controls are suppressed on content-less messages, keeping a bare tool call or a subagent delegation card compact.
-
-### A2UI icons
-
-- A2UI renders real Material Symbols icons rather than the icon name as text, and normalizes camelCase icon names to the snake_case ligature form.
-
-<Callout type="info" title="0.0.55, 0.0.59 through 0.0.62, and 0.0.65">
-These releases carry no user-facing `@threadplane/chat` change. They ship fixes in the adapters, test hardening, and coordinated version bumps across the publishable packages.
-</Callout>
-
-## 0.0.52
-
-### Classified errors and Retry
-
-- New structured `AgentError` on the `Agent` contract: `agent.error()` now returns an `AgentError` (or `undefined`) carrying a machine-readable `kind` (`connection` | `auth` | `server` | `interrupted` | `aborted`), a `retryable` flag, an optional HTTP `status`, and the original `cause`. Both adapters normalize raw failures through `toAgentError()`.
-- New `agent.retry()` action re-runs the last request and clears `error`. The built-in `<chat-error>` primitive (auto-rendered by `<chat>`) shows cause-specific copy and a **Retry** button whenever `error.retryable` is true.
-- New exports from `@threadplane/chat`: `AgentError`, `AgentErrorKind`, `toAgentError`, `isAbortError`, `AGENT_ERROR_MESSAGES`, plus `ChatErrorComponent` and `extractErrorMessage`. See [Error Handling](/docs/angular/chat/guides/error-handling).
-
-### Thread routing
-
-- New `injectThreadRouting()` helper binds an app-owned active-thread signal to the Angular Router — restoring the thread id from the URL on load, stamping changes back into the URL, and treating a bare URL as the welcome state, with no `localStorage`. See [Thread Routing](/docs/angular/chat/guides/thread-routing).
-
-### Subagent cards
-
-- `<chat-subagent-card>` now renders the subagent's **full transcript** — every message as streaming markdown, with reasoning and the subagent's own tool-call cards — instead of only the latest message. Cards are inline and persistent, auto-expand while running, and collapse on completion. See [ChatSubagentCard](/docs/angular/chat/components/chat-subagent-card).
-
-### TypeScript DX
-
-- Strict-safe, fully typed authoring surface for client tools, `view`, and `ask`, plus typed agent dependency injection. New type helpers exported from `@threadplane/chat`: `ToolArgs`, `ViewProps`, `AgentRef` / `createAgentRef`, and the `StandardSchemaV1` inference aliases.
-
-## 0.0.49
-
-### Citations
-
-- New `<chat-citations>` primitive renders a message's `citations` list, with `chatCitationCardTemplate` for per-citation card customization and `CitationsResolverService` for resolving `[^id]` markers against the citation list. Adapters populate `Message.citations`; `@threadplane/langgraph` exposes `extractCitations()`.
-
-### A2UI
-
-- New A2UI surface rendering: `<a2ui-surface>` plus the `a2uiBasicCatalog` of catalog components (text field, checkbox, button, multiple choice, slider, date/time, card, row, column, list, modal, tabs, and more) for agent-driven generative UI. Compose custom catalogs with `withViews`.
-
-### Layout compositions
-
-- New layout compositions: `<chat-sidenav>` (collapsible side panel), `<chat-popup>` (floating launcher), and `<chat-sidebar>` (docked rail). See [Layout Modes](/docs/angular/chat/guides/layout-modes).
-
-### Agent contract
-
-- New `regenerate(assistantMessageIndex)` action on the `Agent` contract. Discards the assistant message at the given index and everything after it, then re-runs against the preceding user message. Surfaced as the `(regenerate)` output on `<chat>`.
-
-## 0.0.19
-
-### Reasoning
-
-- New `<chat-reasoning>` primitive renders model reasoning content as a "Thinking…" / "Thought for Ns" pill, default-collapsed once streaming completes. Auto-rendered by `<chat>` when `Message.reasoning` is populated.
-- New `Message.reasoning` and `Message.reasoningDurationMs` optional fields on the shared agent contract. Both adapters populate them: `@threadplane/langgraph` from `{type:'reasoning'}` / `{type:'thinking'}` content blocks, `@threadplane/ag-ui` from `REASONING_MESSAGE_*` events.
-
-### Tool-call templates
-
-- New `chatToolCallTemplate` directive registers per-tool-name templates inside `<chat-tool-calls>`. A literal `"*"` registers a wildcard catch-all.
-- `<chat-tool-calls>` `[grouping]="'auto'"` (the default) auto-collapses sequential same-name tool calls into a labeled strip ("Searched 5 sites"). Pass `[grouping]="'none'"` to opt out.
-- The legacy single-`<ng-template>` fallback inside `<chat-tool-calls>` is removed in favor of the named-template registry. Consumers wanting a catch-all use `chatToolCallTemplate="*"`.
-- `<chat-tool-call-card>` defaults to collapsed when `complete`. Pass `[defaultCollapsed]="false"` for always-expanded.
-- New status pill (running spinner / done check / error glyph) with consistent visual chrome.
+<CardGroup cols={3}>
+  <Card title="Installation" href="/docs/angular/chat/getting-started/installation">
+    Check your Angular app and install matching packages.
+  </Card>
+  <Card title="Upgrade guide" href="/docs/angular/chat/migrations/upgrading">
+    Move your providers and update imports.
+  </Card>
+  <Card title="All releases" href="https://github.com/cacheplane/threadplane/releases" external>
+    Read the full notes for every Threadplane package.
+  </Card>
+</CardGroup>

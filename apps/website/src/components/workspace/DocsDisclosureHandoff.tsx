@@ -9,6 +9,7 @@ interface DisclosureState {
 
 export interface DocsDisclosureSnapshot {
   readonly pending: Map<number, DisclosureState>;
+  readonly choices: Map<string, string>;
 }
 
 /** Both trees render the same docsSlot, so document order identifies disclosures. */
@@ -16,8 +17,17 @@ export function captureDocsDisclosures(
   host: HTMLElement
 ): DocsDisclosureSnapshot | null {
   const disclosures = Array.from(host.querySelectorAll('details'));
-  if (!disclosures.length) return null;
+  // Only opt-in, uncontrolled radio groups can be restored via the DOM.
+  const choices = new Map<string, string>();
+  for (const input of host.querySelectorAll<HTMLInputElement>(
+    'fieldset[data-docs-choice] input[type="radio"]:checked'
+  )) {
+    const key = input.closest('fieldset')?.dataset.docsChoice;
+    if (key && !input.defaultChecked) choices.set(key, input.value);
+  }
+  if (!disclosures.length && !choices.size) return null;
   return {
+    choices,
     pending: new Map(
       disclosures.map((element, index) => [
         index,
@@ -41,7 +51,8 @@ export function DocsDisclosureHandoff({
   const hostRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const host = hostRef.current;
-    if (!host || !snapshot.pending.size) return undefined;
+    const pending = () => snapshot.pending.size || snapshot.choices.size;
+    if (!host || !pending()) return undefined;
     let observer: MutationObserver | undefined;
     const restore = () => {
       const disclosures = host.querySelectorAll('details');
@@ -57,10 +68,20 @@ export function DocsDisclosureHandoff({
         element.open = state.open;
         snapshot.pending.delete(index);
       }
-      if (!snapshot.pending.size) observer?.disconnect();
+      if (snapshot.choices.size) {
+        for (const input of host.querySelectorAll<HTMLInputElement>(
+          'fieldset[data-docs-choice] input[type="radio"]'
+        )) {
+          const key = input.closest('fieldset')?.dataset.docsChoice;
+          if (!key || snapshot.choices.get(key) !== input.value) continue;
+          input.checked = true;
+          snapshot.choices.delete(key);
+        }
+      }
+      if (!pending()) observer?.disconnect();
     };
     restore();
-    if (snapshot.pending.size) {
+    if (pending()) {
       // Streamed MDX can reveal its article after the workspace itself mounts.
       observer = new MutationObserver(restore);
       observer.observe(host, { childList: true, subtree: true });

@@ -1,122 +1,281 @@
 ---
 title: Installation
-description: Install Threadplane in a React 19 app, load the chat styles, and choose the adapter for your server.
+description: Install Threadplane in React 19, check your package versions, and send a message locally or through LangGraph or AG-UI.
 ---
 
 # Install Threadplane for React
 
-If you'd like to [try out Chat](/docs/react/getting-started/quickstart), you'll need three packages.
-You can add an adapter when you're ready to connect to your server.
+Use React and React DOM `^19.2.4` with TypeScript. Choose **Local** to try chat without a server.
 
-The commands here install stable `0.4.0`. For interactive answers in `0.5.0-rc.6`, use the [Answer UI install command](/docs/react/render/guides/answer-ui#install-the-matching-packages).
+<ChatInstall>
 
-| Package | What we'll use it for |
-| --- | --- |
-| `@threadplane/react` | Components, hooks, and styles |
-| `@threadplane/core` | The session contract and the fake we'll use for testing |
-| `@threadplane/content` | Messages, Markdown, and generated content |
+<div data-install-path="local">
 
-## Install the packages
-
-Let's start with a React and TypeScript app.
-We'll use Vite in the [quickstart](/docs/react/getting-started/quickstart).
-
-<Steps>
-<Step title="Check your React version">
-
-Run the following from your application directory.
-
-~~~sh
-npm ls react react-dom
-~~~
-
-Both React and React DOM need to satisfy `^19.2.4`.
-If you're using an earlier version of React 19, update both packages and their types together.
-
-~~~sh
-npm install react@^19.2.4 react-dom@^19.2.4
-npm install -D @types/react@19 @types/react-dom@19
-~~~
-
-</Step>
-<Step title="Install Threadplane">
-
-~~~sh
+```sh title="Install · Local"
 npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
-~~~
+```
 
-Why specify the version three times?
-The React package requires the same version of core and content.
-When you upgrade, update all three in the same install and commit your lockfile.
-
-</Step>
-<Step title="Check the installed packages">
-
-~~~sh
+```sh title="Check versions"
 npm ls @threadplane/react @threadplane/core @threadplane/content
-~~~
+```
 
-Look for `0.4.0` next to each package.
-If you're switching from a local build, check the [upgrade guide](/docs/react/chat/migrations/upgrading) for any file references you need to remove.
+</div>
 
-</Step>
-</Steps>
+<div data-install-path="langgraph">
 
-## Where do I import Chat?
+```sh title="Install · LangGraph"
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/langgraph@0.4.0
+```
 
-~~~tsx
-import type { AgentSession } from '@threadplane/core';
+```sh title="Check versions"
+npm ls @threadplane/react @threadplane/core @threadplane/content @threadplane/langgraph
+```
+
+</div>
+
+<div data-install-path="ag-ui">
+
+```sh title="Install · AG-UI"
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/ag-ui@0.4.0
+```
+
+```sh title="Check versions"
+npm ls @threadplane/react @threadplane/core @threadplane/content @threadplane/ag-ui
+```
+
+</div>
+
+</ChatInstall>
+
+Check for `0.4.0` next to each package and commit the lockfile. [Compare adapters](/docs/choosing-an-adapter).
+
+## Send a message
+
+In Vite, clear the starter styles in `src/index.css` and replace `src/App.tsx`. Run `npm run dev`.
+
+<div data-install-path="local">
+
+Send **Plan a day in Portland** here or in your app. Each question gets the same reply.
+
+<div className="qs-example">
+
+```tsx {6-14} title="src/App.tsx"
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
-export function TripPlanner({ session }: { session: AgentSession }) {
-  return <Chat session={session} />;
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      fake.stream({
+        text: 'Start at Powell’s Books. Walk to the food carts.',
+      }).complete();
+    },
+  }).session;
 }
-~~~
 
-`@threadplane/react/chat` is an import path in the package we just installed.
-Import the CSS once near the root of your application.
-Here we passed in a session, so the caller is responsible for disposing of it.
-In the [quickstart](/docs/react/getting-started/quickstart) we'll let `AgentProvider` handle that for us.
+export default function App() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={createSession}>
+        <Chat />
+      </AgentProvider>
+    </main>
+  );
+}
+```
 
-## Add an adapter
+<InstallChatPreview framework="react" />
 
-You can try [two messages without a backend](/docs/react/chat/getting-started/try-without-a-backend) with what we've installed so far.
-When you're ready to connect your agent, run the command for your server.
+</div>
 
-~~~sh
-# LangGraph
+`createFakeAgentSession` supplies the reply. `AgentProvider` gives `Chat` the session and disposes of it on unmount. [Try a slow reply and an error](/docs/react/chat/getting-started/try-without-a-backend).
+
+</div>
+
+<div data-install-path="langgraph">
+
+Start the example graph or set `apiUrl` and `assistantId` to match your server. Send **Plan a weekend in Portland.**
+
+<details className="chat-starter">
+<summary>Run the Portland graph without a model key</summary>
+
+Save both files in an empty folder. In a second terminal, use [uv](https://docs.astral.sh/uv/getting-started/installation/) to start LangGraph from that folder.
+
+<div className="chat-downloads">
+  <a className="qs-download" href="/quickstart/trip/graph.py" download="graph.py">Download graph.py</a>
+  <a className="qs-download" href="/quickstart/trip/langgraph.json" download="langgraph.json">Download langgraph.json</a>
+</div>
+
+```sh title="Start LangGraph"
+uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
+```
+
+The `trip` graph counts questions in a thread. The first answer is **Suggestion 1: Powell’s Books.**
+
+</details>
+
+<div className="qs-example">
+
+```tsx {9-13} title="src/App.tsx"
+import {
+  AgentProvider,
+  type AgentSessionFactoryContext,
+} from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function openSession(context: AgentSessionFactoryContext) {
+  const { createSession } = await import('@threadplane/langgraph');
+  return createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
+}
+
+export default function App() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={openSession}>
+        <Chat />
+      </AgentProvider>
+    </main>
+  );
+}
+```
+
+<img src="/screenshots/quickstart/react-trip-first.png" width="832" height="800" loading="lazy" alt="The Portland graph answers in React chat with Suggestion 1: Powell’s Books." />
+
+</div>
+
+Filter the **Network** panel by `runs/stream`. Send a follow-up and [compare the thread IDs](/docs/react/chat/getting-started/quickstart#send-two-messages). Passing `...context` lets the adapter reuse the thread.
+
+</div>
+
+<div data-install-path="ag-ui">
+
+Start the example agent or set `url` to your AG-UI endpoint. Ask **Where should I start a day in Portland?**
+
+<details className="chat-starter">
+<summary>Run the example agent with an OpenAI key</summary>
+
+Save <a href="/quickstart/agent.py" download="agent.py">agent.py</a> in an empty folder. In a second terminal, run it there with [uv](https://docs.astral.sh/uv/getting-started/installation/).
+
+```sh title="Start the agent"
+uv run agent.py
+```
+
+Enter your model ID and API key when prompted. Requests use your OpenAI account. Open your app on port `5173` so the browser can reach the example agent.
+
+</details>
+
+<div className="qs-example">
+
+```tsx {9-12} title="src/App.tsx"
+import {
+  AgentProvider,
+  type AgentSessionFactoryContext,
+} from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function openSession(context: AgentSessionFactoryContext) {
+  const { createSession } = await import('@threadplane/ag-ui');
+  return createSession({
+    ...context,
+    url: 'http://127.0.0.1:8000/agent',
+  });
+}
+
+export default function App() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={openSession}>
+        <Chat />
+      </AgentProvider>
+    </main>
+  );
+}
+```
+
+<QuickstartRecording framework="react" />
+
+</div>
+
+In **Network**, look for a `POST` to `/agent`. Watch the [AG-UI events](/docs/react/ag-ui/getting-started/quickstart) update one assistant message. Your model may suggest a different stop.
+
+</div>
+
+## Prerequisites
+
+React and React DOM must both satisfy `^19.2.4`.
+
+```sh title="Check React and React DOM"
+npm ls react react-dom
+```
+
+<details className="chat-starter">
+<summary>Upgrading from an earlier React 19 release?</summary>
+
+Update React, React DOM and their types together.
+
+```sh title="Update React 19"
+npm install react@^19.2.4 react-dom@^19.2.4
+npm install -D @types/react@19 @types/react-dom@19
+```
+
+Switching from a local build? [Remove file references](/docs/react/chat/migrations/upgrading) before you install.
+
+</details>
+
+## Add to an existing chat
+
+Already installed `@threadplane/react`, `@threadplane/core` and `@threadplane/content` at `0.4.0`? Add just the adapter for your server.
+
+```sh title="LangGraph"
 npm install --save-exact @threadplane/langgraph@0.4.0
+```
 
-# AG-UI
+```sh title="AG-UI"
 npm install --save-exact @threadplane/ag-ui@0.4.0
-~~~
+```
 
-For A2UI on stable 0.4.0, install the matching protocol package. For native A2UI 1.0 in Chat, use the [prerelease install command](/docs/react/a2ui/getting-started/quickstart) instead.
+If the agent sends A2UI surfaces, add the matching protocol package.
 
-~~~sh
+```sh title="A2UI on 0.4.0"
 npm install --save-exact @threadplane/a2ui@0.4.0
-~~~
+```
 
-- [LangGraph](/docs/react/langgraph/getting-started/installation) needs a deployment URL and an assistant ID.
-- [AG-UI](/docs/react/ag-ui/getting-started/installation) needs an agent endpoint or a supplied agent.
-- [A2UI](/docs/react/a2ui/getting-started/quickstart) lets you work with surface messages.
+For a working app with a server proxy, [run the native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native#setup-and-commands).
 
-## Run the example app
+Threadplane is MIT-licensed. No registration or license key is required.
 
-Already have a LangGraph server?
-Run the [native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native) from the root of the Threadplane repository on macOS or Linux.
+For `0.5.0-rc.6`, use the matching packages for [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) or [Google A2UI](/docs/react/a2ui/getting-started/quickstart).
 
-~~~sh
-npm ci
-export NATIVE_LANGGRAPH_URL='http://127.0.0.1:2024'
-export NATIVE_ASSISTANT_ID='chat'
-npx nx serve native-conversation-react --configuration=development --port=4301
-~~~
+## Troubleshooting
 
-Before deploying, configure your own same-origin proxy.
-Keep credentials such as `NATIVE_LANGGRAPH_API_KEY` on the server, allow the response to stream, and verify that you can send a second message and stop a run.
+| Symptom | What to check |
+| --- | --- |
+| npm reports `ERESOLVE` | Check React and React DOM. Use the same release for all three Threadplane packages. |
+| The chat has no styles | Import `@threadplane/react/chat/styles.css` once at the root. The `/chat` import ships with `@threadplane/react`. |
+| Chat has no session | Wrap `Chat` in `AgentProvider` or pass a `session` prop and dispose of the session yourself. |
+| The request returns `404` | Check the LangGraph URL and assistant ID or the full AG-UI endpoint path. |
+| The whole answer arrives at once | The Portland graph sends a single reply. For a streaming agent, check whether your proxy buffers the response. |
 
-<Callout type="warning" title="Keep your key on the server">
-A `VITE_` environment variable is visible to the browser.
-</Callout>
+Keep provider keys on the server. Vite exposes `VITE_` variables to the browser.
+
+## What can I try next?
+
+<CardGroup cols={3}>
+  <Card title="Local chat" href="/docs/react/chat/getting-started/try-without-a-backend">
+    Stop a reply midstream and test the result.
+  </Card>
+  <Card title="LangGraph" href="/docs/react/chat/getting-started/quickstart">
+    Send two messages and reopen the thread on refresh.
+  </Card>
+  <Card title="AG-UI" href="/docs/react/ag-ui/getting-started/quickstart">
+    Follow one run from the request to the last event.
+  </Card>
+</CardGroup>

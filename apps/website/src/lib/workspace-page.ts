@@ -21,6 +21,7 @@ import { resolveNarrativeDocument } from './docs-catalog';
 import type { ExampleCodeContext } from './example-code';
 import { createElement, type ReactNode } from 'react';
 import { DocsExamples } from '../components/workspace/DocsExamples';
+import { LocalChatRun } from '../components/docs/chat/ChatOverview';
 import { GeneratedApiMode } from '../components/docs/api/GeneratedApiMode';
 import { getDocsExamples } from './docs-examples';
 import { packDocsExamples } from './docs-examples-wire';
@@ -37,9 +38,20 @@ export interface WebsiteWorkspacePageModel extends WebsiteWorkspaceVariant {
   readonly apiSlot: ReactNode;
 }
 
-function isQuickstart(document: ReturnType<typeof parseDocsNarrativePath>) {
-  return document?.scope === 'framework' &&
-    document.slug.join('/') === 'getting-started/quickstart';
+// These articles share a guide's Run example while keeping their own URLs,
+// titles and framework switcher. The source files belong to the guide.
+function borrowedRuntimeSlug(document: ReturnType<typeof parseDocsNarrativePath>) {
+  if (document?.scope !== 'framework') return undefined;
+  switch (document.slug.join('/')) {
+    case 'getting-started/quickstart':
+      return ['ag-ui', 'reference', 'event-mapping'];
+    case 'chat/getting-started/introduction':
+      return ['chat', 'concepts', 'message-model'];
+    case 'chat/getting-started/quickstart':
+      return ['langgraph', 'guides', 'streaming'];
+    default:
+      return undefined;
+  }
 }
 
 export function getWebsiteDocumentResolution(options: {
@@ -49,15 +61,9 @@ export function getWebsiteDocumentResolution(options: {
   const document = parseDocsNarrativePath(options.docsPath);
   const frontend =
     document?.scope === 'framework' ? document.framework : 'angular';
-  // Event Mapping owns the streaming lesson. Borrow its runtime while keeping
-  // the quickstart URL, page title and framework switcher on this article.
-  const quickstart = isQuickstart(document);
-  const examplePath = quickstart
-    ? docsNarrativeHref({
-        scope: 'framework',
-        framework: frontend,
-        slug: ['ag-ui', 'reference', 'event-mapping'],
-      })
+  const borrowedSlug = borrowedRuntimeSlug(document);
+  const examplePath = borrowedSlug
+    ? docsNarrativeHref({ scope: 'framework', framework: frontend, slug: borrowedSlug })
     : options.docsPath;
   let resolution = resolveDocsWorkspace(examplePath, options.title);
   if (resolution.kind === 'mapped') {
@@ -76,10 +82,10 @@ export function getWebsiteDocumentResolution(options: {
             frontend === 'react'
               ? `${resolution.identity.id}:react`
               : resolution.identity.id,
-          title: quickstart
+          title: borrowedSlug
             ? options.title
             : frontend === 'react' ? descriptor.title : resolution.identity.title,
-          availableModes: modes.filter((mode) => !quickstart || mode !== 'Code'),
+          availableModes: modes.filter((mode) => !borrowedSlug || mode !== 'Code'),
         },
       };
     } else if (frontend === 'react') {
@@ -94,6 +100,13 @@ export function getWebsiteDocumentResolution(options: {
   return resolution;
 }
 
+const localRepliesByGuide = new Map<string, 'slow' | 'instant' | 'answers'>([
+  ['chat/getting-started/try-without-a-backend', 'slow'],
+  ['chat/getting-started/coding-agents', 'instant'],
+  ['chat/getting-started/installation', 'instant'],
+  ['chat/getting-started/changelog', 'answers'],
+]);
+
 export async function getWebsiteWorkspacePage(options: {
   docsPath: string;
   title: string;
@@ -106,8 +119,9 @@ export async function getWebsiteWorkspacePage(options: {
       ? document.framework
       : options.framework ?? 'angular';
   const example = getWorkspacePresentation(resolution, frontend);
-  // The streaming lesson's files describe a different app from the tutorial.
-  const presentation = isQuickstart(document) && example.kind === 'capability'
+  const slug = document?.scope === 'framework' ? document.slug.join('/') : '';
+  const localReply = localRepliesByGuide.get(slug);
+  const presentation = borrowedRuntimeSlug(document) && example.kind === 'capability'
     ? { ...example, codeAssetPaths: [], backendAssetPaths: [], promptAssetPaths: [] }
     : example;
 
@@ -115,14 +129,19 @@ export async function getWebsiteWorkspacePage(options: {
     resolution,
     presentation,
     contentBundle: await getContentBundle(presentation),
-    // Sent as catalog positions and titles: the browser already holds the
-    // catalog, and whole records would repeat it in every docs page.
-    runFallbackSlot: createElement(DocsExamples, {
-      key: options.docsPath,
-      examples: packDocsExamples(getDocsExamples()),
-      framework:
-        document?.scope === 'framework' ? frontend : options.framework ?? 'all',
-    }),
+    runFallbackSlot:
+      localReply
+        ? createElement(LocalChatRun, {
+            key: options.docsPath,
+            framework: frontend,
+            initialReply: localReply,
+          })
+        : createElement(DocsExamples, {
+            key: options.docsPath,
+            // The browser already holds the catalog. Send positions and titles only.
+            examples: packDocsExamples(getDocsExamples()),
+            framework: document?.scope === 'framework' ? frontend : options.framework ?? 'all',
+          }),
     apiSlot: createElement(GeneratedApiMode, { docsPath: options.docsPath }),
     // The shell reads the tree for one thing on a docs route: to find the
     // mapped capability's own entry. Its sibling list belongs to a navigation

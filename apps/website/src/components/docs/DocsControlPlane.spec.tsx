@@ -12,7 +12,7 @@ import { DocsContextContent } from './DocsControlPlane';
 import { declarationsFor } from '../../styles/style-contract';
 
 const LIBRARY_TITLES = [
-  'Chat and conversations', 'Vercel json-render', 'Google A2UI',
+  'Chat and threads', 'Vercel json-render', 'Google A2UI',
   'Intelligent Answer UI', 'Middleware', 'Runtimes', 'Deep Agents',
 ];
 
@@ -362,7 +362,7 @@ describe('DocsContextContent', () => {
     const selected = screen.getByRole('menuitemradio', { name: /AG-UI/ });
     expect(document.activeElement).toBe(selected);
     fireEvent.keyDown(selected, { key: 'c' });
-    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Chat and conversations' }));
+    expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Chat and threads' }));
     fireEvent.keyDown(document.activeElement as HTMLElement, { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'AG-UI' }));

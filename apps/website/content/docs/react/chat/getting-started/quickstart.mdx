@@ -1,121 +1,155 @@
 ---
 title: Quickstart
-description: Connect AgentProvider and Chat to LangGraph, send two questions in one thread and reuse a session you already have.
+description: Connect React chat to LangGraph, send two messages on one thread and bring the conversation back after a refresh. Run the example locally without a model key.
 ---
 
 # Connect a React chat to LangGraph
 
-Let's connect the [Portland trip planner](/docs/react/getting-started/quickstart) to a running agent.
+Why does the same question get two different answers? Compare **Follow-up** and **After refresh**.
 
-[Browse the Chat component gallery](/docs/galleries/chat) to compare Angular and React examples.
+<ChatThreadReplay framework="react" />
 
-## Goals
+## Install Threadplane
 
-1. Create a LangGraph session when the chat mounts.
-2. Ask a follow-up question in the same conversation.
-3. Use an existing session when your app already manages one.
+Start with a TypeScript app using React and React DOM `^19.2.4`. Install the [chat package](/docs/react/chat/getting-started/installation) and the LangGraph adapter in your app.
 
-## What do I need?
+```sh
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/langgraph@0.4.0
+```
 
-Start with a React and TypeScript app and [install the LangGraph adapter](/docs/react/langgraph/getting-started/installation).
-I'll use Vite's `src/App.tsx` and leave its client types in place for the CSS import.
+Already running LangGraph? [Connect the chat](#connect-the-chat) with your server URL and assistant ID. For an AG-UI server, use the [AG-UI quickstart](/docs/react/ag-ui/getting-started/quickstart).
 
-You'll need an assistant named `chat` and a route on your server that forwards `/api` to your LangGraph deployment.
-Substitute your route and assistant ID below.
-Keep the deployment key on the server and make sure the proxy forwards streamed responses as they arrive.
+## Start LangGraph
 
-<Callout type="tip" title="No backend yet?">
-If you don't have a backend yet, [try the same UI locally](/docs/react/chat/getting-started/try-without-a-backend).
-</Callout>
+The `trip` graph counts questions in a thread. It suggests Powell’s Books first and Cannon Beach next, regardless of what you ask. You can test thread history without a model or an API key.
 
-## How do I connect the agent?
+Save both files in an empty directory. Use Python 3.12 and `uv` to run the graph.
 
-Replace `src/App.tsx` with the following.
+<div className="chat-downloads">
+  <a className="qs-download" href="/quickstart/trip/graph.py" download="graph.py">Download graph.py</a>
+  <a className="qs-download" href="/quickstart/trip/langgraph.json" download="langgraph.json">Download langgraph.json</a>
+</div>
 
-~~~tsx
+Run this command in that directory. Leave the server running.
+
+```sh
+uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
+```
+
+The `trip` key in `langgraph.json` is the `assistantId`. The server listens at `http://localhost:2024`.
+
+## Connect the chat
+
+In a Vite app, clear the starter styles in `src/index.css` and replace `src/App.tsx`. Import the chat stylesheet once.
+
+```tsx {8-10,17-19} title="src/App.tsx"
 import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
 async function createTripSession(context: AgentSessionFactoryContext) {
   const { createSession } = await import('@threadplane/langgraph');
-  return createSession({ ...context, apiUrl: '/api', assistantId: 'chat' });
+  return createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'trip',
+  });
 }
 
 export default function App() {
   return (
     <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
       <AgentProvider createSession={createTripSession}>
-        <Chat welcome placeholder="Where would you like to go?" runStatus />
+        <Chat />
       </AgentProvider>
     </main>
   );
 }
-~~~
+```
 
-`AgentProvider` calls our function after it mounts.
-The context includes the selected `threadId` and an `onThreadId` callback for a newly created thread.
-`Chat` reads the session from the nearest provider.
-Import the stylesheet once for the standard appearance.
+`Chat` reads the session from the nearest `AgentProvider`. The provider disposes of it when it unmounts.
 
-## What happens when I press Enter?
+<details className="chat-starter">
+<summary>Already manage your own session?</summary>
 
-<Steps>
-<Step title="Send a question">
+Pass it directly to `Chat`. An explicit session takes precedence over the provider. Your app disposes of it.
 
-Start your app with `npm run dev` if you're using Vite.
-Type **Plan a weekend in Portland.** and press Enter.
-You should see your question, a waiting indicator and then the assistant's answer.
-The exact itinerary depends on your agent.
-
-</Step>
-<Step title="Compare the thread IDs">
-
-Ask **What if it rains on Saturday?**
-Look at the requests in the Network tab of your browser's developer tools.
-The second run should use the same thread ID as the first.
-
-</Step>
-<Step title="Stop the response">
-
-Try **Stop** during a longer answer.
-Check that the partial text stays visible and the composer offers **Send** again.
-Refresh the page and you'll start a new conversation until you [save and restore the thread ID](/docs/react/chat/guides/thread-routing).
-
-</Step>
-</Steps>
-
-## What if I already have a session?
-
-Pass it directly to `Chat`.
-
-~~~tsx
+```tsx {6} title="src/TripPlanner.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
 export function TripPlanner({ session }: { session: AgentSession }) {
-  return <Chat session={session} welcome placeholder="Where would you like to go?" runStatus />;
+  return <Chat session={session} />;
 }
-~~~
+```
 
-An explicit `session` takes precedence even inside a provider.
-Your app disposes that session when it's done using it.
-The provider disposes the sessions its own factory creates.
+</details>
 
-## Conclusion
+Pass `...context` to `createSession`. It carries the selected `threadId` and the `onThreadId` callback that reports a newly created thread.
 
-You can change how you connect to the backend and keep the same `Chat`.
-Before shipping, check access to saved threads, test [recovery after a lost connection](/docs/react/chat/guides/error-handling) and verify streaming through your production proxy.
-Follow one response through the [messages example](/docs/react/chat/concepts/message-model), then try [rendering your own row](/docs/react/chat/components/chat-message-list).
+## Send two messages
 
-## What's next?
+In a second terminal, run `npm run dev` in your app. Open the URL it prints. In your browser’s **Network** panel, filter by `runs/stream`.
 
-<CardGroup cols={2}>
-  <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
-    Replace one part of a message while keeping the rest of the UI.
+<Steps>
+<Step title="Send the first message">
+
+Send **Plan a weekend in Portland.** You should see **Suggestion 1: Powell's Books.** LangGraph creates the thread on the first send.
+
+</Step>
+<Step title="Ask a follow-up">
+
+Send **Can we spend Sunday at the coast?** You should see **Suggestion 2: Cannon Beach.** Compare the two `POST /threads/{id}/runs/stream` requests. Both use the same ID.
+
+</Step>
+<Step title="Refresh and ask again">
+
+Refresh the tab. Send the coast question again. Back to **Suggestion 1**? The server still has your trip, but the app started a new thread.
+
+</Step>
+</Steps>
+
+## Keep the thread on refresh
+
+Save the ID in `sessionStorage` for this tab. Add this above `App` in `src/App.tsx`.
+
+```ts title="src/App.tsx"
+const trip = {
+  threadId: sessionStorage.getItem('trip'),
+  onThreadId: (id: string) => sessionStorage.setItem('trip', id),
+};
+```
+
+Change the opening tag to `<AgentProvider {...trip} createSession={createTripSession}>`. Add `autoLoad: true` next to `assistantId` in the LangGraph session options.
+
+Start with a blank tab. Send **Plan a weekend in Portland.** In **Network**, change the filter to `history` and refresh. Look for `POST /threads/{id}/history`. The first answer should reappear before you send anything.
+
+Ask about the coast again. This time you should get **Suggestion 2**.
+
+For more than one trip, [put the thread ID in the URL](/docs/react/chat/guides/thread-routing). In production, keep credentials on the server and check access to each thread.
+
+<Callout type="info" title="Try a streaming reply">
+  The local graph returns the whole answer at once. In the hosted example, ask **Plan a weekend in Portland, Oregon.** Press **Stop** while the answer streams. Choose **New conversation** to send another message.
+
+  <CalloutActions>
+    <CalloutAction href="/docs/react/langgraph/guides/streaming?mode=run">Run the example</CalloutAction>
+    <CalloutAction variant="secondary" href="/docs/react/langgraph/guides/streaming?mode=code">View source</CalloutAction>
+  </CalloutActions>
+</Callout>
+
+## What can I build next?
+
+Open the [messages example](/docs/react/chat/concepts/message-model) to build your own composer, or [browse the Chat component gallery](/docs/galleries/chat) for React examples.
+
+<CardGroup cols={3}>
+  <Card title="Tool results" href="/docs/react/getting-started/quickstart#create-a-client-tool">
+    Show a saved café as a card in the conversation.
   </Card>
-  <Card title="Style the conversation" href="/docs/react/chat/guides/theming">
-    Try the same chat in a light and a dark theme.
+  <Card title="Thread history" href="/docs/react/langgraph/guides/persistence">
+    Open a saved trip and load its messages.
+  </Card>
+  <Card title="Going to production" href="/docs/react/chat/getting-started/installation">
+    Check [Installation](/docs/react/chat/getting-started/installation) and [Agent deployment](/docs/react/langgraph/guides/deployment) before connecting your server.
   </Card>
 </CardGroup>

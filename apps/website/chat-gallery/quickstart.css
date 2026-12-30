@@ -1,5 +1,6 @@
 tp-quickstart-chat,
 tp-quickstart-chat > .native,
+tp-quickstart-chat .local-conversation > .native,
 tp-quickstart-chat quickstart-conversation {
   display: block;
   width: 100%;
@@ -17,7 +18,7 @@ tp-quickstart-chat {
   overflow-wrap: anywhere;
 }
 
-tp-quickstart-chat > .native {
+tp-quickstart-chat .native {
   --tp-chat-color-scheme: light;
   --tplane-chat-internal-scheme: light;
   --tplane-chat-font-family: var(--font-sans, system-ui), sans-serif;

@@ -149,6 +149,30 @@ describe('initial docs article handoff', () => {
     await waitFor(() => expect(screen.getByRole('link')).not.toBe(link));
   });
 
+  it('keeps an install choice made before the workspace takes over', async () => {
+    const release = renderPendingWorkspace(
+      <fieldset data-docs-choice="chat-install">
+        <input type="radio" name="setup" value="local" defaultChecked />
+        <input
+          type="radio"
+          name="setup"
+          value="langgraph"
+          aria-label="LangGraph"
+        />
+      </fieldset>
+    );
+    const selected = () =>
+      screen.getByRole<HTMLInputElement>('radio', { name: 'LangGraph' });
+    const radio = selected();
+    fireEvent.pointerDown(radio);
+    await act(async () => release());
+    expect(selected()).toBe(radio);
+    fireEvent.pointerUp(radio);
+    fireEvent.click(radio);
+    await waitFor(() => expect(selected()).not.toBe(radio));
+    expect(selected().checked).toBe(true);
+  });
+
   it.each(['pointer', 'keyboard'])(
     'recaptures a disclosure opened by %s while the workspace is rendering',
     async (input) => {

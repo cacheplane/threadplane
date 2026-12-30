@@ -1,124 +1,194 @@
 ---
-description: Choose a complete chat window or compose a message list, input and tool views. See how Angular signals connect the UI to your agent.
+title: Overview
+description: Try Angular chat, add a live message count and switch to a read-only transcript. Pick a layout and render a tool result with your own component.
 ---
 
-# Angular chat components and architecture
+# Chat and threads in Angular
 
-Use [Threadplane’s Angular AI chat UI](/chat) to display streaming messages, tool calls and approvals. Import [ChatComponent](/docs/angular/chat/components/chat) from `@threadplane/angular/chat` for a complete conversation, or assemble individual components around the same injected `Agent`.
+Choose **Custom header** and ask **Where can I get coffee nearby?** Switch to **Transcript** while the scripted reply streams.
 
-[Browse the Chat component gallery](/docs/galleries/chat) to compare Angular and React examples.
+<ChatOverview framework="angular">
 
-[Try the chat without a backend](/docs/angular/chat/getting-started/try-without-a-backend) to see a simulated response. For a real agent, [choose an adapter](/docs/choosing-an-adapter) and connect your session.
+```ts {8} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
 
-<Callout type="info" title="What this guide covers">
-This guide explains the library's two-tier architecture, how it relates to the rest of the Threadplane stack, and when to reach for the all-in-one composition versus assembling primitives yourself.
+@Component({
+  selector: 'app-trip-chat',
+  imports: [ChatComponent],
+  template: '<chat [agent]="agent" />',
+})
+export class TripChat {
+  readonly agent = injectAgent();
+}
+```
+
+```ts {10-12} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-trip-chat',
+  imports: [ChatComponent],
+  template: `
+    <chat [agent]="agent">
+      <strong chatHeader>
+        Portland · {{ agent.messages().length }} messages
+      </strong>
+    </chat>
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+}
+```
+
+```ts {10-12} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { TextTranscriptComponent }
+  from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-trip-chat',
+  imports: [TextTranscriptComponent],
+  template: `
+    <threadplane-text-transcript
+      [messages]="agent.messages()"
+    />
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+}
+```
+
+</ChatOverview>
+
+## Where do the messages live?
+
+[ChatComponent](/docs/angular/chat/components/chat) gives you the message list, Markdown, a composer and a Stop button. The injected agent exposes the session’s messages as an Angular signal. The header and the read-only transcript both read `agent.messages()`.
+
+Press **Send** and `<chat>` calls `agent.submit()`. The count goes from two to four. Your question adds one message and the reply adds another. Each word updates the same reply. [Step through a reply in the Workbench](/docs/angular/getting-started/workbench#how-many-messages-are-there).
+
+## Try it in your app
+
+[Install Threadplane](/docs/angular/chat/getting-started/installation) in a standalone Angular 20–22 app.
+
+```sh
+npm install --save-exact @threadplane/angular@0.4.0
+```
+
+Copy the **Chat** or **Custom header** example into `src/app/trip-chat.ts`. In a new app, use this parent to supply the agent and give the chat a height.
+
+<details className="chat-starter">
+<summary>Run the Portland conversation in Angular</summary>
+
+```ts {9,16-18,21} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { provideFakeAgent } from '@threadplane/angular/testing';
+import { TripChat } from './trip-chat';
+
+@Component({
+  selector: 'app-root',
+  imports: [TripChat],
+  providers: [
+    provideFakeAgent({
+      session: {
+        messages: [
+          { role: 'user', content: 'Where should I start a day in Portland?' },
+          { role: 'assistant', content: 'Let’s start at Powell’s Books.' },
+        ],
+      },
+      tokens: ['Try', ' Case', ' Study', ' Coffee.', ' It’s', ' a',
+        ' short', ' walk', ' from', ' Powell’s.'],
+      delayMs: 260,
+    }),
+  ],
+  template: '<app-trip-chat style="display: block; height: 70dvh" />',
+})
+export class App {}
+```
+
+Keep your app’s existing selector and class name. Run `npx ng serve` and open the URL it prints. Ask about coffee. Try **Stop** before the reply finishes.
+
+</details>
+
+To call your server, [choose an adapter](/docs/choosing-an-adapter) and replace `provideFakeAgent` with `provideAgent` and the adapter’s `createSession` factory.
+
+<CalloutActions>
+  <CalloutAction href="/docs/angular/chat/getting-started/try-without-a-backend">Try without a backend</CalloutAction>
+  <CalloutAction variant="secondary" href="/docs/angular/ag-ui/getting-started/quickstart">Connect AG-UI</CalloutAction>
+  <CalloutAction variant="secondary" href="/docs/angular/chat/getting-started/quickstart">Connect LangGraph</CalloutAction>
+</CalloutActions>
+
+## Where should chat go?
+
+<ChatLayouts framework="angular" />
+
+Keep the agent provider above the [layout](/docs/angular/chat/guides/layout-modes) if the conversation should survive a layout change. To reopen a trip after a refresh, [save its thread ID](/docs/angular/chat/guides/thread-routing) and load the history from your backend.
+
+## Render the tool result
+
+How does the agent know which café you saved in your itinerary? [Connect a model](/docs/angular/getting-started/quickstart#send-your-first-message-to-a-model) and give it the [`getCafe` client tool](/docs/angular/getting-started/quickstart#create-a-client-tool). Copy [`CafeCard`](/docs/angular/getting-started/quickstart#render-the-tool-result) into `src/app/cafe-card.ts` to show the name, address and price as soon as the tool returns.
+
+<div className="qs-example">
+
+```ts {12,19} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent, views } from '@threadplane/angular/chat';
+import { CafeCard } from './cafe-card';
+
+@Component({
+  selector: 'app-trip-chat',
+  imports: [ChatComponent],
+  template: `
+    <chat
+      [agent]="agent"
+      [views]="cards"
+    />
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+
+  readonly cards = views({ getCafe: CafeCard });
+}
+```
+
+<img width="860" height="1400" src="/screenshots/quickstart/angular-tool.webp" alt="Angular chat showing Case Study Coffee, the $4 price and 802 SW 10th Ave above the assistant’s reply." />
+</div>
+
+`views` matches the tool name to `CafeCard`. The component reads `status` and the result fields through inputs. Try changing the price to `5` in the tool. Reload and ask about coffee again.
+
+## Primitives
+
+Keep `<chat>` for a header, a tool card or an [approval inside the conversation](/docs/angular/chat/components/chat-interrupt-template). To put the composer beside the itinerary and the messages in a separate panel, [use primitives](/docs/angular/chat/concepts/primitives-vs-compositions).
+
+Pass the same agent to [`<chat-message-list>`](/docs/angular/chat/components/chat-message-list) and [`<chat-input>`](/docs/angular/chat/components/chat-input). The list only shows roles you give it templates for. Use `human` for a user message and `ai` for an assistant reply.
+
+<Callout type="info" title="Try the message list and input">
+  In the aviation example, ask **Which airlines fly out of SFO?** Watch the status below the input. Then open the source and find `chatMessageTemplate="ai"`.
+
+  <CalloutActions>
+    <CalloutAction href="/docs/angular/chat/concepts/message-model?mode=run">Run the example</CalloutAction>
+    <CalloutAction variant="secondary" href="/docs/angular/chat/concepts/message-model?mode=code">View source</CalloutAction>
+  </CalloutActions>
 </Callout>
 
-## Build one conversation surface
-
-Imagine a trip planner: the traveler enters a destination, watches an answer arrive, opens a weather result, and changes an itinerary. Start with the composition for the ordinary conversation. Reach for individual primitives when the itinerary, tool result, or approval needs a different place in the page.
-
-The component tree does not own the agent's reasoning loop or persistence. It renders the current conversation and sends user actions to the agent. [Follow a conversation](/docs/angular/langgraph/concepts/conversation-turns) explains that boundary from the first request to a saved thread.
-
-## How it fits
-
-<StackDiagram
-  highlight="chat"
-  caption="The chat components read only the injected Agent — the backend below is swappable."
-/>
-
-## Two-Tier Architecture
-
-The library is organized into two layers: **primitives** and **compositions**.
-
-### Primitives
-
-Primitives are low-level, headless components that read from an `Agent` and expose their state through content projection (`ng-template`). Template primitives let you provide the rendered content. Other primitives, including the input and tool-call controls, include their own interaction and styling. Compose the pieces when you need control over the surrounding layout or message presentation.
-
-| Primitive | Selector | Purpose |
-|-----------|----------|---------|
-| `ChatMessageListComponent` | `chat-message-list` | Iterates messages and renders via template directives |
-| `MessageTemplateDirective` | `ng-template[chatMessageTemplate]` | Declares a template for a specific message type |
-| `ChatInputComponent` | `chat-input` | Text input with submit handling and keyboard shortcuts |
-| `ChatTypingIndicatorComponent` | `chat-typing-indicator` | Animated dots shown while the agent is streaming |
-| `ChatErrorComponent` | `chat-error` | Displays error messages from the agent |
-| `ChatInterruptComponent` | `chat-interrupt` | Projects interrupt content via a template |
-| `ChatToolCallsComponent` | `chat-tool-calls` | Iterates tool calls and projects each via a template |
-| `ChatSubagentsComponent` | `chat-subagents` | Iterates the agent's child agents via a template |
-| `ChatThreadListComponent` | `chat-thread-list` | Renders a list of conversation threads |
-| `ChatTimelineComponent` | `chat-timeline` | Iterates checkpoint history via a template |
-
-### Compositions
-
-Compositions are opinionated, styled components that combine primitives into ready-to-use UI blocks. They apply the `--tplane-chat-*` token system automatically and include markdown styling where needed.
-
-| Composition | Selector | Purpose |
-|-------------|----------|---------|
-| `ChatComponent` | `chat` | Full chat UI with messages, input, typing indicator, error, and thread sidebar |
-| `ChatInterruptPanelComponent` | `chat-interrupt-panel` | Styled interrupt card with accept/edit/respond/ignore actions |
-| `ChatToolCallCardComponent` | `chat-tool-call-card` | Expandable card showing tool name, inputs, and output |
-| `ChatSubagentCardComponent` | `chat-subagent-card` | Expandable card showing subagent status and messages |
-| `ChatDebugComponent` | `chat-debug` | Debug panel from `@threadplane/angular/chat/debug` with timeline, state inspector, and diff viewer |
-| `ChatTimelineSliderComponent` | `chat-timeline-slider` | Slider-based timeline navigation |
-
-## How the Stack Fits Together
-
-`@threadplane/angular/chat` sits between your application and the backend session below the `Agent` seam shown above; alongside it, `@threadplane/angular/render` turns specs in assistant messages into your components.
-
-- **`@threadplane/angular`** provides `provideAgent()` and `injectAgent()`. The injected `Agent` is a session's snapshot fields as Signals (`messages()`, `status()`, `error()`, `toolCalls()` and `state()`, plus the optional `interrupts()`, `subagents()`, `plan()` and `checkpoints()`) and the session's commands (`submit`, `stop`, and the optional `resume`, `retry` and `regenerate`). A field the backend does not report reads as `undefined`, and a command it does not offer is `undefined`.
-
-- **`@threadplane/langgraph`** and **`@threadplane/ag-ui`** each export `createSession()`, which runs a backend behind the framework-neutral `AgentSession` contract from `@threadplane/core`. You hand that factory to `provideAgent({ createSession })`. A backend can publish more than the core contract: a LangGraph session adds `history()`, `fork()` and branch data for checkpoint time-travel.
-
-- **`@threadplane/angular/render`** provides `RenderSpecComponent` and view registries for rendering JSON UI specs as Angular components. The `ChatComponent` auto-detects JSON specs in AI messages and renders them through `@threadplane/angular/render` - pass a view registry via the `[views]` input. A2UI rendering takes a separate `[a2ui]` input: pass `a2uiRenderer()` from `@threadplane/angular/a2ui`, whose default `a2uiBasicCatalog()` currently maps 18 component types.
-
-## When to Use `ChatComponent` vs. Custom Assembly
-
-**Use `ChatComponent`** when you want a complete, styled chat interface with minimal setup. It includes message rendering (with markdown), a text input, typing indicator, error display, and an optional thread sidebar. Interrupt UI is not part of it — compose `<chat-interrupt-panel>` yourself when your runtime pauses for input. Drop it in, pass an `Agent`, and you have a working chat.
-
-```html
-<chat [agent]="chatRef" />
-```
-
-**Assemble primitives** when you need to customize layout, add components between sections, change the message rendering logic, or integrate chat into a larger dashboard. Choose headless template primitives where you need custom markup, and styled primitives where their interaction matches your product.
-
-```html
-<chat-message-list [agent]="chatRef">
-  <ng-template chatMessageTemplate="human" let-message>
-    <!-- your custom user message layout -->
-  </ng-template>
-  <ng-template chatMessageTemplate="ai" let-message>
-    <!-- your custom assistant message layout -->
-  </ng-template>
-</chat-message-list>
-
-<chat-input [agent]="chatRef" placeholder="Ask anything..." />
-```
-
-## What's Next
+[Browse the Chat component gallery](/docs/galleries/chat) to try the individual components and copy the Angular examples.
 
 <CardGroup cols={3}>
-  <Card
-    title="Installation"
-    href="/docs/angular/chat/getting-started/installation"
-  >
-    Install the package, check the peer dependencies, and provide an agent.
+  <Card title="Theming" href="/docs/angular/chat/guides/theming">
+    Match the chat to your app’s colors and type.
   </Card>
-  <Card
-    title="Quick Start"
-    href="/docs/angular/chat/getting-started/quickstart"
-  >
-    Get a working chat UI running in under 5 minutes.
+  <Card title="Streaming" href="/docs/angular/chat/guides/streaming">
+    Follow a reply from the first token through the last.
   </Card>
-  <Card
-    title="Theming"
-    href="/docs/angular/chat/guides/theming"
-  >
-    Customize colors, fonts, and spacing with CSS custom properties.
-  </Card>
-  <Card
-    title="Lifecycle Signals"
-    href="/docs/angular/chat/guides/lifecycle"
-  >
-    Subscribe to per-instance lifecycle signals via `CHAT_LIFECYCLE`.
+  <Card title="Generative UI" href="/docs/angular/chat/guides/generative-ui">
+    Put an interactive form or calculator in a reply.
   </Card>
 </CardGroup>

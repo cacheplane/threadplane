@@ -1,136 +1,167 @@
 ---
 title: Try without a backend
-description: Render a real Threadplane chat with provideFakeAgent() — no server, no LLM, no account — then swap in a real backend session.
+description: Try Angular chat without a backend. Switch between slow replies, instant answers and connection errors. Test that Stop keeps the partial reply.
 ---
 
-# Test Angular AI chat without a backend
+# Try Angular chat without a backend
 
-Render a real `<chat>` in your Angular app with no server, no LLM and no account. `provideFakeAgent()` streams a canned reply in-process through the same components you will ship. When the UI looks right, swap the provider for `provideAgent()` and a real session.
+Select **Plan a day in Portland**. Press **Stop** before the second sentence.
 
-<Callout type="info" title="What you need">
-An Angular 20–22 application. Nothing else.
-</Callout>
+<LocalChatExample framework="angular">
 
-<Steps>
-<Step title="Install">
+```ts {9-12} title="src/app/trip.ts"
+import { provideFakeAgent } from '@threadplane/angular/testing';
 
-```bash
+export const tripAgent = provideFakeAgent({
+  session: {
+    async onSubmit(_, fake) {
+      const stops = fake.stopCount;
+      const reply = fake.stream();
+      reply.append('Start at Powell’s Books.');
+      await new Promise(r => setTimeout(r, 3000));
+      const stopped = fake.stopCount !== stops;
+      if (fake.disposed || stopped) return 'aborted';
+      reply.append(' Walk to the food carts.');
+      reply.complete();
+      return 'success';
+    },
+  },
+});
+```
+
+```ts {8} title="src/app/trip.ts"
+import { provideFakeAgent } from '@threadplane/angular/testing';
+
+export const tripAgent = provideFakeAgent({
+  tokens: [
+    'Start at Powell’s Books.',
+    ' Walk to the food carts.',
+  ],
+  delayMs: 0,
+});
+```
+
+```ts {6-11} title="src/app/trip.ts"
+import { provideFakeAgent } from '@threadplane/angular/testing';
+
+export const tripAgent = provideFakeAgent({
+  session: {
+    onSubmit(_, fake) {
+      fake.setError({
+        kind: 'connection',
+        message: 'The trip planner is offline.',
+        retryable: false,
+      });
+      return 'error';
+    },
+  },
+});
+```
+
+</LocalChatExample>
+
+## What did Stop change?
+
+**Stop** closes the stream and keeps the first sentence. The session goes back to `idle`. The reply’s **Outcome** is `aborted`.
+
+Send another message and wait three seconds. This time `fake.stopCount` stays the same, so the handler appends the second sentence to the same reply. The session is `idle` again, but the reply’s outcome is `success`.
+
+## Try it in your app
+
+In a standalone Angular 20–22 app, install the [Angular package](/docs/angular/chat/getting-started/installation). The fake session runs in your browser. It needs no adapter or API key.
+
+```sh
 npm install --save-exact @threadplane/angular@0.4.0
 ```
 
-npm installs the required peers, including `@threadplane/core` and `marked`. Both `@threadplane/angular/testing` and `@threadplane/angular/chat` are import paths inside the Angular package. No adapter is needed for this step.
+Copy **Slow reply** above into `src/app/trip.ts`. Replace `src/app/app.ts`, keeping the selector and class name your app uses.
 
-<Callout type="tip" title="Bundle budget">
-The default Angular CLI app sets a 1 MB initial bundle limit. If a backend adapter pushes your build over budget, load the adapter with a dynamic import in the session factory, as shown in the [installation guide](/docs/angular/chat/getting-started/installation).
-</Callout>
-
-</Step>
-<Step title="Provide the fake agent">
-
-```ts
-// app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideFakeAgent } from '@threadplane/angular/testing';
-
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideFakeAgent({ tokens: ['Hello', ' from', ' Threadplane.'] }),
-  ],
-};
-```
-
-`FakeAgentConfig` accepts `tokens`, `reasoningTokens` and `delayMs` (60 milliseconds between entries by default; `0` streams without timers), plus `threadId`, `onThreadId` and a `session` object that seeds the fake session's snapshot. Leave them out and the fake agent streams a default reply. `@threadplane/angular/chat/testing` re-exports `provideFakeAgent()` if you would rather import it from the chat package.
-
-</Step>
-<Step title="Render the chat">
-
-```ts
-// app.component.ts
+```ts {9,12,17} title="src/app/app.ts"
 import { Component } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 import { ChatComponent } from '@threadplane/angular/chat';
+import { tripAgent } from './trip';
 
 @Component({
   selector: 'app-root',
   imports: [ChatComponent],
-  template: `<chat [agent]="agent" />`,
+  providers: [tripAgent],
+  template: `
+    <main style="height: 100dvh">
+      <chat [agent]="agent" />
+    </main>
+  `,
 })
-export class AppComponent {
-  protected readonly agent = injectAgent();
+export class App {
+  readonly agent = injectAgent();
 }
 ```
 
-Run `ng serve`, type anything, and watch the reply stream in.
+Run `npx ng serve`. Open the URL it prints and send **Plan a day in Portland**. The chat gets its height from `main` and its session from `provideFakeAgent`.
 
-</Step>
-<Step title="Test it">
+## Change the reply
 
-```ts
-// app.component.spec.ts
+Choose **Instant** or **Error** in the preview. Each starts a fresh chat with a scripted reply. To try it locally, replace `src/app/trip.ts` with the selected code and reload.
+
+- **Instant** uses `delayMs: 0` to deliver both parts without timers. Look for two messages, one question and one answer.
+- **Error** calls `fake.setError`. The chat shows a [connection error](/docs/angular/chat/guides/error-handling) and keeps your question. There is no assistant message to mark complete.
+
+## Test Stop without waiting
+
+Start a reply, click the real Stop button, then try to append the second sentence. The stream ignores anything you send after Stop.
+
+`App` provides the fake, so use the component’s injector to get it. `injectFakeAgentSession()` returns a signal. Call it to get the controls for the current session.
+
+```ts {9-12,18-22} title="src/app/app.spec.ts"
+import { runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideFakeAgent } from '@threadplane/angular/testing';
-import { AppComponent } from './app.component';
+import { injectFakeAgentSession } from '@threadplane/angular/testing';
+import { expect, it } from 'vitest';
+import { App } from './app';
 
-it('streams the fake reply', async () => {
-  TestBed.configureTestingModule({
-    imports: [AppComponent],
-    providers: [provideFakeAgent({ tokens: ['Hello', ' from', ' Threadplane.'], delayMs: 0 })],
-  });
-  const fixture = TestBed.createComponent(AppComponent);
+it('keeps the first sentence after Stop', async () => {
+  const fixture = TestBed.createComponent(App);
+  const current = runInInjectionContext(
+    fixture.debugElement.injector,
+    () => injectFakeAgentSession()
+  );
+  const fake = current();
+  fake.push({ role: 'user', content: 'Plan a day in Portland' });
+  const reply = fake.stream({ text: 'Start at Powell’s Books.' });
   fixture.detectChanges();
-  const textarea = fixture.nativeElement.querySelector('textarea');
-  textarea.value = 'hi';
-  textarea.dispatchEvent(new Event('input'));
-  fixture.detectChanges();
-  fixture.nativeElement.querySelector('button[aria-label="Send message"]').click();
+
+  const host = fixture.nativeElement as HTMLElement;
+  const stop = host.querySelector<HTMLButtonElement>(
+    'button[aria-label="Stop generating"]'
+  );
+  stop!.click();
+  reply.append(' Walk to the food carts.');
+  reply.complete();
   await fixture.whenStable();
   fixture.detectChanges();
-  expect(fixture.nativeElement.textContent).toContain('Hello from Threadplane.');
+
+  expect(fake.stopCount).toBe(1);
+  expect(host.textContent).toContain('Start at Powell’s Books.');
+  expect(host.textContent).not.toContain('food carts');
 });
 ```
 
-The `detectChanges()` call after the input event matters: the send button stays disabled until change detection runs, so a click before it does nothing.
+Run `npx ng test --watch=false` in an Angular app configured for Vitest. If you kept a different class name, use it in the import and `createComponent`.
 
-</Step>
-</Steps>
+## Connect your agent
 
-## Testing without a model
+The fake keeps the conversation in memory. Reload the page to start with an empty chat.
 
-`provideFakeAgent()` streams canned tokens in-process, so component specs stay deterministic and fast. Three more helpers cover the rest:
+Replace `tripAgent` with `provideAgent({ createSession })` from `@threadplane/angular`. Keep `injectAgent()` and the `<chat>` template.
 
-- `injectFakeAgentSession()` from `@threadplane/angular/testing` returns a signal of the current fake session's controls, so a spec can push messages, set an error, or publish interrupts and tool calls.
-- `mockAgent()` from `@threadplane/angular/chat` builds an `Agent` with writable fields and recorded commands for a component test that needs no injector: `agent.messages.set([...])`, `agent.status.set('running')`, then assert on `agent.submitCalls`.
-- `MockAgentTransport` from `@threadplane/langgraph` and `FakeAgent` from `@threadplane/ag-ui` script backend events through the real session when a spec has to cover the projection too.
-
-See the [testing guide](/docs/angular/langgraph/guides/testing).
-
-## Connect a real backend
-
-Choose the matching [adapter install command](/docs/angular/chat/getting-started/installation). Replace `provideFakeAgent(...)` with `provideAgent({ createSession })` from `@threadplane/angular` and keep the component as it is.
-
-- **LangGraph**: `createSession` from `@threadplane/langgraph` — [LangGraph quickstart](/docs/angular/langgraph/getting-started/quickstart)
-
-  ```ts
-  provideAgent({
-    createSession: async (context) =>
-      createSession({
-        ...context,
-        apiUrl: 'http://localhost:2024',
-        assistantId: 'agent',
-      }),
-  })
-  ```
-
-- **AG-UI**: use `createSession` from `@threadplane/ag-ui` — [AG-UI quickstart](/docs/angular/ag-ui/getting-started/quickstart)
-
-  ```ts
-  provideAgent({
-    createSession: async (context) =>
-      createSession({
-        ...context,
-        url: 'http://localhost:8000/agent',
-      }),
-  })
-  ```
-
-Not every backend emits every capability; see [Choosing an adapter](/docs/choosing-an-adapter).
+<CardGroup cols={3}>
+  <Card title="LangGraph" href="/docs/angular/chat/getting-started/quickstart">
+    Run the Portland graph locally and reopen a saved trip.
+  </Card>
+  <Card title="AG-UI" href="/docs/angular/ag-ui/getting-started/quickstart">
+    Stream a reply from an HTTP endpoint.
+  </Card>
+  <Card title="Workbench" href="/docs/angular/getting-started/workbench">
+    Inspect the messages and events behind a reply.
+  </Card>
+</CardGroup>

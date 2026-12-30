@@ -1,43 +1,130 @@
 ---
 title: Coding agents
-description: Give your coding agent a React chat task with explicit package imports, session ownership and two acceptance tests.
+description: Give a coding agent a React chat task. Try the result, test Stop and connection errors, then connect LangGraph or AG-UI.
 ---
 
-# Give a coding agent a React chat task
+# Add React chat with a coding agent
 
-Let's ask a coding agent to add the [Portland trip planner](/docs/react/getting-started/quickstart) to an existing app.
+Copy the **Build chat** prompt. Send two messages here, then try them in your app.
 
-## What should I put in the prompt?
+<ChatPrompts framework="react">
 
-First, complete the [package setup](/docs/react/chat/getting-started/installation).
-Then, give the agent the following instructions along with the path to your React app.
+```text
+Use https://threadplane.ai/AGENTS.md to add chat to this React app. Install matching Threadplane packages and reuse the app’s layout.
 
-~~~text
-Read this project's package.json, TypeScript config and existing tests.
-Use the installed Threadplane packages and the project's React conventions.
-Tell me if a dependency is missing.
+Render Chat inside AgentProvider. Import @threadplane/react/chat/styles.css once. In the async factory, use @threadplane/core/testing to return createFakeAgentSession({ onSubmit }).session.
 
-Add a trip planner in src/App.tsx.
-Import AgentProvider from @threadplane/react and Chat from @threadplane/react/chat.
-Import @threadplane/react/chat/styles.css once.
-Create a fresh fake with createFakeAgentSession from @threadplane/core/testing
-inside an async provider factory. Return fake.session.
-On submit, stream "Start at Powell’s Books." and complete the reply.
-Use the provider session in Chat. Leave StrictMode on.
+Reply locally with “Start at Powell’s Books. Walk to the food carts.” Test two sends in one chat. Expect four messages in order. Run type checks and tests. Report changes and results.
+```
 
-Test two sends in the same conversation and Stop during a delayed reply.
-Run the app's type check and focused tests, and show me the results.
-~~~
+```text
+Test Stop in the React chat. Use a fresh fake session and the test runner’s fake timers.
 
-## How do I review the change?
+Send “Plan a day in Portland”. Stream “Start at Powell’s Books.” Click Stop, then try to append “ Walk to the food carts.” after three seconds. Advance the test clock to skip the wait.
 
-Send two messages.
-Each question should appear once with its own answer.
-Try an unsent draft while a reply's streaming, then stop the reply.
-Can you still edit the draft?
+Assert that only the first sentence remains and the session is idle. Send a follow-up and check it completes. Run the test.
+```
 
-Check that the agent hasn't created a new session during render or sent a message in a mount effect.
-The [lifecycle guide](/docs/react/chat/guides/lifecycle) explains what happens when a component mounts twice in development.
+```text
+Test a connection failure in the React chat. Pass a test factory to AgentProvider that returns a fresh fake session with an onSubmit handler.
 
-Once the fake works, share your server's route and assistant ID and ask for the [connected factory](/docs/react/chat/getting-started/quickstart).
-Keep credentials on your server and out of the prompt.
+Call fake.setError with kind "connection", message "The trip planner is offline." and retryable false. Return "error" before starting a reply.
+
+Send “Plan a day in Portland”. Assert that the chat shows the error and the original question once, with no assistant message. Run the test. Keep the working reply in the app.
+```
+
+</ChatPrompts>
+
+Start with React and React DOM `^19.2.4`. If you have several apps in the same repository, tell the agent which one to change. [Check the package versions](/docs/react/chat/getting-started/installation).
+
+## Review the change
+
+Look for a stable factory outside the component. Each call creates a fresh session. [AgentProvider](/docs/api/react/AgentProvider) owns that session and disposes of it on unmount.
+
+```tsx {6-14,19} title="TripChat.tsx"
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+async function createSession() {
+  return createFakeAgentSession({
+    onSubmit(_, fake) {
+      fake.stream({
+        text: 'Start at Powell’s Books. Walk to the food carts.',
+      }).complete();
+    },
+  }).session;
+}
+
+export function TripChat() {
+  return (
+    <main style={{ height: '70dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={createSession}>
+        <Chat />
+      </AgentProvider>
+    </main>
+  );
+}
+```
+
+Keep [Strict Mode](/docs/react/chat/guides/lifecycle) on. If a question shows up twice, check for a `submit()` call in an effect. The chat already submits the question.
+
+## Test the chat
+
+Use **Test Stop** and **Test errors** as follow-up prompts. Keep the delay and the connection error in your tests.
+
+| Prompt | What to check |
+| --- | --- |
+| **Build chat** | Send two questions. Count four messages, one reply per question. |
+| **Test Stop** | Stop after the first sentence. Three seconds later the reply still ends at Powell’s Books and the outcome is `aborted`. |
+| **Test errors** | Send one question. It stays visible with “The trip planner is offline.” The message count stays at one. |
+
+[See the React test](/docs/react/chat/getting-started/try-without-a-backend#test-stop-without-waiting) to advance the clock with Vitest.
+
+## Connect your server
+
+Choose an [adapter](/docs/choosing-an-adapter). Give your agent the endpoint and, for LangGraph, the assistant ID. Keep credentials on the server.
+
+<Tabs>
+<Tab label="LangGraph">
+
+```text
+Connect this React chat to LangGraph. Keep Chat and AgentProvider. Replace the fake in the async session factory. Keep the fake in tests.
+
+Use the matching version of @threadplane/langgraph. Forward the factory context to createSession({ ...context, apiUrl, assistantId }). Ask me for missing configuration.
+
+Send two questions. Verify that both runs use the same thread ID. Show the changed files and test results.
+```
+
+[Run the Portland graph locally](/docs/react/chat/getting-started/quickstart) and compare the two requests in your browser.
+
+</Tab>
+<Tab label="AG-UI">
+
+```text
+Connect this React chat to AG-UI. Keep Chat and AgentProvider. Replace the fake in the async session factory. Keep the fake in tests.
+
+Use the matching version of @threadplane/ag-ui. Forward the factory context to createSession({ ...context, url }). Ask me for the endpoint if it is missing.
+
+Send one question. Verify that the stream updates one assistant message. Show the changed files and test results.
+```
+
+[Follow a request to an AG-UI endpoint](/docs/react/ag-ui/getting-started/quickstart) and inspect the events behind the reply.
+
+</Tab>
+</Tabs>
+
+## What should the agent read?
+
+<CardGroup cols={3}>
+  <Card title="AGENTS.md" href="/AGENTS.md">
+    Package versions, imports and setup for an existing app.
+  </Card>
+  <Card title="React example" href="/api/markdown/react/chat/getting-started/try-without-a-backend">
+    The three replies and the Stop test in Markdown.
+  </Card>
+  <Card title="llms-full.txt" href="/llms-full.txt">
+    Generated API signatures and prompt recipes.
+  </Card>
+</CardGroup>

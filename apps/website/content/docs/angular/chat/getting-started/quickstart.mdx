@@ -1,66 +1,48 @@
 ---
-description: Install @threadplane/angular and the matching LangGraph adapter. Import ChatComponent from @threadplane/angular/chat and bind it to a streaming agent.
+title: Quickstart
+description: Connect Angular chat to LangGraph, send two messages on one thread and bring the conversation back after a refresh. Run the example locally without a model key.
 ---
 
 # Build an Angular chat with LangGraph
 
-Give the trip planner a composer, a transcript, and a visible response while the agent works. The `<chat>` composition binds these pieces to an agent; your application supplies the backend connection and decides where the conversation belongs.
+Why does the same question get two different answers? Compare **Follow-up** and **After refresh**.
 
-[Browse the Chat component gallery](/docs/galleries/chat) to compare Angular and React examples.
+<ChatThreadReplay framework="angular" />
 
-<Callout type="info" title="Prerequisites">
-Angular 20–22 project with an agent provider configured. See [Agent Installation](/docs/angular/langgraph/getting-started/installation) if you need help.
-</Callout>
+## Install Threadplane
 
-<Callout type="info" title="No backend yet?">
-[Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend) renders the same `<chat>` with a fake agent — no server, no key. The provider steps below assume a running LangGraph server at `http://localhost:2024`.
-</Callout>
+In a standalone Angular 20–22 app, install the [chat package](/docs/angular/chat/getting-started/installation) and the LangGraph adapter.
 
-<Callout type="info" title="Can I use this commercially?">
-Yes. Every Threadplane package is MIT-licensed for commercial and noncommercial use, with no token, activation step, or runtime check.
-</Callout>
-
-<Steps>
-<Step title="Install the package">
-
-```bash
+```sh
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
 ```
 
-`@threadplane/angular` provides `provideAgent()` and `injectAgent()`, and `@threadplane/langgraph` provides the `createSession()` factory the provider snippet below hands to it. `@threadplane/core` is the session contract both share. The LangChain packages are required peers of `@threadplane/langgraph`, and `marked` is the markdown renderer used for assistant messages.
+Already running LangGraph? [Connect the chat](#connect-the-chat) with your server URL and assistant ID. For an AG-UI server, use the [AG-UI quickstart](/docs/angular/ag-ui/getting-started/quickstart).
 
-</Step>
-<Step title="Configure providers">
+## Start LangGraph
 
-```ts
-// app.config.ts
-import { ApplicationConfig } from '@angular/core';
-import { provideAgent } from '@threadplane/angular';
+The `trip` graph counts questions in a thread. It suggests Powell’s Books first and Cannon Beach next, regardless of what you ask. You can test thread history without a model or an API key.
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAgent({
-      createSession: (context) =>
-        import('@threadplane/langgraph').then(({ createSession }) =>
-          createSession({
-            ...context,
-            assistantId: 'chat',
-            apiUrl: 'http://localhost:2024',
-          })
-        ),
-    }),
-  ],
-};
+Save both files in an empty directory. Use Python 3.12 and `uv` to run the graph.
+
+<div className="chat-downloads">
+  <a className="qs-download" href="/quickstart/trip/graph.py" download="graph.py">Download graph.py</a>
+  <a className="qs-download" href="/quickstart/trip/langgraph.json" download="langgraph.json">Download langgraph.json</a>
+</div>
+
+Run this command in that directory. Leave the server running.
+
+```sh
+uv run --python 3.12 --with 'langgraph-cli[inmem]' langgraph dev --port 2024 --no-browser
 ```
 
-`provideAgent()` asks `createSession` for one session per thread: once when the agent is built, and again whenever the agent switches threads. The factory returns a Promise, so `@threadplane/langgraph` loads on demand, out of the initial bundle. `context.threadId` is the thread to open (`null` for a new conversation) and `context.onThreadId` reports the thread the session creates on its first submit.
+The `trip` key in `langgraph.json` is the `assistantId`. The server listens at `http://localhost:2024`.
 
-`provideAgent()` is the only provider `<chat>` requires. There is no separate chat provider: everything `<chat>` renders is driven by its inputs.
+## Connect the chat
 
-</Step>
-<Step title="Render the chat">
+Create `src/app/chat-page.component.ts`.
 
-```ts
+```ts {11,14} title="src/app/chat-page.component.ts"
 // chat-page.component.ts
 import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
@@ -78,69 +60,99 @@ export class ChatPageComponent {
 }
 ```
 
-`injectAgent()` returns the singleton wired up in Step 2 — no extra provider needed here. To host several `<chat>` surfaces that share a backend URL but target different graphs, re-provide `provideAgent({ createSession })` in a component's `providers: []` array; Angular's hierarchical DI scopes that override to the subtree.
+Mount the page in your root component. Replace `src/app/app.ts`, keeping your app’s selector and class name. If you followed the [overview](/docs/angular/chat/getting-started/introduction), remove `provideFakeAgent`.
+
+```ts {9,12-16} title="src/app/app.ts"
+import { Component } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { ChatPageComponent } from './chat-page.component';
+
+@Component({
+  selector: 'app-root',
+  imports: [ChatPageComponent],
+  providers: [
+    provideAgent({
+      createSession: async (context) => {
+        const { createSession } = await import('@threadplane/langgraph');
+        return createSession({
+          ...context,
+          apiUrl: 'http://localhost:2024',
+          assistantId: 'trip',
+        });
+      },
+    }),
+  ],
+  template: '<app-chat-page />',
+})
+export class App {}
+```
+
+`injectAgent()` finds the provider on `App`. To share the conversation across routes, move `provideAgent` to `app.config.ts`.
+
+Pass `...context` to `createSession`. It carries the selected `threadId` and the `onThreadId` callback that reports a newly created thread.
+
+## Send two messages
+
+In a second terminal, run `npx ng serve` in your app. Open the URL it prints. In your browser’s **Network** panel, filter by `runs/stream`.
+
+<Steps>
+<Step title="Send the first message">
+
+Send **Plan a weekend in Portland.** You should see **Suggestion 1: Powell's Books.** LangGraph creates the thread on the first send.
+
+</Step>
+<Step title="Ask a follow-up">
+
+Send **Can we spend Sunday at the coast?** You should see **Suggestion 2: Cannon Beach.** Compare the two `POST /threads/{id}/runs/stream` requests. Both use the same ID.
+
+</Step>
+<Step title="Refresh and ask again">
+
+Refresh the tab. Send the coast question again. Back to **Suggestion 1**? The server still has your trip, but the app started a new thread.
 
 </Step>
 </Steps>
 
-That is it — no Tailwind setup, no PostCSS config, no global stylesheet import. The chat ships with its own design tokens and component-scoped styles.
+## Keep the thread on refresh
 
-## What happens when you send
+Save the ID in `sessionStorage` for this tab. Add this above `@Component` in `src/app/app.ts`.
 
-Ask “Plan a weekend in Portland.” The composition submits the message through the injected agent, renders the `messages()` signal as the answer arrives, and reflects `status()` and `error()` in the controls. The composer draft remains UI state; the accepted message becomes conversation state.
-
-No model runs because the component renders. A new run starts when you submit an intention. [Follow a conversation](/docs/angular/langgraph/concepts/conversation-turns) traces the same path through tools, generated UI, and saved history.
-
-## Run with no backend
-
-No LangGraph server yet? Bind `<chat>` to `mockAgent()` from `@threadplane/angular/chat`. It builds the same `Agent` over an in-memory session with canned messages, so the UI renders exactly as it will against a real agent — only the responses are static.
-
-```ts
-// chat-page.component.ts
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ChatComponent, mockAgent, staticDelivery } from '@threadplane/angular/chat';
-
-@Component({
-  selector: 'app-chat-page',
-  standalone: true,
-  imports: [ChatComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <div style="height: 100vh">
-      <chat [agent]="chatAgent" />
-    </div>
-  `,
-})
-export class ChatPageComponent {
-  protected readonly chatAgent = mockAgent({
-    messages: [
-      { id: 'm1', role: 'user', content: 'Hello', delivery: staticDelivery('m1') },
-      {
-        id: 'm2',
-        role: 'assistant',
-        content: 'Hi there — I am a mock agent.',
-        delivery: staticDelivery('m2'),
-      },
-    ],
-  });
-}
+```ts title="src/app/app.ts"
+const trip = {
+  threadId: sessionStorage.getItem('trip'),
+  onThreadId: (id: string) => sessionStorage.setItem('trip', id),
+};
 ```
 
-With `mockAgent()` you can drop the `provideAgent()` call — the agent is constructed directly in the component, no DI wiring or `apiUrl` required. A submit appends the user message and nothing answers it; for a reply that streams, use `provideFakeAgent()` as shown in [Try without a backend](/docs/angular/chat/getting-started/try-without-a-backend). Swap either for `injectAgent()` once your backend is up.
+Inside `provideAgent`, insert `...trip,` before `createSession`. Set `autoLoad: true` next to `assistantId` in the LangGraph session options.
 
-## What's Next
+Start with a blank tab. Send **Plan a weekend in Portland.** In **Network**, change the filter to `history` and refresh. Look for `POST /threads/{id}/history`. The first answer should reappear before you send anything.
+
+Ask about the coast again. This time you should get **Suggestion 2**.
+
+Use `sessionStorage` in a browser-only app. For server rendering, [read the thread ID from the route](/docs/angular/chat/guides/thread-routing). In production, keep credentials on the server and check access to each thread.
+
+<Callout type="info" title="Try a streaming reply">
+  The local graph returns the whole answer at once. In the hosted example, ask **Plan a weekend in Portland, Oregon.** Press **Stop** while the answer streams.
+
+  <CalloutActions>
+    <CalloutAction href="/docs/angular/langgraph/guides/streaming?mode=run">Run the example</CalloutAction>
+    <CalloutAction variant="secondary" href="/docs/angular/langgraph/guides/streaming?mode=code">View source</CalloutAction>
+  </CalloutActions>
+</Callout>
+
+## What can I build next?
+
+Open the [messages example](/docs/angular/chat/concepts/message-model) to build your own composer, or [browse the Chat component gallery](/docs/galleries/chat) for Angular examples.
 
 <CardGroup cols={3}>
-  <Card title="Layout Modes" href="/docs/angular/chat/guides/layout-modes">
-    Embedded, popup, or sidebar.
+  <Card title="Tool results" href="/docs/angular/getting-started/quickstart#create-a-client-tool">
+    Show a saved café as a card in the conversation.
   </Card>
-  <Card title="Theming" href="/docs/angular/chat/guides/theming">
-    Customize colors, fonts, and shapes.
-  </Card>
-  <Card title="Components" href="/docs/angular/chat/components/chat">
-    Full primitive and composition reference.
+  <Card title="Thread history" href="/docs/angular/langgraph/guides/persistence">
+    Open a saved trip and load its messages.
   </Card>
   <Card title="Going to production" href="/docs/angular/chat/getting-started/installation">
-    Swap the mock for a real session, review the production checklist, and deploy your backend — see [Installation](/docs/angular/chat/getting-started/installation) and [Agent deployment](/docs/angular/langgraph/guides/deployment).
+    Check [Installation](/docs/angular/chat/getting-started/installation) and [Agent deployment](/docs/angular/langgraph/guides/deployment) before connecting your server.
   </Card>
 </CardGroup>

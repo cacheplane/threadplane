@@ -95,7 +95,7 @@ test.describe('mobile nav drawer', () => {
     await expect(drawer.getByRole('button', { name: 'Back to menu' })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^AG-UI/ })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /^Chat and conversations/ })).toBeVisible();
+    await expect(drawer.getByRole('link', { name: /^Chat and threads/ })).toBeVisible();
     await expect(drawer.getByRole('link', { name: /^Vercel json-render/ })).toBeVisible();
     for (const href of ['/angular', '/react', '/langgraph', '/ag-ui', '/chat', '/render', '/a2ui', '/answer-ui']) {
       await expect(drawer.locator('a[href="' + href + '"]')).toBeVisible();

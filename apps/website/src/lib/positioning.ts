@@ -158,21 +158,11 @@ export const appConfig: ApplicationConfig = {
 ];
 
 // ── Coding-agent quickstart prompt ───────────────────────────────────────────
-export const CODING_AGENT_PROMPT = `Add Threadplane to this Angular application.
+export const CODING_AGENT_PROMPT = `Use https://threadplane.ai/AGENTS.md to add chat to this Angular app. Install matching Threadplane packages and reuse the app’s layout.
 
-1. Read https://threadplane.ai/AGENTS.md and the current Threadplane quickstart.
-2. Inspect this repository's Angular version, application configuration, design
-   system, test runner, and existing agent/backend code.
-3. Begin with Threadplane's provideFakeAgent() path so the UI can be verified
-   without a server or LLM.
-4. Render the smallest accessible <chat> experience using the app's existing
-   layout and styles.
-5. Add a focused test for the integration.
-6. After the fake path passes, explain the exact configuration needed for
-   either LangGraph or AG-UI. Do not invent credentials, endpoint URLs, or
-   backend capabilities.
-7. Run the repository's relevant lint, test, and build commands and report
-   every changed file.`;
+Use provideFakeAgent() from @threadplane/angular/testing. Bind the result of injectAgent() to ChatComponent. Reply locally with “Start at Powell’s Books. Walk to the food carts.”
+
+Test two sends in one chat. Expect four messages in order. Run the project’s type checks and tests. Report changes and results.`;
 
 // ── OG image + keywords (unchanged) ─────────────────────────────────────────
 export interface PositioningProofPoint {
