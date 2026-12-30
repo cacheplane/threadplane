@@ -341,8 +341,13 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 10 SDK projects and 56 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(56);
+it('reconciles all 10 SDK projects and 57 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(57);
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'middleware/answer-ui')).toMatchObject({
+    importPath: '@threadplane/middleware/answer-ui',
+    framework: 'backend',
+    docLibrary: 'middleware',
+  });
   expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'angular/chat/a2ui')).toMatchObject({
     importPath: '@threadplane/angular/chat/a2ui',
     framework: 'angular',
