@@ -1,0 +1,110 @@
+.trip-forecast {
+  position: relative;
+  margin-block-start: 12px;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  background: radial-gradient(
+      circle at 80% 37%,
+      #ffbb26 0 36px,
+      transparent 37px
+    ),
+    #fff1cd;
+  color: #15253e;
+  border-radius: 16px;
+  padding: 16px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.trip-forecast strong {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.05em;
+}
+.trip-forecast button,
+.trip-cities button {
+  border-radius: 12px;
+  border: 1px solid #ddccaa;
+  padding: 0 12px;
+  min-height: 44px;
+  color: #15253e;
+  font: inherit;
+  font-weight: 600;
+  margin-top: 4px;
+  background: white;
+  cursor: pointer;
+}
+.trip-forecast button:hover {
+  background: #fffaf1;
+}
+.trip-forecast button:focus-visible,
+.trip-cities button:focus-visible {
+  outline: 2px solid #345f9d;
+  outline-offset: 2px;
+}
+.tp-chat fieldset.trip-cities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0;
+  margin: 16px 0 0;
+  border: 0;
+}
+.trip-cities legend {
+  margin: 0 0 8px;
+  padding: 0;
+  font-weight: 600;
+  color: #15253e;
+}
+.trip-cities button {
+  min-width: 96px;
+  border-color: #d0d9e5;
+  background: #f4f7fb;
+}
+.trip-cities button:hover {
+  border-color: #e4b143;
+  background: #fff3d5;
+}
+.trip-forecast::before,
+.trip-forecast::after {
+  content: '';
+  position: absolute;
+  inset: 28% 0 0 max(108px, 32%);
+  background: linear-gradient(
+    132deg,
+    #9db3bf 0 38%,
+    #587792 38% 58%,
+    #486782 58%
+  );
+  clip-path: polygon(
+    0 100%,
+    21% 64%,
+    29% 60%,
+    57% 5%,
+    65% 22%,
+    71% 26%,
+    87% 57%,
+    100% 44%,
+    100% 100%
+  );
+  z-index: -1;
+}
+.trip-forecast::after {
+  background: #182e47;
+  clip-path: polygon(
+    6% 100%,
+    25% 89%,
+    34% 90%,
+    44% 78%,
+    49% 80%,
+    58% 64%,
+    71% 70%,
+    84% 60%,
+    100% 48%,
+    100% 100%
+  );
+}

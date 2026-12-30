@@ -1,113 +1,143 @@
 ---
-description: The CHAT_LIFECYCLE token exposes per-instance signals for readiness, first submit, submit count and last submit time, and where they are reachable.
+title: Lifecycle
+description: Read CHAT_LIFECYCLE in an Angular chat header, count sends, show the last submit time and reset those signals when a traveler changes threads.
 ---
 
-# Chat Lifecycle Signals
+# Angular chat lifecycle
 
-`@threadplane/angular/chat` exposes per-instance lifecycle signals via the `CHAT_LIFECYCLE` injection token. Subscribe to them for debugging, custom dashboards, or telemetry integrations.
+Send **Porto**. Switch to **Last sent**, then back to **Sent count**. The transcript has four messages. The counter shows one.
 
-<Callout type="warning" title="The token is scoped to one chat instance">
-`ChatComponent` provides `CHAT_LIFECYCLE` in its own `providers` array, so the
-signals describe that one `<chat>` element and are reachable only from its
-injector: content you project into `<chat>`, or a component `<chat>` itself
-creates. A component elsewhere in the tree calling `inject(CHAT_LIFECYCLE)` hits
-a `NullInjectorError`.
-</Callout>
+<ChatGuideDemo>
 
-## Interface
+<div data-view="count">
 
-```typescript
-import { InjectionToken, Signal } from '@angular/core';
-
-export interface ChatLifecycle {
-  /** True after <chat> initializes with a non-null agent binding. */
-  readonly componentReady: Signal<boolean>;
-  /** True after the first user submit. Sticky for the life of the chat instance — does NOT reset on clearThread. */
-  readonly firstMessageSent: Signal<boolean>;
-  /** Count of user submits. Resets on clearThread. */
-  readonly messageCount: Signal<number>;
-  /** Epoch ms of the most recent user submit. Resets on clearThread. */
-  readonly inputSubmittedAt: Signal<number | null>;
-}
-
-export const CHAT_LIFECYCLE = new InjectionToken<ChatLifecycle>('CHAT_LIFECYCLE');
-```
-
-## Subscribing
-
-Inject the token from a component projected into `<chat>` — a header, a welcome
-suggestion strip, a footer badge:
-
-```typescript
-import { Component, inject, effect } from '@angular/core';
-import { CHAT_LIFECYCLE } from '@threadplane/angular/chat';
+```ts {9,13} title="trip-header.component.ts"
+import { Component, inject } from '@angular/core';
+import { CHAT_LIFECYCLE }
+  from '@threadplane/angular/chat';
 
 @Component({
-  selector: 'app-chat-header',
-  standalone: true,
-  template: `<span>{{ lifecycle.messageCount() }} sent</span>`,
+  selector: 'app-trip-header',
+  template: `
+    Sent from this chat
+    <strong>{{ chat.messageCount() }}</strong>
+  `,
 })
-export class ChatHeaderComponent {
-  protected readonly lifecycle = inject(CHAT_LIFECYCLE);
-
-  constructor() {
-    effect(() => {
-      if (this.lifecycle.firstMessageSent()) {
-        console.log('User sent their first message at', this.lifecycle.inputSubmittedAt());
-      }
-    });
-  }
+export class TripHeaderComponent {
+  readonly chat = inject(CHAT_LIFECYCLE);
 }
 ```
 
-```html
-<chat [agent]="agent">
-  <app-chat-header chatHeader />
-</chat>
+The counter starts at zero. Restored history and assistant replies do not count as sends.
+
+</div>
+
+<div data-view="time">
+
+```ts {12-13,18} title="trip-header.component.ts"
+import { DatePipe } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { CHAT_LIFECYCLE }
+  from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-trip-header',
+  imports: [DatePipe],
+  template: `
+    Last sent
+    <strong>
+      {{ (chat.inputSubmittedAt()
+          | date: 'mediumTime') ?? '—' }}
+    </strong>
+  `,
+})
+export class TripHeaderComponent {
+  readonly chat = inject(CHAT_LIFECYCLE);
+}
 ```
 
-### Reading the signals from outside `<chat>`
+Wait a few seconds and send a second stop. The timestamp records the local submit time, before the reply arrives.
 
-A component that is not inside a `<chat>` injector has two options. Inject
-optionally and handle the absent case:
+</div>
 
-```typescript
-private readonly lifecycle = inject(CHAT_LIFECYCLE, { optional: true });
+</ChatGuideDemo>
+
+## Put the counter inside chat
+
+Save either header as `src/app/trip-header.component.ts` in the [Angular quickstart](/docs/angular/chat/getting-started/quickstart#connect-the-chat). Project the component into `chatHeader` so `inject(CHAT_LIFECYCLE)` finds the signals for this instance of `chat`.
+
+```ts {11-13} title="trip-page.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { TripHeaderComponent } from './trip-header.component';
+
+@Component({
+  selector: 'app-trip-page',
+  imports: [ChatComponent, TripHeaderComponent],
+  template: `
+    <main style="height: 480px">
+      <chat [agent]="agent" [welcomeDisabled]="true">
+        <app-trip-header chatHeader />
+      </chat>
+    </main>
+  `,
+})
+export class TripPageComponent {
+  readonly agent = injectAgent();
+}
 ```
 
-Or hold a view reference to the `<chat>` element and read the token off its
-injector:
+In `app.ts`, replace `ChatPageComponent` with `TripPageComponent` in the imports and use `<app-trip-page />` in the template. Keep `provideAgent` on `App`.
 
-```typescript
-import { Component, Injector, viewChild } from '@angular/core';
+## What does chat count?
+
+| Signal | When it changes |
+| --- | --- |
+| `componentReady()` | Becomes true when chat initializes with its agent, even if the session is still loading. |
+| `messageCount()` | Increments on a composer submit or a call to `ChatComponent.submitMessage()` that passes the input checks. |
+| `inputSubmittedAt()` | Changes from `null` to the submit time in milliseconds since the Unix epoch. |
+| `firstMessageSent()` | Becomes true on a submit or when chat observes the start of a stream. Stays true for that instance. |
+
+A call to `agent.submit()` elsewhere in your app bypasses the chat counter. To count messages in saved history, read `agent.messages()`. For backend timings, use the [LangGraph lifecycle](/docs/angular/langgraph/guides/lifecycle).
+
+## Read the signals from a parent
+
+A parent cannot inject a token provided by its child. Read the injector from a view query and get `CHAT_LIFECYCLE` there. If a shared component sometimes lives outside chat, `inject(CHAT_LIFECYCLE, { optional: true })` returns `null` there.
+
+```ts {17-18} title="trip-page.component.ts"
+import { Component, computed, Injector, viewChild } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 import { CHAT_LIFECYCLE, ChatComponent } from '@threadplane/angular/chat';
 
 @Component({
-  selector: 'app-chat-page',
-  standalone: true,
+  selector: 'app-trip-page',
   imports: [ChatComponent],
-  template: `<chat #surface [agent]="agent" />`,
+  template: `
+    <chat #surface [agent]="agent" />
+    @if (lifecycle(); as chat) {
+      <p>Sent from this chat <strong>{{ chat.messageCount() }}</strong></p>
+    }
+  `,
 })
-export class ChatPageComponent {
-  protected readonly agent = injectAgent();
-  private readonly surface = viewChild.required('surface', { read: Injector });
-
-  protected lifecycle() {
-    return this.surface().get(CHAT_LIFECYCLE);
-  }
+export class TripPageComponent {
+  readonly agent = injectAgent();
+  private readonly surface = viewChild('surface', { read: Injector });
+  readonly lifecycle = computed(() => this.surface()?.get(CHAT_LIFECYCLE));
 }
 ```
 
-## Reset semantics
+## Reset the count when the thread changes
 
-`ChatComponent.clearThread()` is the public method that resets local view state
-for a new thread. Call it on a `<chat>` view reference when you switch threads
-yourself.
+`ChatComponent.clearThread()` resets `messageCount()` to zero and `inputSubmittedAt()` to `null`. Both `componentReady()` and `firstMessageSent()` keep their values.
 
-| Signal | Resets on `ChatComponent.clearThread()`? |
-|--------|----------------------------|
-| `componentReady` | no |
-| `firstMessageSent` | **no (sticky for life of `<chat>`)** |
-| `messageCount` | yes (to 0) |
-| `inputSubmittedAt` | yes (to null) |
+Call `clearThread()` on the chat component after you switch conversations. The method clears local view state. Use `agent.switchThread(id)` or a configured `threadId` signal to change which conversation the agent loads.
+
+<CardGroup cols={2}>
+  <Card title="Thread routing" href="/docs/angular/chat/guides/thread-routing">
+    Open a saved conversation by ID.
+  </Card>
+  <Card title="Chat input" href="/docs/angular/chat/components/chat-input">
+    Manage the draft and handle submissions.
+  </Card>
+</CardGroup>

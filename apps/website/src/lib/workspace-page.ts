@@ -22,6 +22,9 @@ import type { ExampleCodeContext } from './example-code';
 import { createElement, type ReactNode } from 'react';
 import { DocsExamples } from '../components/workspace/DocsExamples';
 import { LocalChatRun } from '../components/docs/chat/ChatOverview';
+import { ChatLayoutDemo } from '../components/docs/chat/ChatLayoutDemo';
+import { ChatGuideDemo } from '../components/docs/chat/ChatGuideDemo';
+import { getChatGuide } from './chat-guides';
 import { GeneratedApiMode } from '../components/docs/api/GeneratedApiMode';
 import { getDocsExamples } from './docs-examples';
 import { packDocsExamples } from './docs-examples-wire';
@@ -121,6 +124,7 @@ export async function getWebsiteWorkspacePage(options: {
   const example = getWorkspacePresentation(resolution, frontend);
   const slug = document?.scope === 'framework' ? document.slug.join('/') : '';
   const localReply = localRepliesByGuide.get(slug);
+  const guide = resolution.kind === 'docs-only' && getChatGuide(slug);
   const presentation = borrowedRuntimeSlug(document) && example.kind === 'capability'
     ? { ...example, codeAssetPaths: [], backendAssetPaths: [], promptAssetPaths: [] }
     : example;
@@ -130,7 +134,14 @@ export async function getWebsiteWorkspacePage(options: {
     presentation,
     contentBundle: await getContentBundle(presentation),
     runFallbackSlot:
-      localReply
+      slug === 'chat/guides/layout-modes'
+        ? createElement(ChatLayoutDemo, {
+            key: options.docsPath,
+            framework: frontend,
+          })
+        : guide
+        ? createElement(ChatGuideDemo, { key: options.docsPath, framework: frontend, guide })
+        : localReply
         ? createElement(LocalChatRun, {
             key: options.docsPath,
             framework: frontend,

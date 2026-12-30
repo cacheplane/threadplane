@@ -61,7 +61,7 @@ test('the migration checklist names each task and plain code can receive focus',
 
   await page.goto('/docs/angular/chat/guides/streaming');
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
-  const plain = page.locator('.docs-prose pre').filter({ hasText: 'Tokens arrive character-by-character' });
+  const plain = page.locator('.docs-prose pre').filter({ hasText: '→ ContentClassifier' });
   await expect(plain).toHaveAttribute('tabindex', '0');
   await plain.focus();
   await expect(plain).toBeFocused();

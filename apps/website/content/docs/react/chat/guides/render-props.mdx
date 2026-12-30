@@ -1,123 +1,252 @@
 ---
 title: Render props
-description: Customize the wait for an answer, a message’s activity, an individual tool result or a decision in React chat.
+description: Add an interactive forecast to React chat. Compare renderToolResult, renderToolCall and renderMessageActivity, then answer an interrupt.
 ---
 
-# Customize part of a chat message
+# Render props in React chat
 
-Let's show the weather in a trip planner without rebuilding the rest of the transcript.
+Open **Used 2 tools**, then switch from **Tool result** to **Tool call**. Watch what happens to `get_weather`.
 
-## Goals
+<ChatGuideDemo>
 
-1. Display a status before the first assistant message arrives.
-2. Customize a tool call or its result.
-3. Keep the built-in answer, sources and actions.
+<div data-view="default">
 
-## When does each callback run?
+```tsx title="src/TripChat.tsx"
+import { Chat } from '@threadplane/react/chat';
 
-| Callback | What changes? |
-| --- | --- |
-| `renderRunActivity` on `Chat` | Replaces the typing indicator before the first assistant message of the run. |
-| `renderMessageActivity` | Replaces the reasoning and tool area above one assistant answer. |
-| `renderToolCall` | Replaces one call's row and removes it from the group. |
-| `renderToolResult` | Adds content beside the built-in activity, outside technical Details. |
-| `renderInterrupt` on `Chat` | Draws a decision for each pending session interrupt. |
-| `renderMessage` | Replaces the entire row, including its activity, sources and actions. |
+export function TripChat() {
+  return <Chat messageActions />;
+}
+```
 
-## How do I add a weather result?
+Open **Used 2 tools** to inspect the city lookup and the forecast. The weather tool returned Saturday’s high in Fahrenheit.
 
-Assume `get_weather` returns a plain-text forecast.
-Let's keep its activity and add a disclosure below it.
-For a separate `lookup_city` call we'll replace the row.
+</div>
 
-~~~tsx
-import { useState } from 'react';
-import type { AgentSession } from '@threadplane/core';
-import {
-  Chat, type ChatProps, type ChatRunActivityContext, type MessageActivityContext,
-} from '@threadplane/react/chat';
+<div data-view="result">
 
-function Forecast({ text }: { text: string }) {
-  const [open, setOpen] = useState(false);
+```tsx {10-12,18} title="src/TripChat.tsx"
+import { Chat, type ChatProps }
+  from '@threadplane/react/chat';
+import { Forecast } from './Forecast';
+
+const result: ChatProps['renderToolResult'] =
+  ({ name, phase, resultText }) => {
+    if (name !== 'get_weather') return null;
+    if (phase !== 'complete') return null;
+    if (!resultText?.trim()) return null;
+    const high = Number(resultText);
+    return Number.isFinite(high)
+      ? <Forecast high={high} /> : null;
+  };
+
+export function TripChat() {
   return (
-    <>
-      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>
-        Portland forecast
-      </button>
-      {open && <p>{text}</p>}
-    </>
+    <Chat messageActions
+      renderToolResult={result} />
   );
 }
+```
 
-const waiting = ({ messages }: ChatRunActivityContext) =>
-  <span>{messages.length ? 'Reading trip updates…' : 'Planning your trip…'}</span>;
+The forecast sits below the group. Choose **Show °C** to convert 64°F to 18°C without calling the tool again.
 
-const activity = ({ toolCalls, subagents }: MessageActivityContext) =>
-  subagents.length > 0 ? <p>Specialists helping with {toolCalls.length} calls</p> : undefined;
+</div>
 
-const city: ChatProps['renderToolCall'] = (call, details) =>
-  call.name === 'lookup_city' && details.phase === 'complete'
-    ? <p>City lookup finished.</p>
-    : undefined;
+<div data-view="call">
 
-const forecast: ChatProps['renderToolResult'] = details =>
-  details.name === 'get_weather' && details.phase === 'complete' && details.resultText
-    ? <Forecast text={details.resultText} />
-    : null;
+```tsx {7-8,11,17} title="src/TripChat.tsx"
+import { Chat, type ChatProps }
+  from '@threadplane/react/chat';
+import { Forecast } from './Forecast';
 
-export function TripChat({ session }: { session: AgentSession }) {
-  return <Chat session={session} renderRunActivity={waiting}
-    renderMessageActivity={activity} renderToolCall={city} renderToolResult={forecast} />;
+const call: ChatProps['renderToolCall'] =
+  (tool) => {
+    if (tool.name !== 'get_weather') return;
+    if (tool.status !== 'complete') return;
+    if (typeof tool.result !== 'number') return;
+    if (!Number.isFinite(tool.result)) return;
+    return <Forecast high={tool.result} />;
+  };
+
+export function TripChat() {
+  return (
+    <Chat messageActions
+      renderToolCall={call} />
+  );
 }
-~~~
+```
 
-`waiting` receives the messages after the last user message.
-`Chat` supplies a polite status region, so there's no need to add a second one.
-As soon as an assistant message arrives, that row takes over.
+The card replaces the weather row. Open the group and only the city lookup remains.
 
-The activity callback returns `undefined` for ordinary messages to keep the default behavior.
-When a message has child agents, our summary replaces the entire activity area, including child cards and both tool callbacks.
-For `renderMessageActivity` and `renderToolCall`, returning `null` hides that area instead.
-A replaced call loses its built-in outcome, retry control and result slot.
+</div>
 
-## Where should I put hooks?
+<div data-view="activity">
 
-Put hooks inside a component you return, like `Forecast`.
-Keep the callback and component definitions stable across renders so a new token doesn't remount your disclosure.
-Try opening it while the assistant's still typing.
+```tsx {7-9,15} title="src/TripChat.tsx"
+import { Chat, type ChatProps }
+  from '@threadplane/react/chat';
+
+const activity:
+  ChatProps['renderMessageActivity'] =
+  ({ toolCalls }) => {
+    if (!toolCalls.length) return;
+    const names = toolCalls.map(t => t.name);
+    return <small>{names.join(' → ')}</small>;
+  };
+
+export function TripChat() {
+  return (
+    <Chat messageActions
+      renderMessageActivity={activity} />
+  );
+}
+```
+
+One line replaces the entire activity area for this message. The answer and its Copy button still come from Chat.
+
+</div>
+
+</ChatGuideDemo>
+
+In **Tool result**, choose **Replay** and switch units while the answer streams. The card keeps your selection as the text arrives.
+
+## Which render prop should I use?
+
+Pass a function to [Chat](/docs/react/chat/components/chat) for the part of the conversation you want to draw. Return the React element to show there.
+
+| I want to… | Render prop | What stays |
+| --- | --- | --- |
+| Add a card below a tool group | `renderToolResult` | The group, details and retry controls. |
+| Replace a single tool row | `renderToolCall` | Other calls in the group. |
+| Summarize a message’s work | `renderMessageActivity` | The answer, sources and message actions. |
+| Build the entire row | `renderMessage` | The scrolling [message list](/docs/react/chat/components/chat-message-list). |
+| Show progress before the answer | `renderRunActivity` | The transcript and composer. |
+| Ask for a decision | `renderInterrupt` | The session’s pause and resume behavior. |
+
+For `renderToolCall` and `renderMessageActivity`, return `undefined` to keep the default or `null` to hide it. Watch out for `matches && <Forecast high={high} />`. Returning `false` hides the default too.
+
+A custom tool row replaces that call’s result slot, preview and retry button. A custom activity area replaces reasoning, child agent cards and both tool views. With `renderMessage`, you own [every row](/docs/react/chat/components/chat-message), including tool messages. Returning `undefined` there leaves the row empty.
+
+## Add the forecast to your app
+
+In your [React app](/docs/react/chat/getting-started/installation), save the **Tool result** example as `src/TripChat.tsx`. Download the local session and styles into `src`, then add `Forecast.tsx` and `App.tsx` below.
+
+<div className="chat-downloads">
+  <a className="qs-download" href="/quickstart/weather.ts" download="weather.ts">Download weather.ts</a>
+  <a className="qs-download" href="/quickstart/forecast.css" download="forecast.css">Download forecast.css</a>
+</div>
+
+`get_weather` returns a number in Fahrenheit. `renderToolResult` receives text. `renderToolCall` gives you the original value on `tool.result`. For a JSON response, [decode the result](/docs/react/chat/components/chat-tool-calls#did-the-forecast-succeed) before passing it to your component.
+
+```tsx {4-5,16} title="src/Forecast.tsx"
+import { useState } from 'react';
+
+export function Forecast({ high }: { high: number }) {
+  const [celsius, setCelsius] = useState(false);
+  const value = celsius ? Math.round(((high - 32) * 5) / 9) : high;
+
+  return (
+    <div className="trip-forecast">
+      Saturday’s high
+      <strong>
+        {value}°{celsius ? 'C' : 'F'}
+      </strong>
+      <button
+        type="button"
+        aria-label={celsius ? 'Show Fahrenheit' : 'Show Celsius'}
+        onClick={() => setCelsius(!celsius)}
+      >
+        Show °{celsius ? 'F' : 'C'}
+      </button>
+    </div>
+  );
+}
+```
+
+Keep `useState` in `Forecast`. The number of tool calls can change between renders. Defining the render prop outside `TripChat` also lets unchanged rows skip rendering as tokens arrive.
+
+Mount `TripChat` inside `AgentProvider`. If you already have a session factory, keep it and use your own tool name and result shape.
+
+```tsx {7-9,14-16} title="src/App.tsx"
+import { AgentProvider } from '@threadplane/react';
+import { TripChat } from './TripChat';
+import { createWeatherSession } from './weather';
+import '@threadplane/react/chat/styles.css';
+import './forecast.css';
+
+async function createSession() {
+  return createWeatherSession();
+}
+
+export default function App() {
+  return (
+    <main style={{ height: '100dvh' }}>
+      <AgentProvider createSession={createSession}>
+        <TripChat />
+      </AgentProvider>
+    </main>
+  );
+}
+```
+
+In Vite, replace the starter styles in `src/index.css` with `body { margin: 0; }` and run `npm run dev`. Open **Used 2 tools** and inspect `get_weather`. Change units on the card. The tool result stays at `64`.
 
 ## What if the agent needs a decision?
 
-Use `renderInterrupt` when the session supports `resume`.
-For a backend that asks for a city name as a string, you could answer like this.
+Choose **Bend**. While the tool runs, `renderRunActivity` shows **Checking the forecast…**. The card should show 55°F.
 
-~~~tsx
-import type { RenderInterrupt } from '@threadplane/react/chat';
+<ChatGuideDemo decision>
 
-export const chooseCity: RenderInterrupt = (interrupt, respond) => (
-  <button type="button"
-    disabled={interrupt.resumable === false || respond.answered || respond.sending}
-    onClick={() => respond.resolve('Portland')}>
-    Choose Portland
-  </button>
-);
-~~~
+```tsx {4-5,15} title="src/city.tsx"
+import type { RenderInterrupt }
+  from '@threadplane/react/chat';
 
-Use that callback only for a session whose pauses all expect that answer shape.
-The [approval guide](/docs/react/chat/components/chat-interrupt-panel) covers batches, cancellation and rejected answers.
+export const waiting = () =>
+  <span>Checking the forecast…</span>;
 
-## Conclusion
+export const chooseCity: RenderInterrupt =
+  (interrupt, respond) => (
+    <fieldset className="trip-cities"
+      disabled={interrupt.resumable === false
+        || respond.sending || respond.answered}>
+      <legend>{interrupt.message}</legend>
+      {['Portland', 'Bend'].map(city => (
+        <button key={city} type="button"
+          onClick={() => respond.resolve(city)}>
+          {city}
+        </button>
+      ))}
+    </fieldset>
+  );
+```
 
-For a forecast I'd keep the tool group and add `renderToolResult`.
-If you're replacing the whole article, [ChatMessage](/docs/react/chat/components/chat-message) shows how to put back the parts you need.
+</ChatGuideDemo>
 
-## What's next?
+Save the callbacks as `src/city.tsx`. In `App.tsx`, return `createWeatherSession({ askCity: true })` from `createSession`. In the **Tool result** version of `TripChat.tsx`, import `{ chooseCity, waiting }` from `'./city'` and pass both callbacks to `Chat`.
 
-<CardGroup cols={2}>
-  <Card title="Display a tool call" href="/docs/react/chat/components/chat-tool-calls">
-    Show the arguments and result alongside the answer.
+```jsx title="TripChat.tsx · return value"
+<Chat
+  messageActions
+  renderInterrupt={chooseCity}
+  renderRunActivity={waiting}
+  renderToolResult={result}
+/>
+```
+
+**During the pause**, `respond.resolve(city)` supplies the string this session expects. Chat collects all pending answers before calling `session.resume`. The session must support `resume`. Omit `approval` to use `renderInterrupt` and handle rejected resumes with `onInterruptError`.
+
+**While the run is active**, `renderRunActivity` receives messages after the last user message until the first assistant message arrives. Chat supplies a polite status region. Return `null` to keep the usual typing indicator.
+
+## What’s next?
+
+<CardGroup cols={3}>
+  <Card title="Tool activity" href="/docs/react/chat/components/chat-tool-calls">
+    Show a failed lookup and offer a retry.
   </Card>
-  <Card title="Style the conversation" href="/docs/react/chat/guides/theming">
-    Try the same chat in a light and a dark theme.
+  <Card title="Interrupts" href="/docs/react/chat/components/chat-interrupt-panel">
+    Handle multiple decisions in one turn.
+  </Card>
+  <Card title="Theming" href="/docs/react/chat/guides/theming">
+    Match the chat to your app.
   </Card>
 </CardGroup>

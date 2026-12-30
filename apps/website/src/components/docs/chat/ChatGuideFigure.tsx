@@ -1,0 +1,163 @@
+import { useId } from 'react';
+import '../../../styles/chat-guide-figure.css';
+
+export type ChatGuideExample =
+  | 'dashboard'
+  | 'layouts'
+  | 'palette'
+  | 'trips'
+  | 'booking'
+  | 'versions';
+
+export function ChatGuideFigure({
+  framework,
+  example,
+}: {
+  framework: 'angular' | 'react';
+  example: ChatGuideExample;
+}) {
+  const filter = useId();
+  const angular = framework === 'angular';
+  function screenshot(
+    file: string,
+    width: number,
+    height: number,
+    alt: string
+  ) {
+    const src = `/screenshots/chat-guides/${framework}-${file}.webp`;
+    return (
+      <a className="chat-guide-shot" href={src} target="_blank" rel="noopener">
+        <img
+          src={src}
+          width={width}
+          height={height}
+          loading="lazy"
+          decoding="async"
+          alt={alt}
+        />
+        <span className="sr-only">Open full-size screenshot in a new tab</span>
+      </a>
+    );
+  }
+
+  switch (example) {
+    case 'layouts':
+      return (
+        <div className="chat-guide-pair chat-guide-layouts">
+          <figure>
+            <figcaption>Expanded sidenav</figcaption>
+            {screenshot(
+              'sidenav',
+              1676,
+              898,
+              'The saved trips sit beside the Portland conversation. A question about lunch is still in the composer.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>Drawer</figcaption>
+            {screenshot(
+              'drawer',
+              788,
+              898,
+              'On a phone the trip list opens over the same conversation, with a scrim behind it.'
+            )}
+          </figure>
+        </div>
+      );
+    case 'palette':
+      return screenshot(
+        'ocean',
+        1908,
+        1320,
+        'Ocean selected in the theme picker. The chat compares two flight times in a table and the composer still has a draft about fares.'
+      );
+    case 'trips':
+      return screenshot(
+        'trips',
+        1916,
+        1140,
+        'Portland weekend open beside the saved trips. The itinerary is in the transcript and “Where should we eat on Sunday?” is still in the composer.'
+      );
+    case 'dashboard':
+      return (
+        <figure
+          className="chat-overview chat-guide-dashboard"
+          aria-label="Airline operations dashboard"
+        >
+          <div className="qs-bar">
+            <fieldset>
+              <legend className="sr-only">Disruption filter</legend>
+              <label>
+                <input type="radio" name={filter} defaultChecked />
+                All flights
+              </label>
+              <label>
+                <input type="radio" name={filter} value="cancelled" />
+                Cancelled only
+              </label>
+            </fieldset>
+          </div>
+          <div className="chat-guide-boards">
+            {screenshot(
+              'airline-board',
+              1408,
+              1458,
+              'Four metrics, an on-time trend and flights by airline above five recent delays and cancellations.'
+            )}
+            {screenshot(
+              'cancelled-flights',
+              1408,
+              1290,
+              'The same metrics and charts above the three cancelled flights AA456, UA204 and UA640.'
+            )}
+          </div>
+        </figure>
+      );
+    case 'booking':
+      return (
+        <div className="chat-guide-pair">
+          <figure>
+            <figcaption>Waiting for approval</figcaption>
+            {screenshot(
+              'approval',
+              912,
+              angular ? 568 : 744,
+              'A request for a table for two at 7pm with Confirm booking and Don’t book actions.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>After confirmation</figcaption>
+            {screenshot(
+              'confirmation',
+              912,
+              angular ? 436 : 470,
+              'The approval is recorded above the assistant’s confirmation of the 7pm booking.'
+            )}
+          </figure>
+        </div>
+      );
+    case 'versions':
+      return (
+        <div className="chat-guide-pair">
+          <figure>
+            <figcaption>Version 1 · Sunny</figcaption>
+            {screenshot(
+              'sunny',
+              892,
+              934,
+              'The sunny plan includes a riverside walk and a follow-up about lunch at Midtown Beer Garden.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>Version 2 · Rainy</figcaption>
+            {screenshot(
+              'rainy',
+              892,
+              934,
+              'The edited plan visits Powell’s Books and the Portland Art Museum. There is no lunch question on this branch.'
+            )}
+          </figure>
+        </div>
+      );
+  }
+}

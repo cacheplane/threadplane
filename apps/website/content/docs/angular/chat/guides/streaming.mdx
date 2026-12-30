@@ -1,165 +1,190 @@
 ---
-description: How chat classifies assistant content as markdown, a json-render spec or A2UI as it streams, and how to drive ContentClassifier and ParseTreeStore directly.
+description: Step through a Markdown reply and a json-render spec in Angular chat. See what renders before delivery completes and how to handle partial JSON.
 ---
 
-# Streaming
+# Stream a reply in Angular chat
 
-`ChatComponent` automatically classifies AI message content and routes it to the right renderer. This page walks through how the streaming pipeline works, and how to use the classification APIs directly for custom integrations.
+Choose **Next chunk** twice. The answer is on screen, but the run is still open. Choose **Finish**, then try **json-render**.
 
-<Callout type="info" title="Looking for plain message streaming?">
-This page is the advanced generative-UI plumbing: how `<chat>` decides whether an AI message is markdown, a JSON-render spec, or A2UI, and how partial JSON is parsed as tokens arrive. If you just want to know how ordinary assistant text streams token-by-token into `<chat>` — no generative UI involved — start with the [LangGraph streaming guide](/docs/angular/langgraph/guides/streaming). The basic case needs no setup: `<chat [agent]="agent" />` renders streaming markdown out of the box.
-</Callout>
+<ChatGuideDemo>
 
-## Streaming delivery and streaming presentation
+<div data-view="markdown">
 
-The backend stream tells the application what has arrived. The content renderer decides how to present it. An itinerary answer may be Markdown, a JSON component tree, or A2UI envelopes; each arrives incrementally, but each needs a different parser.
+```ts {7-9,12} title="stream.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
 
-Keep the delivery lifecycle separate from parsing progress. A JSON object becoming syntactically complete does not prove the backend run finished. Conversely, a completed run can still contain content the renderer cannot interpret. Read the [conversation walkthrough](/docs/angular/langgraph/concepts/conversation-turns) for delivery, then use this guide for presentation.
+const fake = createFakeAgentSession();
+const reply = fake.stream();
 
-## Content Classification
+reply.append('Start at **Port');
+reply.append('land** Union Station.\n\n');
+reply.append('1. Walk to the river.\n2. Follow the trail south.');
 
-Each AI message is processed by a `ContentClassifier` that examines the content as it streams token-by-token. The classifier determines the content type from the first non-whitespace character:
-
-| Trigger | Content Type | What Happens |
-|---------|-------------|--------------|
-| First non-whitespace is `{` | `json-render` | Parsed as a JSON spec via `@cacheplane/partial-json` |
-| Prose with inline JSON-render specs | `markdown` | Markdown path, with embedded specs rendered in place |
-| Any other text | `markdown` | Rendered as markdown prose |
-
-Prose that interleaves inline JSON-render specs still classifies as `'markdown'` — the markdown path renders the embedded specs in place. There is no separate type for interleaved content. (`'a2ui'` is covered under [A2UI Content Detection](#a2ui-content-detection) below.)
-
-<Callout type="info" title="Per-message classification">
-Each message gets its own classifier instance. Classification happens once per message — the type is determined by the first meaningful character and never changes.
-</Callout>
-
-## The Streaming Pipeline
-
-For JSON spec messages, the pipeline is:
-
-```
-Tokens arrive character-by-character
-  → ContentClassifier detects { → switches to json-render mode
-  → PartialJsonParser builds a parse tree incrementally
-  → ParseTreeStore materializes tree → Spec signal (structural sharing)
-  → RenderSpecComponent renders with element-level memoization
+// Finish delivery separately.
+reply.complete();
 ```
 
-**Structural sharing** means that when a new token arrives, only the affected element's object reference changes. Sibling elements keep the same reference, so Angular's change detection skips them entirely. This makes streaming efficient even for large specs with many elements.
+The first chunk stops in the middle of bold text. The second closes it. The list belongs to the same message.
 
-## Using ContentClassifier Directly
+</div>
 
-For custom message rendering outside of `ChatComponent`, reach for `createContentClassifier()`:
+<div data-view="spec">
 
-```typescript
+```ts {7-9,12} title="stream.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
+
+const fake = createFakeAgentSession();
+const reply = fake.stream();
+
+reply.append('{"root":"a","elements":{');
+reply.append('"a":{"type":"Stop","props":{"city":"Port');
+reply.append('land","time":"9:15 AM"}}}}');
+
+// Finish delivery separately.
+reply.complete();
+```
+
+The first chunk names the root. The second mounts `Stop` with **Port**. The third completes **Portland** and adds **9:15 AM**.
+
+</div>
+
+</ChatGuideDemo>
+
+The test session sends the first chunk when you open the example. **Next chunk** calls `append`. **Finish** calls `complete`. A [LangGraph stream](/docs/angular/langgraph/guides/streaming) delivers the chunks for you.
+
+## What can I show before the reply finishes?
+
+| What arrived | What the reader sees |
+| --- | --- |
+| Markdown | Angular updates the document as text arrives. |
+| A root ID without an element | Chat waits for a root element with a type. |
+| A `Stop` element with a partial city | The component reads the inputs available so far. Missing values use its defaults. |
+| The last closing brace | The card can display **9:15 AM** while the message is still streaming. |
+
+Read `message.delivery` to check whether this reply has finished. The session can still be busy running a tool.
+
+## Register the train stop
+
+Add `Stop` to the views you pass to `<chat>`. Angular binds the spec properties to component inputs. Give each input a default for the time before its value arrives.
+
+```typescript {14-15,21,25} title="src/app/trip-chat.ts"
+import { Component, input } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent, views } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'trip-stop',
+  template: `
+    <span>Union Station</span>
+    <strong>{{ city() }}</strong>
+    <span>{{ time() }}</span>
+  `,
+})
+class Stop {
+  readonly city = input('…');
+  readonly time = input('…');
+}
+
+@Component({
+  selector: 'app-trip-chat',
+  imports: [ChatComponent],
+  template: `<chat [agent]="agent" [views]="registry" />`,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+  readonly registry = views({ Stop });
+}
+```
+
+## Content classification
+
+The classifier reads one assistant message at a time. Chat uses the resulting spec and your registry to decide which component to mount.
+
+```
+Assistant message
+  → ContentClassifier
+    → Markdown document
+    → json-render spec → views → Stop
+    → A2UI envelopes → surface
+```
+
+| Input | What the classifier reads |
+| --- | --- |
+| Empty text or part of the A2UI marker | `pending` while the prefix is incomplete |
+| `---a2ui_JSON---` followed by envelopes | A2UI |
+| An object starting with `{` | A candidate json-render spec |
+| Ordinary prose | Markdown |
+
+In [0.4.0](/docs/angular/chat/getting-started/installation), a leading `{` selects json-render. Wrap JSON samples in a Markdown code fence when the reader should see the source.
+
+The 0.5 preview checks again at completion. A plain object like `{"city":"Portland"}` falls back to Markdown. A truncated spec can still render if its root points to an element with a type.
+
+## Using ContentClassifier directly
+
+Pass the accumulated text to `update`. The classifier feeds just the new characters to the parser. Dispose of it when you remove the message.
+
+```typescript title="classify.ts"
 import { createContentClassifier } from '@threadplane/angular/chat';
 
-// Create a classifier instance — no injection context required
-const classifier = createContentClassifier();
+const reply = createContentClassifier();
+const start = '{"root":"a","elements":{';
+reply.update(start);
+console.log(reply.type()); // 'json-render'
 
-// Feed content snapshots — the classifier computes deltas internally
-classifier.update('{"root":"r1","elements":{"r1":{"type":"Te');
-classifier.update('{"root":"r1","elements":{"r1":{"type":"Text","props":{"label":"Hello"}}}}');
-
-// Read reactive signals
-console.log(classifier.type());         // 'json-render'
-console.log(classifier.spec());         // { root: 'r1', elements: { ... } }
-console.log(classifier.markdown());     // '' (empty for pure JSON)
-console.log(classifier.streaming());    // false (complete JSON)
-
-// Clean up when done
-classifier.dispose();
+reply.update(start + '"a":{"type":"Stop","props":{"city":"Portland"}}}}');
+console.log(reply.spec()?.root); // 'a'
+reply.dispose();
 ```
+
+In the 0.5 preview, call `reply.update(content, 'complete')` with the final snapshot even if the last chunk added no characters.
 
 ### Signals
 
 | Signal | Type | Description |
 |--------|------|-------------|
 | `type` | `Signal<ContentType>` | `'pending'`, `'markdown'`, `'json-render'`, or `'a2ui'` |
-| `markdown` | `Signal<string>` | Accumulated markdown prose (empty for pure JSON) |
+| `markdown` | `Signal<string>` | Text routed to the Markdown renderer |
 | `spec` | `Signal<Spec \| null>` | Materialized JSON-render spec with structural sharing |
 | `elementStates` | `Signal<Map<string, ElementAccumulationState>>` | Per-element tracking of which properties have been received |
 | `a2uiSource` | `Signal<string>` | The content after the `---a2ui_JSON---` marker; empty unless `type` is `'a2ui'` |
-| `streaming` | `Signal<boolean>` | `true` while content is still arriving |
+| `streaming` | `Signal<boolean>` | JSON accumulation in progress |
+| `errors` | `Signal<string[]>` | Diagnostics from the JSON parser |
 
-### ContentType
+## Using ParseTreeStore directly
 
-```typescript
-type ContentType = 'pending' | 'markdown' | 'json-render' | 'a2ui';
-```
+Use `createParseTreeStore` when you already know the content is a spec. Pass only the new text to `push`. Unchanged elements keep their references as the tree grows.
 
-## Using ParseTreeStore Directly
-
-For lower-level control over JSON-to-Spec materialization:
-
-```typescript
+```typescript title="parse.ts"
 import { createPartialJsonParser } from '@cacheplane/partial-json';
 import { createParseTreeStore } from '@threadplane/angular/chat';
 
-const parser = createPartialJsonParser();
-const store = createParseTreeStore(parser);
+const store = createParseTreeStore(createPartialJsonParser());
+store.push('{"root":"a","elements":{');
+store.push('"a":{"type":"Stop","props":{"city":"Port');
+store.push('land","time":"9:15 AM"}}}}');
 
-// Feed tokens
-store.push('{"root":"r1","elements":{"r1":{"type":"Text"');
-console.log(store.spec());  // partial spec with r1.type = "Text"
-
-store.push(',"props":{"label":"Hello"}}}}');
-console.log(store.spec());  // complete spec
-
-// Track element accumulation
-const states = store.elementStates();
-console.log(states.get('r1'));
-// { hasType: true, hasProps: true, hasChildren: false, streaming: false }
+console.log(store.spec()?.root); // 'a'
+console.log(store.elementStates().get('a')?.streaming); // false
 ```
 
-### ElementAccumulationState
+`elementStates` tracks `hasType`, `hasProps`, `hasChildren` and `streaming` for each element ID. An element can finish while its siblings are still arriving.
 
-```typescript
-interface ElementAccumulationState {
-  hasType: boolean;      // /elements/{key}/type received
-  hasProps: boolean;     // /elements/{key}/props received
-  hasChildren: boolean;  // /elements/{key}/children received
-  streaming: boolean;    // still receiving data for this element
-}
-```
+## A2UI content detection
 
-## A2UI Content Detection
+Once the complete marker arrives, `a2uiSource()` returns the text after it. Pass `a2uiRenderer()` from `@threadplane/angular/a2ui` to `[a2ui]` on `<chat>`. The [A2UI renderer](/docs/angular/chat/a2ui/overview) reads one JSON message per line and updates the surface.
 
-A2UI content uses a different detection trigger than JSON-render specs. Instead of detecting the first non-whitespace `{` character, the classifier looks for the `---a2ui_JSON---` prefix at the start of the message.
-
-Once detected, the classifier switches to A2UI mode. It does not parse the A2UI content itself: `classifier.a2uiSource()` holds the content after the marker, JSONL with one A2UI message per line. The A2UI renderer bound to `<chat [a2ui]>`, built with `a2uiRenderer()` from `@threadplane/angular/a2ui`, parses that source into surfaces with components and data models. See the [A2UI guide](/docs/angular/chat/a2ui/overview) for full details on the A2UI protocol and surface structure.
-
-## Error Handling
-
-Parse errors are captured in the `errors` signal and do not crash the rendering pipeline. When a malformed token arrives, the classifier records the error and keeps processing the tokens that follow — partial results keep rendering.
-
-```typescript
-const classifier = createContentClassifier();
-
-// Feed content (errors are captured internally)
-classifier.update(content);
-
-// Check for non-fatal parse errors
-const parseErrors = classifier.errors();
-if (parseErrors.length > 0) {
-  console.warn('Parse errors encountered:', parseErrors);
-}
-```
-
-This makes the `errors` signal useful for diagnostics and debugging without disrupting the user-facing chat experience.
-
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card
-    title="Generative UI"
-    href="/docs/angular/chat/guides/generative-ui"
-  >
-    Set up view registries and render JSON specs in chat messages.
+  <Card title="Generative UI" href="/docs/angular/chat/guides/generative-ui">
+    Connect a rendered component to application state.
   </Card>
-  <Card
-    title="ContentClassifier API"
-    href="/docs/api/angular/chat/createContentClassifier"
-  >
-    Full API reference for createContentClassifier().
+  <Card title="Error handling" href="/docs/angular/chat/guides/error-handling">
+    Recover when the connection drops mid-reply.
+  </Card>
+  <Card title="Content classifier API" href="/docs/api/angular/chat/createContentClassifier">
+    Inspect the signals for one assistant message.
   </Card>
 </CardGroup>

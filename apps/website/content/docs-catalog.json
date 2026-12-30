@@ -1067,7 +1067,7 @@
   },
   {
     "id": "chat/guides/layout-modes",
-    "title": "Layout Modes",
+    "title": "Layout modes",
     "library": "chat",
     "section": "guides",
     "slug": "layout-modes",
@@ -1075,23 +1075,26 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/layout-modes.mdx",
-        "description": "The four ready-made chat layouts — embedded, popup, sidebar, and the sidenav navigation panel — with when to reach for each and how to drive them.",
+        "description": "Try four Angular chat layouts with one agent. Open a popup, push the itinerary aside with a sidebar and switch saved trips in the sidenav.",
         "apiEntrypointIds": [
+          "angular",
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/chat/threads"
         ]
       },
       "react": {
         "source": "react/chat/guides/layout-modes.mdx",
-        "description": "Choose inline chat, a popup, a sidebar or a navigation drawer and preserve a React conversation while the layout changes."
+        "description": "Try four React chat layouts with one session. Open a popup, push the itinerary aside with a sidebar and switch saved trips in the sidenav.",
+        "apiEntrypointIds": [
+          "react",
+          "react/chat"
+        ]
       }
     }
   },
   {
     "id": "chat/guides/render-props",
-    "title": "Render Props",
+    "title": "Render props",
     "library": "chat",
     "section": "guides",
     "slug": "render-props",
@@ -1102,7 +1105,7 @@
         "apiEntrypointIds": [
           "react/chat"
         ],
-        "description": "Customize the wait for an answer, a message’s activity, an individual tool result or a decision in React chat."
+        "description": "Add an interactive forecast to React chat. Compare renderToolResult, renderToolCall and renderMessageActivity, then answer an interrupt."
       }
     }
   },
@@ -1116,30 +1119,25 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/theming.mdx",
-        "description": "How the theming example swaps --tplane-chat-* custom properties at runtime, where the token defaults come from, and how to override them in your app.",
+        "description": "Switch palettes in a live Angular chat, scope the colors to one conversation and map your design tokens to the chat components.",
         "lessonId": "chat-theming-python",
         "apiEntrypointIds": [
-          "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/chat"
         ]
       },
       "react": {
         "source": "react/chat/guides/theming.mdx",
-        "description": "Apply light and dark themes to separate React chats, override scoped CSS variables and share Angular chat colors.",
+        "description": "Switch palettes in a live React chat, scope the colors to one conversation and map your design tokens to the chat components.",
         "lessonId": "chat-theming-python-react",
         "apiEntrypointIds": [
-          "react/chat",
-          "react/markdown",
-          "react/debug"
+          "react/chat"
         ]
       }
     }
   },
   {
     "id": "chat/guides/markdown",
-    "title": "Markdown Rendering",
+    "title": "Markdown rendering",
     "library": "chat",
     "section": "guides",
     "slug": "markdown",
@@ -1147,17 +1145,23 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/markdown.mdx",
-        "description": "How chat renders assistant markdown — the streaming node renderer, the renderMarkdown() helper, the 26-node registry, and per-instance node overrides.",
+        "description": "Render tables, lists and named code blocks in Angular chat. Stream a reply into a custom row and replace a single Markdown view.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "content/markdown",
+          "angular/render",
+          "angular/chat/math"
         ]
       },
       "react": {
         "source": "react/chat/guides/markdown.mdx",
-        "description": "Render streaming Markdown in React, customize links and code blocks and display the sources behind an answer."
+        "description": "Render tables, lists and named code blocks in React chat. Stream a reply into a custom row and replace a single Markdown view.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "react/markdown",
+          "content/markdown"
+        ]
       }
     }
   },
@@ -1171,30 +1175,31 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/generative-ui.mdx",
-        "description": "How the generative UI example authors a dashboard spec as message content, streams the data as state updates, and renders it through a views registry.",
+        "description": "Render an Angular component, an A2UI form and an inline calculator in chat. Then filter a dashboard through a shared render store.",
         "lessonId": "chat-generative-ui-python",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/render",
+          "angular/a2ui",
+          "content/messages"
         ]
       },
       "react": {
         "source": "react/chat/guides/generative-ui.mdx",
-        "description": "Display a React dashboard inside chat and mix Markdown, Render specs, A2UI surfaces and Answer UI blocks in one conversation.",
+        "description": "Render a React component, an A2UI form and an inline calculator in chat. Then filter a dashboard without replacing its layout.",
         "lessonId": "chat-generative-ui-python-react",
         "apiEntrypointIds": [
           "react/chat",
           "react/render",
-          "react/a2ui"
+          "react/a2ui",
+          "content/messages"
         ]
       }
     }
   },
   {
     "id": "chat/guides/client-tools",
-    "title": "Client Tools",
+    "title": "Client tools",
     "library": "chat",
     "section": "guides",
     "slug": "client-tools",
@@ -1202,29 +1207,29 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/client-tools.mdx",
-        "description": "Declare tools in the browser, ship the catalog to a LangGraph graph as client_tools, and carry each browser-produced result back into the run.",
+        "description": "Read the browser time zone, ask a traveler to choose one and return the result from Angular chat to LangGraph.",
         "lessonId": "langgraph-client-tools-python",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "core/tools",
+          "langgraph"
         ]
       },
       "react": {
         "source": "react/chat/guides/client-tools.mdx",
-        "description": "Read a selection in the browser, ask someone to choose an itinerary day and return their answer to a React chat session.",
+        "description": "Read the browser time zone or let a traveler choose it in React chat. Connect both tools to LangGraph and cancel a pending decision.",
         "lessonId": "langgraph-client-tools-python-react",
         "apiEntrypointIds": [
           "react/chat",
-          "core/tools"
+          "core/tools",
+          "langgraph"
         ]
       }
     }
   },
   {
     "id": "chat/guides/custom-catalogs",
-    "title": "Custom A2UI Catalogs",
+    "title": "Custom A2UI catalogs",
     "library": "chat",
     "section": "guides",
     "slug": "custom-catalogs",
@@ -1232,22 +1237,23 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/custom-catalogs.mdx",
-        "description": "Compose custom component catalogs for generative UI using ViewRegistry composition.",
+        "description": "Replace Text in the Angular A2UI catalog and keep the built-in slider connected to the surface model.",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/a2ui",
+          "angular/render",
+          "a2ui"
         ]
       },
       "react": {
         "source": "react/chat/guides/custom-catalogs.mdx",
         "apiEntrypointIds": [
           "react/chat",
+          "react/a2ui",
           "react/render",
-          "react/a2ui"
+          "a2ui"
         ],
-        "description": "Combine React components into a Render registry and handle a selected stop on a Portland itinerary inside chat."
+        "description": "Replace Text in the React A2UI catalog, follow a slider edit through the surface model and handle a json-render action."
       }
     }
   },
@@ -1261,12 +1267,12 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/streaming.mdx",
-        "description": "How chat classifies assistant content as markdown, a json-render spec or A2UI as it streams, and how to drive ContentClassifier and ParseTreeStore directly.",
+        "description": "Step through a Markdown reply and a json-render spec in Angular chat. See what renders before delivery completes and how to handle partial JSON.",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular/render",
+          "content/messages",
+          "core/testing"
         ]
       },
       "react": {
@@ -1274,15 +1280,16 @@
         "apiEntrypointIds": [
           "react/chat",
           "react/render",
-          "react/a2ui"
+          "content/messages",
+          "core/testing"
         ],
-        "description": "Stream a Render spec into React chat, show a placeholder and wait for complete event parameters before enabling an action."
+        "description": "Step through a Markdown reply and a json-render spec in React chat. See what renders before delivery completes and how to handle partial JSON."
       }
     }
   },
   {
     "id": "chat/guides/error-handling",
-    "title": "Error Handling",
+    "title": "Error handling",
     "library": "chat",
     "section": "guides",
     "slug": "error-handling",
@@ -1290,23 +1297,27 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/error-handling.mdx",
-        "description": "The structured AgentError on the agent error signal — its failure kinds, the retryable and recovery fields, the chat-error UI, and classifying failures.",
+        "description": "Recover a dropped connection in Angular chat. Try a status check, retry a request that never left the browser and handle an unconfirmed booking.",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "core",
+          "core/testing"
         ]
       },
       "react": {
         "source": "react/chat/guides/error-handling.mdx",
-        "description": "Decide when a React chat should check the status of a run, retry a failed request or wait for a decision."
+        "description": "Recover a dropped connection in React chat. Try a status check, retry a request that never left the browser and handle an unconfirmed booking.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "core",
+          "core/testing"
+        ]
       }
     }
   },
   {
     "id": "chat/guides/writing-an-adapter",
-    "title": "Writing an Adapter",
+    "title": "Writing an adapter",
     "library": "chat",
     "section": "guides",
     "slug": "writing-an-adapter",
@@ -1314,29 +1325,29 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/writing-an-adapter.mdx",
-        "description": "Implement the framework-neutral AgentSession contract for a custom backend — the required members, a working in-process example, and the conformance suites.",
+        "description": "Build a text adapter for Angular chat. Publish immutable snapshots, stop a reply without losing the question and test the AgentSession contract.",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
+          "angular",
+          "core",
           "angular/chat/testing"
         ]
       },
       "react": {
         "source": "react/chat/guides/writing-an-adapter.mdx",
         "apiEntrypointIds": [
-          "react",
           "react/chat",
+          "react",
           "core",
           "core/testing"
         ],
-        "description": "Implement an AgentSession for a text service and test snapshots, both submit forms, cancellation and cleanup with Vitest."
+        "description": "Build a text adapter for React chat. Publish immutable snapshots, stop a reply without losing the question and test the AgentSession contract."
       }
     }
   },
   {
     "id": "chat/guides/thread-routing",
-    "title": "Thread Routing",
+    "title": "Thread routing",
     "library": "chat",
     "section": "guides",
     "slug": "thread-routing",
@@ -1344,30 +1355,30 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/thread-routing.mdx",
-        "description": "How the threads example lists, switches, creates, and removes conversations, and how injectThreadRouting binds the active thread to the URL",
+        "description": "Choose a thread by URL, restore its messages and list saved conversations in an Angular sidebar.",
         "lessonId": "chat-threads-python",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular",
+          "angular/chat/threads",
+          "langgraph"
         ]
       },
       "react": {
         "source": "react/chat/guides/thread-routing.mdx",
-        "description": "Keep the active React chat in the URL, restore LangGraph history and organize saved conversations with a project sidebar.",
+        "description": "Choose a thread by URL, restore its messages and list saved conversations in a React sidebar.",
         "lessonId": "chat-threads-python-react",
         "apiEntrypointIds": [
           "react/chat",
-          "react/markdown",
-          "react/debug"
+          "react",
+          "langgraph"
         ]
       }
     }
   },
   {
     "id": "chat/guides/edit-and-versions",
-    "title": "Edit and Versions",
+    "title": "Edit and versions",
     "library": "chat",
     "section": "guides",
     "slug": "edit-and-versions",
@@ -1377,21 +1388,25 @@
         "source": "angular/chat/guides/edit-and-versions.mdx",
         "description": "Edit a sent message in chat, switch between versions of a turn, and restore the same versions after a reload.",
         "apiEntrypointIds": [
-          "angular/chat"
+          "angular/chat",
+          "angular",
+          "langgraph"
         ]
       },
       "react": {
         "source": "react/chat/guides/edit-and-versions.mdx",
         "description": "Edit a question, choose a different answer and restore a saved LangGraph branch after reloading a React chat.",
         "apiEntrypointIds": [
-          "react/chat"
+          "react/chat",
+          "react",
+          "langgraph"
         ]
       }
     }
   },
   {
     "id": "chat/guides/lifecycle",
-    "title": "Chat Lifecycle",
+    "title": "Chat lifecycle",
     "library": "chat",
     "section": "guides",
     "slug": "lifecycle",
@@ -1399,23 +1414,25 @@
     "variants": {
       "angular": {
         "source": "angular/chat/guides/lifecycle.mdx",
-        "description": "The CHAT_LIFECYCLE token exposes per-instance signals for readiness, first submit, submit count and last submit time, and where they are reachable.",
+        "description": "Read CHAT_LIFECYCLE in an Angular chat header, count sends, show the last submit time and reset those signals when a traveler changes threads.",
         "apiEntrypointIds": [
           "angular/chat",
-          "angular/markdown",
-          "angular/chat/debug",
-          "angular/chat/testing"
+          "angular"
         ]
       },
       "react": {
         "source": "react/chat/guides/lifecycle.mdx",
-        "description": "Observe Chat submissions, switch threads during a pending request and know when to release a session or a subscription."
+        "description": "Count submissions in React chat, display the last send time and decide when to reset the composer or release a session as you switch threads.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "react"
+        ]
       }
     }
   },
   {
     "id": "chat/guides/client-boundaries",
-    "title": "Client Boundaries",
+    "title": "Client boundaries",
     "library": "chat",
     "section": "guides",
     "slug": "client-boundaries",
@@ -1424,10 +1441,12 @@
       "react": {
         "source": "react/chat/guides/client-boundaries.mdx",
         "apiEntrypointIds": [
+          "react/chat",
           "react",
-          "core"
+          "core",
+          "core/testing"
         ],
-        "description": "Mount React chat in Strict Mode, clean up subscriptions and choose which session values you can render on the server."
+        "description": "Decide where to mount AgentProvider in React. Close and reopen a chat, handle Strict Mode cleanup and read a session snapshot during server rendering."
       }
     }
   },

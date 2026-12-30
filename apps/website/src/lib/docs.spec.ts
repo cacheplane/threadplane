@@ -327,7 +327,7 @@ describe('website docs bindings', () => {
     const metadata = getDocMetadata('chat', 'guides', 'custom-catalogs');
 
     expect(metadata?.description).toBe(
-      'Compose custom component catalogs for generative UI using ViewRegistry composition.'
+      'Replace Text in the Angular A2UI catalog and keep the built-in slider connected to the surface model.'
     );
   });
 

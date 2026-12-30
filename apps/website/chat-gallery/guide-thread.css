@@ -1,0 +1,98 @@
+tp-quickstart-chat
+  :is(
+    .guide-trips,
+    .guide-edit,
+    .guide-trip,
+    .guide-trip > .native,
+    .guide-edit > .native
+  ) {
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+tp-quickstart-chat .guide-trips {
+  display: grid;
+  grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr);
+  color: #15253e;
+  font: 500 14px/1.4 var(--font-sans, system-ui), sans-serif;
+}
+
+tp-quickstart-chat :is(.guide-history, .guide-trip-list) {
+  display: flex;
+  align-items: center;
+  padding-inline: clamp(8px, 4cqi, 20px);
+}
+
+tp-quickstart-chat .guide-history {
+  background: #f4f6f9;
+  padding-block: 8px;
+}
+
+tp-quickstart-chat .guide-history output {
+  flex: 1;
+  margin-inline-start: 8px;
+  padding: 8px 12px;
+  background: white;
+  border-radius: 8px;
+  font: 500 13px/1.4 var(--font-mono, monospace);
+}
+
+tp-quickstart-chat :is(.guide-history, .guide-trip-list) > button {
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+tp-quickstart-chat .guide-history button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+tp-quickstart-chat
+  :is(.guide-history, .guide-trip-list)
+  > button:focus-visible {
+  outline: 2px solid #3466a1;
+  outline-offset: 2px;
+}
+
+tp-quickstart-chat .guide-trip-list {
+  padding-block: 12px;
+  gap: 4px;
+}
+
+tp-quickstart-chat .guide-trip-list > button {
+  flex: 1;
+  padding: 6px 8px;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+tp-quickstart-chat
+  :is(.guide-history, .guide-trip-list)
+  > button:enabled:hover:not([aria-pressed='true']) {
+  background: #e9eef5;
+}
+
+tp-quickstart-chat .guide-trip-list > button[aria-pressed='true'] {
+  background: #15253e;
+  color: white;
+}
+
+tp-quickstart-chat
+  .guide-edit
+  :is(
+    chat-message[data-role='user'] chat-message-actions,
+    .tp-message-actions--user
+  ) {
+  opacity: 1;
+  pointer-events: auto;
+}

@@ -1,0 +1,97 @@
+.chat-guide-demo .qs-bar > span {
+  padding-left: 12px;
+}
+.chat-overview.chat-guide-demo .qs-preview {
+  flex-basis: 424px;
+}
+.chat-guide-demo:is(
+    [data-guide='render-props'],
+    [data-guide='generative-ui'],
+    [data-guide='thread-routing']
+  )
+  .qs-preview {
+  flex-basis: 500px;
+}
+@container (width < 332px) {
+  .chat-guide-demo .tp-chat:has(.trip-cities) textarea::placeholder {
+    font-size: 12px;
+  }
+}
+.chat-guide-demo .qs-example > [data-view] > p strong {
+  color: inherit;
+}
+[data-quickstart]
+  .docs-prose
+  .chat-guide-demo
+  .qs-example
+  > [data-view]
+  > p
+  code {
+  color: #ffdb88;
+  background: none;
+  padding: 0;
+  border: 0;
+  font-size: 0.94em;
+}
+.chat-guide-demo .qs-example > [data-view] {
+  min-width: 0;
+  background: var(--docs-code-bg);
+}
+[data-quickstart]
+  .docs-prose
+  .chat-guide-demo
+  .qs-example
+  > [data-view]
+  > figure {
+  --qs-pad: 16px;
+  margin: 0;
+  border-radius: 0;
+}
+[data-quickstart] .docs-prose .chat-guide-demo .qs-example > [data-view] > p {
+  padding: 16px;
+  margin: 0;
+  border-top: 1px solid var(--docs-code-title-rule);
+  font: 400 15px/1.5 var(--font-sans);
+  text-wrap: pretty;
+  color: #d4dff1;
+}
+.chat-local-run:has(.chat-guide-demo) {
+  overflow: auto;
+  padding-block: clamp(4px, 5vh - 16px, 24px);
+}
+.chat-local-run .chat-guide-demo {
+  margin: 0;
+  height: 100%;
+  min-height: 232px;
+  border-radius: 20px;
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+.chat-local-run .chat-guide-demo .qs-preview {
+  flex: 1 1 0;
+  min-height: 0;
+}
+@container quickstart (min-width: 680px) {
+  .docs-prose .chat-guide-demo .qs-example {
+    grid-template-columns: minmax(306px, 9fr) minmax(0, 11fr);
+  }
+}
+@container quickstart (width < 620px) {
+  .chat-guide-demo .qs-bar fieldset label {
+    padding-inline: 8px;
+  }
+}
+@container quickstart (width < 408px) {
+  .chat-guide-demo .qs-bar fieldset {
+    gap: 2px;
+  }
+  .chat-guide-demo .qs-bar fieldset label {
+    padding-inline: 4px;
+  }
+}
+@container quickstart (width < 360px) {
+  .chat-guide-demo .qs-bar fieldset label {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+}

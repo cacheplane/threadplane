@@ -1,0 +1,51 @@
+@switch (layout()) { @case ('embedded') {
+<main class="layout-conversation">
+  <chat [agent]="agent">
+    <strong chatHeader>{{ title() }}</strong>
+  </chat>
+</main>
+} @case ('popup') {
+<div layoutItinerary class="layout-itinerary"></div>
+<chat-popup [agent]="agent" [(open)]="panelOpen" [shortcut]="null">
+  <strong chatHeader>Trip planner</strong>
+</chat-popup>
+} @case ('sidebar') {
+<chat-sidebar [agent]="agent" [(open)]="panelOpen" [pushContent]="true">
+  <div layoutItinerary class="layout-itinerary"></div>
+  <strong chatSidebarPanelTitle>Trip planner</strong>
+</chat-sidebar>
+} @case ('sidenav') {
+<chat-sidenav-scrim [open]="drawerOpen()" (dismiss)="drawerOpen.set(false)" />
+<chat-sidenav
+  [mode]="rail()"
+  (modeChange)="desktopMode.set($event)"
+  [(open)]="drawerOpen"
+  [threads]="state.rows()"
+  [activeThreadId]="state.active()"
+  (threadSelected)="select($event)"
+  (newChat)="select(null)"
+  (searchOpened)="query.set(''); searching.set(true)"
+/>
+<main class="layout-conversation" [attr.data-mode]="rail()">
+  <chat [agent]="agent">
+    @if (narrow()) {
+    <button
+      chatHeader
+      type="button"
+      class="layout-trips"
+      (click)="drawerOpen.set(true)"
+    >
+      Trips
+    </button>
+    }
+    <strong chatHeader>{{ title() }}</strong>
+  </chat>
+</main>
+<chat-history-search-palette
+  [open]="searching()"
+  (closed)="searching.set(false)"
+  [(query)]="query"
+  [results]="results()"
+  (threadSelected)="select($event)"
+/>
+} }

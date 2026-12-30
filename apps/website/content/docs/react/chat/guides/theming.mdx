@@ -1,21 +1,109 @@
 ---
 title: Theming
-description: Apply light and dark themes to separate React chats, override scoped CSS variables and share Angular chat colors.
+description: Switch palettes in a live React chat, scope the colors to one conversation and map your design tokens to the chat components.
 ---
 
 # Theme a React chat
 
-Let's give two conversations different colors on the same page.
+Type **Where is the platform?** Switch to **Dark** before you send it. Your draft stays put.
 
-## Goals
+<ChatGuideDemo>
 
-1. Load the chat stylesheet once.
-2. Scope a color to one conversation.
-3. Switch palettes while an answer streams.
+<div data-view="light">
 
-## How do I style one chat?
+```css title="src/styles.css"
+.trip-chat[data-palette="light"] {
+  --tp-chat-color-scheme: light;
+  --tplane-chat-bg: #ffffff;
+  --tplane-chat-surface: #ffffff;
+  --tplane-chat-surface-alt: #f4f6f9;
+  --tplane-chat-text: #15253e;
+  --tplane-chat-text-muted: #536479;
+  --tplane-chat-separator: #cdd5df;
+  --tplane-chat-primary: #15253e;
+  --tplane-chat-on-primary: #ffffff;
+  --tplane-chat-focus-ring: #3466a1;
+  --ds-text-primary: var(--tplane-chat-text);
+}
+```
 
-~~~tsx
+The user bubble pairs `primary` with `on-primary`. The composer uses `surface` and `separator`.
+
+</div>
+
+<div data-view="dark">
+
+```css title="src/styles.css"
+.trip-chat[data-palette="dark"] {
+  --tp-chat-color-scheme: dark;
+  --tplane-chat-bg: #101827;
+  --tplane-chat-surface: #1c283c;
+  --tplane-chat-surface-alt: #25334a;
+  --tplane-chat-text: #f3f7ff;
+  --tplane-chat-text-muted: #bdcbe0;
+  --tplane-chat-separator: #495971;
+  --tplane-chat-primary: #b3d7ff;
+  --tplane-chat-on-primary: #102440;
+  --tplane-chat-focus-ring: #99ccff;
+  --ds-text-primary: var(--tplane-chat-text);
+}
+```
+
+Send the question. Switch to **Ocean** while the scripted answer streams.
+
+</div>
+
+<div data-view="ocean">
+
+```css title="src/styles.css"
+.trip-chat[data-palette="ocean"] {
+  --tp-chat-color-scheme: light;
+  --tplane-chat-bg: #edf9f7;
+  --tplane-chat-surface: #ffffff;
+  --tplane-chat-surface-alt: #d7f0ed;
+  --tplane-chat-text: #0d343a;
+  --tplane-chat-text-muted: #3c6269;
+  --tplane-chat-separator: #94c8c3;
+  --tplane-chat-primary: #006461;
+  --tplane-chat-on-primary: #ffffff;
+  --tplane-chat-focus-ring: #00746f;
+  --ds-text-primary: var(--tplane-chat-text);
+}
+```
+
+Tab to the input. The focus ring uses the same palette as the conversation.
+
+</div>
+
+</ChatGuideDemo>
+
+## Style one conversation
+
+Import the chat styles once. Add the CSS for each palette above to `src/styles.css`, then change `data-palette` on the wrapper. Keep the same `session` as you switch.
+
+```tsx {11-13} title="src/TripChat.tsx"
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import './styles.css';
+
+export function TripChat({ session, palette }: {
+  session: AgentSession;
+  palette: 'light' | 'dark' | 'ocean';
+}) {
+  return (
+    <section className="trip-chat" data-palette={palette}>
+      <Chat session={session} />
+    </section>
+  );
+}
+```
+
+## Use the built-in light and dark themes
+
+Without a custom palette, chat follows the system preference. Set `data-theme="dark"` or `data-threadplane-chat-theme="light"` on a wrapper to override it. The closest attribute wins. An explicit `--tp-chat-color-scheme` on the chat takes precedence.
+
+```tsx title="src/Trips.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
@@ -28,32 +116,22 @@ export function Trips({ day, night }: { day: AgentSession; night: AgentSession }
     </>
   );
 }
-~~~
+```
 
-Add the following rule to your app's stylesheet.
+Override the accent and the user bubble on `.day-trip`.
 
-~~~css
+```css title="src/styles.css"
 .day-trip {
   --tp-chat-accent: #005f73;
   --tp-chat-on-accent: white;
   --tp-chat-user-bg: #005f73;
   --tp-chat-user-text: white;
 }
-~~~
+```
 
-The first chat gets the new accent and user bubble colors.
-The second retains its dark defaults.
-The nearest `data-theme` or `data-threadplane-chat-theme` overrides the system preference.
-An explicit `--tp-chat-color-scheme` on the chat root takes precedence.
-The chat does not follow a `color-scheme` that your stylesheet sets on the page.
-Set `--tp-chat-color-scheme` next to it, or use `data-theme`.
-Check contrast, keyboard focus and the waiting indicator with reduced motion enabled.
+## Share colors with Angular
 
-## Can I reuse an Angular chat theme?
-
-Yes!
-React reads shared `--tplane-chat-*` variables and supplies defaults for missing values.
-A local `--tp-chat-*` override on the chat root wins.
+React reads the same `--tplane-chat-*` variables as [Angular chat](/docs/angular/chat/guides/theming). Set `--tp-chat-*` on a React chat to override one value locally.
 
 | Angular token | React token or use |
 | --- | --- |
@@ -69,42 +147,43 @@ A local `--tp-chat-*` override on the chat root wins.
 | `--tplane-chat-font-*`, `--tplane-chat-line-height*`, `--tplane-chat-radius-*`, `--tplane-chat-max-width` | Typography, corner radii and the reading width |
 | `--tplane-chat-citation-type-*-fg` | Source type colors for files, apps and memory |
 
-## Can I change colors during a reply?
+## Switch themes during a reply
 
-Choose **Run** and ask an aviation question.
-Try **Dark**, **Light**, **Ocean** and **Forest** while the answer's coming in.
-The demo changes a class and keeps the same session.
-It also sets `--ds-text-primary` locally for Markdown.
+Open **Run** and ask **Compare a 2h nonstop and a 3h 20m connection.** Choose **Theme** and switch between Dark, Light, Ocean and Forest as the reply streams. Type a follow-up and change the palette again. Your draft stays in the composer.
+
+<ChatGuideFigure example="palette" />
+
+The example defines its own Ocean palette. In **Code**, follow the class on the chat wrapper back to the picker.
+
+<details className="chat-starter">
+<summary>See the palettes and picker</summary>
 
 <ExampleCode file="cockpit/chat/theming/react/src/styles.css" />
 <ExampleCode file="cockpit/chat/theming/react/src/app.tsx" />
 
-Type another question and switch palettes again.
-Your draft should stay in place.
-Wait for **Response saved** before sending it.
+</details>
+
+Wait for **Response saved** before you send another question.
 A stopped, failed or uncertain run requires **New conversation** in this demo.
 If cleanup fails, reload the page.
 
-<ExampleCode file="cockpit/chat/theming/react/src/application.ts" />
+<details className="chat-starter">
+<summary>Follow the reply from the graph to the saved thread</summary>
 
-The same LangGraph connection handles the stream and the saved history.
-The graph writes its generated title to metadata.
+<ExampleCode file="cockpit/chat/theming/react/src/application.ts" />
 
 <ExampleCode file="cockpit/chat/theming/react/src/connection.ts" />
 <ExampleCode file="cockpit/chat/theming/python/src/graph.py" />
 
-## Conclusion
+</details>
 
-You can change the palette without touching the session.
-Try the same variables on a [popup or sidebar](/docs/react/chat/guides/layout-modes).
-
-## What's next?
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Choose a layout" href="/docs/react/chat/guides/layout-modes">
-    Put the conversation beside the itinerary or in a popup.
+  <Card title="Markdown rendering" href="/docs/react/chat/guides/markdown">
+    Customize links and code blocks in an answer.
   </Card>
-  <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
-    Replace one part of a message while keeping the rest of the UI.
+  <Card title="Layout modes" href="/docs/react/chat/guides/layout-modes">
+    Use the same palette in a popup or sidebar.
   </Card>
 </CardGroup>

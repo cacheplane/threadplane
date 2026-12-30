@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import { Callout } from './mdx/Callout';
 import { CalloutAction, CalloutActions } from './mdx/CalloutActions';
@@ -17,7 +17,11 @@ import { QuickstartChat } from './quickstart/QuickstartChat';
 import { ChatOverview, ChatPrompts, ChatReleaseDemo, LocalChatExample } from './chat/ChatOverview';
 import { ChatInstall, InstallChatPreview } from './chat/ChatInstall';
 import { ChatThreadReplay } from './chat/ChatThreadReplay';
-import { ChatLayouts } from './chat/ChatLayouts';
+import { ChatLayouts, LayoutPreview } from './chat/ChatLayouts';
+import { ChatLayoutDemo } from './chat/ChatLayoutDemo';
+import { ChatGuideDemo } from './chat/ChatGuideDemo';
+import { ChatGuideFigure, type ChatGuideExample } from './chat/ChatGuideFigure';
+import { getChatGuide } from '../../lib/chat-guides';
 import { QuickstartHeading, QuickstartMark } from './quickstart/QuickstartMark';
 import { QuickstartAnswer, QuickstartRecording } from './quickstart/QuickstartMedia';
 import { AdapterHeading, AdapterName, AdapterPicker, AdapterSetup } from './adapter/AdapterGuide';
@@ -160,6 +164,9 @@ export function MdxRenderer({
   docsPath,
   variant = 'docs',
 }: MdxRendererProps) {
+  const guide = docsPath && getChatGuide(docsPath);
+  const layouts = docsPath?.endsWith('/chat/guides/layout-modes');
+  const framework = docsPath?.startsWith('/docs/react/') ? 'react' : 'angular';
   const isQuickstart =
     docsPath === '/docs/angular/getting-started/quickstart' ||
     docsPath === '/docs/react/getting-started/quickstart';
@@ -168,6 +175,26 @@ export function MdxRenderer({
       source={source}
       components={{
         ...mdxComponents,
+        ...(layouts ? { ChatLayoutDemo, LayoutPreview } : {}),
+        ...(guide || layouts
+          ? {
+              ChatGuideFigure: ({ example }: { example: ChatGuideExample }) => (
+                <ChatGuideFigure framework={framework} example={example} />
+              ),
+            }
+          : {}),
+        ...(guide
+          ? {
+              ChatGuideDemo: (props: { children?: ReactNode; decision?: boolean }) => (
+                <ChatGuideDemo
+                  key={docsPath}
+                  {...props}
+                  framework={framework}
+                  guide={guide}
+                />
+              ),
+            }
+          : {}),
         ...(docsPath?.endsWith('/chat/getting-started/introduction')
           ? { ChatOverview, ChatLayouts, h2: QuickstartHeading }
           : {}),

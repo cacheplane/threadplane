@@ -1,0 +1,69 @@
+tp-quickstart-chat guide-session-chat {
+  display: block;
+  height: 100%;
+  min-height: 0;
+}
+
+tp-quickstart-chat :is(.guide-session-reading, .guide-session-control) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  gap: 6px 12px;
+  color: #15253e;
+  font: 500 14px/1.5 var(--tplane-chat-font-family);
+}
+
+tp-quickstart-chat .guide-session-reading strong {
+  padding: 4px 10px;
+  border-radius: 8px;
+  color: #235383;
+  background: #edf5fc;
+  font: 600 13px/1.5 var(--font-mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+tp-quickstart-chat .guide-session-boundary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+
+tp-quickstart-chat .guide-session-control {
+  box-sizing: border-box;
+  padding: 8px var(--tplane-chat-edge-pad);
+  border-bottom: 1px solid #cdd5df;
+}
+
+tp-quickstart-chat .guide-session-control button {
+  appearance: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #cdd5df;
+  border-radius: 10px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+tp-quickstart-chat .guide-session-control button:hover {
+  background: #f4f6f9;
+}
+
+tp-quickstart-chat .guide-session-control button:focus-visible {
+  outline: 2px solid #3466a1;
+  outline-offset: 2px;
+}
+
+tp-quickstart-chat .guide-session-closed {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  color: #536479;
+  font: 500 14px/1.5 var(--tplane-chat-font-family);
+}

@@ -54,11 +54,6 @@ test('native Chat Generative UI keeps canonical Docs, Code and Run aligned', asy
       exact: true,
     })
   ).toBeVisible();
-  await expect(
-    page.locator(
-      '[data-example-file="cockpit/chat/generative-ui/react/src/application.ts"]'
-    )
-  ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('react-chat-generative-ui-docs-desktop.png'),
   });
@@ -67,6 +62,12 @@ test('native Chat Generative UI keeps canonical Docs, Code and Run aligned', asy
     path: testInfo.outputPath('react-chat-generative-ui-docs-mobile.png'),
   });
   await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByText('See how the app confirms a dashboard', { exact: true }).click();
+  await expect(
+    page.locator(
+      '[data-example-file="cockpit/chat/generative-ui/react/src/application.ts"]'
+    )
+  ).toBeVisible();
   await documentationModes(page)
     .getByRole('button', { name: 'Code', exact: true })
     .click();

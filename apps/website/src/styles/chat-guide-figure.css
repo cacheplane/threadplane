@@ -1,0 +1,74 @@
+.docs-prose .chat-guide-shot {
+  display: block;
+  cursor: zoom-in;
+  background: white;
+}
+.docs-prose .chat-guide-shot:focus-visible {
+  outline: 3px solid #345f9d;
+  outline-offset: -3px;
+}
+.docs-prose .chat-guide-shot img {
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: 0;
+}
+.docs-prose > .chat-guide-shot,
+.docs-prose .chat-guide-pair figure {
+  border-radius: var(--qs-radius);
+  border: 1px solid #dce2eb;
+  overflow: hidden;
+  margin: 0;
+  background: white;
+}
+.docs-prose > .chat-guide-shot,
+.docs-prose .chat-guide-pair {
+  margin-block: var(--qs-gap);
+}
+.chat-guide-pair {
+  display: grid;
+  grid-template-columns: var(--qs-columns);
+  gap: 16px;
+}
+.docs-prose .chat-guide-pair figcaption {
+  padding: 14px 20px;
+  background: #f5f7fa;
+  color: #15253e;
+  font: 600 15px/24px var(--font-sans);
+}
+.docs-prose .chat-guide-dashboard {
+  margin: var(--qs-gap) auto;
+  max-width: 748px;
+}
+.chat-guide-boards {
+  display: grid;
+  padding: clamp(8px, 2cqi, 20px);
+  align-items: start;
+}
+/* Reserve the taller screenshot's space so a filter change never moves the text below it. */
+.chat-guide-boards > a {
+  grid-area: 1 / 1;
+}
+.chat-guide-dashboard:has([value='cancelled']:checked)
+  .chat-guide-shot:first-child,
+.chat-guide-dashboard:not(:has([value='cancelled']:checked))
+  .chat-guide-shot:last-child {
+  visibility: hidden;
+}
+@container quickstart (width < 360px) {
+  .chat-guide-dashboard .qs-bar > fieldset label {
+    padding-inline: 8px;
+  }
+}
+
+@container quickstart (min-width: 680px) {
+  .chat-guide-layouts {
+    grid-template-columns: minmax(0, 838fr) minmax(0, 394fr);
+  }
+}
+@container quickstart (width < 680px) {
+  .chat-guide-layouts figure:last-child {
+    max-width: 394px;
+    justify-self: center;
+  }
+}

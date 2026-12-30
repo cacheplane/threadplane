@@ -1,0 +1,96 @@
+tp-quickstart-chat[data-guide='theming'] .native {
+  --ds-text-primary: var(--tplane-chat-text);
+  color: var(--tplane-chat-text);
+  background: var(--tplane-chat-bg);
+}
+tp-quickstart-chat[data-guide='theming'][data-variant='light'] .native {
+  --tp-chat-color-scheme: light;
+  --tplane-chat-bg: #ffffff;
+  --tplane-chat-surface: #ffffff;
+  --tplane-chat-surface-alt: #f4f6f9;
+  --tplane-chat-text: #15253e;
+  --tplane-chat-text-muted: #536479;
+  --tplane-chat-separator: #cdd5df;
+  --tplane-chat-primary: #15253e;
+  --tplane-chat-on-primary: #ffffff;
+  --tplane-chat-focus-ring: #3466a1;
+}
+tp-quickstart-chat[data-guide='theming'][data-variant='dark'] .native {
+  --tp-chat-color-scheme: dark;
+  --tplane-chat-bg: #101827;
+  --tplane-chat-surface: #1c283c;
+  --tplane-chat-surface-alt: #25334a;
+  --tplane-chat-text: #f3f7ff;
+  --tplane-chat-text-muted: #bdcbe0;
+  --tplane-chat-separator: #495971;
+  --tplane-chat-primary: #b3d7ff;
+  --tplane-chat-on-primary: #102440;
+  --tplane-chat-focus-ring: #99ccff;
+}
+tp-quickstart-chat[data-guide='theming'][data-variant='ocean'] .native {
+  --tp-chat-color-scheme: light;
+  --tplane-chat-bg: #edf9f7;
+  --tplane-chat-surface: #ffffff;
+  --tplane-chat-surface-alt: #d7f0ed;
+  --tplane-chat-text: #0d343a;
+  --tplane-chat-text-muted: #3c6269;
+  --tplane-chat-separator: #94c8c3;
+  --tplane-chat-primary: #006461;
+  --tplane-chat-on-primary: #ffffff;
+  --tplane-chat-focus-ring: #00746f;
+}
+
+tp-quickstart-chat .guide-stream {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+}
+tp-quickstart-chat .guide-stream .native,
+tp-quickstart-chat guide-stream-chat {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+tp-quickstart-chat .guide-stream-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  min-height: 60px;
+  border-bottom: 1px solid #dce2eb;
+  color: #43516a;
+  font: 500 14px/1.4 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+tp-quickstart-chat .guide-stream-bar button {
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  color: white;
+  background: #15253e;
+  font-weight: 600;
+  cursor: pointer;
+}
+tp-quickstart-chat .guide-stream-bar button:hover {
+  background: #345f9d;
+}
+tp-quickstart-chat .guide-stream-bar button:focus-visible {
+  outline: 2px solid #345f9d;
+  outline-offset: 2px;
+}
+tp-quickstart-chat .trip-stop {
+  display: grid;
+  gap: 8px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  color: #fff;
+  background: #15253e;
+  font: 500 15px/1.4 var(--font-sans);
+}
+tp-quickstart-chat .trip-stop strong {
+  color: #ffbf31;
+  font-size: 26px;
+  line-height: 1.2;
+}

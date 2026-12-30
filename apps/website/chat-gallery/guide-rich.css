@@ -1,0 +1,107 @@
+tp-quickstart-chat .rich-guide {
+  --tp-answer-ui-ink: #15253e;
+  --tp-answer-ui-paper: #fff;
+  --tp-answer-ui-tint: #f4f6fa;
+  --tp-answer-ui-signal: #ffb619;
+  --tp-answer-ui-on-signal: #15253e;
+}
+
+.rich-guide rich-conversation {
+  display: block;
+  height: 100%;
+}
+
+.rich-guide .trip-fare,
+.rich-guide .trip-party,
+.rich-guide .trip-zone {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid #d3dce6;
+  border-radius: 14px;
+  padding: clamp(12px, 4cqi, 20px);
+  background: #f4f6fa;
+  color: #15253e;
+  font: 500 14px/1.45 var(--font-sans, system-ui), sans-serif;
+}
+
+.rich-guide .trip-fare,
+.rich-guide .trip-party {
+  border-color: #15253e;
+  background: #15253e;
+  color: #fff;
+}
+
+.rich-guide .trip-party,
+.rich-guide .trip-fare output {
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.rich-guide .trip-party {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.rich-guide .trip-party::before {
+  content: '';
+  width: 5px;
+  align-self: stretch;
+  border-radius: 3px;
+  background: #ffbf31;
+}
+
+.rich-guide .trip-fare output {
+  display: block;
+  margin: 6px 0 18px;
+  color: #ffcf65;
+  font-size: 36px;
+}
+
+.rich-guide .trip-fare input {
+  display: block;
+  width: 100%;
+  min-height: 32px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #ffbf31;
+}
+
+.rich-guide .trip-zone {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.rich-guide .trip-zone legend {
+  padding: 0 4px;
+  font-weight: 650;
+}
+
+.rich-guide .trip-zone button {
+  min-height: 40px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 600;
+  border-radius: 10px;
+  border: 1px solid #bdc9d8;
+  color: #15253e;
+  background: #fff;
+  cursor: pointer;
+}
+
+.rich-guide .trip-zone button:is(:hover, :focus-visible) {
+  border-color: #15253e;
+  background: #15253e;
+  color: #fff;
+}
+
+.rich-guide :is(.trip-fare input, .trip-zone button):focus-visible {
+  outline: 3px solid #ffbf31;
+  outline-offset: 2px;
+}

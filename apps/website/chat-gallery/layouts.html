@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Trip planner · Chat layouts</title>
+    <link rel="stylesheet" href="./tokens.css" />
+    <link rel="stylesheet" href="./chat.css" />
+    <link rel="stylesheet" href="./layouts.css" />
+    <script type="module" src="./layouts.js"></script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <template id="portland">
+      <main class="trip">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 440 168"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <rect width="440" height="168" fill="#ffefc4" />
+          <circle cx="292" cy="73" r="51" fill="#ffbc27" />
+          <path fill="#eaa34b" d="m0 116 60-33 27 5 59-37 101 65z" />
+          <path
+            fill="#8397a1"
+            d="m58 126 118-49 31-11 34-31 11 10 8-1 33 33 100 49z"
+          />
+          <path
+            fill="#fff"
+            d="m191 72 16-6 34-31 11 10 8-1 30 31-32-16 3 11-17-14-15 22 2-15-21 13 3-9z"
+          />
+          <path
+            fill="#486782"
+            d="M0 89 64 99l29-7 56 14 59-10 80 5 51-19 101-25v86H0z"
+          />
+          <path fill="#b8d9e2" d="M0 131h440v37H0z" />
+          <g fill="#182e47">
+            <path
+              d="M0 83h29v46h12V97h17v25h28V84h16v49h10V94h16v13h14v26h21v-19h10V90h20v42h10v-27h9v28h58v-16h22v15h96V93h10V79h15v50h10V76h17v63H0z"
+            />
+            <path d="M0 116h440v6H0zM62 56h6v90h-6zm270 0h6v90h-6z" />
+          </g>
+          <g fill="none" stroke="#182e47" stroke-width="2.5">
+            <path d="M-8 101Q38 91 65 60Q199 162 335 60Q375 97 448 104" />
+            <path
+              stroke-width="1.5"
+              d="M42 80v40m42-46v46m21-34v34m21-24v24m21-18v18m21-13v13m21-10v10m21-10v10m21-13v13m21-17v17m21-24v24m21-34v34m21-46v46m41-43v43m21-33v33"
+            />
+          </g>
+          <path
+            fill="none"
+            stroke="#fff"
+            stroke-linecap="round"
+            stroke-width="3"
+            d="M86 147h76m-99 10h43m86-9h43m68 9h68m-12-9h39"
+          />
+        </svg>
+        <div class="trip-stops">
+          <h1>Saturday in Portland</h1>
+          <ol>
+            <li><time>09:00</time>Case Study Coffee</li>
+            <li><time>10:00</time>Powell’s Books</li>
+            <li><time>12:30</time>Lunch at the food carts</li>
+          </ol>
+        </div>
+      </main>
+    </template>
+    <template id="coast">
+      <main class="trip">
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 440 168"
+          preserveAspectRatio="xMidYMid slice"
+        >
+          <rect width="440" height="168" fill="#ffefc4" />
+          <circle cx="290" cy="81" r="48" fill="#ffbc27" />
+          <path fill="#8397a1" d="M0 61 74 77l49 28h246l39-22 32-5v44H0z" />
+          <path fill="#b8d9e2" d="M0 109h440v59H0z" />
+          <path
+            fill="#486782"
+            d="m80 127 36-34 13-23 18-24 19-13 25 15 18 36 10 12 10 20 21 12zm186-5 12-13 8-33 7 10 6 24 10 12z"
+          />
+          <path
+            fill="#182e47"
+            d="m80 127 36-34 13-23 18-24 19-13-12 36 8 12 5 24 20-17 12 16 7 16 44 8zm186-5 12-13 8-33 3 31 9 15zM0 92l28 14 53 2 13 6H0zm440-9-37 15-64 14h101z"
+          />
+          <path fill="#eaa34b" d="M0 168v-15l178 4 139-10 123-18v39z" />
+          <g fill="none" stroke-linecap="round" stroke-width="3">
+            <path
+              stroke="#fff"
+              d="M56 131h123m-50 10h72m32-8h42m49-9h41m-69 13h23m-309 6h43"
+            />
+            <path
+              stroke="#182e47"
+              d="M225 48q7 0 11 6 4-6 11-6m-1-15q7 0 10 5 4-5 10-5"
+            />
+          </g>
+        </svg>
+        <div class="trip-stops">
+          <h1>Sunday at the coast</h1>
+          <ol>
+            <li><time>09:00</time>Cannon Beach</li>
+            <li><time>10:00</time>Walk to Haystack Rock</li>
+            <li><time>12:30</time>Lunch in town</li>
+          </ol>
+        </div>
+      </main>
+    </template>
+  </body>
+</html>

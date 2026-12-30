@@ -3,6 +3,7 @@
 import { createElement, useState } from 'react';
 import Script from 'next/script';
 import { RotateCcw } from 'lucide-react';
+import type { ChatGuide } from '../../../lib/chat-guides';
 import {
   DELAY_MS,
   QUESTION,
@@ -64,6 +65,8 @@ export function ConversationPreview({
   view,
   scenario,
   answer,
+  guide,
+  variant,
 }: {
   framework: Framework;
   nextReply?: string;
@@ -71,6 +74,8 @@ export function ConversationPreview({
   view?: ChatView;
   scenario?: LocalReply;
   answer?: 'new' | 'saved';
+  guide?: ChatGuide;
+  variant?: string;
 }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -86,6 +91,27 @@ export function ConversationPreview({
         href="/chat-gallery/quickstart.css"
         precedence="library"
       />
+      {guide?.group === 'props' && (
+        <link
+          rel="stylesheet"
+          href="/quickstart/forecast.css"
+          precedence="library"
+        />
+      )}
+      {guide?.group === 'rich' && (
+        <link
+          rel="stylesheet"
+          href="/chat-gallery/catalog.css"
+          precedence="library"
+        />
+      )}
+      {guide && guide.group !== 'props' && (
+        <link
+          rel="stylesheet"
+          href="/chat-gallery/guide.css"
+          precedence="library"
+        />
+      )}
       {/* A workspace remount can join an in-flight script (onLoad) or reuse
           an already loaded one (onReady). */}
       <Script
@@ -98,26 +124,34 @@ export function ConversationPreview({
       />
       {ready &&
         createElement('tp-quickstart-chat', {
-          key: framework + generation + (scenario ?? answer ?? ''),
+          key:
+            framework + generation + (scenario ?? answer ?? guide?.slug ?? ''),
           'data-framework': framework,
           'data-reply': nextReply,
           'data-view': view,
           'data-scenario': scenario,
           'data-answer': answer,
+          'data-guide': guide?.slug,
+          'data-group': guide?.group,
+          'data-variant': variant,
+          'data-replay':
+            guide?.group === 'props' && generation > 0 ? 'true' : undefined,
         })}
-      <div className="qs-seed">
-        {scenario || answer ? null : (
-          <>
-            <span>{QUESTION}</span>
-            {REPLY}
-          </>
-        )}
-        {failed && (
-          <span role="status">
-            The preview couldn’t load. You can run the example locally.
-          </span>
-        )}
-      </div>
+      {(!guide || failed) && (
+        <div className="qs-seed">
+          {scenario || answer || guide ? null : (
+            <>
+              <span>{QUESTION}</span>
+              {REPLY}
+            </>
+          )}
+          {failed && (
+            <span role="status">
+              The preview couldn’t load. You can run the example locally.
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
