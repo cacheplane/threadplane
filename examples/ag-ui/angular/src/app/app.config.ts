@@ -53,7 +53,7 @@ export const appConfig: ApplicationConfig = {
       return {
         createSession: async (context) =>
           withRunState(
-            createSession({
+            (fetch) => createSession({
               // The session must be ready when Chat registers its client tools.
               // Advertise Basic without loading the renderer in the app shell.
               a2uiRendererCapabilities: {
@@ -64,6 +64,7 @@ export const appConfig: ApplicationConfig = {
                 },
               },
               url: environment.agentUrl,
+              fetch,
               // The session names a new conversation's thread and reports
               // it, so agent.threadId() is set with no code here.
               threadId: context.threadId,
@@ -75,7 +76,7 @@ export const appConfig: ApplicationConfig = {
               stateType: type<ItineraryState>(),
               interruptTransport: 'auto',
             }),
-            () => runState.read(),
+            runState,
           ),
       };
     }),

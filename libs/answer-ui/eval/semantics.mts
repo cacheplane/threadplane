@@ -1,6 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { planMessageInstructions } from '../src/compiler-api';
-import type { AnswerUiFollowUp, AnswerUiSemanticIntent } from '../src/settings';
+import { planMessageInstructions, type AnswerUiFollowUp, type AnswerUiSemanticIntent } from './legacy/index';
 import type { Plan } from './proposals.mts';
 import { isHeld } from './matrix.mts';
 

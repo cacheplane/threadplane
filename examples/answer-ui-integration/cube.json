@@ -1,0 +1,13 @@
+{
+  "prompts": [
+    "For a unit cube with each coordinate from 0 to 1, my class is looking at x + y + z = c. Why does the cross section have six sides at c = 1.5 but only three at c = 0.5? Where do the other sides go?",
+    "How many sides would I count at c = 2.25? One digit, please.",
+    "Can I have just the model, starting at that last cut? Let me turn the cube and slide the plane back toward the middle."
+  ],
+  "selections": [["geometry"], [], ["geometry"]],
+  "replies": [
+    "Each side comes from a face the plane crosses. At c = 1.5, it crosses all six faces. As you lower c to 1, three alternating sides shrink to points. At c = 0.5, only the faces x = 0, y = 0 and z = 0 still meet the plane.\n\n```answer-ui-v1\nfunction Answer() {\n  return <slice offset={1.5} />\n}\n```",
+    "3",
+    "```answer-ui-v1\nfunction Answer() {\n  return <slice offset={2.25} />\n}\n```"
+  ]
+}

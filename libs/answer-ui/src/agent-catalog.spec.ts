@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { writeAgentCatalog } from '../package/write-agent-catalog.mts';
 import { expect, test } from 'vitest';
 import { agentCatalog, validateAgentCatalog } from '../server/agent-catalog';
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog } from '../eval/legacy/index';
 import { compileMessage } from './compiler-api';
 
 test('the technical fragments keep the reviewed historical prompts intact', () => {

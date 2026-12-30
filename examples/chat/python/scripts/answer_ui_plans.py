@@ -9,7 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 
 import src.graph as chat
 from scripts.answer_ui_recordings import recording_factory
-from src.generative_ui import ANSWER_UI_CATALOG_PATH
+from scripts.answer_ui_benchmarks import ANSWER_UI_CATALOG_PATH
 
 ROUTER_PATH = Path(__file__).resolve().parents[4] / "cockpit/langgraph/subgraphs/python/src/delegation.py"
 

@@ -4,26 +4,16 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/**
- * The Python graph cannot import the engine, so it reads the engine's message
- * instructions from a text file committed next to it. This is the check that
- * the file is still what the engine prints: it fails when the two drift.
- *
- * Regenerate the file with
- * `npx nx run examples-chat-python:answer-ui-instructions`.
- *
- * The engine's CLI is run as a process, the way that target runs it. Importing
- * the compiler entry here would put the engine's sources into this
- * application's TypeScript program.
- */
+// Keep the historical benchmark reproducible. Production uses the agent catalog.
+// Regenerate with `npx nx run examples-chat-python:answer-ui-instructions`.
 const WORKSPACE = resolve(__dirname, '../../../../..');
 const ENGINE = resolve(WORKSPACE, 'libs/answer-ui');
 const RESOURCE = resolve(
   WORKSPACE,
-  'examples/chat/python/src/prompts/answer_ui_message_instructions.txt',
+  'examples/chat/python/scripts/prompts/answer_ui_message_instructions.txt',
 );
 
-describe('Answer UI instructions shipped with the Python graph', () => {
+describe('Answer UI instructions used by the historical Python benchmark', () => {
   it('are exactly what `answer-ui instructions --message` prints', () => {
     const printed = execFileSync(
       process.execPath,

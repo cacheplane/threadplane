@@ -1,0 +1,79 @@
+---
+title: Answer UI in an Agent
+description: Prepare interactive replies in a LangGraph tool loop or planner and keep control values local until the receiving deployment is verified.
+---
+
+# Prepare an interactive reply
+
+An agent that explains a spreadsheet can use a table for the result, a calculator to explore inputs, or a sentence for a simple total. Keep that choice in the existing answer call. Threadplane prepares the instructions locally. The agent keeps its model, tools and provider configuration.
+
+These examples require preview builds with `createAnswerUi` or `create_answer_ui` and an `answer-ui-v1` renderer. Check your installed exports before upgrading. An ordinary native LangGraph or AG-UI connection can stream these answers with all control values held locally.
+
+## Use the existing tool loop
+
+A graph without a planner can use the core instructions on every Answer UI turn. You can add developer defaults for a specialized agent. The example below allows tables and geometry and defaults to tables. Omit the default list for core only.
+
+```ts
+import { answerUiMessages, createAnswerUi } from '@threadplane/middleware/langgraph';
+
+const ui = createAnswerUi({
+  allowedCapabilities: ['records', 'geometry'],
+  defaultCapabilities: ['records'],
+});
+
+// Inside the agent's current writer
+const prepared = ui.prepare();
+const input = answerUiMessages({ messages: state.messages, system, prepared });
+const reply = await boundModel.invoke(input, config);
+```
+
+```python
+from threadplane.middleware.langgraph import answer_ui_messages, create_answer_ui
+
+ui = create_answer_ui(
+    allowed_capabilities=["records", "geometry"],
+    default_capabilities=["records"],
+)
+
+# Inside the agent's current writer
+prepared = ui.prepare()
+inputs = answer_ui_messages(messages=state["messages"], system=system, prepared=prepared)
+reply = await bound_model.ainvoke(inputs, config=config)
+```
+
+Return the original reply to your graph. Let the existing router handle any tool calls. Save only messages your graph normally keeps. A dedicated final writer can use `answerUiNode(model)` or `answer_ui_node(model)` with an unbound model. It rejects tool calls because there is no next tool step in that node.
+
+## Reuse an existing plan
+
+When a planning call already exists, extend the application's plan schema and validate its business fields as usual. In TypeScript, `Plan` is your Zod 4 schema and `z` is the Zod namespace. In Python, `Plan` is your Pydantic model. The example's `existingPlanner` and `existing_planner` are the application's current planning calls.
+
+```ts
+const extension = ui.extendPlan(Plan, z);
+const raw = await existingPlanner(state.messages, extension.providerSchema, config);
+const { plan, selection } = extension.parse(raw);
+const prepared = ui.prepare({ selection });
+```
+
+```python
+extension = ui.extend_plan(Plan)
+raw = await existing_planner(state["messages"], extension.provider_schema, config)
+parsed = extension.parse(raw)
+prepared = ui.prepare(selection=parsed.selection)
+```
+
+Use that prepared result in the writer above. An explicit empty capabilities list requests core only. A missing list uses your defaults. The allowlist limits which additional instructions can reach the writer. Optional intent observations describe the task independently. They never select capabilities. Check the preparation diagnostics for the catalog version, rejected selections and instruction size. Every extra instruction consumes input tokens.
+
+Keep the raw plan and selection private to this invocation. Only the validated business result belongs in shared state. Never trust a selection sent in a browser message or read one from an earlier turn.
+
+## Keep control values local until verified
+
+Moving a slider runs locally. Leave `answerUiControls` unset on ordinary endpoints. An application that needs a follow-up such as “Use that distance” must first verify its own ingress and worker.
+
+1. Authenticate the user and authorize the thread. Strip the control envelope before creating a run, including when synchronization is disabled. Disable body logging upstream.
+2. Verify the completed answer, revision, controls and checkpoint against server records. For separate workers, exchange a short-lived, single-use reference bound to this user, worker, thread, checkpoint and turn.
+3. Use synthetic values to check requests, callback traces, pending writes, saved state, history, errors and browser streams. Test cancellation, failed sends and stale branches. Leave unsupported routes disabled.
+4. Declare `answerUiControls: { version: 1, verified: true }` only for the deployment you verified. This declaration is an application assertion. The SDK does no handshake. Keep stripping envelopes from cached clients if you turn off sharing.
+
+See the [Python receiver contract](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md) and [offline worker tests](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-integration). The JavaScript test hosts are fixtures. A local pass cannot verify another deployment. A provider can retain inputs and a model can repeat a value in its response.
+
+For rendering, opt-out and migration from a manual settings store, see [Angular Chat](/docs/angular/render/guides/answer-ui) or [React Chat](/docs/react/render/guides/answer-ui).

@@ -94,7 +94,9 @@ describe('explicit narrative document catalog', () => {
 
   it('includes shared middleware, the trajectory judge and the A2UI archive once in both inventories', () => {
     const shared = getNarrativeDocuments('shared');
-    expect(shared.filter(doc => doc.library === 'middleware')).toHaveLength(5);
+    const middleware = shared.filter(doc => doc.library === 'middleware');
+    expect(middleware).toHaveLength(6);
+    expect(middleware.map(doc => doc.id)).toContain('middleware/guides/answer-ui');
     expect(shared.filter(doc => doc.library !== 'middleware').map(doc => doc.id).sort())
       .toEqual(['a2ui/reference/sdk-0-4-0', 'langgraph/guides/trajectory-judge']);
     for (const doc of shared) {

@@ -1,9 +1,9 @@
-import { componentRules, core, example, fragments, start } from './agent-catalog';
+import { componentRules, core, example, fragments, start } from '../../server/agent-catalog';
 import { agentPlan, inventory } from './agent-intent';
 import { followUpIntent, semanticPolicy } from './semantics';
 import { followUp, noNewView, viewRequest, type FollowUpRule } from './conversation';
-import type { AnswerUiCapability, AnswerUiSelection } from '../src/settings';
-import { messageProfile } from './profile';
+import type { AnswerUiCapability, AnswerUiSelection } from './types';
+import { messageProfile } from '../../server/profile';
 
 // Historical inclusion hints for benchmark replay. Keep patterns portable to Python re.ASCII.
 function group(name: AnswerUiCapability, pattern: RegExp, legacy?: string) {

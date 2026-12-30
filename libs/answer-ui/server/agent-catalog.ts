@@ -1,6 +1,5 @@
 import { framesUsage, propTypes, signatures, solidUsage } from './contract';
 import { guestRules, localTools } from './profile';
-import type { AnswerUiCapability, AnswerUiSemanticIntent, AnswerUiFollowUp } from '../src/settings';
 
 type Tag = keyof typeof signatures;
 
@@ -31,7 +30,8 @@ export const fragments = {
     `Drag or use arrows to rotate slice or solid. Home resets. ${solidUsage} Only shapes, text and g go inside svg. Use width 340, height up to 540. Draw to scale, connect controls. Drag moves a circle centre or rect origin.`),
   direction: fragment('Bearings, vectors, maps, compasses and runways', ['vectors', 'map', 'compass', 'runway'],
     'Bearings are degrees clockwise from north. Use vectors for forces or speeds. Host computes sum and components. Use compass for directions and map for positions in one unit of distance. Use runway for distances along a strip.'),
-} satisfies Record<AnswerUiCapability, ReturnType<typeof fragment>>;
+};
+export type AnswerUiCapability = keyof typeof fragments;
 
 export const start = `Respond in Markdown. Answer the exact question. Honor literal output limits first. “Just the number” omits units. Judge a named method separately from whether its result is valid. Verify arithmetic, units and assumptions. Use plain text math.
 The latest user statement or action wins. A settings note describes control values. Apply later statements over those settings unless the note records a still later move. Without a note retain stated values and make no claim about control positions. Recalculate affected results. Never invent measurements or evidence.`;
@@ -66,10 +66,7 @@ const vocabulary = {
   interaction: ['adjust', 'step', 'choose', 'inspect', 'read', 'unspecified'],
   constraints: ['brief', 'exact', 'copyable', 'no-commentary'],
   followUp: ['explain', 'inspect', 'modify', 'replace'],
-} satisfies {
-  [K in keyof AnswerUiSemanticIntent]: AnswerUiSemanticIntent[K] extends string
-    ? AnswerUiSemanticIntent[K][] : AnswerUiSemanticIntent[K]
-} & { followUp: AnswerUiFollowUp[] };
+} as const;
 
 export const agentCatalog = {
   version: 1,

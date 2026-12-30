@@ -4104,6 +4104,13 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/shared/middleware/guides/answer-ui.mdx",
+      "taskIds": ["T34", "T35"],
+      "treatment": "infrastructure",
+      "status": "in-progress",
+      "reason": "Shared integration guide for existing agent and tool workflows in both framework clients."
+    },
+    {
       "id": "doc:apps/website/content/docs/shared/middleware/guides/langgraph-client-tools.mdx",
       "taskIds": [
         "T34",

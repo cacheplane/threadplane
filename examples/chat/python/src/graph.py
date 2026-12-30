@@ -41,14 +41,9 @@ an answer stopped before ``generate`` returns can still be told from other text.
 """
 import json
 import os
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass
 from typing import Annotated, Literal, Optional
 from typing_extensions import TypedDict, NotRequired
 from urllib.parse import urlsplit
-from uuid import uuid4
 
 from langgraph.graph import StateGraph, END
 from langgraph.channels import UntrackedValue
@@ -78,11 +73,8 @@ from src.generative_ui import (
     GENERATIVE_UI_FORMAT_KEY,
     GENERATIVE_UI_FORMATS,
     GenerativeUiFormat,
-    answer_ui_for_messages,
-    follow_up_context,
-    plan_answer_ui,
+    answer_ui_instructions,
     select_generative_ui_format,
-    with_control_settings,
 )
 from src.answer_ui_correction import correct_answer_ui_message
 from src.streaming.a2ui_partial_handler import A2uiPartialHandler
@@ -560,11 +552,6 @@ class State(TypedDict):
     # The browser advertises its catalogs on each input. A new client opening
     # the same thread must not inherit the previous renderer's opt-in.
     a2ui_renderer_capabilities: Annotated[dict, UntrackedValue(dict)]
-    # Where the person left the controls of earlier interactive blocks when
-    # they sent this message. True only for this run, so it is never saved.
-    answer_ui_settings: Annotated[list, UntrackedValue(list)]
-    # Per-request control kinds and activity for selection only.
-    answer_ui_rendered: Annotated[dict, UntrackedValue(dict)]
     # Frontend client-tool catalog. The @threadplane/langgraph SDK path
     # (mergeClientTools) sends the browser-declared tool stubs under
     # ``client_tools`` in the run payload; the threadplane-middleware
@@ -583,78 +570,9 @@ class State(TypedDict):
     backups: Optional[list[Backup]]
 
 
-@dataclass
-class _AnswerUiRun:
-    proposal: Callable[[str], dict | None] | None
-    capabilities: list[str] | None
-    plans: list[dict]
-    rule_presentation: bool = False
-    active: bool = True
-
-
-_answer_ui_run: ContextVar[_AnswerUiRun | None] = ContextVar("answer_ui_run", default=None)
-
-
-@contextmanager
-def answer_ui_run(
-    *, proposal: Callable[[str], dict | None] | None = None, capabilities: list[str] | None = None,
-    rule_presentation: bool = False,
-) -> Iterator[list[dict]]:
-    """Bind a server decision around one graph.ainvoke or the full graph.astream.
-
-    Close over the current run's existing decision. The callback receives a
-    fresh invocation ID and returns a presentation preference (v1) or semantic
-    facts (v2) with that ID and the original turn ID. For a follow-up (v3)
-    include the preceding answer ID and the observed relationship to it.
-    Never look up a decision by client message ID alone.
-    Set rule_presentation to guide deferred agent decisions using the
-    conversation. An explicit format preference still takes priority.
-    The yielded list records the plan for each answer call without its prompt.
-    """
-    if capabilities is not None:
-        # Snapshot the host list. Only the agent planner needs its catalog
-        # to validate the group names and count.
-        capabilities = capabilities.copy() if isinstance(capabilities, list) else []
-    run = _AnswerUiRun(proposal, capabilities, [], rule_presentation=rule_presentation)
-    token = _answer_ui_run.set(run)
-    try:
-        yield run.plans
-    finally:
-        # Tasks created in this scope can retain a copy of its context.
-        run.active = False
-        run.proposal = None
-        _answer_ui_run.reset(token)
-
-
-def _agent_instructions(messages: list, run: _AnswerUiRun | None, rendered: object = None) -> str:
-    if not run or not run.active:
-        return plan_answer_ui({})["instructions"]
-    context: dict = {} if run.capabilities is None else {"capabilities": run.capabilities}
-    # Consume before lookup. Later tool rounds and retries use only host limits.
-    propose, run.proposal = run.proposal, None
-    if propose is not None:
-        turn_id = next((m.id for m in reversed(messages) if isinstance(m, HumanMessage)), None)
-        if turn_id:
-            invocation_id = str(uuid4())
-            try:
-                proposal = propose(invocation_id)
-            except Exception:
-                # The lookup is optional. asyncio cancellation still propagates.
-                proposal = None
-            if proposal is not None:
-                context.update(turnId=turn_id, invocationId=invocation_id, proposal=proposal)
-                if isinstance(proposal, dict) and proposal.get("version") == 3:
-                    context.update(follow_up_context(messages))
-    plan = plan_answer_ui(context, rule_messages=messages if run.rule_presentation else None, rendered=rendered)
-    fields = ("decision", "source", "reason", "capabilities", "semantic", "rendered", "ruleMode")
-    run.plans.append({key: plan[key] for key in fields if key in plan})
-    return plan["instructions"]
-
-
 def build_system_prompt(
     gen_ui_mode: str, client_tools: list, itinerary: list, a2ui_renderer_capabilities: Optional[dict] = None,
-    *, messages: Optional[list] = None, answer_ui_rendered: object = None,
-    _run: _AnswerUiRun | None = None,
+    *, _answer_instructions: str | None = None,
 ) -> str:
     system = SYSTEM_PROMPT if gen_ui_mode in ("a2ui", "json-render") else _SHARED_PROMPT
     if gen_ui_mode == "a2ui":
@@ -675,13 +593,7 @@ def build_system_prompt(
                 + _json.dumps(itinerary, ensure_ascii=False)
             )
     if gen_ui_mode == "answer-ui":
-        intent = os.environ.get("ANSWER_UI_INTENT")
-        if intent == "agent":
-            system += "\n\n" + _agent_instructions(messages or [], _run, answer_ui_rendered)
-        else:
-            system += "\n\n" + answer_ui_for_messages(
-                messages or [], rendered=answer_ui_rendered, model_intent=intent == "model",
-            )
+        system += "\n\n" + (_answer_instructions or answer_ui_instructions())
     elif gen_ui_mode == "markdown":
         system += "\n\nRespond in Markdown only. Omit interactive blocks."
     return system
@@ -779,14 +691,10 @@ async def mark_question(state: State) -> dict:
     return {"messages": [question.model_copy(update={"additional_kwargs": kwargs})]}
 
 
-def _control_inputs(state: State, config: RunnableConfig) -> tuple[object, object]:
-    """Take one snapshot. A rerun with no controls must not inherit an older hint."""
-    metadata = (config or {}).get("metadata") or {}
-    source = metadata if "answer_ui_settings" in metadata or "answer_ui_rendered" in metadata else state
-    return source.get("answer_ui_settings"), source.get("answer_ui_rendered")
-
-
-async def generate(state: State, config: RunnableConfig, *, _search=None, _model_factory=None) -> dict:
+async def generate(
+    state: State, config: RunnableConfig, *, _search=None, _model_factory=None,
+    _answer_instructions: str | None = None,
+) -> dict:
     if chat_provider() == "anthropic":
         kwargs = {"model": anthropic_model(), "streaming": True}
         if catalog := state.get("client_tools"):
@@ -850,19 +758,14 @@ async def generate(state: State, config: RunnableConfig, *, _search=None, _model
     # client-tool catalog is present (App mode), also inject the trip-planner
     # framing + the current itinerary so the model populates state via the tools.
     # In answer-ui mode the engine's message instructions come last.
-    settings, rendered = _control_inputs(state, config)
     system = build_system_prompt(
         gen_ui_mode=gen_ui_format,
         client_tools=state.get("client_tools") or [],
         itinerary=state.get("itinerary") or [],
         a2ui_renderer_capabilities=state.get("a2ui_renderer_capabilities"),
-        messages=state["messages"],
-        answer_ui_rendered=rendered,
-        _run=_answer_ui_run.get(),
+        _answer_instructions=_answer_instructions,
     )
-    messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(
-        with_control_settings(state["messages"], settings)
-    )
+    messages = [SystemMessage(content=system)] + _close_unanswered_tool_calls(state["messages"])
     response = await llm.ainvoke(messages, config={"callbacks": callbacks})
     if gen_ui_format == "answer-ui":
         # Record on the message itself that this graph asked for interactive
@@ -1107,51 +1010,57 @@ async def correct_answer_ui_block(state: State) -> dict:
     return {"messages": [corrected]} if corrected else {}
 
 
-_builder = StateGraph(State)
-_builder.add_node("generate", generate)
-_builder.add_node("tools", ToolNode([
-    *SERVER_TOOLS,
-    render_a2ui_surface, generate_json_render_spec,
-]))
-_builder.add_node("emit_generated_surface", emit_generated_surface)
-_builder.add_node("attach_citations", attach_citations)
-_builder.add_node("correct_answer_ui_block", correct_answer_ui_block)
-_builder.add_node("generate_title", generate_title)
-_builder.add_node("mark_question", mark_question)
-_builder.set_conditional_entry_point(
-    start_turn, {"mark_question": "mark_question", "generate": "generate"},
-)
-_builder.add_edge("mark_question", "generate")
-_builder.add_conditional_edges(
-    "generate",
-    should_continue,
-    {
-        "tools": "tools",
-        "attach_citations": "attach_citations",
-    },
-)
-_builder.add_conditional_edges(
-    "tools",
-    after_tools,
-    {
-        "emit_generated_surface": "emit_generated_surface",
-        "generate": "generate",
-    },
-)
-_builder.add_edge("emit_generated_surface", "generate_title")
-_builder.add_edge("attach_citations", "correct_answer_ui_block")
-_builder.add_edge("correct_answer_ui_block", "generate_title")
-_builder.add_edge("generate_title", END)
+def _create_builder(generate_node):
+    """Allow offline benchmarks to substitute their generation policy explicitly."""
+    builder = StateGraph(State)
+    builder.add_node("generate", generate_node)
+    builder.add_node("tools", ToolNode([
+        *SERVER_TOOLS,
+        render_a2ui_surface, generate_json_render_spec,
+    ]))
+    builder.add_node("emit_generated_surface", emit_generated_surface)
+    builder.add_node("attach_citations", attach_citations)
+    builder.add_node("correct_answer_ui_block", correct_answer_ui_block)
+    builder.add_node("generate_title", generate_title)
+    builder.add_node("mark_question", mark_question)
+    builder.set_conditional_entry_point(
+        start_turn, {"mark_question": "mark_question", "generate": "generate"},
+    )
+    builder.add_edge("mark_question", "generate")
+    builder.add_conditional_edges(
+        "generate",
+        should_continue,
+        {
+            "tools": "tools",
+            "attach_citations": "attach_citations",
+        },
+    )
+    builder.add_conditional_edges(
+        "tools",
+        after_tools,
+        {
+            "emit_generated_surface": "emit_generated_surface",
+            "generate": "generate",
+        },
+    )
+    builder.add_edge("emit_generated_surface", "generate_title")
+    builder.add_edge("attach_citations", "correct_answer_ui_block")
+    builder.add_edge("correct_answer_ui_block", "generate_title")
+    builder.add_edge("generate_title", END)
+    return builder
 
 
-def _compile_graph(*, checkpointer=None):
-    compiled = _builder.compile(checkpointer=checkpointer)
+_builder = _create_builder(generate)
+
+
+def _compile_graph(*, checkpointer=None, builder=_builder):
+    compiled = builder.compile(checkpointer=checkpointer)
     # UntrackedValue skips storage but still appears in checkpoint events.
     # Regeneration verifies those events against the saved branch, so keep
-    # per-request renderer capabilities and settings out of the stream as well.
+    # per-request renderer capabilities out of the stream as well.
     compiled.stream_channels = [
         key for key in compiled.stream_channels_list
-        if key not in ("a2ui_renderer_capabilities", "answer_ui_settings", "answer_ui_rendered")
+        if key != "a2ui_renderer_capabilities"
     ]
     return compiled
 

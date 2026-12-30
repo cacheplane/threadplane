@@ -249,11 +249,11 @@ If Vite reports `504 Outdated Optimize Dep` after adding the import, stop the de
 
 ### Instructions for the model
 
-To use a real agent, keep the chat and replace the fake session with a LangGraph or AG-UI one, as the README of `@threadplane/react` or `@threadplane/angular` shows. On Node, call `messageInstructions(questions)` from `@threadplane/answer-ui/compiler` on each turn. Pass the user messages as strings in conversational order, including the new question. If the previous reply contained an interactive block, pass `{ previousBlock: true }` as the second argument. The [selector](REFERENCE.md) chooses instructions locally. Send the original conversation to the model as usual.
+For a LangGraph agent, use the [middleware guide](https://github.com/cacheplane/threadplane/blob/main/libs/middleware/README.md) or its [Python equivalent](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/README.md). The preview APIs `createAnswerUi()` and `create_answer_ui()` prepare core instructions locally. If an existing plan or server tool selects capabilities, preparation adds just those component instructions. The answering model chooses the format. No extra model request is needed.
 
-To let the answering model choose the format without matching phrases or topics, use `messageInstructions(questions, { intent: 'agent' })`. This experimental path uses the existing answer call. If a planning or tool step already identified the user's goals and subjects, [pass those observations to the compiler](REFERENCE.md#pass-intent-to-the-answering-model). The host selects relevant component instructions and the model chooses how to present the answer.
+Keep the application's own model, tools and routing. Use the prepared instructions on a copy of the current request. Keep the original conversation in the graph. The same answer can stream through the native LangGraph SDK or AG-UI.
 
-Start with `messageInstructions(questions)` for ordinary chat. It selects the relevant instructions locally. If your agent already has a proposal, try `{ intent: 'agent', presentation: 'rules', turnId, invocationId, proposal }` as the second argument. The compiler keeps the agent's component selection and uses the conversation to guide presentation. Neither option needs a separate model request. Omit the options to return to the default.
+If you used `messageInstructions(questions)` or `planMessageInstructions`, [migrate your writer](REFERENCE.md#migrate-per-question-instructions) before upgrading. Question matching, hybrid presentation and subject mapping remain available to contributors for historical comparisons. Agent middleware never falls back to them.
 
 For a fixed prompt, `messageInstructions()` returns one text of about 32,000 characters. To write the same text at build time, run the following command in your web app so that the instructions and engine share a version.
 

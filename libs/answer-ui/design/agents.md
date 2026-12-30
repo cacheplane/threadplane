@@ -33,16 +33,46 @@ The limits come from `answerUiLimits()` in `@threadplane/content/messages`: the 
 
 ## Where the compiler runs
 
-1. **Instructions.** At build time run `answer-ui instructions --message > instructions.txt`. Deploy that file with its matching compiler version. Omitting `--message` selects the playground's original plain JSX format.
+1. **Instructions.** Use the middleware below for per-call preparation. For a fixed prompt, run `answer-ui instructions --message > instructions.txt` at build time. Deploy that file with its matching compiler version. Omitting `--message` selects the playground's original plain JSX format.
 2. **Server validation.** `compileMessage(text)` from `@threadplane/answer-ui/compiler` returns one ordered program array per block. Plain Markdown returns an empty array. Invalid JSX, unclosed regions or a message over 65,536 UTF-16 code units fail compilation. The examples validate the complete response and keep the Markdown for replay. Compilation does not run the block or check facts. `answer-ui check-message` also runs each block up to its first frame, so it finds a block that compiles and fails at once.
 3. **Streaming.** A server that sees raw deltas can instead use `createMessageCompiler((index, program) => ...)`, call `push(delta)` per text delta and `finish()` only on successful completion. Call `dispose()` on failure or cancellation. The [playground endpoint](../server/stream.ts) already compiles single-region answers on the server. Its NDJSON response is optional for chat.
 4. **Presentation.** The chat renderer holds each block's growing source in `part.source`. `createPartFeed()` from the [messages entry](../src/part-feed.ts) compiles it in the browser, whole lines only, and the guest executes inside QuickJS in a worker. `useAnswerUiPart(part)` and `injectAnswerUiPart(part)` own one feed and one guest per block. This duplicates compilation if the server also validates. To skip local compilation, store the trusted server results with the authorized message and compiler version and pass `programs[part.index]` directly to `useAnswerUi` or `injectAnswerUi`. Never accept serialized model text as a trusted program. The compiler loads when the first block that runs opens, so a Markdown-only transcript never downloads it. `fromAgentMessage(session, { id, index })` stays for a host that has a session and no message rows.
 
+## Keep the existing tool loop
+
+These examples require the preview [TypeScript](../../middleware/README.md#experimental-interactive-answers) or [Python](../../../packages/threadplane-middleware/README.md#experimental-interactive-answers) middleware. Check the exports of your installed package. Use the same writer for native LangGraph and AG-UI. When the server allows Answer UI, prepare instructions just before each ordinary model call, including after a tool result. Keep the existing tool bindings, router and invocation configuration.
+
+```ts
+import { answerUiMessages, createAnswerUi } from '@threadplane/middleware/langgraph';
+
+const ui = createAnswerUi({ defaultCapabilities: ['records'] });
+
+// Inside the graph's writer
+const prepared = ui.prepare();
+const input = answerUiMessages({ messages: state.messages, system, prepared });
+const reply = await boundModel.invoke(input, config);
+```
+
+```python
+from threadplane.middleware.langgraph import answer_ui_messages, create_answer_ui
+
+ui = create_answer_ui(default_capabilities=["records"])
+
+# Inside the graph's writer
+prepared = ui.prepare()
+inputs = answer_ui_messages(messages=state["messages"], system=system, prepared=prepared)
+reply = await bound_model.ainvoke(inputs, config=config)
+```
+
+Return the original reply to the graph. The temporary input adds core instructions and, here, help with records. Omit the defaults for core alone. The writer still chooses prose, a block, or both. Preparation runs locally, adds input tokens and makes no model call. Python preparation needs no Node process.
+
+If a planner already runs, extend its existing Zod 4 schema with `ui.extendPlan(Plan, z)` or Pydantic model with `ui.extend_plan(Plan)`. Give its provider schema to that planner. Parse the raw result with the extension's `parse` method. Pass the resulting selection to `ui.prepare({ selection })` or `ui.prepare(selection=parsed.selection)`. A missing or null capability list uses the defaults. An explicit empty list selects core alone. An allowlist limits the available groups.
+
+Keep the plan extension private. Only validated business data belongs in state. A server tool can supply decisions for the next model call through `toolSelections` or `tool_selections`. Use only decisions from the current execution. Never reconstruct them from tool text, browser input or history. Inspect the preparation diagnostics for selection source, rejected choices, catalog digest and instruction bytes.
+
 ## LangGraph.js
 
-Supply an unbound chat model. Keep the app's checkpointer, authentication and cancellation policy. The [node](../../middleware/src/langgraph/answer-ui.ts) forwards invocation configuration, rejects tool calls, incomplete model responses and a result with no message ID, then calls the optional server compiler before returning the original message with its streamed ID. Format instructions stay out of graph history. `messageInstructions()` returns the same text as `answer-ui instructions --message`.
-
-The node is experimental. `@threadplane/middleware` 0.1.0 has it as `intelligentUIAnswer`; the name `answerUiNode` comes in the next version.
+For a dedicated final writer, use `answerUiNode(model)` with an unbound model. Keep the app's checkpointer, authentication and cancellation policy. The [node](../../middleware/src/langgraph/answer-ui.ts) forwards invocation configuration, rejects tool calls and incomplete responses, and preserves the streamed message ID. This example supplies fixed instructions and an optional server compiler.
 
 ```ts
 import {
@@ -83,7 +113,7 @@ const format = selectGenerativeUiFormat({
 
 The [Python node](../../../packages/threadplane-middleware/src/threadplane/middleware/langgraph/answer_ui.py) accepts an async `compile_message` callback that raises when it refuses an answer. The [FastAPI example](../demo/agent_server.py) runs `answer-ui check-message -` there, with a timeout. To use the example, copy `agent_server.py` and `edit_forking_agent.py` from [`demo`](../demo) into your server.
 
-Use Node on the server to run the compiler. Pin it to the same experimental `0.5.0-rc.6` version as your Angular or React chat. Stable `0.4.0` chat does not include Answer UI. The Python example imports `answer_ui_node` from this repository. The published `threadplane-middleware` 0.3.0 calls it `intelligent_ui_answer`.
+Use `answer_ui_node(model)` for a dedicated final writer with an unbound model. The example below also uses Node to run the optional compiler. Pin it to the same version as your Angular or React chat. The original example used `0.5.0-rc.6`. Use the local middleware checkout for the preview APIs.
 
 ```sh
 # In your server's directory, with Python 3.11 or later
@@ -241,6 +271,12 @@ In Angular the equivalent is `injectAnswerUiPart(this.part, { rowId: this.rowId 
 
 Nothing in the browser starts a model request. Retry runs the same source again. A server can correct a refused block with one more model request, inside the run the person started and under the same message ID. The [reference](../REFERENCE.md#generate-model-instructions) has the functions and the command. The example servers here do not do it.
 
+## Migrate instruction selection
+
+The preview compiler raises a migration error for `messageInstructions(questions)`. The package no longer exports `planMessageInstructions` or accepts the legacy CLI selection flags. Replace `answerUiNode(model, messageInstructions, { compile })` with `answerUiNode(model, { compile })` for core guidance, or pass `messageInstructions()` as the second argument for fixed chat instructions. Custom synchronous resolvers remain supported. `instructions()` still targets standalone JSX. Keep the [historical selectors](../DEVELOPMENT.md#evaluate-natural-questions) in benchmark code.
+
+Rendering and control sharing are separate. Leave `answerUiControls` unset on ordinary sessions. Only declare a receiver after checking [ingress, storage and worker isolation](../../../packages/threadplane-middleware/RECEIVER.md) on that deployment. Use `syncControls: false` to keep a renderer local. Never copy control values into graph state, metadata, tool arguments or the message helpers above.
+
 ## Migrating from the prototype
 
 The prototype names were never released. They are removed, not deprecated.
@@ -263,7 +299,7 @@ Two behaviors of stock chat changed with the shared classifier: a completed JSON
 
 ## Try a live request
 
-Run from the workspace root with an authorized local AG-UI example running. This makes one model request. The runner observes the transcript, opens a separate QuickJS guest per interactive part, and reports timings and revisions. Markdown alone is a valid response.
+Paid evaluation is paused. Use the [offline replay](../DEVELOPMENT.md#evaluate-natural-questions) for preview checks. The following command is for a separately authorized live test against a local AG-UI example. It makes one model request. The runner observes the transcript, opens a separate QuickJS guest per interactive part, and reports timings and revisions. Markdown alone is a valid response.
 
 ```sh
 THREADPLANE_ANSWER_URL='http://127.0.0.1:49278/agui/%2Fanswers%23agent' \

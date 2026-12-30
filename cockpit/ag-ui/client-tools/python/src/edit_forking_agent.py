@@ -56,6 +56,24 @@ _MADE_UP_ID = re.compile(
     r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}|.+-reasoning-\d+"
 )
 
+# Match the receiver's reserved wire names without depending on a newer
+# middleware wheel. This demo has no private control channel.
+_CONTROL_FIELDS = frozenset({
+    "threadplane_answer_ui", "threadplaneAnswerUi", "threadplane_answer_ui_ref",
+    "threadplaneAnswerUiRef", "tp_ref", "tpRef", "tp_mode", "tpMode",
+    "untrusted_controls", "untrustedControls", "answer_ui_settings", "answerUiSettings",
+    "answer_ui_rendered", "answerUiRendered",
+})
+
+
+def _without_controls(data: Any) -> Any:
+    """Copy public JSON fields before the bridge handles state or forwarded props."""
+    if isinstance(data, dict):
+        return {k: _without_controls(v) for k, v in data.items() if k not in _CONTROL_FIELDS}
+    if isinstance(data, list):
+        return [_without_controls(item) for item in data]
+    return data
+
 
 def drop_made_up_reasoning(messages: list[Any]) -> list[Any]:
     """Return AG-UI `messages` without the reasoning records whose id the bridge
@@ -172,11 +190,29 @@ class EditForkingAgent(LangGraphAgent):
     FastAPI endpoint per request) reconstructs this subclass.
     """
 
+    # The host chooses its allowed modes and the first is its fallback. An
+    # endpoint that cannot receive controls must still discard the envelope.
+    allowed_ui_modes = ("markdown", "answer-ui")
+
     # The new message's id mapped to the dropped message it replaces. Set for
     # one request; the endpoint clones the agent per request.
     _edit_fork_points: dict[str, str]
     # The prompt of the fork under way and the history its request carries.
     _fork_request: tuple[BaseMessage, list[BaseMessage]]
+
+    def run(self, input: RunAgentInput):
+        # Sanitize before the bridge normalizes forwarded properties or
+        # reads the checkpoint. Return its iterator so aclose still reaches it.
+        state = _without_controls(input.state or {})
+        props = _without_controls(input.forwarded_props or {})
+        # Freeze the current preference before any checkpoint lookup. A
+        # forwarded command may override the previous run's state document.
+        if "gen_ui_mode" in self.graph.channels:
+            mode = props.pop("gen_ui_mode", props.pop("genUiMode", state.get("gen_ui_mode")))
+            state["gen_ui_mode"] = (
+                mode if mode in self.allowed_ui_modes else self.allowed_ui_modes[0]
+            )
+        return super().run(input.model_copy(update={"state": state, "forwarded_props": props}))
 
     async def prepare_stream(
         self, input: RunAgentInput, agent_state: Any, config: RunnableConfig
@@ -235,7 +271,12 @@ class EditForkingAgent(LangGraphAgent):
                 incoming, prompt, list(state.get("messages", []))
             )
             messages = [*lacking, prompt]
-        return super().langgraph_default_merge_state(state, messages, input)
+        merged = super().langgraph_default_merge_state(state, messages, input)
+        # On a fork, the bridge passes the old checkpoint as `state` and
+        # omits forwarded props. Restore just the authorized preference.
+        if "gen_ui_mode" in self.graph.channels:
+            merged["gen_ui_mode"] = input.state["gen_ui_mode"]
+        return merged
 
     async def get_checkpoint_before_message(
         self, message_id: str, thread_id: str, config: Optional[RunnableConfig] = None

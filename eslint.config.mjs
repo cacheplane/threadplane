@@ -93,6 +93,21 @@ export default [
       ],
     },
   },
+  // Both AG-UI demos use the same local provenance policy and browser checks.
+  // These shared files belong to the parent example and have no package entry.
+  ...[
+    ['examples/ag-ui/angular/src/app/client-tools.ts', '^\\.\\./\\.\\./\\.\\./answer-ui-provenance$'],
+    ['examples/ag-ui/angular/e2e/answer-ui.spec.ts', '^\\.\\./\\.\\./answer-ui\\.e2e$'],
+    ['examples/react-e2e/conversation.spec.ts', '^\\.\\./ag-ui/answer-ui\\.e2e$'],
+  ].map(([file, source]) => ({
+    files: [file],
+    rules: {
+      '@nx/enforce-module-boundaries': [
+        'error',
+        { ...boundaries, allow: [...boundaries.allow, source] },
+      ],
+    },
+  })),
   // The standalone builds copy shared/projection.ts beside the two apps.
   // This private source file has no package entry point in the installed examples.
   ...['angular', 'react'].map((framework) => ({

@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
 import src.graph as graph_module
-from src.generative_ui import GENERATIVE_UI_FORMAT_KEY, with_control_settings
+from scripts.answer_ui_benchmarks import GENERATIVE_UI_FORMAT_KEY, with_control_settings
 
 pytestmark = pytest.mark.smoke
 

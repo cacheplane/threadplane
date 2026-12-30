@@ -370,6 +370,19 @@ jobs:
       - name: Verify native same-document session bindings
         if: matrix.lane == 'packages'
         run: node scripts/react-parity/review-native-ag-ui.mjs --verify
+      - name: Verify Answer UI control handoff with separate local workers
+        if: matrix.lane == 'installed'
+        timeout-minutes: 10
+        env:
+          LANGSMITH_TRACING: 'false'
+          LANGCHAIN_TRACING_V2: 'false'
+          LANGGRAPH_CLI_NO_ANALYTICS: '1'
+        run: |
+          uv sync --frozen --directory examples/chat/python
+          uv sync --frozen --directory examples/ag-ui/python
+          npx tsc -p examples/answer-ui-integration/tsconfig.json
+          npx nx run examples-answer-ui-integration:verify-providers
+          npx nx run examples-answer-ui-integration:probe
       - name: Verify the installed LangGraph package
         if: matrix.lane == 'installed'
         run: node scripts/react-parity/verify-langgraph-package.mjs

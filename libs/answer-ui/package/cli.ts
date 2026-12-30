@@ -13,15 +13,12 @@ import {
   messageInstructions,
 } from '../src/compiler-api';
 import { createRuntime } from '../src/runtime';
-import { capabilityCatalog } from '../server/capabilities';
 import { browserFiles } from './browser-files';
 
 // One source for the numbers: the compiler, both chat libraries and this text.
 const limits = answerUiLimits();
 const help = [
   'Usage: answer-ui instructions [--message]',
-  '       answer-ui instructions --catalog',
-  '       answer-ui instructions --turns <file|-> [--previous-block] [--model-intent|--agent-intent]',
   '       answer-ui check-message [--json] <file|->',
   '       answer-ui correct-message <file|->',
   '       answer-ui <check|compile> <file|->',
@@ -30,11 +27,6 @@ const help = [
   'instructions            Print the model instructions for one plain JSX answer.',
   'instructions --message  Print the model instructions for a Markdown message',
   '                        with ' + limits.language + ' blocks.',
-  'instructions --catalog  Print the portable capability catalog as JSON.',
-  'instructions --turns    Select for a JSON array of human turns, oldest first.',
-  '                        Use --previous-block if the last reply had a live block.',
-  '                        --model-intent keeps the hybrid rules for ambiguous turns.',
-  '                        --agent-intent leaves format selection to the answering model.',
   'check-message           Validate a Markdown message: at most ' +
     limits.blocks +
     ' ' +
@@ -78,26 +70,17 @@ function correct(input: string, engine: GuestEngine) {
 }
 async function main() {
   const [command, ...rest] = process.argv.slice(2);
-  if (command === 'instructions' && rest[0] === '--catalog' && rest.length === 1) {
-    console.log(JSON.stringify(capabilityCatalog));
+  if (command === 'instructions') {
+    if (rest.includes('--catalog') || rest.includes('--turns'))
+      throw Error(
+        'Only static instructions are available. Use createAnswerUi from @threadplane/middleware/answer-ui for per-turn instructions.'
+      );
+    if (rest.length && !(rest.length === 1 && rest[0] === '--message')) throw Error(help);
+    console.log(rest.length ? messageInstructions() : instructions());
     return;
   }
-  const turns = command === 'instructions' && rest[0] === '--turns';
   const json = command === 'check-message' && rest[0] === '--json';
-  const [path, ...extra] = json || turns ? rest.slice(1) : rest;
-  const flags = new Set(extra);
-  const validFlags = turns && flags.size === extra.length &&
-    !(flags.has('--model-intent') && flags.has('--agent-intent')) &&
-    extra.every(flag => flag === '--previous-block' || flag === '--model-intent' || flag === '--agent-intent');
-  if (
-    command === 'instructions' &&
-    !turns &&
-    (!path || path === '--message') &&
-    !extra.length
-  ) {
-    console.log(path ? messageInstructions() : instructions());
-    return;
-  }
+  const [path, ...extra] = json ? rest.slice(1) : rest;
   if (command === '--help' || command === '-h') {
     console.log(help);
     return;
@@ -106,8 +89,8 @@ async function main() {
     return stageAssets(path);
   if (
     !path ||
-    (extra.length && !validFlags) ||
-    (!turns && !['check', 'compile', 'check-message', 'correct-message'].includes(command))
+    extra.length ||
+    !['check', 'compile', 'check-message', 'correct-message'].includes(command)
   )
     throw Error(help);
   const input = path === '-' ? process.stdin : createReadStream(path);
@@ -120,23 +103,6 @@ async function main() {
     if (source.length > most) throw Error('Region too large');
   }
   source += decoder.decode();
-  if (turns) {
-    const invalid = 'Expected a JSON array of user messages';
-    let questions: unknown;
-    try {
-      questions = JSON.parse(source);
-    } catch {
-      // SyntaxError can include excerpts of the user's conversation.
-      throw Error(invalid);
-    }
-    if (!Array.isArray(questions) || !questions.every(q => typeof q === 'string'))
-      throw Error(invalid);
-    console.log(messageInstructions(questions, {
-      previousBlock: flags.has('--previous-block'),
-      intent: flags.has('--agent-intent') ? 'agent' : flags.has('--model-intent') ? 'model' : 'rules',
-    }));
-    return;
-  }
   const engine = await createRuntime();
   if (command === 'correct-message') {
     console.log(JSON.stringify(correct(source, engine)));

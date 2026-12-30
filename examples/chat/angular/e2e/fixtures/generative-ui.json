@@ -2,6 +2,14 @@
   "fixtures": [
     {
       "match": {
+        "userMessage": "At 450 miles, what is the fuel cost?"
+      },
+      "response": {
+        "content": "$60."
+      }
+    },
+    {
+      "match": {
         "userMessage": "At that distance, what is the fuel cost?"
       },
       "response": {

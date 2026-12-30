@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import { answerUiLimits } from '@threadplane/content/messages';
@@ -10,18 +10,17 @@ import {
 } from './compiler-api';
 import { viewChart } from './primitives';
 import { createRuntime } from './runtime';
-import { capabilityCatalog } from '../server/capabilities';
+import {
+  capabilityCatalog,
+  messageInstructions as legacyInstructions,
+} from '../eval/legacy';
 import { messageProfile, profile } from '../server/profile';
 
 const root = resolve(import.meta.dirname, '..');
 function cli(...args: string[]) {
   return execFileSync(
     process.execPath,
-    [
-      resolve(root, '../../node_modules/tsx/dist/cli.mjs'),
-      'package/cli.ts',
-      ...args,
-    ],
+    ['--import', 'tsx', 'package/cli.ts', ...args],
     { cwd: root, encoding: 'utf8' }
   );
 }
@@ -59,19 +58,80 @@ test('the compiler entry returns exactly what the CLI prints', () => {
   expect(messageInstructions()).not.toBe(instructions());
 }, 30000);
 
-test('portable catalog and CLI selection match the compiler API', () => {
-  const turns = ['Show a cube.', 'Let me change its section.'];
-  expect(JSON.parse(cli('instructions', '--catalog'))).toEqual(capabilityCatalog);
-  const selected = execFileSync(process.execPath,
-    ['--import', 'tsx', 'package/cli.ts', 'instructions', '--turns', '-'],
-    { cwd: root, input: JSON.stringify(turns), encoding: 'utf8' });
-  expect(selected).toBe(messageInstructions(turns) + '\n');
+test('dynamic instruction calls direct the caller to middleware', () => {
+  for (const render of [instructions, messageInstructions]) {
+    for (const args of [
+      [['Show a cube.']],
+      [undefined],
+      [[], { intent: 'agent' }],
+    ]) {
+      expect(() => Reflect.apply(render, undefined, args)).toThrow(
+        'Use createAnswerUi'
+      );
+    }
+  }
+});
+
+test('the CLI rejects retired options before reading any conversation', () => {
+  expect(cli('--help')).not.toMatch(
+    /--(?:turns|catalog|previous-block|model-intent|agent-intent)/
+  );
+  for (const flags of [
+    ['--catalog'],
+    ['--turns', 'private-conversation.json', '--previous-block'],
+    ['--turns', '-', '--agent-intent'],
+    ['--turns', '-', '--model-intent'],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      ['--import', 'tsx', 'package/cli.ts', 'instructions', ...flags],
+      { cwd: root, input: 'private-conversation', encoding: 'utf8' }
+    );
+    expect(result.status).toBe(1);
+    expect(result.stdout).toBe('');
+    expect(result.stderr).toContain('Use createAnswerUi');
+    expect(result.stderr).not.toContain('private-conversation');
+  }
+}, 60000);
+
+test('the historical catalog and selector remain reproducible in benchmarks', () => {
+  const replay = (turns: string[], ...flags: string[]) =>
+    execFileSync(
+      process.execPath,
+      ['--import', 'tsx', 'eval/legacy/cli.ts', ...flags],
+      { cwd: root, input: JSON.stringify(turns), encoding: 'utf8' }
+    );
+  expect(JSON.parse(replay([], '--catalog'))).toEqual(capabilityCatalog);
+  expect(capabilityCatalog.semantic.subjects.code).toEqual(['execution']);
+  expect(Object.keys(capabilityCatalog.followUpIntent).sort()).toEqual([
+    'changed',
+    'explain',
+    'inspect',
+    'modify',
+    'previous',
+    'replace',
+  ]);
+  const turns = ['Rotate a unit cube.', 'Let me move the plane.'];
+  const selected = replay(turns, '--turns', '-');
+  expect(selected).toBe(legacyInstructions(turns) + '\n');
+  expect(selected).toContain('slice: {');
+  expect(selected).toContain('solid: {');
+  expect(selected).not.toContain('runway: {');
+  const delegated = legacyInstructions(turns, { intent: 'agent' });
+  expect(delegated).toContain('answer-ui-v1');
+  expect(delegated).not.toContain('slice: {');
+  expect(legacyInstructions(['Just the number.'], { intent: 'agent' })).toBe(
+    delegated
+  );
+  expect(legacyInstructions(['Show a recursive call stack.'])).toContain(
+    'frames: {'
+  );
   const edit = ['Give me a calculator on its own.', 'Make it 16 instead.'];
-  const previous = execFileSync(process.execPath,
-    ['--import', 'tsx', 'package/cli.ts', 'instructions', '--turns', '-', '--previous-block'],
-    { cwd: root, input: JSON.stringify(edit), encoding: 'utf8' });
-  expect(previous).toBe(messageInstructions(edit, { previousBlock: true }) + '\n');
-  expect(previous).not.toBe(messageInstructions(edit) + '\n');
+  const previous = replay(edit, '--turns', '-', '--previous-block');
+  expect(previous).toBe(
+    legacyInstructions(edit, { previousBlock: true }) + '\n'
+  );
+  expect(previous).not.toBe(legacyInstructions(edit) + '\n');
 }, 60000);
 
 test('the message instructions name the shared tag and block limit and forbid quoting a block', () => {

@@ -20,12 +20,20 @@ const source = await readFile('demo/studio.txt', 'utf8');
 try {
   const run = (file: string, args: string[], input?: string) =>
     execFileSync(file, args, { cwd, input, encoding: 'utf8' });
-  const [pack] = JSON.parse(
-    run('npm', ['pack', out, '--ignore-scripts', '--json'])
+  const [pack, middleware] = JSON.parse(
+    run('npm', [
+      'pack',
+      out,
+      resolve('../../dist/libs/middleware'),
+      '--ignore-scripts',
+      '--json',
+    ])
   );
+  assert.equal(pack.name, '@threadplane/answer-ui');
+  assert.equal(middleware.name, '@threadplane/middleware');
   assert.ok(
     !pack.files.some((f: { path: string }) =>
-      /spec\.ts|\.env|\.map$|openai|node_modules/.test(f.path)
+      /spec\.ts|\.env|\.map$|openai|node_modules|^eval\//.test(f.path)
     )
   );
   await writeFile(
@@ -54,6 +62,18 @@ try {
   ])
     assert.ok(!staged.includes(name));
   const packedPaths = new Set(pack.files.map((f: { path: string }) => f.path));
+  for (const file of pack.files as { path: string }[]) {
+    if (!file.path.endsWith('.d.ts') && !file.path.endsWith('.js')) continue;
+    const content = await readFile(
+      resolve(cwd, 'node_modules/@threadplane/answer-ui', file.path),
+      'utf8'
+    );
+    assert.doesNotMatch(
+      content,
+      /planMessageInstructions|capabilityCatalog|AnswerUi(?:AgentContext|InstructionPlan|SemanticProposal|Selection)|followUpIntent|eval\/legacy/,
+      file.path + ' contains a benchmark policy or type'
+    );
+  }
   const manifest = JSON.parse(
     await readFile(resolve(out, 'package.json'), 'utf8')
   );
@@ -324,28 +344,21 @@ void readAnswerUiStream;void validateFrame;`
   );
   await writeFile(
     resolve(cwd, 'server.mts'),
-    `import {applyCorrection, checkMessage, compileAnswerUi, correctionRequest, instructions, messageInstructions, planMessageInstructions, type AnswerUiProposal, type AnswerUiSemanticIntent, type AnswerUiSemanticProposal, type BlockDiagnostic, type Program} from '@threadplane/answer-ui/compiler';
-     import type {AnswerUiFollowUp, AnswerUiFollowUpProposal} from '@threadplane/answer-ui/compiler';
-     const proposal: AnswerUiProposal = {version: 1, turnId: 'u', invocationId: 'i', format: 'block'};
-     const planned: string = planMessageInstructions({turnId: 'u', invocationId: 'i', proposal}).instructions; void planned;
-     const facts: AnswerUiSemanticProposal = {version: 2, turnId: 'u', invocationId: 'i', goals: ['debug'], subjects: ['code'], interaction: 'step', constraints: []};
-     const accepted: AnswerUiSemanticIntent | undefined = planMessageInstructions({turnId: 'u', invocationId: 'i', proposal: facts}).semantic; void accepted;
-     const follow: AnswerUiFollowUpProposal = {...facts, version: 3, previousMessage: 'a1', followUp: 'modify'};
-     const next = planMessageInstructions({
-       turnId: 'u', invocationId: 'i', proposal: follow, previousBlock: true, previousMessage: 'a1',
-       rendered: { message: 'a1', controls: ['scrub'], changed: true }
-     });
-     const operation: AnswerUiFollowUp | undefined = next.semantic?.followUp;
-     const changed: boolean | undefined = next.rendered?.changed;
-     // @ts-expect-error A follow-up needs a preceding message identity.
-     const unbound: AnswerUiFollowUpProposal = {...facts, version: 3, followUp: 'inspect'};
-     const guided: string = messageInstructions(['Why?'], {intent: 'agent', presentation: 'rules', turnId: 'u', invocationId: 'i', proposal: facts}); void guided;
-     // @ts-expect-error An observation cannot prescribe a presentation.
-     const invalid: AnswerUiSemanticProposal = {...facts, format: 'block'};
+    `import {applyCorrection, checkMessage, compileAnswerUi, correctionRequest, instructions, messageInstructions, type BlockDiagnostic, type Program} from '@threadplane/answer-ui/compiler';
+     // @ts-expect-error The compiler no longer selects a plan.
+     import {planMessageInstructions} from '@threadplane/answer-ui/compiler';
+     // @ts-expect-error Legacy proposal types are confined to benchmarks.
+     import type {AnswerUiProposal} from '@threadplane/answer-ui/compiler';
+     // @ts-expect-error The command and compiler only offer static instructions.
+     instructions(['What changes?']);
+     // @ts-expect-error Even the one-argument selector is retired.
+     messageInstructions(['What changes?']);
+     // @ts-expect-error A policy without question text is still dynamic.
+     messageInstructions(undefined, {intent: 'agent'});
      const result: Program[] = compileAnswerUi('source'); void result;
      const wrong: readonly BlockDiagnostic[] = checkMessage('text').diagnostics; void wrong;
      const fixed: string | undefined = applyCorrection('text', correctionRequest('text')?.input ?? ''); void fixed;
-     const text: string = instructions() + messageInstructions() + messageInstructions(['What changes?']); void text;`
+     const text: string = instructions() + messageInstructions(); void text;`
   );
   try {
     run(process.execPath, [
@@ -396,20 +409,37 @@ void readAnswerUiStream;void validateFrame;`
     ],
     source
   );
-  const turns = ['Rotate a unit cube.', 'Let me move the plane.'];
-  const selected = run(bin, ['instructions', '--turns', '-'], JSON.stringify(turns));
-  assert.ok(selected.includes('slice: {') && !selected.includes('runway: {'));
-  const delegated = ['instructions', '--turns', '-', '--agent-intent'];
-  const fromAgent = run(bin, delegated, JSON.stringify(turns));
-  assert.ok(fromAgent.includes('answer-ui-v1') && !fromAgent.includes('slice: {'));
-  assert.equal(run(bin, delegated, JSON.stringify(['Just the number.'])), fromAgent);
-  const catalog = JSON.parse(run(bin, ['instructions', '--catalog']));
-  assert.equal(catalog.version, 1);
-  assert.deepEqual(catalog.semantic.subjects.code, ['execution']);
-  assert.deepEqual(Object.keys(catalog.followUpIntent).sort(),
-    ['changed', 'explain', 'inspect', 'modify', 'previous', 'replace']);
-  assert.match(selected, /solid: \{/);
-  assert.match(run(bin, ['instructions', '--turns', '-'], JSON.stringify(['Show a recursive call stack.'])), /frames: \{/);
+  assert.doesNotMatch(
+    run(bin, ['--help']),
+    /--(?:turns|catalog|previous-block|model-intent|agent-intent)/
+  );
+  for (const args of [
+    ['--catalog'],
+    ['--turns', '-', '--previous-block'],
+    ['--turns', '-', '--agent-intent'],
+    ['--turns', '-', '--model-intent'],
+  ]) {
+    const result = spawnSync(bin, ['instructions', ...args], {
+      cwd,
+      input: '["private question"]',
+      encoding: 'utf8',
+    });
+    assert.equal(result.status, 1);
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, /Use createAnswerUi/);
+    assert.doesNotMatch(result.stderr, /private question/);
+  }
+  run(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import * as compiler from '@threadplane/answer-ui/compiler';
+     import assert from 'node:assert/strict';
+     assert.equal('planMessageInstructions' in compiler, false);
+     for (const render of [compiler.instructions, compiler.messageInstructions]) {
+       assert.throws(() => render(['Hello']), /Use createAnswerUi/);
+       assert.throws(() => render(undefined, {intent: 'agent'}), /Use createAnswerUi/);
+     }`,
+  ]);
   // One block compiled from the part a row holds, with no request and no
   // serialized round trip, matches server validation of the same message.
   assert.equal(
@@ -459,6 +489,51 @@ void readAnswerUiStream;void validateFrame;`
  assert.equal(correctionRequest(fails),undefined);
  assert.match(command({message:fails}).request.input,/Line 4: Failed when it first ran/);`,
     bin,
+  ]);
+  // Install the actual middleware tarball only after checking the standalone
+  // compiler. Resolve its LangChain peers from this checkout without fetching.
+  run('npm', [
+    'install',
+    '--offline',
+    '--legacy-peer-deps',
+    '--no-audit',
+    '--no-fund',
+    '--ignore-scripts',
+    './' + middleware.filename,
+  ]);
+  await symlink(
+    resolve('../../node_modules/@langchain'),
+    resolve(cwd, 'node_modules/@langchain'),
+    'junction'
+  );
+  // A no-argument function can still satisfy TypeScript's callback type.
+  // The formerly documented call must fail before invoking the model.
+  run(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import assert from 'node:assert/strict';
+     import {AIMessage, HumanMessage} from '@langchain/core/messages';
+     import {compileMessage, messageInstructions} from '@threadplane/answer-ui/compiler';
+     import {answerUiNode, createAnswerUi} from '@threadplane/middleware/langgraph';
+     const state = {messages: [new HumanMessage('Why?')]};
+     const prompts = [];
+     const model = {async invoke([system, question]) {
+       prompts.push(system.text);
+       assert.equal(question, state.messages[0]);
+       return new AIMessage({id: 'answer', content: 'Answer'});
+     }};
+     const options = {compile: compileMessage};
+     await assert.rejects(
+       async () => answerUiNode(model, messageInstructions, options)(state, {}),
+       /Use createAnswerUi/
+     );
+     assert.equal(prompts.length, 0);
+     await answerUiNode(model)(state, {});
+     await answerUiNode(model, messageInstructions(), options)(state, {});
+     await answerUiNode(model, turns => 'Custom ' + turns[0], options)(state, {});
+     assert.deepEqual(prompts, [
+       createAnswerUi().prepare().instructions, messageInstructions(), 'Custom Why?'
+     ]);`,
   ]);
   // Core and the Node compiler were verified without framework peers. Make
   // the workspace peers available only to the separate adapter consumer.

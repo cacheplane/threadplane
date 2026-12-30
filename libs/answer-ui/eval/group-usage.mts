@@ -1,6 +1,5 @@
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog, type AnswerUiCapability } from './legacy/index';
 import { signatures } from '../server/contract';
-import type { AnswerUiCapability } from '../src/settings';
 import type { ReplyReport } from './describe.mts';
 
 // Match complete component declarations. Group guidance can mention core tags

@@ -18,7 +18,9 @@ from scripts.answer_ui_plans import (
 from scripts.answer_ui_recordings import (
     JournalError, error_name, evidence, publish, recording_factory, recording_session, tool_schema,
 )
-from src.generative_ui import ANSWER_UI_CATALOG_PATH, complete_answer, marked_answer_ui
+from scripts.answer_ui_benchmarks import (
+    ANSWER_UI_CATALOG_PATH, answer_ui_run, complete_answer, generate, marked_answer_ui,
+)
 
 MAX_ROUNDS = 5
 RETRYABLE_ERRORS = {"APIError", "APIConnectionError", "APITimeoutError", "InternalServerError", "RateLimitError"}
@@ -41,7 +43,7 @@ def _model_settings():
 
 
 def _initial_state(model, effort):
-    state = dict(messages=[], gen_ui_mode="answer-ui", model=model, answer_ui_settings=[])
+    state = dict(messages=[], gen_ui_mode="answer-ui", model=model)
     if effort != "default":
         state["reasoning_effort"] = effort
     return state
@@ -113,9 +115,10 @@ def _questions(path):
 async def _answer_call(state, policy, search, preference, turn_id, reply, *, capabilities=None, origin=None):
     proposal = preference.bind(turn_id) if preference else None
     routed = policy == "semantic-routed"
-    with chat.answer_ui_run(proposal=proposal, capabilities=capabilities, rule_presentation=routed) as plans:
+    with answer_ui_run(proposal=proposal, capabilities=capabilities, rule_presentation=routed,
+                       policy=policy, settings=[]) as plans:
         try:
-            message, = (await chat.generate(state, {}, _search=search, _model_factory=recording_factory()))["messages"]
+            message, = (await generate(state, {}, _search=search, _model_factory=recording_factory()))["messages"]
         finally:
             if preference and plans:
                 plans[0]["origin"] = origin or ("planner" if reply["rounds"] == 1 else "tool")
@@ -297,23 +300,15 @@ def main(argv=None):
             args.retry_errors = True
         if not _check_budget(args, threads, args.policy):
             return
-        previous = os.environ.get("ANSWER_UI_INTENT")
-        os.environ["ANSWER_UI_INTENT"] = "rules" if args.policy == "rules" else "agent"
-        try:
+        if args.retry_api_errors_from:
+            _verify_retry(args, panel, saved)
+        with recording_session(args, panel):
+            answers = asyncio.run(_collect(threads, args.policy)) if threads else []
             if args.retry_api_errors_from:
-                _verify_retry(args, panel, saved)
-            with recording_session(args, panel):
-                answers = asyncio.run(_collect(threads, args.policy)) if threads else []
-                if args.retry_api_errors_from:
-                    for i, answer in zip(indices, answers, strict=True):
-                        saved[i] = answer
-                    answers = saved
-                publish(args.out, answers)
-        finally:
-            if previous is None:
-                del os.environ["ANSWER_UI_INTENT"]
-            else:
-                os.environ["ANSWER_UI_INTENT"] = previous
+                for i, answer in zip(indices, answers, strict=True):
+                    saved[i] = answer
+                answers = saved
+            publish(args.out, answers)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
     replies = [r for thread in answers for r in thread["replies"]]

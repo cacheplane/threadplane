@@ -210,8 +210,8 @@ class DeploymentImportTests(unittest.TestCase):
                          {'deepagents':'0.7.11','langchain':'1.3.18','langgraph':'1.2.25','langgraph-sdk':'0.4.17'})
         self.assertFalse((ROOT/'src/__init__.py').exists())
         repo=ROOT.parents[3]
-        self.assertIn('cpSync(sourceDir, stagedDir, { recursive: true })',
-                      (repo/'scripts/generate-shared-deployment-config.ts').read_text())
+        generator = (repo/'scripts/generate-shared-deployment-config.ts').read_text()
+        self.assertRegex(generator, r'cpSync\(sourceDir, stagedDir, \{ recursive: true[, ]')
         manifest=__import__('json').loads((ROOT/'langgraph.json').read_text())
         self.assertEqual(manifest['graphs']['da-memory'],'./src/graph.py:graph')
         with tempfile.TemporaryDirectory() as temp:

@@ -9,7 +9,7 @@ import {
   statSync,
 } from 'fs';
 import { tmpdir } from 'os';
-import { basename, join, resolve } from 'path';
+import { basename, join, resolve, sep } from 'path';
 import {
   buildRequirementsTxt,
   buildServerPy,
@@ -28,6 +28,7 @@ function stagedFiles(dir: string) {
   return readdirSync(deps, { recursive: true })
     .filter((file) => {
       // Local Python runs and developer settings are not deployment inputs.
+      if (file.split(sep).includes('.pytest_cache')) return false;
       if (['.env', '.env.local', '.DS_Store'].includes(basename(file)))
         return false;
       if (file.endsWith('.pyc') || file.endsWith('.pyo')) return false;

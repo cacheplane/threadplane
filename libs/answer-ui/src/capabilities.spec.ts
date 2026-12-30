@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { messageInstructions } from './compiler-api';
-import { capabilityCatalog, selectInstructions } from '../server/capabilities';
+import { capabilityCatalog, messageInstructions, selectInstructions } from '../eval/legacy/index';
 import { signatures } from '../server/contract';
 import { messageProfile } from '../server/profile';
 import { isHeld, loadMatrix } from '../eval/matrix.mjs';

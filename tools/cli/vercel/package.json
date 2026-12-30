@@ -7,7 +7,7 @@
   },
   "overrides": {
     "ajv@8": "8.20.0",
-    "js-yaml@4": "4.3.2",
+    "js-yaml@4": "4.3.3",
     "minimatch@10": "11.0.31",
     "path-to-regexp@6": "6.3.0",
     "path-to-regexp@8": "8.4.2",

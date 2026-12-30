@@ -36,7 +36,6 @@ def session(monkeypatch):
 
     monkeypatch.setattr(experiment.chat, "ChatOpenAI", Model)
     monkeypatch.setattr(experiment, "build_planner", lambda **kwargs: plan)
-    monkeypatch.setenv("ANSWER_UI_INTENT", "agent")
     return requests, answers, routes
 
 

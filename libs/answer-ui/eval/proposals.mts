@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { answerUiLimits } from '@threadplane/content/messages';
-import { capabilityCatalog } from '../server/capabilities';
+import { capabilityCatalog, type AnswerUiInstructionPlan } from './legacy/index';
 import { presentationRule } from './diagnose';
 import type { ReplyReport } from './describe.mts';
 import type { Answer, Question, Turn } from './generate.mts';
@@ -12,7 +12,6 @@ import { compareRuns, compareTurn, contentOf } from './golden.mts';
 import { loadMatrix, type MatrixTurn } from './matrix.mts';
 import { readReply } from './reply';
 import { checkObservation, scoreObservation, semanticCounts } from './semantics.mts';
-import type { AnswerUiInstructionPlan } from '../src/settings';
 
 export type Plan = Pick<AnswerUiInstructionPlan, 'source' | 'decision' | 'semantic'> & {
   reason: string;

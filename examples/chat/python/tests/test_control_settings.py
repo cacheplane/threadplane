@@ -7,7 +7,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
 
 import src.graph as graph_module
-from src.generative_ui import GENERATIVE_UI_FORMAT_KEY, with_control_settings
+from scripts.answer_ui_benchmarks import GENERATIVE_UI_FORMAT_KEY, with_control_settings
 from src.graph import generate, graph
 
 # No model or network, so these run in the CI smoke job.
@@ -211,13 +211,13 @@ def _run(monkeypatch, state, metadata=None) -> list:
     return seen
 
 
-def test_generate_reads_a_submitted_turn_and_a_regenerated_one(monkeypatch):
+def test_generate_ignores_legacy_controls_on_submit_and_regenerate(monkeypatch):
     base = {"messages": _thread(), "gen_ui_mode": "answer-ui"}
     for sent in (
         _run(monkeypatch, {**base, "answer_ui_settings": [_block()]}),
         _run(monkeypatch, base, {"answer_ui_settings": [_block()]}),
     ):
-        assert _data(sent[-1])[0]["controls"][0] == {"label": "MPG", "value": 31}
+        assert sent[-1].content == "Do it with what I set there"
         assert isinstance(sent[0], SystemMessage) and "$38 in fuel" not in sent[0].content
     assert _run(monkeypatch, base)[-1].content == "Do it with what I set there"
 
@@ -225,4 +225,4 @@ def test_generate_reads_a_submitted_turn_and_a_regenerated_one(monkeypatch):
 def test_the_settings_are_neither_saved_nor_streamed():
     for key in ("answer_ui_settings", "answer_ui_rendered"):
         assert key not in graph.stream_channels
-        assert type(graph.channels[key]).__name__ == "UntrackedValue"
+        assert key not in graph.channels

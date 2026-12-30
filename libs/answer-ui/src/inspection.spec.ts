@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { capabilityCatalog, selectRule } from '../server/capabilities';
+import { capabilityCatalog, selectRule } from '../eval/legacy/index';
 import {
   readCollection,
   delivered,

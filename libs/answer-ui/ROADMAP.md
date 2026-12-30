@@ -1,6 +1,8 @@
 # Answer UI productization roadmap
 
-**Experimental in `0.5.0-rc.6`.** Both `@threadplane/react` and `@threadplane/angular` depend on `@threadplane/answer-ui` at the same version. By default, chat runs blocks in new replies, asks before running a saved block and keeps the conversation readable if the stream or runtime fails. Stable `0.4.0` chat does not include Answer UI.
+**Agent preview, 30 December 2026.** The [middleware](design/agents.md#keep-the-existing-tool-loop) prepares guidance for an existing writer. The [offline checks](DEVELOPMENT.md#evaluate-natural-questions) exercise scripted choices, rendering and request delivery. Live quality evaluation, publication and deployment activation remain separate decisions.
+
+The milestone table records the earlier `0.5.0-rc.6` renderer review on 29 December 2026. Those package checks and model runs predate the new agent integration. By default, chat runs blocks in new replies, asks before running a saved block and keeps the conversation readable if the stream or runtime fails.
 
 | Milestone | Done | Open |
 | --- | --- | --- |
@@ -116,27 +118,29 @@ npx nx build examples-chat-angular --configuration=production
 npx nx run answer-ui:profile-transcript
 ```
 
-Keep [paid collection and offline scoring](DEVELOPMENT.md#evaluate-natural-questions) separate from replay. Repeat the questions on the [live chat route](design/agents.md#try-a-live-request) to assess format choice, mixed Markdown and transport. Record model, settings, instruction version and request count. Compare behavior across runs.
+Use [offline evaluation](DEVELOPMENT.md#evaluate-natural-questions) to verify the current integration. Paid collection remains paused. A future approved comparison needs a frozen model, effort, instruction version, budget and independent samples.
 
 ## Deferred decisions
 
 Keep durable control snapshots, inline A2UI and JSON Render, a general plug-in system, app commands and workflow orchestration outside the first release. Exclude unrestricted JavaScript. Add new controls when real questions demonstrate a gap.
 
-An app can opt in to sending the settings of used controls with the next message, for a follow-up such as “What if I double that?”. See the [reference](REFERENCE.md#tell-the-model-where-people-left-the-controls). Nothing is sent unless the app reads the settings. Treat the submitted values as untrusted. Moving a control alone never sends them. Whether this stays in the first release is still to be decided.
+Keep [control sharing](REFERENCE.md#tell-the-model-where-people-left-the-controls) off on unverified endpoints. An explicitly configured session can send eligible settings on a later user turn. Moving a control alone makes no request. Before activation, verify the [receiver](../../packages/threadplane-middleware/RECEIVER.md) on that deployment, including storage, traces, cancellation and rollback. The JavaScript transport adapters in the [probe](../../examples/answer-ui-integration/README.md) are local fixtures.
 
 ### Can the existing agent decide when interaction helps?
 
-**Opt-in experiment.** The [configured model](REFERENCE.md#generate-model-instructions) can decide in its normal answer turn. The [LangGraph.js instruction resolver](../middleware/src/langgraph/answer-ui.ts) and [Python chat agent](../../examples/chat/python/src/graph.py) share a catalog. They keep explicit output constraints and rendered-control hints. When one specialized example applies, it replaces the generic example. The application retains control over permissions and execution.
+**Current decision.** The writer chooses the format in its ordinary answer call. Use core instructions with optional developer defaults when there is no planner. An existing planner or server tool can request allowed capabilities for the next writer call. Keep the earlier rule, subject-mapping and hybrid policies in the [benchmark](DEVELOPMENT.md#evaluate-natural-questions). The preview has no fresh model-quality score.
 
-Keep rules as the default. In two runs with `gpt-5.4-mini` at low effort, model-led guidance passed 39 of 60 transfer turns both times, compared with 35 for rules. Across 54 open turns the counts were 38 and 37. Nine standalone tools in the transfer suite received extra prose in both model-led runs. In the open set, four explanations lacked an interactive example on both runs. These automated checks cover two panels. They do not establish a gain on the entire held-out matrix.
+#### Historical policy results recorded 29 December 2026
 
-At `990f862cb`, 484 of 600 held-out turns passed twice. Of the 116 that missed, 112 had a format error on at least one run. In the Python decorator example, switching between two wrappers helped explain a missing return value. The follow-up “`print(load_prices.__name__)` says wrapper, is that a problem?” needed a verdict and a small fix. The [follow-up rules](server/conversation.ts) encouraged a second demonstration.
+The following results were recorded at `68ad1b692`. Rules were then the default. In two runs with `gpt-5.4-mini` at low effort, model-led guidance passed 39 of 60 transfer turns both times, compared with 35 for rules. Across 54 open turns the counts were 38 and 37. Nine standalone tools in the transfer suite received extra prose in both model-led runs. In the open set, four explanations lacked an interactive example on both runs. These automated checks cover two panels. They do not establish a gain on the entire held-out matrix.
+
+At `990f862cb`, 484 of 600 held-out turns passed twice. Of the 116 that missed, 112 had a format error on at least one run. In the Python decorator example, switching between two wrappers helped explain a missing return value. The follow-up “`print(load_prices.__name__)` says wrapper, is that a problem?” needed a verdict and a small fix. The historical follow-up rules encouraged a second demonstration.
 
 The [fixed-history experiment](DEVELOPMENT.md#isolate-selection-and-generation) now separates the effect of format guidance from the effect of suggesting components. With `gpt-6.2-sol` at medium effort on 62 open programming turns, 26 passed twice with the original model policy. Giving the intended format raised that to 62. Adding component names and their catalog groups gave 61. The remaining miss was a static note where a reader needed to try a change. The supplied format is diagnostic information unavailable in normal chat.
 
 The effect depends on the questions and generator. On 54 mixed-topic turns, replay, target format and target format with components scored 51, 53 and 54 with the chat model. An earlier experiment on those questions with `gpt-5.4-mini` at low effort scored 40, 43 and 39. The smaller model sometimes returned a static diagram with nothing a reader could change. Each experiment fixed its own prior replies. These figures compare the interventions within each experiment.
 
-We compared [both policies](server/capabilities.ts) on the same 600 held turns in 234 conversations with two fresh collections per policy, using `gpt-6.2-sol` at medium effort. The revised opt-in reuses existing hints for worked examples and measurements. The two policies still share a catalog and make one request per turn.
+We compared the earlier policies on the same 600 held turns in 234 conversations with two fresh collections per policy, using `gpt-6.2-sol` at medium effort. The revised opt-in reused existing hints for worked examples and measurements. The policies shared a catalog and made one request per turn.
 
 | Policy | Turns passing twice | Conversations passing twice | Repeated missing examples | Repeated unwanted blocks |
 | --- | ---: | ---: | ---: | ---: |
@@ -146,4 +150,4 @@ We compared [both policies](server/capabilities.ts) on the same 600 held turns i
 
 The last two columns count prose alone on a mixed target and any block on a prose target, respectively. They omit other errors and decisions that varied between runs. On a separate panel of 32 fresh turns the rules passed 29 twice and the revised opt-in passed 27. A broader exception for simple checks passed all 62 calibration turns twice but only 400 of 600 held turns. We kept that exception out of the revised catalog.
 
-**Next decision.** Keep the rules as the default. Review the two conflicting prose and interaction targets separately, preserving the existing benchmark. On a new blind sample, test whether the existing agent can decide which request changes the task and which asks for a reading from an existing control. Compare whole-thread success, both error directions, instruction size, latency and cost. Consider a separate classifier only if it beats the default on complete conversations and justifies another request.
+**Next decision.** The [held inventory](src/matrix.spec.ts) includes two conflicting prose and interaction targets, giving an automated ceiling of 598/600. Preserve the denominator and review any rubric changes separately. When a new blind comparison is authorized, compare agents with and without an existing planner separately. Measure whole-thread success, both error directions, instruction size, latency and cost. Keep assisted results separate from end-to-end results.

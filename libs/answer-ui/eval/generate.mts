@@ -19,7 +19,7 @@ import OpenAI from 'openai';
 import { budgetFlags, checkBudget, publish, recorded, type Evidence } from './budget.mts';
 import type { Hint } from './diagnose';
 import { needsControls, replyInspector } from './rendered';
-import { capabilityCatalog, selectInstructions } from '../server/capabilities';
+import { capabilityCatalog, selectInstructions } from './legacy/index';
 
 export interface Question {
   id: string;

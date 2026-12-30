@@ -1,16 +1,51 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test } from 'vitest';
 import * as z from 'zod';
 import { independentSuites, isHeld, loadMatrix, questionsFor } from '../eval/matrix.mjs';
-import { capabilityCatalog } from '../server/capabilities';
 import { labeledSubjects } from '../eval/semantics.mjs';
 import { reviewExpectations } from '../eval/expectations.mjs';
-import { planMessageInstructions, type AnswerUiFollowUp, type AnswerUiSemanticIntent } from './compiler-api';
+import {
+  capabilityCatalog, planMessageInstructions, type AnswerUiFollowUp, type AnswerUiSemanticIntent,
+} from '../eval/legacy/index';
 
 const all = loadMatrix();
+const digest = (value: unknown) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+// Aggregate only. The two incompatible targets remain in the denominator.
+function heldInventory(held: typeof all) {
+  const ideals = held.flatMap(t => t.turns.map(turn => turn.ideal));
+  return {
+    split: digest(held.map(t => t.id)),
+    rubric: digest(held),
+    threads: held.length,
+    formats: ['prose', 'prose+block', 'block'].map(format => ideals.filter(i => i.format === format).length),
+    proseWithEdit: ideals.filter(i => i.format === 'prose' && i.interactions.length).length,
+    review: reviewExpectations(held),
+  };
+}
+
+test('pins the held split and rubric, including the two conflicting turns', () => {
+  const held = all.filter(t => isHeld(t.id));
+  const frozen = heldInventory(held);
+  expect(frozen).toEqual({
+    split: '72e86b140c97e42344dd44822e1e2544cba18dd02f2ad789e14b1fedbd86b649',
+    rubric: '2ab8b607601d7fbf20e319efcb44997a1b9fb49affb73c1cc63ef413448d6193',
+    threads: 234,
+    formats: [199, 335, 66],
+    proseWithEdit: 2,
+    review: { turns: 600, conflicts: 2, ambiguous: 0 },
+  });
+  const changed = structuredClone(held);
+  changed[0].turns[0].ideal.mustBeTrue.push('Changed requirement');
+  expect(heldInventory(changed).rubric).not.toBe(frozen.rubric);
+  changed[0].turns.shift();
+  expect(heldInventory(changed).review.turns).toBe(599);
+});
+
 const everyday = all.filter((t) => t.suite === 'everyday');
 const screened = all.filter((t) => t.suite !== undefined);
 const turns = everyday.flatMap((t) => t.turns);

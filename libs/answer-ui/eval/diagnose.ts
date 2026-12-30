@@ -1,6 +1,5 @@
-import { type capabilityCatalog, selectInstructions, selectRule } from '../server/capabilities';
+import { type capabilityCatalog, selectInstructions, selectRule, type AnswerUiSelection } from './legacy/index';
 import { signatures } from '../server/contract';
-import type { AnswerUiSelection } from '../src/settings';
 import type { Answer, CollectionSettings, Question } from './generate.mjs';
 import { equivalents } from './golden.mjs';
 import { isHeld, loadMatrix, type Ideal } from './matrix.mjs';

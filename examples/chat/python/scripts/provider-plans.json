@@ -1,0 +1,66 @@
+{
+  "fixtures": [
+    {
+      "match": { "userMessage": "Plan how to show a cube section." },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "Plan",
+            "arguments": {
+              "subject": "cube",
+              "answerUi": { "capabilities": ["geometry"] }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": { "userMessage": "Show a cube section." },
+      "response": {
+        "content": "```answer-ui-v1\nfunction Answer() {\n  return <slice offset={1.5} />\n}\n```"
+      }
+    },
+    {
+      "match": { "userMessage": "Plan how to count the faces of a cube." },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "Plan",
+            "arguments": {
+              "subject": "cube",
+              "answerUi": { "capabilities": "geometry" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "match": {
+        "userMessage": "How many faces does a cube have? Just the number."
+      },
+      "response": { "content": "6" }
+    },
+    {
+      "match": {
+        "userMessage": "cite your sources on angular signals",
+        "hasToolResult": true
+      },
+      "response": {
+        "content": "Angular signals track where their values are read [^ng-signals-overview]."
+      }
+    },
+    {
+      "match": { "userMessage": "cite your sources on angular signals" },
+      "response": {
+        "toolCalls": [
+          {
+            "name": "search_documents",
+            "arguments": {
+              "query": "authoritative overview of angular signals reactivity and control flow"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

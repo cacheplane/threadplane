@@ -1,6 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { capabilityCatalog } from '../server/capabilities';
-import type { AnswerUiSemanticIntent } from '../src/settings';
+import { capabilityCatalog, type AnswerUiSemanticIntent } from './legacy/index';
 import { describeAnswers, type ReplyReport } from './describe.mts';
 import type { CollectionSettings, Question, Turn } from './generate.mts';
 import { compareRuns, compareTurn, contentOf } from './golden.mts';

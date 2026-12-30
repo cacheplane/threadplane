@@ -58,12 +58,12 @@ export type NodeReturnsTheOriginalMessage = Assert<
   Equal<Awaited<ReturnType<typeof node>>, { messages: AIMessage[] }>
 >;
 
-// The compiler's messageInstructions function can be passed directly.
-declare function messageInstructions(
+// Applications can still supply their own synchronous instruction resolver.
+declare function resolveInstructions(
   questions?: readonly string[],
   context?: { readonly previousBlock?: boolean }
 ): string;
-const perTurn = answerUiNode(model, messageInstructions);
+const perTurn = answerUiNode(model, resolveInstructions);
 export type ResolverPreservesNodeType = Assert<Equal<typeof perTurn, typeof node>>;
 answerUiNode(model, (questions) => questions.length ? 'Answer' : 'Instructions');
 answerUiNode(model, (questions, context) => {

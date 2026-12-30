@@ -13,15 +13,15 @@ from pathlib import Path
 import pytest
 from langchain_core.messages import AIMessage, AIMessageChunk, ChatMessage, HumanMessage, SystemMessage, ToolMessage
 
-import src.generative_ui as ui
+import scripts.answer_ui_benchmarks as ui
 import src.graph as graph_module
 from src.generative_ui import (
     GENERATIVE_UI_FORMAT_KEY,
     GENERATIVE_UI_FORMATS,
-    ANSWER_UI_INSTRUCTIONS_PATH,
-    answer_ui_instructions,
+    answer_ui_instructions as production_instructions,
     select_generative_ui_format,
 )
+from scripts.answer_ui_benchmarks import ANSWER_UI_INSTRUCTIONS_PATH, answer_ui_instructions
 from src.graph import SERVER_TOOLS, build_system_prompt, generate
 
 _REPO = Path(__file__).resolve().parents[4]
@@ -60,14 +60,20 @@ def _tool_name(tool) -> str:
     return tool.name
 
 
-def _run(state_patch: dict, metadata: dict | None = None):
+def _run(state_patch: dict, metadata: dict | None = None, *, benchmark: str | None = None):
     _Recorder.instances = []
     state = {"messages": [HumanMessage(content="Show me something")], **state_patch}
     # The server puts a run's metadata into the config a node receives.
     config = {"configurable": {"thread_id": "t"}}
     if metadata is not None:
         config["metadata"] = metadata
-    result = asyncio.run(generate(state, config))
+    if benchmark:
+        snapshot = metadata if metadata is not None else state
+        with ui.answer_ui_run(policy=benchmark, settings=snapshot.get("answer_ui_settings"),
+                              rendered=snapshot.get("answer_ui_rendered")):
+            result = asyncio.run(ui.generate(state, config))
+    else:
+        result = asyncio.run(generate(state, config))
     assert len(_Recorder.instances) == 1
     recorder = _Recorder.instances[0]
     return recorder, [_tool_name(tool) for tool in recorder.tools], result["messages"][0]
@@ -92,7 +98,7 @@ def _callback_names(recorder: _Recorder) -> list[str]:
 
 
 @pytest.mark.smoke
-def test_live_catalog_answers_an_edited_readout_with_the_submitted_value():
+def test_historical_catalog_answers_an_edited_readout_with_the_submitted_value():
     messages = [
         HumanMessage("Give me a seat calculator."),
         AIMessage(_BLOCK, id="a1", additional_kwargs=_MARK),
@@ -106,7 +112,7 @@ def test_live_catalog_answers_an_edited_readout_with_the_submitted_value():
     }
     for changed in (False, True):
         rendered = {**_RENDERED, "controls": ["number"], "changed": changed}
-        recorder, _, _ = _run({**state, "answer_ui_rendered": rendered})
+        recorder, _, _ = _run({**state, "answer_ui_rendered": rendered}, benchmark="rules")
         instructions = _system(recorder)
         assert ("```answer-ui-v1" not in instructions) == changed
         assert "Seats: 822" not in instructions
@@ -139,7 +145,7 @@ def test_answer_ui_mode_binds_no_generative_ui_tool_and_appends_the_instructions
     assert not _GEN_UI_TOOL_NAMES & set(tools)
     assert _callback_names(recorder) == []
     system = _system(recorder)
-    assert system.endswith(ui.answer_ui_for_messages([HumanMessage("Show me something")]))
+    assert system.endswith(production_instructions())
     assert "--- A2UI 1.0 SCHEMA ---" not in system
     # The original message is returned, so the streamed id is kept.
     assert response.id == "lc_run--1"
@@ -178,7 +184,7 @@ def test_an_explicit_markdown_preference_binds_no_generative_ui_tool():
     system = _system(recorder)
     assert "Respond in Markdown only" in system
     assert "--- A2UI 1.0 SCHEMA ---" not in system
-    assert answer_ui_instructions() not in system
+    assert production_instructions() not in system
     assert GENERATIVE_UI_FORMAT_KEY not in response.additional_kwargs
 
 
@@ -193,7 +199,7 @@ def test_an_explicit_markdown_preference_binds_no_generative_ui_tool():
 def test_the_run_metadata_carries_the_preference_when_the_checkpoint_has_none():
     recorder, tools, response = _run({}, {"gen_ui_mode": "answer-ui"})
     assert tools == _SERVER_TOOL_NAMES
-    assert _system(recorder).endswith(ui.answer_ui_for_messages([HumanMessage("Show me something")]))
+    assert _system(recorder).endswith(production_instructions())
     assert response.additional_kwargs[GENERATIVE_UI_FORMAT_KEY] == "answer-ui"
 
 
@@ -206,7 +212,7 @@ def test_the_run_metadata_wins_over_the_mode_an_earlier_turn_left_in_the_checkpo
 
     recorder, tools, response = _run({"gen_ui_mode": "answer-ui"}, {"gen_ui_mode": "json-render"})
     assert tools == [*_SERVER_TOOL_NAMES, "generate_json_render_spec"]
-    assert answer_ui_instructions() not in _system(recorder)
+    assert production_instructions() not in _system(recorder)
     assert GENERATIVE_UI_FORMAT_KEY not in response.additional_kwargs
 
 
@@ -263,12 +269,10 @@ def test_direct_answer_prompts_keep_shared_tool_and_citation_rules_without_schem
 
 
 @pytest.mark.smoke
-def test_model_intent_uses_the_same_generate_node_and_keeps_explicit_formats(monkeypatch):
+def test_model_intent_benchmark_uses_the_same_generate_node_and_keeps_explicit_formats():
     state = {"messages": [HumanMessage("Compare these two approaches")], "gen_ui_mode": "answer-ui"}
-    monkeypatch.delenv("ANSWER_UI_INTENT", raising=False)
     original, tools, _ = _run(state)
-    monkeypatch.setenv("ANSWER_UI_INTENT", "model")
-    recorder, selected_tools, _ = _run(state)
+    recorder, selected_tools, _ = _run(state, benchmark="model")
     assert len(_Recorder.instances) == 1
     assert selected_tools == tools
     assert "Choose from the latest request" in _system(recorder)
@@ -287,7 +291,7 @@ def test_the_answer_ui_prompt_keeps_the_planner_framing_before_the_message_contr
     )
     assert "trip-planning" in prompt.lower() and "add_stop" in prompt
     assert "Louvre" in prompt
-    assert prompt.endswith(answer_ui_instructions())
+    assert prompt.endswith(production_instructions())
 
 
 # ── The selection helper ─────────────────────────────────────────────────────
@@ -363,7 +367,10 @@ def control_catalog(monkeypatch):
 
 
 @pytest.mark.smoke
-def test_rendered_controls_select_before_settings_are_added_on_send_edit_and_regeneration(control_catalog):
+def test_benchmark_selects_before_settings_are_added_on_send_edit_and_regeneration(control_catalog):
+    def run(state, metadata=None):
+        return _run(state, metadata, benchmark="rules")
+
     messages = [
         HumanMessage("cube"), AIMessage(_BLOCK, id="a1", additional_kwargs=_MARK), HumanMessage("next"),
         AIMessage("calling"), ToolMessage("private", tool_call_id="t"),
@@ -373,16 +380,16 @@ def test_rendered_controls_select_before_settings_are_added_on_send_edit_and_reg
         "answer_ui_rendered": _RENDERED,
         "answer_ui_settings": [{"message": "a1", "shows": ["private"]}],
     }
-    for recorder, _, _ in (_run({**state, **controls}), _run(state, controls)):
+    for recorder, _, _ in (run({**state, **controls}), run(state, controls)):
         assert _system(recorder).endswith("START\n\nPLAIN")
         assert "private" not in _system(recorder)
         assert "Added by the app" in recorder.messages[-3].content
     assert messages[2].content == "next"
-    assert _system(_run(state)[0]).endswith("DRAW")
+    assert _system(run(state)[0]).endswith("DRAW")
     unchanged = {**_RENDERED, "changed": False}
-    assert _system(_run({**state, **controls}, {"answer_ui_rendered": unchanged})[0]).endswith("DRAW")
+    assert _system(run({**state, **controls}, {"answer_ui_rendered": unchanged})[0]).endswith("DRAW")
     # A rerun with no remaining live controls cannot borrow an older snapshot.
-    assert _system(_run({**state, **controls}, {"answer_ui_settings": []})[0]).endswith("DRAW")
+    assert _system(run({**state, **controls}, {"answer_ui_settings": []})[0]).endswith("DRAW")
 
 
 @pytest.mark.smoke
@@ -496,7 +503,7 @@ def test_only_recent_human_text_selects_rules_even_after_a_tool_and_control_upda
     recorder, _, _ = _run({
         "gen_ui_mode": "answer-ui", "messages": messages,
         "answer_ui_settings": [{"message": "a1", "shows": ["private"]}],
-    })
+    }, benchmark="rules")
     assert _system(recorder).endswith("START\n\nCORE\n\nLINE\n\nCUBE\n\nEND\n\nDRAW")
     assert "EXCLUDED" not in _system(recorder)
     assert "DRAW it, please" not in _system(recorder)
@@ -625,12 +632,12 @@ def test_the_instructions_resource_is_the_message_contract():
 def _instructions(*flags: str, turns: list[str] | None = None) -> str:
     node = shutil.which("node")
     tsx = _REPO / "node_modules/tsx/dist/cli.mjs"
-    if node is None or not tsx.exists() or not (_ENGINE / "package/cli.ts").exists():
+    if node is None or not tsx.exists() or not (_ENGINE / "eval/legacy/cli.ts").exists():
         if os.environ.get("CI"):
             pytest.fail("CI must run the drift check: the engine CLI needs Node and node_modules")
         pytest.skip("the engine CLI needs Node and the workspace's node_modules")
     return subprocess.run(
-        [node, str(tsx), "package/cli.ts", "instructions", *flags], cwd=_ENGINE,
+        [node, str(tsx), "eval/legacy/cli.ts", *flags], cwd=_ENGINE,
         input=json.dumps(turns, ensure_ascii=False) if turns is not None else None,
         capture_output=True, text=True, timeout=120, check=True,
     ).stdout

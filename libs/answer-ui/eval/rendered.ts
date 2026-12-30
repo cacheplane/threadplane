@@ -1,10 +1,10 @@
 import { answerUiLimits } from '@threadplane/content/messages';
-import type { capabilityCatalog } from '../server/capabilities';
+import type { AnswerUiSelection, capabilityCatalog } from './legacy/index';
 import { refuseRegion } from '../src/block-lines';
 import { compileAnswerUi } from '../src/compiler-api';
 import { renderedControls } from '../src/rendered-controls';
 import { createRuntime } from '../src/runtime';
-import type { AnswerUiControlKind, AnswerUiSelection } from '../src/settings';
+import type { AnswerUiControlKind } from '../src/settings';
 import { readReply } from './reply';
 
 /** A mode can depend on controls even without follow-up rules. */

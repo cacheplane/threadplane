@@ -10,6 +10,16 @@ export default defineConfig({
   root,
   plugins: [nxViteTsPaths()],
   esbuild: { jsx: 'automatic' },
+  // Discover the lazy Answer UI worker's dependencies before the first
+  // interactive answer so starting QuickJS cannot trigger a page reload.
+  worker: { format: 'es', plugins: () => [nxViteTsPaths()] },
+  optimizeDeps: {
+    include: [
+      'quickjs-emscripten-core',
+      '@jitl/quickjs-singlefile-browser-release-sync',
+      '@jitl/quickjs-wasmfile-release-sync',
+    ],
+  },
   css: { postcss: { plugins: [] } },
   resolve: {
     alias: {
