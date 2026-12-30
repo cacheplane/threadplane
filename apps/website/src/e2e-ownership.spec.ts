@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
   rmSync,
   writeFileSync,
@@ -52,6 +53,19 @@ function assertCoverage(all: Case[], local: Case[], built: Case[]) {
     keys(all.filter((test) => test.built || home.test(test.file)))
   );
 }
+
+it('uses the measured test fixture in every Website browser spec', () => {
+  const dir = join(root, 'apps/website/e2e');
+  const missing = readdirSync(dir)
+    .filter((name) => name.endsWith('.spec.ts'))
+    .filter(
+      (name) =>
+        !/from ['"]\.\/fixtures\/website-test['"]/.test(
+          readFileSync(join(dir, name), 'utf8')
+        )
+    );
+  expect(missing, 'Import test from ./fixtures/website-test').toEqual([]);
+});
 
 it('rejects a missing production check or duplicate runtime owner', () => {
   const blog = { key: 'figure', file: 'blog.spec.ts', built: true };
@@ -115,7 +129,7 @@ it('assigns the full browser inventory locally and limits deployed discovery to 
 
   try {
     const all = list('all', '');
-    // Freeze pre-cutover identities from 7ad82baff. New cases may be added
+    // Freeze pre-cutover identities from 3c92bd120. New cases may be added
     // freely. A rename or consolidation must account for the original case.
     const baseline = readFileSync(
       join(import.meta.dirname, 'fixtures/website-coverage.txt'),
