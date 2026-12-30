@@ -590,6 +590,9 @@ const cases: Case[] = [
       await watch(page);
       await page.getByRole('button', { name: 'Go' }).click();
       await settle();
+      // A settled worker can still have animation frames pending in Firefox.
+      // Finish measuring the press before sampling the drag's integer positions.
+      await page.waitForFunction(() => document.querySelector('circle')?.getAttribute('cx') === '260', undefined, { timeout: 3000 });
       const way = (await watched(page)).filter((x) => x > 20 && x < 260);
       const { height } = (await page.getByLabel('Board').boundingBox()) ?? { height: 0 };
       await watch(page);
