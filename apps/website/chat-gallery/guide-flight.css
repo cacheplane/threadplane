@@ -1,0 +1,28 @@
+tp-quickstart-chat .flight-guide {
+  display: grid;
+  height: 100%;
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.flight-guide .native,
+.flight-guide flight-search {
+  display: block;
+  min-height: 0;
+  height: 100%;
+}
+
+.flight-guide > output {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  min-height: 82px;
+  background: #f4f6fa;
+  border-top: 1px solid #d3dce6;
+  padding: 10px clamp(12px, 4cqi, 20px);
+  font: 500 13px/1.4 var(--font-mono, monospace);
+  color: #34465e;
+}
+
+.flight-guide > output strong {
+  color: #15253e;
+}

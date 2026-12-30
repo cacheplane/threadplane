@@ -1,36 +1,136 @@
 ---
-title: "Surface Store"
-description: "Keep a session across turns, observe React surface updates and dispose the store when the conversation ends."
+title: Surface Store
+description: Keep an A2UI booking live across turns in React. Update the gate, preserve local edits and remove one form from a conversation.
 ---
 
 # Manage live surfaces
 
-Use one store per conversation and creating agent when a follow-up message can update an earlier form. Feed each incoming frame once. Coordinate routing outside the visual component so rerenders cannot replay operations.
+A traveler picks four seats on the flight to Portland. The gate changes. Keep the booking in a surface store so the agent can update the gate without losing the seat count.
 
-```ts
-import { basicCatalogId } from '@threadplane/a2ui';
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
+<ChatGuideDemo>
 
-const store = createA2uiSurfaces({
-  send: (frame, metadata) => console.log(frame, metadata)
-});
+<div data-view="update">
+
+```js {4-6} title="Trip.tsx · incoming update"
 store.apply({
   version: '1.0',
-  createSurface: {
-    surfaceId: 'booking', catalogId: basicCatalogId,
-    dataModel: { city: 'Lisbon' },
-    components: [{ id: 'root', component: 'Text', text: { '@path': '/city' } }]
-  }
+  updateDataModel: {
+    surfaceId: 'booking',
+    path: '/gate',
+    value: 'C8',
+  },
 });
-store.setValue('booking', '/city', 'Porto');
 ```
 
-## Observe the store
+Set **Seats** to **4**, then choose **Move to gate C8**. Only `/gate` changes in the data model.
 
-Inside a component, subscribe with `useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot)`. Map `snapshot.surfaces` to `<A2uiSurface key={surface.surfaceId} surface={surface} surfaces={store} />`.
+</div>
 
-The store publishes a snapshot after the surface has a root. Each snapshot owns its component descriptors and data. Earlier snapshots stay unchanged. Local edits update the model without submitting a turn. `store.runtime` is the same session used by the standalone renderer.
+<div data-view="delete">
 
-## End a session
+```js {3-5} title="Trip.tsx · remove the form"
+store.apply({
+  version: '1.0',
+  deleteSurface: {
+    surfaceId: 'booking',
+  },
+});
+```
 
-Unsubscribe any manual listeners and call `store.dispose()`. A `deleteSurface` frame removes one surface while leaving other forms intact. Avoid recycling an old surface handle after deletion. If each response is self-contained, the [chat renderer](/docs/react/chat/a2ui/overview) handles the message lifetime for you.
+Change the count and choose **Remove form**. **Restore form** applies a fresh `createSurface` with two seats at B4.
+
+</div>
+
+</ChatGuideDemo>
+
+## Keep the booking across turns
+
+`createA2uiSurfaces()` publishes a snapshot when the booking has a `root` component. Subscribe with `useSyncExternalStore` and pass both the snapshot and the store to `A2uiSurface`.
+
+Use the [`0.5.0-rc.6` packages](/docs/react/a2ui/getting-started/quickstart) for this example. Call `startTrip()` once when the conversation opens and pass the result to `<Trip store={store} />`. The button applies the frame you would receive in a follow-up message.
+
+```tsx {8,32,41,47} title="Trip.tsx"
+import { useSyncExternalStore } from 'react';
+import { basicCatalogId } from '@threadplane/a2ui';
+import { createA2uiSurfaces, type A2uiSurfaces } from '@threadplane/content/a2ui';
+import { A2uiSurface } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
+
+export function startTrip() {
+  const store = createA2uiSurfaces();
+  store.apply({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'booking',
+      catalogId: basicCatalogId,
+      dataModel: { seats: 2, gate: 'B4' },
+      components: [
+        { id: 'root', component: 'Column', children: ['gate', 'seats'] },
+        {
+          id: 'gate', component: 'Text',
+          text: { '@call': 'formatString', args: { value: 'Gate ${/gate}' } },
+        },
+        {
+          id: 'seats', component: 'Slider', label: 'Seats',
+          value: { '@path': '/seats' }, min: 1, max: 6, steps: 5,
+        },
+      ],
+    },
+  });
+  return store;
+}
+
+export function Trip({ store }: { store: A2uiSurfaces }) {
+  const { surfaces } = useSyncExternalStore(
+    store.subscribe, store.getSnapshot, store.getSnapshot
+  );
+  const booking = surfaces.find(s => s.surfaceId === 'booking');
+  if (!booking) return null;
+
+  function changeGate() {
+    store.apply({
+      version: '1.0',
+      updateDataModel: { surfaceId: 'booking', path: '/gate', value: 'C8' },
+    });
+  }
+
+  return (
+    <>
+      <A2uiSurface surface={booking} surfaces={store} />
+      <button type="button" onClick={changeGate}>Move to gate C8</button>
+    </>
+  );
+}
+```
+
+For several forms, map `surfaces` to `<A2uiSurface key={surface.surfaceId} surface={surface} surfaces={store} />`. Passing a snapshot alone renders a read-only copy.
+
+## Update one field
+
+<ChatGuideFigure example="gate" />
+
+| Change | What to apply |
+| --- | --- |
+| Your app picks four seats | `store.setValue('booking', '/seats', 4)` writes locally without sending a turn. |
+| The agent changes the gate | `updateDataModel` replaces just the value at `/gate`. A root replacement would also overwrite the seat count. |
+| The form adds a control | `updateComponents` updates descriptors by ID. Include the new child in its parent. |
+| The booking form closes | `deleteSurface` removes `booking`. Other forms stay live. |
+
+To keep a receipt, save `booking` before the next update. The store publishes a new snapshot for each change, so the earlier snapshot keeps its original values.
+
+## End the conversation
+
+Keep one store per conversation and agent. Apply each incoming frame once, outside the render function. If the form has actions, pass `send(frame, metadata)` when you create the store and route each action to the agent that created the surface.
+
+When the session ends, unsubscribe any manual listeners and call `store.dispose()`. If the trip panel can close mid-conversation, keep the store in the parent that owns the session.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Show a saved form" href="/docs/react/chat/a2ui/surface-component">
+    Display the original seat count in a read-only receipt.
+  </Card>
+  <Card title="Render inside chat" href="/docs/react/chat/a2ui/overview">
+    Let Chat own the store when each response stands on its own.
+  </Card>
+</CardGroup>

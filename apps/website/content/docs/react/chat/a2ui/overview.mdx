@@ -1,28 +1,119 @@
 ---
-title: "Overview"
-description: "Render a 1.0 message with the React chat callback and keep local edits while the response streams."
+title: Overview
+description: Render a flight search in React chat, keep edits as the message streams and send the completed action to the session.
 ---
 
 # How do I render A2UI in chat?
 
-For native A2UI 1.0 in Chat, install the [0.5.0-rc.6 packages](/docs/react/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/react/a2ui/guides/message-protocol) to keep them interactive.
+Your agent describes a form in JSON. Chat renders it with React components. Clear **Nonstop only** and choose **Search flights** to see `"nonstop": false` in the action below the conversation.
 
-Let's give a traveler a form they can edit right in the conversation.
-If all the A2UI 1.0 updates belong to one assistant message, `A2uiMessageSurfaces` can manage the form for you.
+<ChatGuideDemo>
 
-## How does chat recognize the form?
+<div data-view="chat">
 
-An A2UI response starts with `---a2ui_JSON---` followed by one [JSON object per line](/docs/react/a2ui/guides/message-protocol).
-Pass a `generativeUi` configuration to `Chat` or `MessageList`.
-The `renderA2ui` callback receives the source after the marker, the message ID, a streaming flag and a placeholder.
+```tsx {9,11-15,18} title="FlightChat.tsx"
+import { useAgentSession } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi }
+  from '@threadplane/react/chat';
+import { A2uiMessageSurfaces }
+  from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
 
-For a browser app, load the renderer when the first interactive message arrives. Declare the lazy component outside the render callback so later messages reuse it. The chat skeleton stays visible while the module downloads.
+export function FlightChat() {
+  const session = useAgentSession();
+  const ui: MessageGenerativeUi = {
+    renderA2ui: content => (
+      <A2uiMessageSurfaces content={content}
+        onAction={frame =>
+          session.submit(JSON.stringify(frame))}
+      />
+    ),
+  };
+  return <Chat generativeUi={ui} />;
+}
+```
 
-~~~tsx
+Return the `submit` promise so the form blocks repeat actions until it settles. The preview uses `onAction` to display the name and context locally.
+
+</div>
+
+<div data-view="message">
+
+```ts {3,8,14,17-18,24} title="flight-reply.ts"
+import { basicCatalogId } from '@threadplane/a2ui';
+
+const nonstop = { '@path': '/nonstop' };
+const frame = {
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'flights', catalogId: basicCatalogId,
+    dataModel: { nonstop: true },
+    components: [
+      { id: 'root', component: 'Card', child: 'filters' },
+      { id: 'filters', component: 'Column',
+        children: ['route', 'stops', 'search'] },
+      { id: 'route', component: 'Text', text: 'SFO → PDX' },
+      { id: 'stops', component: 'CheckBox', label: 'Nonstop only', value: nonstop },
+      { id: 'search', component: 'Button', child: 'label',
+        variant: 'primary', action: { event: {
+          name: 'searchFlights',
+          context: { from: 'SFO', to: 'PDX', nonstop },
+        } } },
+      { id: 'label', component: 'Text', text: 'Search flights' },
+    ],
+  },
+};
+export const reply = '---a2ui_JSON---\n' + JSON.stringify(frame);
+```
+
+Send `reply` as the assistant message. The marker goes on the first line, followed by one JSON object per line.
+
+</div>
+
+<div data-view="action">
+
+```json {7-10} title="searchFlights · after unchecking Nonstop only"
+{
+  "version": "1.0",
+  "action": {
+    "name": "searchFlights",
+    "surfaceId": "flights",
+    "sourceComponentId": "search",
+    "context": {
+      "from": "SFO",
+      "to": "PDX",
+      "nonstop": false
+    },
+    "timestamp": "2026-06-01T12:00:00.000Z"
+  }
+}
+```
+
+The checkbox writes to `/nonstop`. The button reads it when you click. Check **Nonstop only** and search again to see `true` in the next action.
+
+</div>
+
+</ChatGuideDemo>
+
+## Connect the renderer
+
+Use [the 0.5.0-rc.6 prerelease](/docs/react/a2ui/getting-started/quickstart) for A2UI 1.0 in Chat. Pin the session adapter to the same version and update the agent to emit 1.0. [Regenerate saved 0.9 and 0.9.1 messages](/docs/react/a2ui/guides/message-protocol) to make them interactive.
+
+Replace `<Chat />` inside the [quickstart’s AgentProvider](/docs/react/chat/getting-started/quickstart) with `<FlightChat />`. Both `useAgentSession()` and `Chat` read the same session. Your agent needs to return an assistant message like the one in **Message**.
+
+The `renderA2ui` callback receives the message ID, the source after the marker, a streaming flag and a skeleton. You can also pass `generativeUi` to [MessageList](/docs/react/chat/components/chat-message-list).
+
+<details className="chat-starter">
+<summary>Load the renderer on the first interactive reply</summary>
+
+Declare the lazy component once, outside the callback. The skeleton stays visible while the module downloads.
+
+```tsx {8-11,17-22} title="FlightChat.tsx"
 'use client';
 
 import { lazy, Suspense } from 'react';
-import type { MessageGenerativeUi } from '@threadplane/react/chat';
+import { useAgentSession } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
 import '@threadplane/react/a2ui/styles.css';
 
 const MessageSurfaces = lazy(async () => {
@@ -30,51 +121,61 @@ const MessageSurfaces = lazy(async () => {
   return { default: A2uiMessageSurfaces };
 });
 
-export const generativeUi: MessageGenerativeUi = {
-  renderA2ui: (content) => (
-    <Suspense fallback={content.skeleton}>
-      <MessageSurfaces
-        content={content}
-        onAction={(message) => console.log(message)}
-        onValidationError={({ error }) => console.warn(error.message)}
-      />
-    </Suspense>
-  ),
-};
-~~~
+export function FlightChat() {
+  const session = useAgentSession();
+  const ui: MessageGenerativeUi = {
+    renderA2ui: content => (
+      <Suspense fallback={content.skeleton}>
+        <MessageSurfaces
+          content={content}
+          onAction={frame => session.submit(JSON.stringify(frame))}
+          onValidationError={({ error }) => console.warn(error.message)}
+        />
+      </Suspense>
+    ),
+  };
+  return <Chat generativeUi={ui} />;
+}
+```
 
-Use `generativeUi={generativeUi}` on your [chat component](/docs/react/chat/components/chat).
-The example logs each action locally. In your app, replace the log with one submission to the session that owns the message.
-Without `renderA2ui`, the message stays text.
+Check the Network panel after a plain reply and again after a form. Calling `a2uiRendererCapabilities()` from `@threadplane/react/a2ui` at startup in RC.6 also loads the runtime. Keep capability negotiation enabled if your adapter needs it. For synchronous server rendering, use the direct import above.
 
-To check the split, open the Network panel on a fresh page and send a plain message, then a form. The renderer should download only for the form. If it loads earlier, check startup imports. Calling `a2uiRendererCapabilities()` from `@threadplane/react/a2ui` at startup in RC.6 also loads the runtime. Keep capability negotiation enabled when your adapter needs it.
-
-For synchronous server rendering, import `A2uiMessageSurfaces` directly from `@threadplane/react/a2ui` and render it without the lazy wrapper.
+</details>
 
 ## What happens to my edits as the message grows?
 
-`A2uiMessageSurfaces` keeps a store for that message.
-While it's streaming, the component reads each completed line once.
-It shows `content.skeleton` until at least one surface is live and displays surfaces in the order they became available.
-Malformed, unversioned or unsupported input disables the interactive message and shows an unavailable notice.
-When streaming ends it also reads a final line without a newline.
-A finished message with no live surface renders nothing.
+A surface is a group of components with its own data model. Chat keeps a store for each A2UI message. Each complete line can change what you see while the agent is still responding.
 
-Try typing a guest name while the agent adds a heading.
-Your edit stays put.
-A new value for `/guest`, though, replaces your edit.
-Changing `messageId` or rewriting text the reader already consumed starts over and drops local edits.
-Appending to a final line that was already read without a newline also starts over.
+<A2uiMessageFlow framework="react" />
 
-If the agent updates a form across several messages, I'd [keep the store in the application](/docs/react/chat/a2ui/surface-store).
-You'll have to manage its lifetime, but you can choose when the form becomes read-only.
+| What arrives | What happens to your edit |
+| --- | --- |
+| An incomplete line | The reader waits for the newline or the end of the message. |
+| A new heading | The text changes. Your checkbox keeps its value. |
+| An update to `/nonstop` | The incoming value replaces your choice. |
+| A rewrite of a line the reader already applied | The reader starts over with a fresh store. |
+
+If a later **message** changes an earlier booking, use a [surface store](/docs/react/chat/a2ui/surface-store) for the conversation.
+
+<details className="chat-starter">
+<summary>Why do I see text, a placeholder or an unavailable form?</summary>
+
+Without `renderA2ui`, Chat displays the source as text. With the renderer, `content.skeleton` stays visible until the first surface is live. A finished message with no live surfaces renders nothing. Malformed or unsupported frames disable the message.
+
+Changing `messageId` starts a fresh store. So does appending to a final line the reader already consumed without a trailing newline.
+
+</details>
 
 ## How does the flight example work?
 
-Choose **Run** and enter a flight request.
-The suggestion fills in the composer and the first **Send** creates the conversation.
-Switching between Docs, Code and Run preserves your draft.
-Reloading clears it.
+1. Open **Run** to try the LangGraph agent. Request a flight from **SFO to SEA** and choose **Send**. The example uses a sample schedule and makes no reservation.
+2. Edit the date, passengers or fare class. Choose **Search flights**. You can correct an invalid value in the same form.
+3. Select a flight or choose **Modify search** to restore the previous search values.
+
+The demo checks the saved conversation and completed run before it enables the newest form. Earlier cards keep your edits and become read-only. If you stop a run or lose the connection, choose **New conversation**. The app never retries a booking action automatically.
+
+<details className="chat-starter">
+<summary>Connect Chat to the flight graph</summary>
 
 <ExampleCode file="cockpit/chat/a2ui/react/src/app.tsx" />
 
@@ -82,11 +183,10 @@ Reloading clears it.
 
 <ExampleCode file="cockpit/chat/a2ui/react/src/connection.ts" />
 
-The flight example uses its own ten views.
-It checks the saved conversation and the completed run before enabling the newest form.
-Try editing that form and clicking **Search**.
-The previous card keeps the edits you saw, but it can no longer submit them.
-Streaming fragments and a title change alone won't enable a form.
+</details>
+
+<details className="chat-starter">
+<summary>Decide which form can submit</summary>
 
 <ExampleCode file="cockpit/chat/a2ui/react/src/application.ts" />
 
@@ -94,15 +194,12 @@ Streaming fragments and a title change alone won't enable a form.
 
 <ExampleCode file="libs/cockpit-a2ui-react/src/data.ts" />
 
-## Which flights can I request?
+</details>
 
-Try **SFO** to **SEA**.
-The demo accepts LAX, JFK, SFO, ORD, BOS, ATL, DFW, SEA, MIA and DEN.
-You can change the date, number of passengers and fare class.
-Choose Economy, Premium, Business or First.
+<details className="chat-starter">
+<summary>Trace the flight form from Python to React</summary>
 
-The views are `Column`, `Row`, `List`, `Card`, `Text`, `Divider`, `ChoicePicker`, `DateTimeInput`, `TextField` and `Button`.
-The [Basic 1.0 catalog](/docs/react/chat/a2ui/catalog) includes eight more.
+This app supplies ten views for the flight graph. The [Basic catalog](/docs/react/chat/a2ui/catalog) includes 18 components. The flight picker accepts LAX, JFK, SFO, ORD, BOS, ATL, DFW, SEA, MIA and DEN.
 
 <ExampleCode file="libs/cockpit-a2ui-react/src/protocol.ts" />
 
@@ -112,28 +209,19 @@ The [Basic 1.0 catalog](/docs/react/chat/a2ui/catalog) includes eight more.
 
 <ExampleCode file="libs/cockpit-a2ui-react/src/views.tsx" />
 
-## Can I correct a mistake?
-
-Yes.
-An invalid value stays visible so you can correct it in the same form.
-**Select** and **Modify** send actions to the graph.
-**Modify** restores the search values the server supplied.
-
-After **Stop**, a connection error or an unconfirmed result, choose **New conversation**.
-The app won't automatically submit the same action again.
-
 <ExampleCode file="cockpit/chat/a2ui/python/src/graph.py" />
 
-For a smaller example you can run without a backend, try the [A2UI quickstart](/docs/react/a2ui/getting-started/quickstart).
-Once a real model writes the form, [test what it builds](/docs/react/langgraph/guides/live-evaluation).
+</details>
 
-## What's next?
+Once your model writes the form, [test what it builds](/docs/react/langgraph/guides/live-evaluation).
+
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Customize the catalog" href="/docs/react/chat/a2ui/catalog">
-    Supply your own React component for a field.
+  <Card title="Render a surface" href="/docs/react/chat/a2ui/surface-component">
+    Move the form into a trip panel and save a read-only copy.
   </Card>
-  <Card title="Read a surface message" href="/docs/react/a2ui/guides/message-protocol">
-    Follow a form from its first update to its removal.
+  <Card title="Customize the catalog" href="/docs/react/chat/a2ui/catalog">
+    Replace the fare summary and keep the built-in controls.
   </Card>
 </CardGroup>

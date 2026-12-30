@@ -45,6 +45,38 @@ const componentGroups = {
 
 const guides = {
   ...componentGroups,
+  a2ui: {
+    overview: {
+      label: 'Flight search',
+      options: [
+        ['chat', 'Chat'],
+        ['message', 'Message'],
+        ['action', 'Action'],
+      ],
+    },
+    'surface-component': {
+      label: 'Booking surface',
+      options: [
+        ['live', 'Live'],
+        ['snapshot', 'Read-only'],
+      ],
+    },
+    'surface-store': {
+      label: 'Update the booking',
+      options: [
+        ['update', 'Gate change'],
+        ['delete', 'Remove'],
+      ],
+    },
+    catalog: {
+      label: 'Flight preferences',
+      options: [
+        ['basic', 'Basic'],
+        ['custom', 'Override'],
+        ['foundation', 'Foundation'],
+      ],
+    },
+  },
   concepts: {
     'primitives-vs-compositions': {
       label: 'How to build the conversation',
@@ -116,8 +148,8 @@ for (const group of Object.keys(guides) as ChatGuide['group'][]) {
     const section =
       group in componentGroups
         ? 'components'
-        : group === 'concepts'
-        ? 'concepts'
+        : group === 'concepts' || group === 'a2ui'
+        ? group
         : 'guides';
     byPath.set(`chat/${section}/${slug}`, { group, slug, ...config });
   }

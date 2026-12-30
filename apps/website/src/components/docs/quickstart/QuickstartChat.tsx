@@ -98,10 +98,17 @@ export function ConversationPreview({
           precedence="library"
         />
       )}
-      {guide?.group === 'rich' && (
+      {(guide?.group === 'rich' || guide?.group === 'a2ui') && (
         <link
           rel="stylesheet"
           href="/chat-gallery/catalog.css"
+          precedence="library"
+        />
+      )}
+      {framework === 'react' && guide?.slug === 'catalog' && (
+        <link
+          rel="stylesheet"
+          href="/a2ui-gallery/foundation.css"
           precedence="library"
         />
       )}

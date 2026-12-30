@@ -1,35 +1,139 @@
 ---
-description: "Keep a session across turns, observe Angular surface updates and dispose the store when the conversation ends."
+description: Keep an A2UI booking live across turns in Angular. Update the gate, preserve local edits and remove one form from a conversation.
 ---
 
 # Manage live surfaces
 
-Use one store per conversation and creating agent when a follow-up message can update an earlier form. Feed each incoming frame once. Coordinate routing outside the visual component so rerenders cannot replay operations.
+A traveler picks four seats on the flight to Portland. The gate changes. Keep the booking in a surface store so the agent can update the gate without losing the seat count.
 
-```ts
-import { basicCatalogId } from '@threadplane/a2ui';
-import { createA2uiSurfaceStore } from '@threadplane/angular/a2ui';
+<ChatGuideDemo>
 
-const store = createA2uiSurfaceStore({
-  send: (frame, metadata) => console.log(frame, metadata)
-});
+<div data-view="update">
+
+```js {4-6} title="trip.component.ts · incoming update"
 store.apply({
   version: '1.0',
-  createSurface: {
-    surfaceId: 'booking', catalogId: basicCatalogId,
-    dataModel: { city: 'Lisbon' },
-    components: [{ id: 'root', component: 'Text', text: { '@path': '/city' } }]
-  }
+  updateDataModel: {
+    surfaceId: 'booking',
+    path: '/gate',
+    value: 'C8',
+  },
 });
-store.setValue('booking', '/city', 'Porto');
 ```
 
-## Observe the store
+Set **Seats** to **4**, then choose **Move to gate C8**. Only `/gate` changes in the data model.
 
-Angular exposes `surfaces()` and `surfaceStates()` as maps. Keep `readonly booking = this.store.surfaceState('booking')` as a signal on the host and bind `[state]="booking()"`. For streamed tool arguments, retain a `createPartialArgsBridge(store)` for the full tool call. Pass cumulative arguments to its `push` method. Only complete, versioned envelopes can be applied.
+</div>
 
-The store publishes a snapshot after the surface has a root. Each snapshot owns its component descriptors and data. Earlier snapshots stay unchanged. Local edits update the model without submitting a turn. `store.runtime` is the same session used by the standalone renderer.
+<div data-view="delete">
 
-## End a session
+```js {3-5} title="trip.component.ts · remove the form"
+store.apply({
+  version: '1.0',
+  deleteSurface: {
+    surfaceId: 'booking',
+  },
+});
+```
 
-Unsubscribe any manual listeners and call `store.dispose()`. A `deleteSurface` frame removes one surface while leaving other forms intact. Avoid recycling an old surface handle after deletion. If each response is self-contained, the [chat renderer](/docs/angular/chat/a2ui/overview) handles the message lifetime for you.
+Change the count and choose **Remove form**. **Restore form** applies a fresh `createSurface` with two seats at B4.
+
+</div>
+
+</ChatGuideDemo>
+
+## Keep the booking across turns
+
+`createA2uiSurfaceStore()` exposes a signal for each surface. Bind `surfaceState('booking')` to the view so it gets both the current snapshot and the live store.
+
+Use the [`0.5.0-rc.6` packages](/docs/angular/a2ui/getting-started/quickstart) for this example. The trip component owns the conversation here. The button applies the frame you would receive in a follow-up message.
+
+```ts {13,19,20,48} title="trip.component.ts"
+import { Component, OnDestroy } from '@angular/core';
+import { basicCatalogId } from '@threadplane/a2ui';
+import {
+  A2uiSurfaceComponent,
+  createA2uiSurfaceStore,
+} from '@threadplane/angular/a2ui';
+
+@Component({
+  selector: 'app-trip',
+  imports: [A2uiSurfaceComponent],
+  template: `
+    @if (booking(); as state) {
+      <a2ui-surface [state]="state" />
+      <button type="button" (click)="changeGate()">Move to gate C8</button>
+    }
+  `,
+})
+export class TripComponent implements OnDestroy {
+  readonly store = createA2uiSurfaceStore();
+  readonly booking = this.store.surfaceState('booking');
+
+  constructor() {
+    const store = this.store;
+    store.apply({
+      version: '1.0',
+      createSurface: {
+        surfaceId: 'booking',
+        catalogId: basicCatalogId,
+        dataModel: { seats: 2, gate: 'B4' },
+        components: [
+          { id: 'root', component: 'Column', children: ['gate', 'seats'] },
+          {
+            id: 'gate', component: 'Text',
+            text: { '@call': 'formatString', args: { value: 'Gate ${/gate}' } },
+          },
+          {
+            id: 'seats', component: 'Slider', label: 'Seats',
+            value: { '@path': '/seats' }, min: 1, max: 6, steps: 5,
+          },
+        ],
+      },
+    });
+  }
+
+  changeGate() {
+    this.store.apply({
+      version: '1.0',
+      updateDataModel: { surfaceId: 'booking', path: '/gate', value: 'C8' },
+    });
+  }
+
+  ngOnDestroy() {
+    this.store.dispose();
+  }
+}
+```
+
+For a list of forms, `store.surfaceStates()` returns a map keyed by surface ID. Use `store.surfaces()` for a map of snapshots or `store.surface('booking')` for a signal that tracks just this form.
+
+## Update one field
+
+<ChatGuideFigure example="gate" />
+
+| Change | What to apply |
+| --- | --- |
+| Your app picks four seats | `store.setValue('booking', '/seats', 4)` writes locally without sending a turn. |
+| The agent changes the gate | `updateDataModel` replaces just the value at `/gate`. A root replacement would also overwrite the seat count. |
+| The form adds a control | `updateComponents` updates descriptors by ID. Include the new child in its parent. |
+| The booking form closes | `deleteSurface` removes `booking`. Other forms stay live. |
+
+For streamed tool arguments, keep one `createPartialArgsBridge(store)` from `@threadplane/angular/a2ui` for the call. Pass the cumulative JSON to `bridge.push(toolCallId, argsSoFar)`. The bridge applies each complete envelope once.
+
+## End the conversation
+
+Keep one store per conversation and agent. Apply each incoming frame once, outside the template. If the form has actions, pass `send(frame, metadata)` when you create the store and route each action to the agent that created the surface.
+
+Unsubscribe any manual listeners and call `store.dispose()` when the conversation ends. If a panel can close mid-conversation, move the store up to the conversation owner.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Show a saved form" href="/docs/angular/chat/a2ui/surface-component">
+    Display the original seat count in a read-only receipt.
+  </Card>
+  <Card title="Render inside chat" href="/docs/angular/chat/a2ui/overview">
+    Let Chat own the store when each response stands on its own.
+  </Card>
+</CardGroup>

@@ -11,6 +11,7 @@ export type ChatGuideExample =
   | 'sidebar'
   | 'palette'
   | 'trips'
+  | 'gate'
   | 'booking'
   | 'versions';
 
@@ -62,6 +63,29 @@ export function ChatGuideFigure({
   }
 
   switch (example) {
+    case 'gate':
+      return (
+        <div className="chat-guide-pair">
+          <figure>
+            <figcaption>The traveler picks four seats</figcaption>
+            {screenshot(
+              'gate-b4',
+              872,
+              720,
+              'The slider and data model show four seats for AS 204 at gate B4.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>The agent updates the gate</figcaption>
+            {screenshot(
+              'gate-c8',
+              872,
+              720,
+              'The gate is now C8. The slider and data model still show four seats.'
+            )}
+          </figure>
+        </div>
+      );
     case 'models':
       return (
         <div className="chat-guide-pair">

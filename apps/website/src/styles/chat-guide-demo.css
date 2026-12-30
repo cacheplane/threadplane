@@ -1,11 +1,21 @@
 .chat-guide-demo .qs-bar > span {
   padding-left: 12px;
 }
+[data-quickstart='chat'][data-docs-section='a2ui']
+  .tp-diagram-figure
+  > div
+  .tp-diagram-svg {
+  min-width: 0;
+  max-width: 432px;
+}
 .chat-overview.chat-guide-demo .qs-preview {
   flex-basis: 424px;
 }
 .docs-prose
   .chat-guide-demo:is(
+    [data-guide='catalog'],
+    [data-guide='surface-component'],
+    [data-guide='surface-store'],
     [data-guide='message-model'],
     [data-guide='chat-trace'],
     [data-guide='chat-tool-calls'],
@@ -26,6 +36,7 @@
   flex-basis: 240px;
 }
 .chat-guide-demo:is(
+    [data-guide='overview'],
     [data-guide='render-props'],
     [data-guide='chat-subagent-card'],
     [data-guide='generative-ui'],
