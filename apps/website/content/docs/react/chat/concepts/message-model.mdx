@@ -1,31 +1,106 @@
 ---
 title: Message model
-description: Turn session snapshots into stable React message rows, reuse parsed Markdown and follow a saved conversation in the demo.
+description: Project session snapshots into stable React message rows. Reuse parsed Markdown and see how a stopped response differs from a saved turn.
 ---
 
 # How does a message become a React row?
 
-Send a question and watch the answer grow.
-You want React to keep updating the same article so someone reading the answer doesn't lose their place.
+Switch from **Streaming** to **Complete**, then try **Stopped**. Both endings have the same `phase`. Compare `outcome` and the text left in the answer.
+
+<ChatGuideDemo>
+
+<div data-view="streaming">
+
+```ts {6,8-9} title="answer.ts"
+import type { Message } from '@threadplane/core';
+
+export const answer: Message = {
+  id: 'answer-1',
+  role: 'assistant',
+  content: 'Try **Midtown Beer Garden**.',
+  delivery: {
+    generation: 'trip-1',
+    phase: 'streaming',
+  },
+};
+```
+
+The first sentence is already on screen. While the reply streams, `delivery` has no `outcome`.
+
+</div>
+
+<div data-view="complete">
+
+```ts {6-7,10-11} title="answer.ts"
+import type { Message } from '@threadplane/core';
+
+export const answer: Message = {
+  id: 'answer-1',
+  role: 'assistant',
+  content: 'Try **Midtown Beer Garden**.' +
+    ' It’s a short walk from Powell’s.',
+  delivery: {
+    generation: 'trip-1',
+    phase: 'complete',
+    outcome: 'success',
+  },
+};
+```
+
+The second sentence arrives on the same message. The session marks this attempt successful.
+
+</div>
+
+<div data-view="stopped">
+
+```ts {6,9-10} title="answer.ts"
+import type { Message } from '@threadplane/core';
+
+export const answer: Message = {
+  id: 'answer-1',
+  role: 'assistant',
+  content: 'Try **Midtown Beer Garden**.',
+  delivery: {
+    generation: 'trip-1',
+    phase: 'complete',
+    outcome: 'aborted',
+  },
+};
+```
+
+Stopping the reply leaves the recommendation in place. Read `aborted` to distinguish it from a successful answer.
+
+</div>
+
+</ChatGuideDemo>
 
 ## What identifies the answer?
 
-`message.id` identifies the message.
-`delivery.generation` identifies this attempt at producing its content.
-While text arrives you'll see `delivery.phase === 'streaming'`.
-Once the attempt ends, `phase` becomes `'complete'` and `outcome` tells you [how it ended](/docs/react/chat/guides/error-handling).
-Even a stopped response can contain useful text.
+The Portland [turn](/docs/react/langgraph/concepts/conversation-turns) has two messages, the question and the answer. If the agent searches for restaurants first, the turn can also include a tool request, a result and another assistant message.
+
+| Field | In this conversation | What it controls |
+| --- | --- | --- |
+| `message.id` | `answer-1` | Keep the same row as the answer grows. |
+| `message.role` | `assistant` | Choose how to display the message. |
+| `delivery.generation` | `trip-1` | Keep the Markdown parser for this attempt. A replacement gets a new generation. |
+| `message.content` | The text so far | Append the next sentence to the existing answer. |
 
 ## Where does the Markdown come from?
 
-[Chat](/docs/react/chat/components/chat) creates a `MessageContent` projection for you.
-When you build your own transcript, create one per conversation and update it from the session subscription.
+[Chat](/docs/react/chat/components/chat) already turns session snapshots into rows. If you’re [building your own transcript](/docs/react/chat/concepts/primitives-vs-compositions), use `createMessageContent()` once per conversation. It owns the Markdown parsers and reuses unchanged rows.
 
-~~~ts
+```ts {12-15,17-18,24} title="src/observeRows.ts"
+import { useEffect, useState } from 'react';
 import type { AgentSession } from '@threadplane/core';
-import { createMessageContent, type MessageRow } from '@threadplane/content/messages';
+import {
+  createMessageContent,
+  type MessageRow,
+} from '@threadplane/content/messages';
 
-export function observeRows(session: AgentSession, publish: (rows: readonly MessageRow[]) => void) {
+export function observeRows(
+  session: AgentSession,
+  publish: (rows: readonly MessageRow[]) => void,
+) {
   const content = createMessageContent();
   const update = () => publish(content.project(session.getSnapshot()));
   const release = session.subscribe(update);
@@ -35,61 +110,156 @@ export function observeRows(session: AgentSession, publish: (rows: readonly Mess
     content.dispose();
   };
 }
-~~~
 
-Call `observeRows` when you start observing a conversation.
-Use its return value for cleanup.
-If you pass your own projection as `Chat.content`, you're responsible for disposing that one, too.
+export function useMessageRows(session: AgentSession) {
+  const [rows, setRows] = useState<readonly MessageRow[]>([]);
+  useEffect(() => observeRows(session, setRows), [session]);
+  return rows;
+}
+```
 
-Each row has an ID, a role, the original message, a Markdown snapshot and any associated tool calls.
-Assistant rows can also have reasoning and citations.
-Keep IDs unique and reuse unchanged rows.
-Inside a custom row, read `row.markdown` instead of advancing the shared projection again.
+The first `update()` picks up restored history. Each notification after that projects the latest snapshot. When the session changes or the component unmounts, the effect releases the subscription and the parsers.
 
-~~~tsx
+Call `const rows = useMessageRows(session)` in the parent and render `<Transcript rows={rows} />`. Give [MessageList](/docs/react/chat/components/chat-message-list) room to scroll.
+
+```tsx {10} title="src/Transcript.tsx"
 import type { MessageRow } from '@threadplane/content/messages';
 import { MessageList } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-export function Transcript({ rows }: { readonly rows: readonly MessageRow[] }) {
-  return <MessageList rows={rows} label="Trip conversation" />;
+export function Transcript({ rows }: {
+  rows: readonly MessageRow[];
+}) {
+  return (
+    <div className="tp-chat" style={{ height: '60dvh' }}>
+      <MessageList rows={rows} label="Trip conversation" />
+    </div>
+  );
 }
-~~~
+```
 
-## How can I try it?
+When you switch trips, key the component that holds the rows by thread ID so it starts empty. If you supply your own projection to `Chat.content`, dispose of it when you stop using it.
 
-Choose **Run**, ask an aviation question and wait for **Response saved** before asking a follow-up.
-In **Code**, look at the custom renderer.
-It labels user, assistant and system messages and hides tool rows in this text-only example.
+## What does a row contain?
+
+`row.message` is the original `Message` from `@threadplane/core`. `row.markdown` is the parsed document. A custom [render prop](/docs/react/chat/guides/render-props) can read both without parsing the text again.
+
+```tsx {9-11,16-19} title="src/renderMessage.tsx"
+import type { MessageRow } from '@threadplane/content/messages';
+import { ChatMessage, type MessageListRowContext } from '@threadplane/react/chat';
+import { Markdown } from '@threadplane/react/markdown';
+
+export function renderMessage(row: MessageRow, context: MessageListRowContext) {
+  const { delivery } = row.message;
+  const assistant = row.role === 'assistant';
+  const stopped =
+    assistant &&
+    delivery.phase === 'complete' &&
+    delivery.outcome === 'aborted';
+
+  return (
+    <ChatMessage role={row.role}
+      current={context.current} prevRole={context.prevRole}
+      streaming={delivery.phase === 'streaming'}
+      afterContent={stopped && <small>Stopped</small>}
+    >
+      {assistant ? <Markdown snapshot={row.markdown} /> : row.message.content}
+    </ChatMessage>
+  );
+}
+```
+
+In `Transcript.tsx`, import `{ renderMessage }` from `'./renderMessage'` and add `renderMessage={renderMessage}` to `MessageList`. The callback receives every role. Here the assistant gets Markdown and the other roles get plain text.
+
+| To show | Read |
+| --- | --- |
+| Text or images | `row.message.content` for text. Inspect `blocks` for images or inline tools. |
+| [Reasoning](/docs/react/chat/components/chat-reasoning) | `row.reasoning` for one message or `row.reasoningRun` on the first step of a group. |
+| [Tool activity](/docs/react/chat/components/chat-tool-calls) | `row.toolCalls` for the calls on this answer. A tool result identifies its call with `row.message.toolCallId`. |
+| [Sources](/docs/react/chat/guides/markdown#show-sources-below-the-answer) | `row.message.citations` and the matching markers in the Markdown. |
+
+## Delivery lifecycle
+
+Check `message.delivery.phase` before you read `outcome`. The session can still be running a tool after a message finishes.
+
+| Outcome | What happened | What to show |
+| --- | --- | --- |
+| `success` | The attempt finished normally. | The answer. |
+| `aborted` | The user or app cancelled it. | Any text received, marked as stopped. |
+| `error` | The attempt failed. | The error and any recovery action. |
+| `interrupted` | The stream ended unexpectedly. | Partial text while you check whether the turn was saved. |
+| `paused` | The agent is waiting for input. | The pending decision, such as a booking approval. |
+
+<details className="chat-starter">
+<summary>Set delivery in your own adapter</summary>
+
+```ts title="delivery.ts"
+import {
+  completeDelivery,
+  staticDelivery,
+  streamingDelivery,
+} from '@threadplane/core';
+
+export const question = staticDelivery('question-1');
+export const partial = streamingDelivery('trip-1');
+export const finished = completeDelivery('trip-1', 'success');
+```
+
+`staticDelivery(id)` marks a message as successfully complete and uses its ID as the generation. Use it for static content such as a submitted question. Append to the answer until completion, then start a new generation for any replacement.
+
+</details>
+
+## Follow a turn in the example
+
+Open **Run** and ask **My flight leaves at 3:20 PM. Boarding starts 40 minutes earlier. When do I board?** Wait for **Response complete.**
+
+<ChatGuideFigure example="messages" />
+
+Send **How long do I have if I arrive at 2:15 PM?** Look for a new row with the 25-minute difference. The first answer stays in place.
+
+In **Code**, open `app.tsx`. The example labels the user, assistant and system rows, renders Markdown and hides tool rows.
+
+<details className="chat-starter">
+<summary>See the React row renderer and composer</summary>
 
 <ExampleCode file="cockpit/chat/messages/react/src/app.tsx" />
 
-The app checks the saved history against the earlier messages and this question and answer.
-A successful stream alone won't enable another send here.
-If you stop, encounter a failure or see an unexpected pause, tool or child, choose **New conversation**.
-It won't retry your old question.
+</details>
+
+### When can I send a follow-up?
+
+A successful stream tells you the answer arrived. This example also checks that LangGraph saved it. While the status reads **Confirming saved response…**, the composer waits for the history read.
+
+The app expects one question and one answer per turn. If you stop, the save fails or the agent pauses or calls a tool, choose **New conversation**. The app leaves the old question in its original thread.
+
+<details className="chat-starter">
+<summary>How the app confirms a saved response</summary>
+
+The app loads the latest checkpoint and compares its messages with the earlier history and the two new messages. It enables Send when they match and the checkpoint has no pending steps.
 
 <ExampleCode file="cockpit/chat/messages/react/src/application.ts" />
 
-The same LangGraph target handles creation, streaming and the history read.
-A new thread starts with your first question.
-Reloading starts an empty page in this example.
+</details>
+
+<details className="chat-starter">
+<summary>How the example connects to LangGraph</summary>
+
+The first question creates a thread. Creation, streaming and history all use the same LangGraph connection. A reload opens an empty conversation. To reopen a saved trip by URL, see [Thread routing](/docs/react/chat/guides/thread-routing).
 
 <ExampleCode file="cockpit/chat/messages/react/src/connection.ts" />
 
-See [conversation turns](/docs/react/langgraph/concepts/conversation-turns) to connect these rows to a request and [ChatMessage](/docs/react/chat/components/chat-message) to change the markup.
+</details>
 
 ## What if I embed the conversation in an iframe?
 
-A cross-origin child cannot read the parent’s visible viewport. On iOS Safari,
-the software keyboard can shrink the parent’s `visualViewport` while the child
-continues to see the iframe’s full fixed height. Size the frame in the parent;
-changing the child’s `100dvh` alone does not solve this.
+On iOS Safari, the keyboard can shrink the parent’s `visualViewport` while the embedded chat still sees the full frame height. Size the iframe in the parent. Keep the same iframe and `src` so the draft, focus and reading position survive.
 
-The built-in docs workspace handles parent sizing for Angular and React
-examples. For a custom full-screen parent with a frame normally capped at 580px,
-use a flex host so its header and footer share the same visible height:
+<details className="chat-starter">
+<summary>Fit an embedded chat above the keyboard</summary>
 
-```html
+The docs workspace already sizes the frame. In a custom host, let the iframe fill the space between the header and footer. This host is capped at 580px.
+
+```html title="host.html"
 <section class="runtime-host">
   <header>Your chat</header>
   <iframe title="Chat" src="https://your-chat.example"></iframe>
@@ -97,7 +267,7 @@ use a flex host so its header and footer share the same visible height:
 </section>
 ```
 
-```css
+```css title="host.css"
 .runtime-host {
   position: fixed;
   inset-inline: 0;
@@ -118,7 +288,7 @@ use a flex host so its header and footer share the same visible height:
 }
 ```
 
-```js
+```js title="host.js"
 function fitRuntimeHost(host) {
   const viewport = host.ownerDocument.defaultView?.visualViewport;
   if (!viewport) return () => {};
@@ -148,17 +318,17 @@ function fitRuntimeHost(host) {
 }
 ```
 
-Call `fitRuntimeHost` once from an effect in the parent and return its cleanup function.
-Keep the iframe node and `src` stable while resizing so the child retains its draft, focus and reading position.
-Configure the child's allowed embedding origins separately.
+Call `fitRuntimeHost(host)` when the parent mounts. Return its cleanup function from your React effect. This only reads the parent’s viewport. Configure allowed embedding origins in the child application.
 
-## What's next?
+</details>
+
+## What’s next?
 
 <CardGroup cols={2}>
   <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
-    Replace one part of a message while keeping the rest of the UI.
+    Replace a tool result with an interactive forecast.
   </Card>
   <Card title="Inspect a session" href="/docs/react/chat/components/chat-debug">
-    Check the messages and state while you develop your app.
+    Check the messages, tool calls and state while you develop.
   </Card>
 </CardGroup>

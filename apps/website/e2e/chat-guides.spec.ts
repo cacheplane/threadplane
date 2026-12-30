@@ -2,12 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 
 async function example(page: Page, framework: string, guide: string) {
-  await page.goto(`/docs/${framework}/chat/guides/${guide}`);
-  const demo = page.locator('.docs-prose .chat-guide-demo');
-  const chat = demo.locator('tp-quickstart-chat');
+  const { demo, chat, choose } = await openExample(
+    page,
+    framework,
+    `guides/${guide}`
+  );
   await expect(chat.locator('textarea').first()).toBeVisible();
-  const choose = (name: string) =>
-    demo.getByRole('radio', { name, exact: true }).check();
   const send = async (question: string) => {
     const input = chat.locator('textarea:visible');
     await input.fill(question);
@@ -16,8 +16,84 @@ async function example(page: Page, framework: string, guide: string) {
   return { demo, chat, choose, send };
 }
 
+async function openExample(page: Page, framework: string, path: string) {
+  await page.goto(`/docs/${framework}/chat/${path}`);
+  const demo = page.locator('.docs-prose .chat-guide-demo');
+  const chat = demo.locator('tp-quickstart-chat');
+  const choose = (name: string) =>
+    demo.getByRole('radio', { name, exact: true }).check();
+  return { demo, chat, choose };
+}
+
 test.describe('chat guides', () => {
   for (const framework of ['angular', 'react']) {
+    test(`${framework} suggestions fill a draft and send only the edited question`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      const { chat, choose, demo } = await openExample(
+        page,
+        framework,
+        'concepts/primitives-vs-compositions'
+      );
+      const input = chat.locator('textarea');
+      await expect(input).toBeVisible();
+      await choose('Primitives');
+      await chat.getByRole('button', { name: 'Hours' }).click();
+      await expect(input).toHaveValue('When do the carts open?');
+      await chat.getByRole('button', { name: 'Directions' }).click();
+      await expect(input).toBeFocused();
+      await expect(input).toHaveValue('How do I get there?');
+      await expect(chat).not.toContainText('When do the carts open?');
+      const question = 'How do I get there from Powell’s Books?';
+      await input.fill(question);
+      await input.press('Enter');
+      await expect(chat.getByText(question, { exact: true })).toHaveCount(1);
+      await expect(chat).toContainText('SW 5th Avenue');
+      await expect(input).toHaveValue('');
+      await demo.getByRole('button', { name: 'Reset conversation' }).click();
+      await expect(chat).not.toContainText(question);
+      await selectWorkspaceMode(page, 'Run');
+      await expect(page.locator('.chat-local-run textarea')).toBeVisible();
+    });
+
+    test(`${framework} shows the same message with two possible delivery outcomes`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 812 });
+      const { chat, demo, choose } = await openExample(
+        page,
+        framework,
+        'concepts/message-model'
+      );
+      const fields = chat.locator('.trip-delivery dd');
+      await expect(fields).toHaveText(['answer-1', 'trip-1', 'streaming', '—']);
+      await choose('Complete');
+      await expect(fields).toHaveText([
+        'answer-1',
+        'trip-1',
+        'complete',
+        'success',
+      ]);
+      await expect(chat).toContainText('a short walk');
+      await choose('Stopped');
+      await expect(fields).toHaveText([
+        'answer-1',
+        'trip-1',
+        'complete',
+        'aborted',
+      ]);
+      await expect(chat).toContainText('Midtown Beer Garden');
+      await expect(chat).not.toContainText('a short walk');
+      await expect(demo.locator('pre')).toContainText("outcome: 'aborted'");
+      await choose('Streaming');
+      await expect(fields).toHaveText(['answer-1', 'trip-1', 'streaming', '—']);
+      await expect(chat).toContainText('Midtown Beer Garden');
+      expect(
+        await demo.evaluate((el) => el.scrollWidth - el.clientWidth)
+      ).toBeLessThanOrEqual(1);
+    });
+
     test(`${framework} compares the dashboard without shifting the article`, async ({
       page,
     }) => {

@@ -1,95 +1,171 @@
 ---
 title: Primitives vs. compositions
-description: Compare Chat with a React transcript and composer you assemble yourself, including a suggested reply that fills the draft.
+description: Compare React Chat with a transcript and composer you assemble yourself. Fill an editable draft from a suggestion and decide when to clear it.
 ---
 
 # Should I use Chat or build my own composer?
 
-Let's build a conversation about Portland two ways.
-The first sends a question as soon as you press Enter.
-In the second we'll check whether your app can accept it first.
+Switch to **Primitives** and choose **Directions**. Add **from Powell’s Books** to the question before you send it.
 
-## How much does Chat do?
+<ChatGuideDemo>
 
-~~~tsx
-import type { AgentSession } from '@threadplane/core';
+<div data-view="chat">
+
+```tsx {7} title="src/TripChat.tsx"
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
-export function TripChat({ session }: { session: AgentSession }) {
-  return <Chat session={session} label="Trip message" />;
+export function TripChat() {
+  return (
+    <main style={{ height: '100dvh' }}>
+      <Chat />
+    </main>
+  );
 }
-~~~
+```
 
-[Chat](/docs/react/chat/components/chat) subscribes to the session, prepares the transcript and wires up Send, Stop and error display.
-I suggest starting here because you can replace [one part of a message](/docs/react/chat/guides/render-props) without taking on the rest of the UI.
+`Chat` reads the session from `AgentProvider` and connects the transcript, composer and Stop button. Try sending **When do the carts open?**
 
-## What if I need to keep a draft?
+</div>
 
-Let's say our server needs to confirm it saved the last answer.
-We'll have our app pass an `accept` function that returns `false` until that happens.
-The [message model](/docs/react/chat/concepts/message-model) shows how to prepare the rows.
+<div data-view="primitives">
 
-~~~tsx
-import type { AgentSession } from '@threadplane/core';
-import type { MessageRow } from '@threadplane/content/messages';
-import { useAgent } from '@threadplane/react';
-import { ChatError, ChatInput, MessageList } from '@threadplane/react/chat';
-import '@threadplane/react/chat/styles.css';
+```jsx {3-6} title="TripChat.tsx · composer"
+<Suggestions
+  suggestions={suggestions}
+  onSelect={text => {
+    setDraft(text);
+    composer.current?.focus();
+  }}
+/>
+<ChatInput ref={composer}
+  value={draft}
+  onValueChange={setDraft}
+  busy={busy}
+  onSubmit={submit}
+  onStop={stop} />
+```
 
-export function TripChat({ session, rows, accept, onFailure }: {
-  session: AgentSession;
-  rows: readonly MessageRow[];
-  accept: (question: string) => boolean;
-  onFailure: (reason: unknown) => void;
-}) {
+`Directions` fills the input with **How do I get there?** The agent receives your edited question when you press Enter.
+
+</div>
+
+</ChatGuideDemo>
+
+## How much should I build?
+
+[`Chat`](/docs/react/chat/components/chat) is a composition. It connects the message list and input to your session. Use those primitives directly when you need to control what happens between choosing a suggestion and sending it.
+
+The [popup and sidebar](/docs/react/chat/guides/layout-modes) put that same conversation over or beside your page.
+
+| I want to | Use | What you write |
+| --- | --- | --- |
+| Show a conversation | `Chat` | A parent with a height and a session. |
+| Render a tool result as a card | [`renderToolResult`](/docs/react/chat/guides/render-props) | A component for the result you want to change. |
+| Replace a message row | `renderMessage` | The content and controls for each row. |
+| Put editable suggestions between the transcript and input | `MessageList`, `Suggestions` and `ChatInput` | The layout, draft state and command handlers. |
+
+## Let people edit a suggestion
+
+`Suggestions` displays a short label and passes the full question to `onSelect`. The controlled `ChatInput` displays that question as a draft. Choosing another suggestion replaces it.
+
+<ChatGuideFigure example="suggestions" />
+
+In the [React quickstart](/docs/react/chat/getting-started/quickstart#connect-the-chat), keep `AgentProvider` and the chat stylesheet. Replace `<Chat />` with `<TripChat />` and import it from `'./TripChat'`.
+
+<details className="chat-starter">
+<summary>See the complete React component</summary>
+
+```tsx {8-11,17-18,37,39-49} title="src/TripChat.tsx"
+import { useEffect, useRef, useState } from 'react';
+import { createMessageContent, type MessageRow } from '@threadplane/content/messages';
+import { useAgent, useAgentSession } from '@threadplane/react';
+import {
+  ChatError, ChatInput, type ChatInputHandle, MessageList, Suggestions,
+} from '@threadplane/react/chat';
+
+const suggestions = [
+  { id: 'directions', label: 'Directions', value: 'How do I get there?' },
+  { id: 'hours', label: 'Hours', value: 'When do the carts open?' },
+];
+
+export function TripChat() {
+  const session = useAgentSession();
   const { status, error } = useAgent(session);
   const busy = status === 'running';
+  const [draft, setDraft] = useState('');
+  const composer = useRef<ChatInputHandle>(null);
+  const [rows, setRows] = useState<readonly MessageRow[]>([]);
+
+  useEffect(() => {
+    const content = createMessageContent();
+    const update = () => setRows(content.project(session.getSnapshot()));
+    const release = session.subscribe(update);
+    update();
+    return () => {
+      release();
+      content.dispose();
+    };
+  }, [session]);
+
+  const submit = (text: string) => { void session.submit(text.trim()); };
+  const stop = () => { void session.stop(); };
+
   return (
-    <div className="tp-chat">
-      <MessageList rows={rows} running={busy} />
+    <div className="tp-chat" style={{ height: '100%', gap: 8 }}>
+      <MessageList rows={rows} running={busy} label="Trip conversation" />
       <ChatError error={error} />
-      <ChatInput label="Trip message" busy={busy}
-        onSubmit={text => {
-          if (!accept(text)) return false;
-          void session.submit(text.trim()).catch(onFailure);
-          return true;
+      <Suggestions
+        suggestions={suggestions}
+        onSelect={text => {
+          setDraft(text);
+          composer.current?.focus();
         }}
-        onStop={() => { void session.stop().catch(onFailure); }}
       />
+      <ChatInput ref={composer}
+        label="Trip message" placeholder="Ask about the trip"
+        value={draft} onValueChange={setDraft}
+        busy={busy} onSubmit={submit} onStop={stop} />
     </div>
   );
 }
-~~~
+```
 
-Your app now controls when to clear the draft.
-It also has to handle rejected commands, [recovery](/docs/react/chat/guides/error-handling) and any approvals it supports.
-Return the decision synchronously.
-A promise would settle after the input has already cleared.
+</details>
 
-## Can we let someone edit a suggestion first?
+Ask **Where should we eat in Portland?** When the answer arrives, choose **Directions** and edit the question. The [message projection](/docs/react/chat/concepts/message-model#where-does-the-markdown-come-from) turns each session snapshot into rows. Editing the draft only updates local React state.
 
-~~~tsx
-import { useState } from 'react';
-import { ChatInput, Suggestions, Welcome } from '@threadplane/react/chat';
+## What if I need to keep a draft?
 
-export function FirstQuestion({ send }: { send: (draft: string) => boolean }) {
-  const [draft, setDraft] = useState('');
-  return (
-    <Welcome title={<h2>What would you like to see?</h2>}
-      suggestions={<Suggestions suggestions={[
-        { id: 'books', label: 'Books', value: 'Find a bookstore in Portland.' },
-        { id: 'food', label: 'Food', value: 'Find a food cart in Portland.' },
-      ]} onSelect={setDraft} />}>
-      <ChatInput value={draft} onValueChange={setDraft} onSubmit={send} />
-    </Welcome>
-  );
+Suppose the last answer is visible but your server is still saving it. Return `false` from `onSubmit` to leave the question in [`ChatInput`](/docs/react/chat/components/chat-input). Make the decision synchronously. A promise settles after the input has cleared.
+
+```ts {9} title="src/submitWhenReady.ts"
+import type { AgentSession } from '@threadplane/core';
+
+export function submitWhenReady(
+  session: AgentSession,
+  saving: boolean,
+  onFailure: (reason: unknown) => void,
+) {
+  return (text: string) => {
+    if (saving) return false;
+    void session.submit(text.trim()).catch(onFailure);
+    return true;
+  };
 }
-~~~
+```
 
-Select **Books**, add **near downtown** and press Enter.
-`Suggestions` passes the selected value to `setDraft`.
-The standalone `Welcome` leaves it to your app to decide when the greeting goes away.
-Keep the composer mounted or lift its draft state up if you want the text to survive that change.
+Pass `onSubmit={submitWhenReady(session, saving, onFailure)}` and show a saving indicator beside the composer. Your app supplies `saving` and handles rejected commands in `onFailure`. If a request fails after you accepted it, [check the run status](/docs/react/chat/guides/error-handling) before retrying.
 
-Try the [input example](/docs/react/chat/components/chat-input) to see how a draft behaves during a reply.
+For an opening question, you can also place `Suggestions` and `ChatInput` inside `Welcome`. Keep `draft` in the parent so the text survives when you replace the greeting with the transcript.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Message model" href="/docs/react/chat/concepts/message-model">
+    Follow the same answer from its first sentence to its final delivery state.
+  </Card>
+  <Card title="Render props" href="/docs/react/chat/guides/render-props">
+    Replace a single tool result and keep the built-in chat.
+  </Card>
+</CardGroup>
