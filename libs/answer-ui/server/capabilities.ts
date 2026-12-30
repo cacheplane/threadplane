@@ -1,96 +1,43 @@
-import { framesUsage, propTypes, signatures, solidUsage } from './contract';
+import { componentRules, core, example, fragments, start } from './agent-catalog';
 import { agentPlan, inventory } from './agent-intent';
 import { followUpIntent, semanticPolicy } from './semantics';
 import { followUp, noNewView, viewRequest, type FollowUpRule } from './conversation';
 import type { AnswerUiCapability, AnswerUiSelection } from '../src/settings';
-import { guestRules, localTools, messageProfile } from './profile';
+import { messageProfile } from './profile';
 
-type Tag = keyof typeof signatures;
-
-function props(tags: Tag[]) {
-  return tags.map(tag => signatures[tag]).join('\n').replace('tone?:"muted"', 'tone?:Paint');
-}
-
-// These are inclusion hints, never a validator or an authorization boundary.
-// Keep patterns portable to Python re.ASCII. Match lower-case text by code point.
-function group(name: AnswerUiCapability, pattern: RegExp, tags: Tag[], guidance: string | { legacy: string }) {
-  const local = tags.filter((tag): tag is keyof typeof localTools => tag in localTools);
-  const components = [props(tags), ...local.map(tag => localTools[tag])].join('\n');
-  // Grams and reduced motion appear outside drawing and physics questions.
+// Historical inclusion hints for benchmark replay. Keep patterns portable to Python re.ASCII.
+function group(name: AnswerUiCapability, pattern: RegExp, legacy?: string) {
+  const { text, tags } = fragments[name];
   const names = tags.map(tag => (['g', 'motion', 'frames', 'solid'].includes(tag) ? '<' : '\\b') + tag);
   return {
     name,
-    pattern: `(?:${names.join('|')})\\b|${pattern.source}`,
-    text: [components, typeof guidance === 'string' ? guidance : guidance.legacy].filter(Boolean).join('\n'),
-    // Preserve historical format directives only for the two routed policies.
-    ...(typeof guidance === 'string' ? {} : { agentText: components }),
+    pattern: names.length ? `(?:${names.join('|')})\\b|${pattern.source}` : pattern.source,
+    text: legacy ? text + '\n' + legacy : text,
+    ...(legacy ? { agentText: text } : {}),
   };
 }
 
-const groups: ReturnType<typeof group>[] = [
+const groups = [
   group('encoding',
-    /\b(?:utf[ -]?(?:8|16)|code ?points?|graphemes?|emojis?|combining marks?|byte length|nfc|nfd)\b|^(?=[\s\S]*(?:[\u0300-\u036f]|\u200d|[🌀-🫿]))[\s\S]*\b(?:length|characters?|bytes?|count\w*)\b/u,
-    ['unicode'], ''),
+    /\b(?:utf[ -]?(?:8|16)|code ?points?|graphemes?|emojis?|combining marks?|byte length|nfc|nfd)\b|^(?=[\s\S]*(?:[\u0300-\u036f]|\u200d|[🌀-🫿]))[\s\S]*\b(?:length|characters?|bytes?|count\w*)\b/u),
   group('kinematics',
-    /\b(?:displacement|position[ -]time|velocity[ -]time|distance[ -]time|velocity graph|signed area)\b|\bm\/s\b|\b(?:position|velocity)\b[\s\S]{0,100}\b(?:seconds?|speed|time|distance)\b/,
-    ['motion'], ''),
+    /\b(?:displacement|position[ -]time|velocity[ -]time|distance[ -]time|velocity graph|signed area)\b|\bm\/s\b|\b(?:position|velocity)\b[\s\S]{0,100}\b(?:seconds?|speed|time|distance)\b/),
   group('execution',
-    /\b(?:code|program|runtime|runs?|trace|loop|arrays?|strings?|lists?|stack|queue|index|iteration|sort|search|tree|recursive|recursion|function|tasks?|async|await|threads?|process|promise|callback|cache|requests?|server|client|events?|order|algorithm|python|javascript|typescript|css|html|sql|queries|query|api|database|memory|node|tests?|bugs?|debug|error|git|logs?|retries|retry|exports?|attempts?|filter|prefix|limit|counterexamples?)\b|=>|\w\([^)]{0,80}\)/,
-    ['cells', 'graph', 'sequence', 'tokens', 'traces', 'counterexample', 'frames'],
-    `Link player to code. Trace repeated visits and returns with const [line,state]=trace[i] and <code language="js" lines={source} mark={line} notes={[[line,state]]} />. Lines start at 1, indices at 0. ${framesUsage}`),
+    /\b(?:code|program|runtime|runs?|trace|loop|arrays?|strings?|lists?|stack|queue|index|iteration|sort|search|tree|recursive|recursion|function|tasks?|async|await|threads?|process|promise|callback|cache|requests?|server|client|events?|order|algorithm|python|javascript|typescript|css|html|sql|queries|query|api|database|memory|node|tests?|bugs?|debug|error|git|logs?|retries|retry|exports?|attempts?|filter|prefix|limit|counterexamples?)\b|=>|\w\([^)]{0,80}\)/),
   group('records',
-    /\b(?:sql|join\w*|matches|matched|records?|rows?|datasets?|duplicates?|histograms?|distributions?|observations?|samples?|bins?|median|outliers?|box ?plots?|frequenc\w*)\b|\t/,
-    ['lineage', 'distribution'],
-    'Give distribution the raw observations. Set histogram start at or below the minimum and choose width for at most 24 left-inclusive bins.'),
+    /\b(?:sql|join\w*|matches|matched|records?|rows?|datasets?|duplicates?|histograms?|distributions?|observations?|samples?|bins?|median|outliers?|box ?plots?|frequenc\w*)\b|\t/),
   group('revision',
     /\b(?:edit\w*|wording|revis\w*|copy|rewrite|draft\w*|paragraph|proofread|typos?|replac\w*|versions?|screenshots?|captures?|images?|photos?|overlay|pixels?|crops?)\b|@[\w.-]+/,
-    ['edits', 'regions'],
-    { legacy: 'For a supplied revision, open with the finding unless the user wants the view alone.' }),
+    'For a supplied revision, open with the finding unless the user wants the view alone.'),
   group('quantities',
-    /\b(?:equation|distribut\w*|fractions?|intervals?|shares?|split|budget|minutes?|hours?|schedules?|durations?|total|solv\w*|algebra|inequalit\w*|number ?line|balance)\b|\d\/\d|\bx\s*=|[0-9]x\b/,
-    ['equation', 'balance', 'strip', 'numberline'],
-    'Use balance alone for a fixed total with one unknown, even when counts change. For equal shares use strip. Reveal summands and total on a common denominator with a player. On a numberline use mark, step and onMark to move a point.'),
-  {
-    name: 'color',
-    pattern: /\b(?:colou?rs?|spectrum|wavelengths?|swatch(?:es)?|rgb|hexadecimal)\b|#[a-f\d]{6}\b/.source,
-    text: 'For a hex color, format each byte with Math.round(value).toString(16).padStart(2, "0").',
-  },
+    /\b(?:equation|distribut\w*|fractions?|intervals?|shares?|split|budget|minutes?|hours?|schedules?|durations?|total|solv\w*|algebra|inequalit\w*|number ?line|balance)\b|\d\/\d|\bx\s*=|[0-9]x\b/),
+  group('color',
+    /\b(?:colou?rs?|spectrum|wavelengths?|swatch(?:es)?|rgb|hexadecimal)\b|#[a-f\d]{6}\b/),
   group('geometry',
-    /\b(?:draw\w*|sketch\w*|illustrat\w*|visu\w*|diagram\w*|drag\w*|shapes?|squares?|circles?|arc|triangle\w*|radius|angles?|rotation|rotate|slopes?|slic\w*|cubes?|section\w*|planes?|area|volume|scale|distance|motion|light|orbit\w*|moon|sun|earth|seasons?|shadows?|waves?|lens|animation|path|geometry|dimensions?)\b/,
-    ['slice', 'solid', 'svg', 'g', 'rect', 'circle', 'ellipse', 'sector', 'polygon', 'line', 'polyline', 'arc', 'path'],
-    `Drag or use arrows to rotate slice or solid. Home resets. ${solidUsage} Only shapes, text and g go inside svg. Use width 340, height up to 540. Draw to scale, connect controls. Drag moves a circle centre or rect origin.`),
+    /\b(?:draw\w*|sketch\w*|illustrat\w*|visu\w*|diagram\w*|drag\w*|shapes?|squares?|circles?|arc|triangle\w*|radius|angles?|rotation|rotate|slopes?|slic\w*|cubes?|section\w*|planes?|area|volume|scale|distance|motion|light|orbit\w*|moon|sun|earth|seasons?|shadows?|waves?|lens|animation|path|geometry|dimensions?)\b/),
   group('direction',
-    /\b(?:bearings?|headings?|vectors?|angles?|speed|velocities|velocity|forces?|resultant|(?:cross|tail|head)?winds?|drift|north|south|east|west|runways?|knots?|kts?|aircraft|routes?|course|tracks?|compass|aviation|altitude|flight|flying|airport|landings?|climb|descent|pilots?)\b|°/,
-    ['vectors', 'map', 'compass', 'runway'],
-    'Bearings are degrees clockwise from north. Use vectors for forces or speeds. Host computes sum and components. Use compass for directions and map for positions in one unit of distance. Use runway for distances along a strip.'),
+    /\b(?:bearings?|headings?|vectors?|angles?|speed|velocities|velocity|forces?|resultant|(?:cross|tail|head)?winds?|drift|north|south|east|west|runways?|knots?|kts?|aircraft|routes?|course|tracks?|compass|aviation|altitude|flight|flying|airport|landings?|climb|descent|pilots?)\b|°/),
 ];
-
-const start = `Respond in Markdown. Answer the exact question. Honor literal output limits first. “Just the number” omits units. Judge a named method separately from whether its result is valid. Verify arithmetic, units and assumptions. Use plain text math.
-The latest user statement or action wins. A settings note describes control values. Apply later statements over those settings unless the note records a still later move. Without a note retain stated values and make no claim about control positions. Recalculate affected results. Never invent measurements or evidence.`;
-
-const example = `  const [n, setN] = useState(4)
-  return <stack>
-    <input type="range" label="Side" min={0} max={10} value={n} display={n + " cm"} onChange={setN} />
-    <metric label="Area" value={n*n + " cm²"} />
-  </stack>`;
-
-const core = `These JSX rules apply only inside interactive blocks. Each is a complete file in its own fence.
-
-\`\`\`answer-ui-v1
-function Answer() {
-${example}
-}
-\`\`\`
-
-One block per problem, at most four independent blocks. Start each fence in column one outside quotes and lists. No imports, nested fences or types. Keep runnable code for copying in ordinary language fences.
-${guestRules}
-
-${propTypes}
-Available tags and props. Optional label and controls built in for local tools listed with a dash below. Use only supplied name@revision references.
-${props(['row','box','details','input','select','choice','metric','note','badge','facts','table','chart','button','text','meter','plot','timeline','steps','formula','code','player'])}`;
-
-const componentRules = `Self-close inputs and displays. Put a caption inside buttons. Use strings for choice and select, with 2–5 short options for choice. Range and number step ≥0.001.
-Use table for up to 64 rows of 1–8 columns. Preserve quotations. Use a chart for series, plot for relationships and thresholds. Use steps with checked and onChange for a checklist. A player has a zero-based step. Keep thresholds reachable and compare the same inputs. At most 16 states, 32 children, 512 items per child, 128 points per line. Keep prose and starting values in agreement.`;
 const layout = `Use a grid for peers, stack for steps. Start at the user's case. Give the reader a way to test the result. Keep it near what changes it. Check that every control visibly changes a result and every named case is reachable. Prefer built-in interactions. Keep controls in useState, fixed data as text. ${componentRules}`;
 const end = `${layout}
 Decide the format afresh for this turn. Respect explicit output constraints first. If the reader asks for just a view or an exercise with no explanation, give only the fence.`;
@@ -379,6 +326,7 @@ const agentIntent = {
   },
 };
 
+/** @deprecated Historical benchmark catalog. Use middleware preparation in new agents. */
 export const capabilityCatalog = {
   version: 1, start, core, groups, end, modes, followUp, modelIntent, agentIntent, semantic: semanticPolicy, followUpIntent,
 };
@@ -429,6 +377,7 @@ export function selectRule(
   return { name: mode.name, text, topics: recent.join('\n') };
 }
 
+/** @deprecated Historical benchmark policy. Use createAnswerUi in new agents. */
 export function selectInstructions(
   questions: readonly string[],
   catalog = capabilityCatalog,

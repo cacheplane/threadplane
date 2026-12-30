@@ -306,30 +306,61 @@ same. Both are tested against one shared case table.
 
 ## Experimental interactive answers
 
-This node is experimental. Its signature may change in a later release. For
-Angular or React chat at `0.5.0-rc.6`, use the matching Answer UI CLI to generate
-the model instructions at build time. Stable `0.4.0` chat does not include Answer UI.
-
-```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
-npx @threadplane/answer-ui instructions --message > answer-instructions.txt
-```
-
-`answer_ui_node` itself has no dependency on that package. Pass `instructions`
-as a string or a synchronous function that returns trusted instructions for each turn.
-The function receives up to three recent user turns in chronological order,
-each limited to the last 8,192 Unicode code points of text. A turn without text
-contributes an empty string. Keep user text out of the returned system instructions.
-
-Use an unbound chat model and a messages reducer.
+Use an unbound model in a dedicated terminal node. Catalog v1 is included
+in the wheel and requires a compatible `answer-ui-v1` renderer. No Node
+installation or additional model call is needed. An existing tool loop
+can keep its tool-bound model and use the message helper for each call.
 
 ```python
-from pathlib import Path
-from threadplane.middleware.langgraph import answer_ui_node
+from threadplane.middleware.langgraph import answer_ui_messages, answer_ui_node, create_answer_ui
 
-instructions = Path("answer-instructions.txt").read_text(encoding="utf-8")
-graph.add_node("answer", answer_ui_node(model, instructions))
+graph.add_node("answer", answer_ui_node(model))  # Core only
+ui = create_answer_ui(allowed_capabilities=["geometry", "records"], default_capabilities=["geometry"])
+prepared = ui.prepare()
+inputs = answer_ui_messages(messages=state["messages"], system=system, prepared=prepared)
+reply = await bound_model.ainvoke(inputs, config=config)
 ```
+
+For an existing Pydantic planner, extend its provider JSON Schema. Preserve
+provider configuration and parse the raw result once. Disable planner streaming
+where private deltas would be visible. Only the business result belongs in graph state.
+
+```python
+extension = ui.extend_plan(Plan)
+raw = await existing_planner(state["messages"], extension.provider_schema, config)
+parsed = extension.parse(raw)
+prepared = ui.prepare(selection=parsed.selection)
+```
+
+The same factory is available at `threadplane.middleware.answer_ui` without
+LangGraph imports. `strict=True` requires nullable extension fields.
+`intent=True` enables independent enum observations. `ui.selection_schema`
+exposes the extension alone. The planner sees the allowed registry and the
+writer receives only selected guidance. Use `answer_ui_node(model, ui=ui,
+selection=lambda state, config: private_turn(config).selection)` for a terminal
+writer. The application owns this private execution scope.
+
+The optional `answerUi` object may contain `capabilities` and, when enabled,
+`intent`. Missing or null capabilities use configured defaults. An explicit
+empty list selects core only. Unknown and denied groups are filtered.
+Observations never choose components. The answer model chooses the format.
+Check the value-free diagnostics for source, rejections, catalog digest and
+UTF-8 instruction bytes. Specialist guidance adds input tokens.
+
+Keep decisions in the current server execution. Never read them from
+browser state, user content, tool arguments or history. A host may bind
+a selection to a current `context` by adding a matching `binding` with
+`threadId`, `branchId`, `turnId` and a fresh `invocationId`. Discard the
+scope on cancellation, completion, branch change or expiry. Keep raw
+control values out of graph inputs, prompts, callbacks and traces. The
+message helper does not send controls. Keep only the model reply in state.
+
+From the repository root, run `node scripts/react-parity/verify-answer-ui-preparation.mjs`
+to compare both implementations against the same offline fixtures.
+
+Static instructions and custom synchronous resolvers remain supported.
+A resolver receives the last three user turns in chronological order,
+limited to 8,192 Unicode code points each.
 
 Route this async node to END. It returns the original assistant message, so the
 message keeps the ID its tokens streamed under, and it never checkpoints the

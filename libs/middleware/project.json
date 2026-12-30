@@ -7,6 +7,7 @@
   "targets": {
     "build": {
       "executor": "@nx/js:tsc",
+      "inputs": ["production", "^production"],
       "outputs": ["{workspaceRoot}/dist/libs/middleware"],
       "options": {
         "outputPath": "dist/libs/middleware",
@@ -15,7 +16,11 @@
         "assets": ["libs/middleware/README.md", "libs/middleware/package.json"]
       }
     },
-    "test": { "executor": "@nx/vitest:test", "options": { "configFile": "libs/middleware/vite.config.mts" } },
+    "test": {
+      "executor": "@nx/vitest:test",
+      "inputs": ["default", "^production", "{workspaceRoot}/fixtures/generative-ui/answer-ui-selection.json"],
+      "options": { "configFile": "libs/middleware/vite.config.mts" }
+    },
     "lint": { "executor": "@nx/eslint:lint" },
     "type-tests": {
       "executor": "nx:run-commands",

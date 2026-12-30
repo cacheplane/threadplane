@@ -7,6 +7,9 @@ import {
   type BaseMessage,
 } from '@langchain/core/messages';
 import type { RunnableConfig } from '@langchain/core/runnables';
+import {
+  createAnswerUi, type AnswerUi, type AnswerUiContext, type PreparedAnswerUi,
+} from '../answer-ui/index.js';
 
 // Where providers report why generation stopped, and the values that mean the answer was
 // cut short or withheld. Values are compared without regard to case. A spelling outside
@@ -156,8 +159,40 @@ function resolveInstructions(messages: readonly BaseMessage[], resolve: ResolveI
   return resolve(questions);
 }
 
+type State = { messages: BaseMessage[] };
+type ReadTurn<T> = (state: State, config: RunnableConfig) => T;
+
+export interface AnswerUiNodeOptions {
+  readonly ui?: AnswerUi;
+  readonly system?: string;
+  readonly selection?: ReadTurn<unknown>;
+  readonly context?: ReadTurn<AnswerUiContext | undefined>;
+  readonly toolSelections?: ReadTurn<readonly unknown[]>;
+  readonly compile?: (text: string) => unknown;
+  readonly onPrepare?: (diagnostics: PreparedAnswerUi['diagnostics']) => void;
+}
+
+/** Compose instructions for one model invocation. Preserve prior tool calls,
+ * multipart content and message order. Never store the result in graph state. */
+export function answerUiMessages({ messages, system, prepared }: {
+  messages: readonly BaseMessage[];
+  system?: string;
+  prepared: PreparedAnswerUi;
+}): BaseMessage[] {
+  const first = messages[0];
+  const instructions = checkedInstructions(prepared.instructions);
+  if (first instanceof SystemMessage) {
+    const extra = [system && system !== first.text ? system : '', instructions].filter(Boolean).join('\n\n');
+    const content = typeof first.content === 'string' ? [first.content, extra].filter(Boolean).join('\n\n')
+      : [...first.content, { type: 'text' as const, text: extra }];
+    return [new SystemMessage({ ...first.lc_kwargs, content }), ...messages.slice(1)];
+  }
+  return [new SystemMessage([system, instructions].filter(Boolean).join('\n\n')), ...messages];
+}
+
 /**
  * Experimental final node for a dedicated interactive answer route. Use an unbound model.
+ * Omit instructions for core only or pass an options object for a trusted planner.
  * Pass static instructions or a resolver receiving up to three recent human messages in
  * chronological order, each limited to its last 8,192 Unicode code points of text.
  * The resolver also receives `{ previousBlock: true }` when the preceding turn's final
@@ -176,17 +211,31 @@ export function answerUiNode(
       config?: RunnableConfig
     ): Promise<AIMessage>;
   },
-  instructions: string | ResolveInstructions,
+  instructions: string | ResolveInstructions | AnswerUiNodeOptions = {},
   options: { compile?: (text: string) => unknown } = {}
 ) {
-  const rules =
-    typeof instructions === 'function' ? instructions : checkedInstructions(instructions);
-  return async (state: { messages: BaseMessage[] }, config: RunnableConfig) => {
-    const prompt =
-      typeof rules === 'string' ? rules : checkedInstructions(resolveInstructions(state.messages, rules));
+  const configured = typeof instructions === 'object' && instructions !== null ? instructions : undefined;
+  const ui = configured && (configured.ui ?? createAnswerUi());
+  if (typeof instructions === 'string') checkedInstructions(instructions);
+  return async (state: State, config: RunnableConfig) => {
+    let input: BaseMessage[];
+    if (configured && ui) {
+      const prepared = ui.prepare({
+        context: configured.context?.(state, config),
+        selection: configured.selection?.(state, config),
+        toolSelections: configured.toolSelections?.(state, config),
+      });
+      configured.onPrepare?.(prepared.diagnostics);
+      input = answerUiMessages({ messages: state.messages, system: configured.system, prepared });
+    } else {
+      const prompt = typeof instructions === 'function'
+        ? checkedInstructions(resolveInstructions(state.messages, instructions))
+        : checkedInstructions(instructions as string);
+      input = [new SystemMessage(prompt), ...state.messages];
+    }
     const run = new ModelRun();
     const result = await model.invoke(
-      [new SystemMessage(prompt), ...state.messages],
+      input,
       withModelRun(config, run)
     );
     if (incomplete(result) || !result.text.trim()) {
@@ -213,7 +262,7 @@ export function answerUiNode(
       throw new Error('Expected an interactive answer that keeps its message id');
     }
     // A failed compile rejects the node before the message enters graph state.
-    await options.compile?.(result.text);
+    await (configured?.compile ?? options.compile)?.(result.text);
     // Preserve the streamed message ID. Never checkpoint the format instructions.
     return { messages: [result] };
   };

@@ -16,9 +16,12 @@ import pytest
 from langchain_core.language_models.fake_chat_models import FakeListChatModel
 from langchain_core.messages import AIMessage, ChatMessage, HumanMessage, SystemMessage, ToolMessage
 from langgraph.graph import END, START, MessagesState, StateGraph
+from langgraph.checkpoint.memory import InMemorySaver
 
 from threadplane.middleware.langgraph import (
+    answer_ui_messages,
     answer_ui_node,
+    create_answer_ui,
     intelligent_ui_answer,
     select_generative_ui_format,
 )
@@ -58,6 +61,51 @@ class _Model:
 
 def _state():
     return {"messages": [HumanMessage(content="Plan a trip")]}
+
+
+def test_preparation_preserves_tool_history_and_multipart_content():
+    messages = [
+        SystemMessage(id="host", content=[{"type": "text", "text": "Host"}]),
+        HumanMessage(content=[{"type": "text", "text": "SQL"}, {"type": "image", "data": "local"}]),
+        AIMessage(content="", tool_calls=[{"id": "k", "name": "query", "args": {"answerUi": "records"}}]),
+        ToolMessage(tool_call_id="k", content="Use records"),
+    ]
+    ui = create_answer_ui(default_capabilities=["geometry"])
+    inputs = answer_ui_messages(messages=messages, prepared=ui.prepare(), system="Host")
+    assert inputs[0].id == "host"
+    assert len(inputs[0].content) == 2
+    assert inputs[0].content[0] == {"type": "text", "text": "Host"}
+    assert "slice:" in inputs[0].text and "lineage:" not in inputs[0].text
+    assert messages[0].text == "Host"
+    assert all(sent is original for sent, original in zip(inputs[1:], messages[1:]))
+
+
+def test_configured_writer_runs_once_and_only_saves_the_reply():
+    async def run():
+        config = {"configurable": {"thread_id": "private"}}
+        saver = InMemorySaver()
+        diagnostics = []
+        model = _Model(AIMessage(id="reply", content="3"))
+        writer = answer_ui_node(
+            model,
+            ui=create_answer_ui(default_capabilities=["records"]),
+            selection=lambda state, config: {"capabilities": ["geometry"]},
+            on_prepare=diagnostics.append,
+        )
+        app = (StateGraph(MessagesState).add_node("writer", writer)
+               .add_edge(START, "writer").add_edge("writer", END).compile(checkpointer=saver))
+        async for event in app.astream(_state(), config, stream_mode=["values", "updates"]):
+            assert "geometry" not in repr(event)
+        async for checkpoint in saver.alist(config):
+            assert "geometry" not in repr(checkpoint)
+            assert "answer-ui-v1" not in repr(checkpoint)
+        assert len(model.calls) == 1
+        assert "slice:" in model.calls[0][0][0].text
+        assert diagnostics[0]["source"] == "plan"
+        await answer_ui_node(model)(_state(), config)
+        assert len(model.calls) == 2 and "slice:" not in model.calls[1][0][0].text
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("case", _params(_SELECT))
