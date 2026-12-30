@@ -1,5 +1,6 @@
 import type { StateDeltaEvent, StateSnapshotEvent } from '@ag-ui/client';
-import { ɵwithoutAnswerUiFields, type PlainValue } from '@threadplane/core';
+import type { PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields } from '@threadplane/core/tools';
 import { copyData } from './copy-data.js';
 import { applyPatch, type JsonPatchOp } from './apply-patch.js';
 

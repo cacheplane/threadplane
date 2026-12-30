@@ -1,4 +1,5 @@
-import { ɵwithoutAnswerUiFields, type CompleteOutcome, type PlainValue } from '@threadplane/core';
+import type { CompleteOutcome, PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields } from '@threadplane/core/tools';
 import { copyData } from './copy-data.js';
 import type {
   CommandProps,

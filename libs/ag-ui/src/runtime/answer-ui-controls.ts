@@ -1,9 +1,6 @@
 import type { HttpAgentConfig } from '@ag-ui/client';
-import {
-  ɵcreateAnswerUiControls,
-  type AnswerUiReceiver,
-  type Message,
-} from '@threadplane/core';
+import type { AnswerUiReceiver, Message } from '@threadplane/core';
+import { ɵcreateAnswerUiControls } from '@threadplane/core/tools';
 import type { Observation } from './session-observation.js';
 import type { SessionRequestType } from './session-instruments.js';
 

@@ -185,6 +185,7 @@ async function envelope(
 
 /** @internal A one-shot private read. Never put it into snapshots or run options. */
 export interface ɵAnswerUiAdmission {
+  current(): boolean;
   read(): Promise<Awaited<ReturnType<typeof envelope>>>;
 }
 
@@ -242,6 +243,7 @@ export function ɵcreateAnswerUiControls(receiver?: AnswerUiReceiver) {
         const enabled = () =>
           current === epoch &&
           !disposed &&
+          (mode === undefined || mode === turn.mode) &&
           turn.mode === 'answer-ui' &&
           receiver.version === 1 &&
           receiver.verified === true &&
@@ -261,6 +263,13 @@ export function ɵcreateAnswerUiControls(receiver?: AnswerUiReceiver) {
           return undefined;
         let used = false;
         return {
+          current() {
+            try {
+              return enabled();
+            } catch {
+              return false;
+            }
+          },
           async read() {
             if (used) return undefined;
             used = true;

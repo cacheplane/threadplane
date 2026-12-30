@@ -56,6 +56,24 @@ describe('Answer UI receiver', () => {
     await restored.dispose();
   });
   for (const tools of [false, true]) {
+    it('omits settings revoked at dispatch with client tools = ' + tools, async () => {
+      let enabled = true;
+      const fetcher = vi.fn(async (_url: string, _init: RequestInit) => new Response(null, { status: 422 }));
+      const options = {
+        url, messages, fetch: fetcher,
+        answerUiControls: { ...answerUiControls, enabled: () => enabled },
+        telemetry: ({ event }: { event: string }) => {
+          if (event === 'tplane:runtime_request_created') enabled = false;
+        },
+      };
+      const session = tools ? createSession(options, {}) : createSession(options);
+      const read = vi.fn(capture);
+      session.answerUiControls?.register({ capture: read });
+      expect(await session.submit('use')).toBe('error');
+      expect(read).toHaveBeenCalledOnce();
+      expect(String(fetcher.mock.calls[0][1].body)).not.toContain('threadplane_answer_ui');
+      await session.dispose();
+    });
     it.each(['response', 'rejection', 'event'])(
       'protects reflected control values on %s with client tools = ' + tools,
       async kind => {

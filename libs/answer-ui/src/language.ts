@@ -1,3 +1,22 @@
+/**
+ * One interactive block of a message. Structurally the `AnswerUiPart` of
+ * `@threadplane/content/messages`, declared here so the declarations of this
+ * package do not need that package installed.
+ */
+export interface AnswerUiPart {
+  readonly type: 'answer-ui';
+  /** `${index}:${epoch}`. One feed and one guest per key. */
+  readonly key: string;
+  readonly index: number;
+  readonly position: number;
+  /** Bumps when the block's source is replaced rather than extended. */
+  readonly epoch: number;
+  /** Untrusted input for the compiler. Never evaluated by the host. */
+  readonly source: string;
+  readonly phase: 'streaming' | 'closed' | 'complete' | 'incomplete';
+  readonly reason?: 'unclosed' | 'limit';
+}
+
 /** Renderer input for one literal declaration during streaming. */
 export type EarlyControl =
   | { type: 'slider'; label: string; value: number; min: number; max: number }

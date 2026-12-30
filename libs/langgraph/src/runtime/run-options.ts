@@ -1,5 +1,6 @@
 import type { Config, StreamMode } from '@langchain/langgraph-sdk';
-import { ɵwithoutAnswerUiFields, type DeepReadonly, type PlainValue } from '@threadplane/core';
+import type { DeepReadonly, PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields } from '@threadplane/core/tools';
 import { ownValue } from './ownership.js';
 import type { LangGraphSubmitOptions } from './transport.types.js';
 

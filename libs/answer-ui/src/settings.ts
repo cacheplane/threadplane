@@ -1,4 +1,4 @@
-import type { AnswerUiPart } from './api.js';
+import type { AnswerUiPart } from './language.js';
 
 // Type aliases, not interfaces: only an alias is assignable to the plain JSON
 // types a session takes for state and metadata.
@@ -155,6 +155,12 @@ export interface AnswerUiTurn {
 /** A session with a verified receiver also checks its own mode and policy. */
 export type SyncControls = boolean | ((turn: { readonly mode: string }) => boolean);
 
+/** @internal A literal label and, for a choice, all its literal options. */
+export type AuthoredControls = Map<string, {
+  kind: 'number' | 'toggle' | 'choice';
+  options?: readonly string[];
+}>;
+
 // Structural, so neither the compiler nor a standalone renderer needs core.
 interface SourceMessage {
   readonly id: string;
@@ -189,7 +195,7 @@ export interface ControlBinding {
   readonly message: string;
   readonly generation: string;
   readonly content: string;
-  readonly part: AnswerUiPart;
+  readonly part: Pick<AnswerUiPart, 'key' | 'index' | 'position' | 'source'>;
 }
 
 /** @internal Only stock Chat supplies the mounted session's hook. */
