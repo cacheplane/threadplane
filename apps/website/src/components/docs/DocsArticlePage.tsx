@@ -125,7 +125,8 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
   const contentBundle = browserContentBundle(workspacePage.contentBundle);
   const entryReading =
     section === 'getting-started' ||
-    (library === 'chat' && (section === 'guides' || section === 'concepts'));
+    (library === 'chat' &&
+      (section === 'guides' || section === 'concepts' || section === 'components'));
   const docsSlot = (
     <div
       className={`docs-workspace-article${

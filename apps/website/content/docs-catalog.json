@@ -1514,7 +1514,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat.mdx",
-        "description": "Bind an agent to an Angular chat window, customize message templates and add a thread sidebar. See inputs, outputs and examples.",
+        "description": "Start an Angular chat with a suggested question, show the message count and choose which parts of ChatComponent to customize.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1524,7 +1524,7 @@
       },
       "react": {
         "source": "react/chat/components/chat.mdx",
-        "description": "Add a greeting, suggested question, message actions and a model picker to a provider-backed React chat.",
+        "description": "Start a React conversation with a suggested question, add a live message count and connect the composer to your session.",
         "title": "Chat"
       }
     }
@@ -1539,7 +1539,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-popup.mdx",
-        "description": "The ChatPopupComponent launcher and overlay window - inputs, outputs, methods, projection slots, and how to reposition the fixed launcher.",
+        "description": "Open an Angular chat over a page, keep a draft while the popup is closed and add a button to your itinerary.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1549,7 +1549,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-popup.mdx",
-        "description": "Open a React conversation in a nonmodal popup and keep the draft, focus and active response when it's hidden."
+        "description": "Open a React chat over a page, keep a draft while the popup is closed and add a button to your itinerary."
       }
     }
   },
@@ -1563,7 +1563,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidebar.mdx",
-        "description": "The ChatSidebarComponent docked chat panel - overlay and push-content modes, inputs and outputs, projection slots, and the panel-width token.",
+        "description": "Show Angular chat beside your page or over it. Control the panel width and see what changes on a phone.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1573,7 +1573,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-sidebar.mdx",
-        "description": "Display React chat beside a trip itinerary and decide whether to push the page aside on wider screens."
+        "description": "Show React chat beside your page or over it. Control the panel width and see what changes on a phone."
       }
     }
   },
@@ -1587,7 +1587,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-sidenav.mdx",
-        "description": "The ChatSidenavComponent thread list - its inputs and outputs, the Thread and ThreadActionAdapter shapes, named projection slots, and drawer mode.",
+        "description": "Switch between saved Angular conversations, group archived threads and move the list into a drawer on a phone.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1597,7 +1597,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-sidenav.mdx",
-        "description": "Add recent conversations and projects to a React navigation drawer with search, keyboard shortcuts and focus return."
+        "description": "Switch between saved React conversations, group archived threads and move the list into a drawer on a phone."
       }
     }
   },
@@ -1611,7 +1611,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-message-list.mdx",
-        "description": "The ChatMessageListComponent inputs, the chatMessageTemplate directive contexts, and how to read a message's content in a custom template.",
+        "description": "Build an Angular transcript with a template for each role. Compare a streaming Markdown reply with the literal message text.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1621,7 +1621,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-message-list.mdx",
-        "description": "Render projected messages in React, customize rows and keep the transcript in place when someone scrolls up.",
+        "description": "Render projected React message rows, customize the answer and keep the transcript in place when someone scrolls up.",
         "title": "MessageList"
       }
     }
@@ -1636,7 +1636,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-trace.mdx",
-        "description": "How the timeline example mounts the surface that hosts trace rows, plus the chat-trace inputs, slots, expansion rules and styling hooks.",
+        "description": "Show a route lookup in an Angular chat, expand running and failed steps, and map tool call status to a trace.",
         "lessonId": "chat-timeline-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1647,7 +1647,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-trace.mdx",
-        "description": "Inspect completed checkpoints in a React timeline, expand a step and deliberately fork a LangGraph conversation.",
+        "description": "Expand a route lookup with Trace, select a checkpoint with Timeline and fork a LangGraph conversation in React.",
         "lessonId": "chat-timeline-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1668,7 +1668,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-input.mdx",
-        "description": "How the input example wires chat-input to a streaming agent, plus the component inputs, outputs, keyboard handling, projection slots and styling hooks.",
+        "description": "Send an Angular chat message, stop a reply and keep the next draft editable. Customize Enter, project controls and follow a submission into LangGraph.",
         "lessonId": "chat-input-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1679,7 +1679,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-input.mdx",
-        "description": "Control a React draft, keep it when a send is refused and submit an image with a question using structured blocks.",
+        "description": "Keep a React draft while a reply streams, change what Enter does and send an uploaded image with a question.",
         "lessonId": "chat-input-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1699,7 +1699,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-reasoning.mdx",
-        "description": "The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its seven inputs, and the auto-collapse behavior.",
+        "description": "Show an agent's reasoning in Angular, collapse it when the answer begins and keep earlier tool results in place.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1709,7 +1709,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-reasoning.mdx",
-        "description": "Display reasoning supplied by an agent in a React disclosure and preserve the reader’s choice while the answer streams.",
+        "description": "Show reasoning supplied by your agent and keep the disclosure steady as tools run and an answer arrives.",
         "title": "Reasoning"
       }
     }
@@ -1724,7 +1724,7 @@
     "variants": {
       "react": {
         "source": "react/chat/components/chat-message.mdx",
-        "description": "Give each React message a speaker, add controls around the answer and preserve the streaming caret in custom rows.",
+        "description": "Render a React message with a speaker, a streaming caret and a Copy action that appears when the answer finishes.",
         "apiEntrypointIds": [
           "react/chat"
         ]
@@ -1741,7 +1741,7 @@
     "variants": {
       "react": {
         "source": "react/chat/components/scroll-bubble.mdx",
-        "description": "Let someone reading an earlier message return to the latest reply and move keyboard focus back into the transcript.",
+        "description": "Add a jump to the latest React reply. Restore keyboard focus and follow new text while the answer streams.",
         "apiEntrypointIds": [
           "react/chat"
         ]
@@ -1758,7 +1758,7 @@
     "variants": {
       "react": {
         "source": "react/chat/components/typing-indicator.mdx",
-        "description": "Show a waiting label in React until the first assistant text arrives and avoid duplicate progress announcements.",
+        "description": "Show a waiting message in React until the assistant sends text or a content block. Keep progress announcements in one place.",
         "apiEntrypointIds": [
           "react/chat"
         ]
@@ -1775,7 +1775,7 @@
     "variants": {
       "react": {
         "source": "react/chat/components/chat-error.mdx",
-        "description": "Display a classified session error in one React alert and offer only the recovery action that applies.",
+        "description": "Show one React alert and choose between retrying a failed send and checking whether an answer was saved.",
         "apiEntrypointIds": [
           "react/chat"
         ]
@@ -1792,7 +1792,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-panel.mdx",
-        "description": "How the interrupts example pauses a flight booking at interrupt() and resumes it from the panel's Accept and Ignore buttons, plus the component API",
+        "description": "Review a pending approval in Angular, choose how the panel displays a booking and send the decision back to a paused agent.",
         "lessonId": "chat-interrupts-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1803,7 +1803,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-interrupt-panel.mdx",
-        "description": "Ask for a booking decision in React, collect several answers in one resume and handle rejected or outdated decisions.",
+        "description": "Show an approval in a React chat, collect several decisions and resume a paused run with answers in the original order.",
         "lessonId": "chat-interrupts-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1824,7 +1824,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-calls.mdx",
-        "description": "How the tool-calls example renders an aviation agent's calls in a sidebar panel, plus grouping, per-tool templates and the component API.",
+        "description": "Group tool calls behind an Angular answer, inspect individual results and retry a failed lookup without repeating successful work.",
         "lessonId": "chat-tool-calls-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1835,7 +1835,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-tool-calls.mdx",
-        "description": "Display observed tool calls in React, group progress, decode a forecast and distinguish a confirmed write from an approval.",
+        "description": "Group tool calls behind a React answer, inspect their arguments and results, then decode a forecast or offer a retry.",
         "lessonId": "chat-tool-calls-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1856,7 +1856,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-template.mdx",
-        "description": "The ChatToolCallTemplateDirective that registers a per-tool-name template inside chat-tool-calls, including the wildcard catch-all name.",
+        "description": "Render a custom forecast for one Angular tool and choose how to display every other call with a wildcard template.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1876,7 +1876,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-activity-template.mdx",
-        "description": "The ChatActivityTemplateDirective replaces the reasoning pill and tool-call region of each assistant message with your own per-message activity renderer.",
+        "description": "Replace reasoning and tool activity above an Angular answer with a summary, individual steps or nested subagent cards.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1896,7 +1896,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-run-activity-template.mdx",
-        "description": "The ChatRunActivityTemplateDirective renders a chat run while it is active and has no assistant message, in place of the typing indicator.",
+        "description": "Replace the typing indicator in Angular while you wait for the first assistant message and hand off to per-message tool activity.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1916,7 +1916,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-interrupt-template.mdx",
-        "description": "The ChatInterruptTemplateDirective renders your approval card or other interrupt UI at the end of the chat transcript while an interrupt is pending.",
+        "description": "Place an approval card inside an Angular chat and collect one or several decisions before resuming the run.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1936,7 +1936,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-tool-call-card.mdx",
-        "description": "The ChatToolCallCardComponent status pill, its auto-expand rules and the one case where a user's manual toggle is discarded, plus the ToolCallInfo shape.",
+        "description": "Open one Angular tool call to inspect its ID, arguments, result or error and choose when the card starts expanded.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1956,7 +1956,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-subagent-card.mdx",
-        "description": "How the subagents example dispatches task calls to real subgraphs, and the AgentSubagent data the card reads to render each dispatch inline",
+        "description": "Match a child agent to its parent tool call, inspect the child’s transcript and follow a real delegation in Angular.",
         "lessonId": "chat-subagents-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1967,7 +1967,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-subagent-card.mdx",
-        "description": "Match a specialist’s answer to its parent tool call, display child sources and keep child text out of the main transcript.",
+        "description": "Place a specialist’s answer beside the call that started it, inspect child tools and keep the root transcript free of duplicates.",
         "lessonId": "chat-subagents-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -1988,7 +1988,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-debug.mdx",
-        "description": "How the debug example mounts the chat-debug panel against a multi-node LangGraph agent, plus the panel inputs, outputs, sidenav integration and bundle gate.",
+        "description": "Inspect Angular agent state and checkpoints, track down A2UI errors and connect the debug panel to a LangGraph thread.",
         "lessonId": "chat-debug-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1999,7 +1999,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-debug.mdx",
-        "description": "Inspect LangGraph checkpoints in React, compare two supplied states and connect a session to AG-UI DevTools during development.",
+        "description": "Inspect a saved checkpoint in React, compare it with the current state and connect a session to AG-UI DevTools.",
         "lessonId": "chat-debug-python-react",
         "apiEntrypointIds": [
           "react/chat",
@@ -2018,7 +2018,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/components/chat-select.mdx",
-        "description": "ChatSelectComponent renders its trigger in the host and portals its menu into a body-level overlay container, so panelClass is the styling seam.",
+        "description": "Add a model or trip pace picker to an Angular composer. Bind the selected value, navigate with the keyboard and style the overlay menu.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -2028,7 +2028,7 @@
       },
       "react": {
         "source": "react/chat/components/chat-select.mdx",
-        "description": "Let the traveler pick a model beside the draft, while your application decides what the choice means.",
+        "description": "Put a model picker beside the React draft, control the open menu and send the selection with the next question.",
         "apiEntrypointIds": [
           "react/chat"
         ],

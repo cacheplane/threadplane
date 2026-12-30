@@ -1,0 +1,36 @@
+tp-quickstart-chat trip-controls {
+  box-sizing: border-box;
+  padding: var(--tplane-chat-edge-pad) 0;
+}
+
+tp-quickstart-chat trip-controls > chat-message-list {
+  overflow-y: auto;
+}
+
+tp-quickstart-chat .trip-controls {
+  position: relative;
+}
+
+tp-quickstart-chat .trip-controls > .tp-scroll-bubble {
+  position: absolute;
+  bottom: var(--tplane-chat-edge-pad);
+  align-self: center;
+}
+
+tp-quickstart-chat .trip-selection {
+  display: block;
+  padding: 8px 12px 0;
+  font: 13px/1.5 var(--font-mono, monospace);
+  color: var(--tplane-chat-text-muted);
+}
+
+tp-quickstart-chat .trip-answer {
+  box-sizing: border-box;
+  height: 100%;
+  overflow-y: auto;
+  padding: var(--tplane-chat-edge-pad);
+}
+
+tp-quickstart-chat .trip-answer .tp-chat-error {
+  margin: var(--tplane-chat-edge-pad) 0 0;
+}

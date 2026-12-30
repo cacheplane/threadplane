@@ -16,7 +16,8 @@ async function start(host: HTMLElement) {
   // interrupt keyboard navigation between the layout controls.
   host.inert = true;
   const initial = readMode();
-  const switchMode = await mount(host, initial);
+  const variant = frame?.dataset.variant;
+  const switchMode = await mount(host, initial, variant);
   const releaseFocus = () =>
     requestAnimationFrame(() => {
       host.inert = false;
@@ -25,13 +26,13 @@ async function start(host: HTMLElement) {
   if (!frame) return;
   const update = () => {
     host.inert = true;
-    switchMode(readMode());
+    switchMode(readMode(), frame.dataset.variant);
     releaseFocus();
   };
   new MutationObserver(update).observe(frame, {
-    attributeFilter: ['data-layout'],
+    attributeFilter: ['data-layout', 'data-variant'],
   });
-  if (readMode() !== initial) update();
+  if (readMode() !== initial || frame.dataset.variant !== variant) update();
 }
 
 const host = document.getElementById('app');

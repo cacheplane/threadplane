@@ -1,97 +1,119 @@
 ---
-description: Bind an agent to an Angular chat window, customize message templates and add a thread sidebar. See inputs, outputs and examples.
+description: Start an Angular chat with a suggested question, show the message count and choose which parts of ChatComponent to customize.
 ---
 
 # ChatComponent for Angular
 
-`ChatComponent` is the all-in-one composition that provides a complete, styled chat interface. It combines message rendering, text input, typing indicator, error display, and an optional thread sidebar into a single component.
+Choose **Lunch in Portland**. Watch the greeting give way to the conversation. Send a follow-up and check the count in the header.
 
-<Callout type="info" title="No Tailwind required">
-`ChatComponent` ships with its own design tokens and component-scoped styles. No PostCSS config, no Tailwind setup, and no global stylesheet import is needed.
-</Callout>
+<ChatGuideDemo>
 
-**Selector:** `chat`
+<div data-view="welcome">
 
-**Import:**
-
-```typescript
-import { ChatComponent } from '@threadplane/angular/chat';
+```html {3-7} title="chat-page.component.ts · first question"
+<chat #chat [agent]="agent">
+  <chat-welcome-suggestion
+    chatWelcomeSuggestions
+    label="Lunch in Portland"
+    value="Where can we get lunch near Powell’s Books?"
+    (selected)="chat.submitMessage($event)"
+  />
+</chat>
 ```
 
-With an agent provided, bind it using `<chat [agent]="agent" />`. See the [complete Angular chat example](/chat#chat-starter) or learn how [streaming content is rendered](/docs/angular/chat/guides/streaming).
+The button shows the label. `selected` emits the full question. `submitMessage` sends it through the same agent as the composer.
 
-## When to Use It
+</div>
 
-Use `ChatComponent` when you want a fully functional chat UI with minimal setup. It handles:
+<div data-view="header">
 
-- Rendering human, AI, tool, and system messages with appropriate templates
-- Markdown rendering for AI messages
-- Auto-scrolling to new messages and streaming content
-- Typing indicator while the agent is running
-- Error banner for agent errors
-- Optional thread sidebar for multi-conversation support
-- Enter to send, Shift+Enter for newlines
+```html {2-4} title="chat-page.component.ts · header"
+<chat [agent]="agent">
+  <strong chatHeader>
+    Portland · {{ agent.messages().length }} messages
+  </strong>
+</chat>
+```
 
-If you need to customize the message layout, add components between sections, or build a fundamentally different chat layout, use the [primitives](/docs/angular/chat/getting-started/introduction#primitives) directly instead.
+The header reads the agent’s message signal. The count changes when a message arrives. Streaming more text into that message keeps the count steady.
 
-## Basic Usage
+</div>
 
-```typescript
-// app.config.ts
-import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
-import type { ApplicationConfig } from '@angular/core';
+</ChatGuideDemo>
 
-export const appConfig: ApplicationConfig = {
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'chat',
-        }),
-    }),
-  ],
-};
+## Send the first question
 
-// chat-page.component.ts
+Keep `provideAgent` from the [Angular quickstart](/docs/angular/chat/getting-started/quickstart). Give the parent a height so the transcript can scroll independently of the composer. `ChatComponent` includes its own styles.
+
+```ts {11-19} title="src/app/chat-page.component.ts"
 import { Component } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
-import { ChatComponent } from '@threadplane/angular/chat';
+import { ChatComponent, ChatWelcomeSuggestionComponent } from '@threadplane/angular/chat';
 
 @Component({
   selector: 'app-chat-page',
-  standalone: true,
-  imports: [ChatComponent],
+  imports: [ChatComponent, ChatWelcomeSuggestionComponent],
+  styles: ':host { display: block; height: 100dvh; }',
   template: `
-    <div style="height: 100vh;">
-      <chat [agent]="chatRef" />
-    </div>
+    <chat #chat [agent]="agent">
+      <chat-welcome-suggestion
+        chatWelcomeSuggestions
+        label="Lunch in Portland"
+        value="Where can we get lunch near Powell’s Books?"
+        (selected)="chat.submitMessage($event)"
+      />
+      <strong chatHeader>
+        Portland · {{ agent.messages().length }} messages
+      </strong>
+    </chat>
   `,
 })
 export class ChatPageComponent {
-  protected readonly chatRef = injectAgent();
+  readonly agent = injectAgent();
 }
 ```
 
-<Callout type="tip" title="Height is required">
-`ChatComponent` uses `height: 100%` with flex layout. Make sure its parent container has an explicit height, otherwise the component will collapse to zero height.
-</Callout>
+Want to let someone edit the question first? Put [suggestions above the input](/docs/angular/chat/concepts/primitives-vs-compositions) and write the selection to the draft.
+
+## What does ChatComponent handle?
+
+| When you | Chat |
+| --- | --- |
+| Send a message | Adds a user bubble and brings the new turn into view. Shift+Enter inserts a line break. |
+| Wait for a reply | Shows a typing indicator until the first assistant message. You can [replace it with run activity](/docs/angular/chat/components/chat-run-activity-template). |
+| Receive a tool call | Shows the call and result together on the assistant message. [Customize a single tool](/docs/angular/chat/components/chat-tool-call-template) or [the whole activity](/docs/angular/chat/components/chat-activity-template). |
+| Scroll up or use a control in an answer | Holds your place while the answer streams. Jump to the bottom to follow it again. |
+| Receive an interrupt | Renders your [interrupt template](/docs/angular/chat/components/chat-interrupt-template) at the end of the transcript if you provided one. |
+
+## Thread sidebar
+
+Pass `[threads]` and `[activeThreadId]` for a list beside the transcript. A row needs an `id`. Handle `(threadSelected)` by updating the same signal you pass to `provideAgent({ threadId })`. Changing the highlight alone leaves the session on its current thread.
+
+For projects, search, and a mobile drawer, use [ChatSidenavComponent](/docs/angular/chat/components/chat-sidenav) beside `<chat>`.
+
+## Generative UI
+
+| What arrives | What you add to `<chat>` |
+| --- | --- |
+| Markdown with [Answer UI blocks](/docs/angular/render/guides/answer-ui) | Enabled by default. Set `[answerUi]="false"` to show the block as code. |
+| A json-render spec | A [view registry](/docs/angular/chat/guides/generative-ui) in `[views]` or a lazy catalog in `[loadRender]`. Use `[store]` to share state across surfaces. |
+| A tool call | [Client tools](/docs/angular/chat/guides/client-tools) in `[clientTools]` for views, questions and browser functions. |
+
+### A2UI rendering
+
+Register [the A2UI renderer](/docs/angular/chat/a2ui/overview) on `[a2ui]`. Starting with `0.5.0-rc.1`, `a2uiRenderer()` from `@threadplane/angular/chat/a2ui` loads the Basic catalog when the first `---a2ui_JSON---` message arrives. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`. Without the renderer, the message appears as text.
 
 ## API
-
-Every input, output, and projection slot below is declared on `ChatComponent` itself.
 
 ### Inputs
 
 | Input | Type | Default | Description |
 |-------|------|---------|-------------|
-| `agent` | `Agent` | **Required** | The agent providing streaming state: the instance `injectAgent()` from `@threadplane/angular` returns, over any backend session. |
+| `agent` | `Agent` | **Required** | The agent returned by `injectAgent()`. |
 | `views` | `ViewRegistry \| undefined` | `undefined` | Map spec types and tool names to components with `views()` from `@threadplane/angular/chat`. |
 | `loadRender` | `() => Promise<ChatRenderCatalog>` | `undefined` | Load additional views, directives and functions on the first json-render message. |
 | `a2ui` | `ChatA2uiRenderer \| undefined` | `undefined` | Renders A2UI content: a message that starts with `---a2ui_JSON---`. Created with `a2uiRenderer()` from `@threadplane/angular/chat/a2ui`. Without it, that content shows as text, and the chat UI bundles none of the A2UI code. See [A2UI Rendering](#a2ui-rendering). |
-| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). They are on with no value. `false` shows them as code, and a registration changes the defaults. |
+| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). Enabled by default. `false` shows them as code, and a registration changes the defaults. |
 | `answerUiLabels` | `Partial<ChatAnswerUiInputs['labels']> \| undefined` | `undefined` | Replaces the English strings of Answer UI blocks. |
 | `clientTools` | `ClientToolRegistry \| undefined` | `undefined` | Client-declared `view` / `ask` / `function` tools the model may call. When set, the composition ships their catalog to the agent, runs `function` tools in the browser, and renders `view` / `ask` tools through the tool-views pipeline. See [Client Tools](/docs/angular/chat/guides/client-tools). |
 | `clientToolExecutionGuard` | `ClientToolExecutionGuard \| undefined` | `undefined` | Opt-in claim-before-execute guard. Takes a `threadId` and a `ClientToolExecutionStore` so a non-idempotent tool is not executed twice across reloads. |
@@ -101,6 +123,7 @@ Every input, output, and projection slot below is declared on `ChatComponent` it
 | `threads` | `Thread[]` | `[]` | Threads to display in the sidebar. Each thread must have an `id` property. |
 | `activeThreadId` | `string` | `''` | The ID of the currently active thread, used for highlighting in the sidebar. |
 | `welcomeDisabled` | `boolean` | `false` | When `true`, suppresses the welcome screen shown for an empty conversation. |
+| `conversationLabel` | `string` | `'Conversation'` | Accessible name of the scrolling transcript. Added in `0.5.0-rc.6`. |
 | `placeholder` | `string` | `'Type a message...'` | Placeholder shared by the welcome and transcript composers. |
 | `modelOptions` | `readonly ChatSelectOption[]` | `[]` | When non-empty, renders a `<chat-select>` model picker inside the input pill, wired to the two-way `selectedModel`. Leave empty to project your own `<chat-select chatInputModelSelect>`. |
 | `showModelPicker` | `boolean` | `true` | When `false`, hides the auto-rendered model picker even when `modelOptions` is non-empty. No effect on a consumer-projected `<chat-select>`. |
@@ -122,6 +145,7 @@ Every input, output, and projection slot below is declared on `ChatComponent` it
 | `edit` | `{ messageId: string; content: string }` | Emits when the edited run finishes, whatever its outcome; not for an edit the session refused. A refused edit opens the editor again with the text kept. Edit is shown only while the agent has an `edit` command. See [Edit and Versions](/docs/angular/chat/guides/edit-and-versions). |
 | `branchChange` | `string \| undefined` | Emits `agent.branch()` each time it changes, as after the user switches to another version of a turn. Not emitted for the initial value. Save it and pass it back as the LangGraph session's `branch` option to restore the same versions after a reload. |
 | `rate` | `{ messageIndex: number; rating: 'up' \| 'down' }` | Emits when the user rates an assistant message. |
+| `ratingChange` | `{ messageIndex: number; rating: 'up' \| 'down' \| null }` | Includes clearing a rating (`null`). Added in `0.5.0-rc.6`. |
 | `messageCopy` | `{ messageIndex: number; content: string }` | Emits when the user copies an assistant message. |
 | `toolRetry` | `ToolActivityInfo` | Emits the failed activity when a retry declared by `toolOutcome` is activated. The application owns what a retry does. |
 
@@ -129,17 +153,16 @@ Every input, output, and projection slot below is declared on `ChatComponent` it
 
 | Method | Description |
 |--------|-------------|
+| `submitMessage(text)` | Trims the question and submits a nonblank message when the agent can accept input. |
 | `clearThread()` | Clears local view state for a new thread: content classifiers and the `messageCount` / `inputSubmittedAt` lifecycle signals. `componentReady` and `firstMessageSent` stay set. |
 | `clearDraft()` | Clears the unsent text in the composer. |
 | `scrollToBottom()` | Scrolls the transcript to the bottom and re-pins it. |
 
 ### Projection slots
 
-`<chat>` accepts content on nine named slots.
-
 | Selector | Where it lands |
 |---|---|
-| `[chatWelcomeSuggestions]` | Suggestion chips under the welcome composer. Rendered only while the conversation is empty. |
+| `[chatWelcomeSuggestions]` | Suggestion chips under the welcome composer. Also available above the first message when the welcome screen is disabled. |
 | `[chatHeader]` | The header row above the message scroller. |
 | `ng-template[chatToolCallTemplate]` | Collected by `<chat>` and passed to each message's inner `<chat-tool-calls>`, so an `<ng-template chatToolCallTemplate="…">` replaces the default card for one tool name. |
 | `ng-template[chatActivityTemplate]` | A per-message activity renderer that replaces the reasoning pill and tool-call region of every assistant message. Takes precedence over `chatToolCallTemplate`. |
@@ -149,269 +172,13 @@ Every input, output, and projection slot below is declared on `ChatComponent` it
 | `[chatInputFooter]` | Help text under the composer. |
 | `[chatFooterStatus]` | A status line in the footer, below the composer. |
 
-### Thread Type
-
-```typescript
-type Thread = { id: string; [key: string]: unknown };
-```
-
-## Thread Sidebar
-
-When you pass a non-empty `threads` array, a sidebar appears on the left (hidden on mobile by default):
-
-```typescript
-@Component({
-  template: `
-    <chat
-      [agent]="chatRef"
-      [threads]="threads()"
-      [activeThreadId]="currentThreadId()"
-      (threadSelected)="onThreadSelected($event)"
-    />
-  `,
-})
-export class ChatWithThreadsComponent {
-  protected readonly chatRef = injectAgent();
-
-  threads = signal([
-    { id: 'thread-1' },
-    { id: 'thread-2' },
-    { id: 'thread-3' },
-  ]);
-
-  currentThreadId = signal('thread-1');
-
-  onThreadSelected(threadId: string) {
-    this.currentThreadId.set(threadId);
-    this.chatRef.switchThread(threadId);
-  }
-}
-```
-
-## Message Feedback Outputs
-
-Beyond `threadSelected`, `<chat>` emits three outputs for assistant-message feedback and regeneration. Each fires from the hover controls on an assistant message:
-
-```typescript
-@Component({
-  template: `
-    <chat
-      [agent]="chatRef"
-      (regenerate)="onRegenerate()"
-      (rate)="onRate($event)"
-      (messageCopy)="onCopy($event)"
-    />
-  `,
-})
-export class ChatWithFeedbackComponent {
-  protected readonly chatRef = injectAgent();
-
-  // (regenerate) emits void — <chat> has already called agent.regenerate(message.id).
-  onRegenerate() {
-    console.log('user requested regeneration');
-  }
-
-  // (rate) payload: { messageIndex, rating }
-  onRate(event: { messageIndex: number; rating: 'up' | 'down' }) {
-    console.log(`message ${event.messageIndex} rated ${event.rating}`);
-  }
-
-  // (messageCopy) payload: { messageIndex, content }
-  onCopy(event: { messageIndex: number; content: string }) {
-    console.log(`copied message ${event.messageIndex}`, event.content);
-  }
-}
-```
-
-## Message Templates
-
-`ChatComponent` registers a `chatMessageTemplate` for each of the four message types:
-
-| Type | What it renders |
-|------|-----------------|
-| `human` | Right-aligned filled bubble carrying the message text. |
-| `ai` | Left-aligned, no bubble. Reasoning pill, tool-call cards, tool views, streaming markdown, generative-UI and A2UI surfaces, and the hover feedback controls. |
-| `tool` | Nothing. Tool results surface through the assistant message's tool-call cards and through [`<chat-trace>`](/docs/angular/chat/components/chat-trace). |
-| `system` | Plain left-aligned text with no bubble and no extra chrome. |
-
-## Generative UI
-
-When you pass a `[views]` registry, the component auto-detects JSON specs in AI messages and renders them as Angular components:
-
-```html
-<chat [agent]="chatRef" [views]="myViews" />
-```
-
-```typescript
-import { views } from '@threadplane/angular/chat';
-import { WeatherCardComponent } from './weather-card.component';
-
-const myViews = views({
-  weather_card: WeatherCardComponent,
-});
-```
-
-AI messages containing JSON are parsed character-by-character as tokens stream. Components render incrementally — string props grow visibly as tokens arrive. See the [Generative UI guide](/docs/angular/chat/guides/generative-ui) for full setup.
-
-### Loading a catalog on demand
-
-Chat loads the json-render engine when it has a spec to display. To defer your own components too, pass a stable callback such as `readonly loadDashboard = () => import('./dashboard')` to `[loadRender]`. The module exports a `views` map and optional `directives` and `functions`. See the [dashboard example](/docs/angular/chat/guides/generative-ui#the-view-registry-and-the-shared-store).
-
-### Interactive specs and `[store]`
-
-A **`StateStore`** is the shared reactive state that interactive generative-UI specs read from and write to. When a spec uses `$state` / `$bindState` prop expressions — for forms, selections, toggles — those bindings resolve against the store you pass via `[store]`. Read-only specs (a weather card, a chart) do not need one; reach for `[store]` only when a spec is interactive, or when several surfaces must share live values. Create it with `signalStateStore()` from `@threadplane/angular/chat`.
-
-```typescript
-import { Component } from '@angular/core';
-import { injectAgent } from '@threadplane/angular';
-import { ChatComponent, signalStateStore } from '@threadplane/angular/chat';
-
-@Component({
-  selector: 'app-interactive-chat',
-  standalone: true,
-  imports: [ChatComponent],
-  template: `<chat [agent]="chatRef" [views]="myViews" [store]="store" />`,
-})
-export class InteractiveChatComponent {
-  protected readonly chatRef = injectAgent();
-  protected readonly myViews = myViews;
-  protected readonly store = signalStateStore({ selectedItem: null });
-}
-```
-
-`signalStateStore()` is the exported factory; the `StateStore` type itself comes from `@json-render/core`, which Threadplane does not re-export. See [The view registry and the shared store](/docs/angular/chat/guides/generative-ui#the-view-registry-and-the-shared-store) in the Generative UI guide for the full binding model.
-
-## A2UI Rendering
-
-Starting with `0.5.0-rc.1`, the Chat entry point loads the Basic renderer on the first message prefixed with `---a2ui_JSON---`. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`. See [A2UI in Angular Chat](/docs/angular/chat/a2ui/overview) for capability negotiation.
-
-```typescript
-import { ChatComponent } from '@threadplane/angular/chat';
-import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
-
-a2ui = a2uiRenderer();
-```
-
-```html
-<chat [agent]="chatRef" [a2ui]="a2ui" />
-```
-
-Without `[a2ui]`, A2UI content shows as its source text, and the chat UI bundles none of the A2UI code. `[views]` does not enable A2UI; it is the json-render view registry.
-
-The basic catalog currently maps 18 component types: Text, Image, Icon, Divider, Row, Column, Card, List, Button, TextField, CheckBox, ChoicePicker, DateTimeInput, Slider, Tabs, Modal, Video, and AudioPlayer.
-
-A2UI surfaces support two-way data binding, button actions, template expansion over collections, and validation. See the [A2UI guide](/docs/angular/chat/a2ui/overview) for details.
-
-## Auto-Scroll Behavior
-
-The component tracks message count and run status to auto-scroll. Every scroll is an instant `scrollTop` assignment — a smooth animation per streamed token would queue overlapping animations and read as jerky.
-
-- **Your new turn**: sending a message, retrying it or regenerating an answer jumps to the bottom and re-pins the view, also after you scrolled up.
-- **Streaming updates**: jump to the bottom only while the view is pinned, meaning the scroller sits within 150px of the bottom.
-- **User scrolled up**: unpins the view, so streaming no longer moves the scroller. A scroll-to-bottom bubble appears in the footer to re-pin it.
-- **Control in use**: pressing or focusing a control in a message, or selecting text there, unpins the view when more text arrives, so a slider or field stays where it is. The bubble, a scroll to the bottom or your next message re-pins it. Going to the composer before more text arrives keeps the view pinned. A run that starts by itself does not take a slider or field away from the person using it; the button that started a run lets go.
-- **Run activity and interrupt regions**: the regions rendered by `chatRunActivityTemplate` and `chatInterruptTemplate` are followed too. When one appears or changes size while the view is pinned, the scroller jumps to the bottom.
-
-## Message Pattern
-
-`ChatComponent` renders messages using an asymmetric pattern:
-
-- **User messages** — right-aligned filled bubble using `--tplane-chat-primary` background and `--tplane-chat-on-primary` text
-- **Assistant messages** — inline (no bubble), left-aligned, with hover controls (copy, thumbs up/down) that appear on pointer-over
-
-## Styling
-
-Override any CSS custom property on the `chat` element or a parent. See the [Theming guide](/docs/angular/chat/guides/theming) for the full `--tplane-chat-*` token reference.
-
-```css
-/* Example: brand color override */
-chat {
-  --tplane-chat-primary: #2563eb;
-  --tplane-chat-on-primary: #ffffff;
-}
-```
-
-## Included Primitives
-
-Under the hood, `ChatComponent` composes these primitives:
-
-- `ChatMessageListComponent` with `MessageTemplateDirective` for message rendering
-- `ChatInputComponent` for text input (with `submitOnEnter` and a placeholder)
-- `ChatTypingIndicatorComponent` for the animated typing dots
-- `ChatErrorComponent` for error display
-- `ChatThreadListComponent` for the sidebar
-- `ChatStreamingMdComponent`, `ChatReasoningComponent`, `ChatToolCallsComponent`, and `ChatToolViewsComponent` inside the assistant template
-
-Interrupts are not part of this list. `<chat>` renders no interrupt UI of its own. Project a [`chatInterruptTemplate`](/docs/angular/chat/components/chat-interrupt-template) to place it in the transcript, or compose [`<chat-interrupt-panel>`](/docs/angular/chat/components/chat-interrupt-panel) alongside `<chat>`.
-
-## Reasoning
-
-When a model emits reasoning content (gpt-5 / o-series with `reasoning` blocks, Anthropic with `thinking` blocks, or any AG-UI agent emitting `REASONING_MESSAGE_*` events), the session populates `Message.reasoning` and, when it measured the reasoning, `Message.reasoningDurationMs`. The `<chat>` composition automatically renders [`<chat-reasoning>`](/docs/angular/chat/components/chat-reasoning) above the assistant response. No configuration required.
-
-While reasoning is streaming, the pill shows "Thinking…" with a pulse dot and the body auto-expands so the user sees content arrive in real time. Once response text or a tool call begins, the pill collapses to "Thought for Ns" (e.g. "Thought for 4s"). A later reasoning step that follows a tool call joins the same pill, which shows "Thinking…" again without expanding. Reasoning that follows response text in the same turn gets a pill of its own below that text.
-
-## Tool-call templates
-
-Project a `<ng-template chatToolCallTemplate="…">` directly into `<chat>` to replace the default card UX for a specific tool name. The composition collects the template and passes it to each message's inner [`<chat-tool-calls>`](/docs/angular/chat/components/chat-tool-calls). Place the template as a direct child of `<chat>`; one nested inside another element is not collected.
-
-```html
-<chat [agent]="agent">
-  <ng-template chatToolCallTemplate="generate_image" let-call let-status="status">
-    <my-image-card
-      [prompt]="call.args.prompt"
-      [imageUrl]="resultOf(call)"
-      [status]="status"
-    />
-  </ng-template>
-</chat>
-```
-
-`resultOf` is a component field set to `toolCallResult` from `@threadplane/angular/chat`: a `ToolCall` has `result` only once it is `complete`. A `chatToolCallTemplate="*"` wildcard catches any unmapped tool name. See [chatToolCallTemplate](/docs/angular/chat/components/chat-tool-call-template) for the directive reference.
-
-## Activity template
-
-To render a message's activity as one unit instead of per tool call, project an `<ng-template chatActivityTemplate>`. It replaces the reasoning pill and the tool-call region of every assistant message and receives the message, its index, its tool calls, its subagents, and the agent. Markdown, tool views, generative UI, and message actions still render.
-
-```html
-<chat [agent]="agent">
-  <ng-template chatActivityTemplate let-message let-toolCalls="toolCalls" let-subagents="subagents">
-    <my-turn-activity [message]="message" [steps]="toolCalls" [subagents]="subagents" />
-  </ng-template>
-</chat>
-```
-
-The activity template takes precedence over any projected `chatToolCallTemplate`. See [chatActivityTemplate](/docs/angular/chat/components/chat-activity-template) for the context reference.
-
-## Showing a run before its first message
-
-A run can spend a long time in its first model call before any text or tool call arrives. Until the first assistant message exists, the per-message activity template has nothing to render into, so the transcript shows only the typing indicator. To render the run itself in that window, project an `<ng-template chatRunActivityTemplate>`:
-
-```html
-<chat [agent]="agent">
-  <ng-template chatActivityTemplate let-message let-toolCalls="toolCalls">
-    <my-turn-activity [message]="message" [steps]="toolCalls" />
-  </ng-template>
-  <ng-template chatRunActivityTemplate let-agent>
-    <my-turn-activity [agent]="agent" />
-  </ng-template>
-</chat>
-```
-
-The run template renders after the last message while `agent.status()` is `'running'` and the current run, every message after the last user message, has no assistant message. It replaces the typing indicator only in that window. When the first assistant message arrives, the run template stops rendering and the per-message `chatActivityTemplate` takes over, so a host that renders turn-level activity uses the two together and shows one continuous activity. See [chatRunActivityTemplate](/docs/angular/chat/components/chat-run-activity-template) for the context reference.
-
-## Interrupt template
-
-To place approval cards in the conversation instead of beside it, project an `<ng-template chatInterruptTemplate>`. It renders at the end of the transcript, after any run activity, while the agent has a pending interrupt:
-
-```html
-<chat [agent]="agent">
-  <ng-template chatInterruptTemplate let-agent let-interrupt="interrupt">
-    <my-approval-card
-      [request]="interrupt.value"
-      (decide)="agent.resume?.([{ interruptId: interrupt.id, status: 'resolved', value: $event }])"
-    />
-  </ng-template>
-</chat>
-```
-
-With no pending interrupt, or no template, nothing renders. See [chatInterruptTemplate](/docs/angular/chat/components/chat-interrupt-template) for the context reference.
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatInputComponent" href="/docs/angular/chat/components/chat-input">
+    Control when Enter sends a message.
+  </Card>
+  <Card title="Layout modes" href="/docs/angular/chat/guides/layout-modes">
+    Open the conversation over the itinerary or beside it.
+  </Card>
+</CardGroup>

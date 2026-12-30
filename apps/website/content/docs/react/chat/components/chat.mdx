@@ -1,76 +1,116 @@
 ---
 title: Chat
-description: Add a greeting, suggested question, message actions and a model picker to a provider-backed React chat.
+description: Start a React conversation with a suggested question, add a live message count and connect the composer to your session.
 ---
 
 # Chat
 
-Let's give someone planning a trip a question they can ask with one click.
+Choose **Lunch in Portland**. Watch the greeting give way to the conversation. Send a follow-up and check the count in the header.
 
-## How do I add a greeting?
+<ChatGuideDemo>
 
-Place `TripChat` inside the [quickstart's AgentProvider](/docs/react/chat/getting-started/quickstart).
-The provider supplies both `Chat` and `useAgentSession()` with the same session.
+<div data-view="welcome">
 
-~~~tsx
-import { useState } from 'react';
-import { useAgentSession } from '@threadplane/react';
+```jsx {3-9} title="TripChat.tsx · first question"
+<Chat
+  welcome={{
+    suggestions: (
+      <WelcomeSuggestion
+        label="Lunch in Portland"
+        value="Where can we get lunch near Powell’s Books?"
+        onSelect={ask}
+      />
+    ),
+  }}
+/>
+```
+
+The button shows the label. `ask` receives the full question. You decide whether to send it or put it in the [draft](/docs/react/chat/concepts/primitives-vs-compositions).
+
+</div>
+
+<div data-view="header">
+
+```tsx {5-6,10} title="TripChat.tsx"
+import { useAgent, useAgentSession } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+
+export function TripChat() {
+  const session = useAgentSession();
+  const { messages } = useAgent(session);
+  return (
+    <Chat
+      header={
+        <strong>Portland · {messages.length} messages</strong>
+      }
+    />
+  );
+}
+```
+
+`useAgent` subscribes to the same session as `Chat`. The count changes when a message arrives. Streaming more text into that message keeps the count steady.
+
+</div>
+
+</ChatGuideDemo>
+
+## Send the first question
+
+Keep the [quickstart’s AgentProvider](/docs/react/chat/getting-started/quickstart) around `TripChat`. Give the chat a height so the transcript can scroll independently of the composer.
+
+```tsx {10-12,18-24} title="src/TripChat.tsx"
+import { useAgent, useAgentSession } from '@threadplane/react';
 import { Chat, WelcomeSuggestion } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
 export function TripChat() {
   const session = useAgentSession();
-  const [model, setModel] = useState('fast');
-  const [notice, setNotice] = useState('');
+  const { messages } = useAgent(session);
+
+  function ask(question: string) {
+    void session.submit(question).catch(() => {
+      // Chat displays the session error.
+    });
+  }
+
   return (
-    <Chat
-      header={<h2>My itinerary</h2>}
-      welcome={{
-        title: <h2>Where would you like to go?</h2>,
-        suggestions: <WelcomeSuggestion
-          label="A weekend in Portland"
-          value="Plan a weekend in Portland."
-          onSelect={question => {
-            setNotice('');
-            void session.submit(question).catch(() => setNotice('Unable to send the question.'));
-          }}
-        />,
-      }}
-      label="Trip message"
-      placeholder="Ask about your trip…"
-      messageActions
-      runStatus
-      modelPicker={{
-        options: [{ value: 'fast', label: 'Fast' }, { value: 'detail', label: 'Detailed' }],
-        value: model,
-        onValueChange: setModel,
-      }}
-      inputFooter={<span role="status">{notice}</span>}
-    />
+    <main style={{ height: '100dvh' }}>
+      <Chat
+        welcome={{
+          suggestions: (
+            <WelcomeSuggestion
+              label="Lunch in Portland"
+              value="Where can we get lunch near Powell’s Books?"
+              onSelect={ask}
+            />
+          ),
+        }}
+        header={<strong>Portland · {messages.length} messages</strong>}
+        messageActions
+        runStatus
+      />
+    </main>
   );
 }
-~~~
+```
 
-Try typing a few words, then choose **A weekend in Portland**.
-`WelcomeSuggestion` passes its exact value to our handler.
-The greeting gives way to the header and the draft stays in place.
-`welcome={true}` gives you the default greeting, **How can I help?**
-
-The model picker updates local state.
-Changing it alone won't change the request.
-See [Select](/docs/react/chat/components/chat-select) for sending the choice to your graph.
+Type a draft before choosing the suggestion. Submitting through the session leaves the draft in the composer. For a greeting without suggestions, pass `welcome`. Set `welcome.title` to change **How can I help?**
 
 ## What does Chat handle for me?
 
-- `Chat` observes the session, prepares [message rows](/docs/react/chat/concepts/message-model) and follows new text while you're at the bottom. Sending a message, retrying it or regenerating an answer brings the new turn into view. A control you are using in a message stays where it is, and **Scroll to latest** takes you back.
-- The composer trims a nonblank draft before calling `submit`. You can type another question while the response streams or choose **Stop**.
-- `runStatus` announces completion and leaves a stopped response labeled. A [ChatError](/docs/react/chat/components/chat-error) displays classified failures.
-- `messageActions` enables Copy and, on sessions that support them, [Edit and Regenerate](/docs/react/chat/guides/edit-and-versions). Supply an object with `onRate` to collect ratings.
+| When you | Chat |
+| --- | --- |
+| Send a message | Trims a nonblank draft, submits it and brings the new turn into view. |
+| Wait for a reply | Follows [new text](/docs/react/chat/concepts/message-model) at the bottom. You can type a follow-up or choose **Stop**. |
+| Scroll up or use a control in the answer | Holds your place. [Scroll to latest](/docs/react/chat/components/scroll-bubble) takes you back. |
+| Enable `runStatus` | Announces completion and labels a stopped reply. [ChatError](/docs/react/chat/components/chat-error) displays classified failures. |
+| Enable `messageActions` | Adds Copy and, on supported sessions, [Edit and Regenerate](/docs/react/chat/guides/edit-and-versions). Supply `{ onRate }` to collect ratings. |
 
 ## Where do my controls go?
 
 | If you need | Use |
 | --- | --- |
+| A model picker | `modelPicker` and [Select](/docs/react/chat/components/chat-select). Send the value with the next request. |
 | A notice or a list of files above the draft | `inputBanner` or `inputAttachments` |
 | A control before or after the draft | `inputLeading` or `inputTrailing` |
 | A progress label below it | `inputFooter` and [useChatLifecycle](/docs/react/chat/guides/lifecycle) |
@@ -91,4 +131,13 @@ The provider keeps its object stable across thread changes.
 `Chat` manages its own message projection unless you pass `content`, in which case you dispose it.
 Your app also disposes an explicit session.
 
-If you need to approve each draft before clearing it, try [composing the primitives](/docs/react/chat/concepts/primitives-vs-compositions).
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatInput" href="/docs/react/chat/components/chat-input">
+    Control when Enter sends a message.
+  </Card>
+  <Card title="Layout modes" href="/docs/react/chat/guides/layout-modes">
+    Open the conversation over the itinerary or beside it.
+  </Card>
+</CardGroup>

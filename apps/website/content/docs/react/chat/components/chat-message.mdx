@@ -1,17 +1,116 @@
 ---
 title: ChatMessage
-description: Give each React message a speaker, add controls around the answer and preserve the streaming caret in custom rows.
+description: Render a React message with a speaker, a streaming caret and a Copy action that appears when the answer finishes.
 ---
 
 # ChatMessage
 
-Let's add a Copy button to an answer and then render an entire conversation with the same article structure.
+Look at the end of the reply. Switch to **With actions** and copy the finished answer. Both states use the same message component.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="streaming">
+
+```tsx {7-8} title="GuideAnswer.tsx"
+import { ChatMessage } from '@threadplane/react/chat';
+
+export function GuideAnswer() {
+  return (
+    <ChatMessage role="assistant"
+      speaker="Guide" label="Guide answer"
+      current
+      streaming>
+      Try the Midtown Beer Garden
+    </ChatMessage>
+  );
+}
+```
+
+The caret appears only on a current, streaming assistant reply. It’s decorative, so copying the text leaves it behind.
+
+</div>
+
+<div data-view="actions">
+
+```jsx {4-8} title="GuideAnswer.tsx · controls"
+<ChatMessage role="assistant" current
+  speaker="Guide" label="Guide answer"
+  controls={
+    <MessageActions actions={[{
+      id: 'copy',
+      label: feedback,
+      onSelect: copy,
+    }]} />
+  }>
+  {answer}
+</ChatMessage>
+```
+
+`MessageActions` renders a named group of buttons. `copy` writes the answer to the clipboard and updates the label.
+
+</div>
+
+</ChatGuideDemo>
+
+## What belongs inside the article?
+
+| Prop | What it does |
+| --- | --- |
+| `speaker` | Identifies the author to screen readers. Use an empty string to omit it. |
+| `label` | Names the article. Defaults to the role followed by “message”. |
+| `beforeContent` | Place [reasoning](/docs/react/chat/components/chat-reasoning) before the answer. |
+| `children` | The message body. `dir="auto"` lets its text choose the reading direction. |
+| `afterContent` | Put [sources](/docs/react/chat/guides/markdown) below the answer. |
+| `controls` | Add actions after the content. |
+
+<details className="chat-starter">
+<summary>Copy a finished answer and report the result</summary>
+
+```tsx title="GuideAnswer.tsx"
+import { useState } from 'react';
+import { ChatMessage, MessageActions } from '@threadplane/react/chat';
+
+export function GuideAnswer({ answer }: { answer: string }) {
+  const [feedback, setFeedback] = useState('Copy answer');
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(answer);
+      setFeedback('Copied');
+    } catch {
+      setFeedback('Copy failed. Try again');
+    }
+  }
+  return (
+    <ChatMessage role="assistant" current
+      speaker="Guide" label="Guide answer"
+      controls={
+        <MessageActions actions={[{
+          id: 'copy',
+          label: feedback,
+          onSelect: copy,
+        }]} />
+      }>
+      {answer}
+    </ChatMessage>
+  );
+}
+```
+
+Use `iconOnly: true` with an icon to hide its label visually. Keep a descriptive `label` for assistive technology. To add ratings to the default [Chat](/docs/react/chat/components/chat), pass `messageActions.onRate`.
+
+</details>
+
+## Why pass the previous role?
+
+`prevRole` lets the stylesheet space a user question after an assistant reply, even when wrappers separate the articles. `current` marks the last visible row. Keep message IDs and component types stable so focus stays on an earlier button as the next reply arrives.
+
+<details className="chat-starter">
+<summary>Render a transcript with reasoning, Markdown and citations</summary>
+
+```tsx title="CustomTranscript.tsx"
 import type { MessageRow } from '@threadplane/content/messages';
 import {
   ChatMessage,
-  MessageActions,
   MessageList,
   Reasoning,
   Citations,
@@ -20,42 +119,6 @@ import {
 import { Markdown } from '@threadplane/react/markdown';
 import '@threadplane/react/chat/styles.css';
 
-export function StandaloneMessage({ onCopy, copyPending = false }: {
-  readonly onCopy: () => void;
-  readonly copyPending?: boolean;
-}) {
-  return (
-    <ChatMessage
-      role="assistant"
-      speaker="Guide"
-      label="Guide answer"
-      beforeContent={<p>Message context</p>}
-      afterContent={<aside aria-label="Sources">Source details</aside>}
-      controls={
-        <MessageActions
-          disabled={copyPending}
-          actions={[{
-            id: 'copy',
-            label: 'Copy answer',
-            onSelect: onCopy,
-            iconOnly: true,
-            icon: (
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none"
-                stroke="currentColor" strokeWidth="2" aria-hidden="true" focusable="false">
-                <rect x="9" y="9" width="11" height="11" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h10" />
-              </svg>
-            ),
-          }]}
-        />
-      }
-    >
-      <p>שלום עולם — content chooses its own direction.</p>
-    </ChatMessage>
-  );
-}
-
-// Stable renderer: the parent retains content parsing and action ownership.
 const renderMessage = (row: MessageRow, context: MessageListRowContext) => (
   <ChatMessage
     role={row.role}
@@ -95,29 +158,17 @@ export function CustomTranscript({
 }) {
   return <MessageList rows={rows} renderMessage={renderMessage} />;
 }
-~~~
+```
 
-## What belongs inside the article?
+</details>
 
-`speaker` identifies the author and `label` names the article.
-The body uses `dir="auto"` so text can choose its reading direction.
-`beforeContent` and `afterContent` give you room for [reasoning](/docs/react/chat/components/chat-reasoning) and [sources](/docs/react/chat/guides/markdown).
-`controls` comes last.
+## What’s next?
 
-The first example supplies a named icon button with `MessageActions`.
-Your handler copies the answer and reports the result.
-To collect feedback, add `MessageRating` or use `messageActions.onRate` on the default [Chat](/docs/react/chat/components/chat).
-
-## Why pass the previous role?
-
-A wrapper between articles can break adjacent-sibling CSS rules.
-Passing `prevRole` lets the stylesheet put space between an assistant reply and the next user message.
-`current` says which row comes last.
-Only a current assistant with `streaming` set gets the decorative caret.
-
-Try the custom renderer with the stylesheet, then remove the CSS import.
-Check the article names and tab to Copy in both versions.
-Send another question while you're focused on an earlier control.
-Keep its message ID and component type stable so React can preserve focus as new text arrives.
-
-For built-in tool grouping, try [customizing one part of the row](/docs/react/chat/guides/render-props) instead of replacing it.
+<CardGroup cols={2}>
+  <Card title="Render the transcript" href="/docs/react/chat/components/chat-message-list">
+    Project a session into rows and keep their identities stable.
+  </Card>
+  <Card title="Change one tool result" href="/docs/react/chat/guides/render-props">
+    Keep the built-in message and replace the result with a card.
+  </Card>
+</CardGroup>

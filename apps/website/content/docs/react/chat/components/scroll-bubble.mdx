@@ -1,15 +1,57 @@
 ---
 title: ScrollBubble
-description: Let someone reading an earlier message return to the latest reply and move keyboard focus back into the transcript.
+description: Add a jump to the latest React reply. Restore keyboard focus and follow new text while the answer streams.
 ---
 
 # ScrollBubble
 
-Scroll up while an answer's streaming.
-[MessageList](/docs/react/chat/components/chat-message-list) stops following the latest text so you can finish reading.
-Let's add a way back.
+You’re reading the first question in a longer trip plan. Press the three dots to jump to the newest reply. Scroll back up, switch to **Idle** and try the arrow.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="streaming">
+
+```jsx {3,5-6} title="Transcript.tsx · scroll control"
+controls.pinned ? null : (
+  <ScrollBubble
+    mode="streaming"
+    onClick={() => {
+      controls.scrollToLatest();
+      controls.focus();
+    }}
+  />
+)
+```
+
+The dots tell you the reply is still coming in. The button reads **Scroll to latest, response in progress**.
+
+</div>
+
+<div data-view="idle">
+
+```jsx {3,5-6} title="Transcript.tsx · scroll control"
+controls.pinned ? null : (
+  <ScrollBubble
+    mode="idle"
+    onClick={() => {
+      controls.scrollToLatest();
+      controls.focus();
+    }}
+  />
+)
+```
+
+The arrow means the reply has finished. The button reads **Scroll to latest** and disappears when the list follows the last row.
+
+</div>
+
+</ChatGuideDemo>
+
+## Add the button to MessageList
+
+Give [MessageList](/docs/react/chat/components/chat-message-list) room to scroll and a bounded height. `renderScrollControl` receives the list’s position and the two methods the button needs.
+
+```tsx {19-28} title="Transcript.tsx"
 import type { MessageRow } from '@threadplane/content/messages';
 import {
   MessageList,
@@ -26,47 +68,59 @@ export function Transcript({
   readonly mode: ScrollBubbleMode;
 }) {
   return (
-    <MessageList
-      rows={rows}
-      renderScrollControl={(controls) =>
-        controls.pinned ? null : (
-          <ScrollBubble
-            mode={mode}
-            onClick={() => {
-              controls.scrollToLatest();
-              controls.focus();
-            }}
-          />
-        )
-      }
-    />
+    <section className="transcript">
+      <MessageList
+        rows={rows}
+        renderScrollControl={(controls) =>
+          controls.pinned ? null : (
+            <ScrollBubble
+              mode={mode}
+              onClick={() => {
+                controls.scrollToLatest();
+                controls.focus();
+              }}
+            />
+          )
+        }
+      />
+    </section>
   );
 }
+```
 
-export function LatestAction({ onLatest }: { readonly onLatest: () => void }) {
-  return <ScrollBubble mode="idle" onClick={onLatest} />;
+A standalone list places the control after the scrolling region. Position it over the transcript so showing the button leaves the messages in place.
+
+```css title="transcript.css"
+.transcript {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(70dvh, 36rem);
 }
-~~~
+.transcript > .tp-scroll-bubble {
+  position: absolute;
+  bottom: 1rem;
+  align-self: center;
+}
+```
 
 ## Why call both methods?
 
-`scrollToLatest()` pins the list to the bottom.
-Once pinned, the button disappears.
-Calling `focus()` returns keyboard focus to the transcript without scrolling the surrounding page.
-New tokens alone won't move focus.
+`scrollToLatest()` pins the list to the bottom. The button disappears, so `focus()` returns keyboard focus to the transcript without scrolling the surrounding page. Try tabbing to the button and pressing Enter.
 
-Give the list a constrained height and leave room for the button after the scrolling region.
-Scrolling back within 32 pixels of the bottom also restores following.
+Scrolling within 32 pixels of the bottom restores following too. New tokens alone won’t move keyboard focus.
 
 ## How do I describe the action?
 
-Pass `mode="streaming"` while the response is running and `"idle"` afterward.
-The button reads **Scroll to latest**.
-During streaming its accessible name also says **response in progress**.
-A custom `label` replaces both names.
-Use `disabled` to prevent activation.
+Pass `mode="streaming"` while the response is running and `"idle"` afterward. Set `label` for a visible text label that replaces the default accessible name. Use `disabled` to prevent activation.
 
-Try scrolling away, waiting for more text and tabbing to the button.
-Press Enter and check that the transcript has focus.
-The default [Chat](/docs/react/chat/components/chat) already includes this behavior.
-It floats the button over the transcript, so the messages stay where they are when it appears or disappears.
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Use the built-in control" href="/docs/react/chat/components/chat">
+    Let Chat manage the button and the transcript.
+  </Card>
+  <Card title="Show the wait" href="/docs/react/chat/components/typing-indicator">
+    Signal when the first word is still on its way.
+  </Card>
+</CardGroup>

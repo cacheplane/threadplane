@@ -10,6 +10,7 @@ import {
 import { RotateCcw } from 'lucide-react';
 import type { ChatGuide } from '../../../lib/chat-guides';
 import { ConversationPreview } from '../quickstart/QuickstartChat';
+import { LayoutFrame } from './ChatLayoutDemo';
 import '../../../styles/chat-overview.css';
 import '../../../styles/chat-guide-demo.css';
 
@@ -26,6 +27,7 @@ export function ChatGuideDemo({
 }) {
   const name = useId();
   const renderProps = guide.group === 'props';
+  const panel = guide.group === 'panels';
   const replay = !decision && (renderProps || guide.slug === 'streaming');
   const [selected, select] = useState(
     renderProps ? 'result' : guide.options[0][0]
@@ -40,11 +42,17 @@ export function ChatGuideDemo({
       );
   return (
     <div
-      className={children ? undefined : 'chat-local-run'}
+      className={
+        children ? undefined : panel ? 'chat-layout-run' : 'chat-local-run'
+      }
       data-quickstart="chat"
     >
       <figure
-        className="chat-overview chat-guide-demo"
+        className={
+          panel
+            ? 'chat-overview chat-layout-demo chat-guide-demo'
+            : 'chat-overview chat-guide-demo'
+        }
         data-guide={guide.slug}
         aria-label={
           decision
@@ -86,17 +94,29 @@ export function ChatGuideDemo({
             </button>
           )}
         </div>
-        <div className="qs-example">
-          <div className="qs-conversation">
-            <ConversationPreview
+        {panel ? (
+          <>
+            <LayoutFrame
               framework={framework}
+              mode={guide.slug.slice('chat-'.length)}
+              variant={selected}
               generation={generation}
-              guide={guide}
-              variant={decision ? 'decision' : selected}
             />
+            {snippet && <div className="chat-layout-source">{snippet}</div>}
+          </>
+        ) : (
+          <div className="qs-example">
+            <div className="qs-conversation">
+              <ConversationPreview
+                framework={framework}
+                generation={generation}
+                guide={guide}
+                variant={decision ? 'decision' : selected}
+              />
+            </div>
+            {snippet}
           </div>
-          {snippet}
-        </div>
+        )}
       </figure>
     </div>
   );

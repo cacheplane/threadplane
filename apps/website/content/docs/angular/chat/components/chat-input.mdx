@@ -1,147 +1,137 @@
 ---
-description: How the input example wires chat-input to a streaming agent, plus the component inputs, outputs, keyboard handling, projection slots and styling hooks.
+description: Send an Angular chat message, stop a reply and keep the next draft editable. Customize Enter, project controls and follow a submission into LangGraph.
 ---
 
 # ChatInputComponent
 
-`ChatInputComponent` is the text input primitive for sending messages to an agent. It renders a pill containing a textarea and one button, submits the trimmed text to the agent it is bound to, and swaps the send button for a stop button while a response streams. The running example puts it under a live conversation with a panel that prints the agent status beside it, so every state this page describes is visible while you type.
+Type **How do I get there?** and press Enter. While the directions stream, start typing **What time should I go?** You can stop the answer without losing the draft.
 
-## What the demo does
+<ChatGuideDemo>
 
-The Run tab shows a conversation on the left and an Input State panel on the right. The input sits in a strip under the messages with the placeholder "Ask an aviation question…", and the agent behind it is an aviation assistant whose mock dataset covers ten United States airports and four airlines.
+<div data-view="send">
 
-Ask it something like which airlines fly out of SFO, and watch the panel: Stream Status reads `running` and Is Loading reads `true` while the answer streams, and the send button turns into a stop button for as long as that lasts. Press Shift and Enter together to add a second line before sending, which is the other half of the keyboard contract below.
+```ts {9-11} title="trip-input.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatInputComponent } from '@threadplane/angular/chat';
 
-## How it is built
-
-Three files carry the example: the graph that streams the answer, the provider that points Angular at it, and the component that mounts the input. The input itself is one element with an agent and a placeholder.
-
-### The streaming graph
-
-The backend is a two-node graph. `generate` reads the capability's prompt file, prepends it as a system message, and awaits a model constructed with `streaming=True`, which is what keeps the agent loading long enough to watch the button swap. `generate_title` runs after it and writes a short thread title back through the LangGraph SDK.
-
-<ExampleCode file="graph.py" region="streaming-graph" title="graph.py — the streaming graph" />
-
-The compiled graph is exported as `graph`, which is the symbol `langgraph.json` points at.
-
-### The application configuration
-
-`provideAgent()` from `@threadplane/angular` provides the agent for the whole application, and it is the only provider the chat components require. Its `createSession` factory returns a LangGraph session for the thread the agent asks for. This example resolves its connection details at runtime from the host that serves the demo, which is why the config is itself a factory that reads them rather than hard-coding them.
-
-<ExampleCode file="app.config.ts" />
-
-Your own application does not need the outer factory: pass `apiUrl` and `assistantId` to `createSession()` directly, where `assistantId` is the graph name declared in `langgraph.json`, which is `c-input` for this example.
-
-### Mounting the input
-
-`<chat-input>` takes the agent and a placeholder. Nothing else is wired, because the component submits to the agent on its own.
-
-<ExampleCode file="input.component.ts" region="input-strip" title="input.component.ts — the input strip" />
-
-<Callout type="warning" title="Do not re-submit from (submitted)">
-The `submitted` output fires after the message has already been sent to the agent. Calling `submit()` again in that handler posts the user message twice.
-</Callout>
-
-### Reading the state the input reacts to
-
-The demo component derives two computed fields from `agent.status()` so the panel can print them. The agent has no separate loading flag: a run is in flight exactly while `status()` is `'running'`, and that is what `chat-input` reads on its own, through the agent it is bound to.
-
-<ExampleCode file="input.component.ts" region="agent-state" title="input.component.ts — the agent signals" />
-
-The panel is a definition list over those two fields.
-
-<ExampleCode file="input.component.ts" region="state-panel" title="input.component.ts — the state panel" />
-
-## Import
-
-```typescript
-import { ChatInputComponent, submitMessage } from '@threadplane/angular/chat';
-```
-
-The selector is `chat-input`, and the component is standalone, so add it to a component's `imports` array.
-
-## Inputs
-
-| Input | Type | Default | Description |
-|-------|------|---------|-------------|
-| `agent` | `Agent` | **Required** | The agent to submit messages to. Its `status()` signal drives the send and stop buttons, and its `inputBlocked()` signal disables sending. |
-| `submitOnEnter` | `boolean` | `true` | When `true`, pressing Enter submits the message. Shift and Enter together insert a newline. When `false`, Enter always inserts a newline. |
-| `placeholder` | `string` | `''` | Placeholder text shown when the textarea is empty. |
-| `showStopButton` | `boolean` | `true` | When `true`, the send button is replaced by a stop button while the agent is running. |
-
-## Outputs
-
-| Output | Type | Description |
-|--------|------|-------------|
-| `submitted` | `string` | Emits the trimmed message text after the message has been submitted. |
-| `stopped` | `void` | Emits after the stop button is clicked, whether or not the agent aborted anything. |
-
-## Submit flow
-
-Enter and the send button both call the same method:
-
-1. The textarea value is trimmed.
-2. If nothing remains after trimming, or the agent refuses input (`agent.inputBlocked()` is present), the call is a no-op: no submit, no output, and the text is left alone.
-3. `agent.submit({ message: trimmed })` is called.
-4. The `submitted` output emits the trimmed text.
-5. The textarea is cleared, both in the component signal and on the element.
-6. Focus returns to the textarea on the next animation frame.
-
-## The send button and the stop button
-
-Only one button is rendered at a time. While `agent.status()` is not `'running'`, it is the send button, disabled unless the textarea holds at least one non-whitespace character and the agent accepts input. While `status()` is `'running'` and `showStopButton` is left at its default, it is the stop button instead.
-
-Clicking stop calls `agent.stop()` and then emits `stopped`. Set `showStopButton` to `false` and the send button stays in place while the response streams, disabled for as long as the agent is running.
-
-<Callout type="info" title="The textarea stays enabled">
-A running agent disables the button, not the field. A user can keep typing the next message while the current response streams; Enter and the button are simply inert until it finishes.
-</Callout>
-
-## Auto-sizing
-
-The textarea starts at one row and grows with its content. An effect measures `scrollHeight` after each change and sets an explicit height, capped at the smaller of forty percent of the viewport height and 320 pixels. Past the cap the textarea scrolls internally.
-
-The cap is recomputed on every change rather than on a resize listener, so a viewport that changes between keystrokes is picked up on the next one.
-
-## Keyboard handling
-
-| Key | `submitOnEnter: true` | `submitOnEnter: false` |
-|-----|----------------------|----------------------|
-| Enter | Submits the message | Inserts a newline |
-| Shift and Enter | Inserts a newline | Inserts a newline |
-
-Input method editors are handled explicitly. While a composition is in progress — Chinese, Japanese and Korean input, dead-key accents, autocorrect popups — Enter is left to the textarea so the candidate is committed instead of submitted. The component tracks this through the `compositionstart` and `compositionend` events and also checks `event.isComposing` and the legacy key code 229.
-
-## submitMessage()
-
-The submit path is exported on its own for programmatic sends:
-
-```typescript
-import { submitMessage } from '@threadplane/angular/chat';
-import type { Agent } from '@threadplane/angular/chat';
-
-function sendGreeting(agent: Agent) {
-  const result = submitMessage(agent, 'Hello!');
-  // result is 'Hello!', or null when the trimmed text was empty or input is blocked
+@Component({
+  selector: 'app-trip-input',
+  imports: [ChatInputComponent],
+  template: `
+    <chat-input
+      [agent]="agent"
+      placeholder="Ask about the trip" />
+  `,
+})
+export class TripInputComponent {
+  readonly agent = injectAgent();
 }
 ```
 
-**Signature:**
+`<chat-input>` submits to the [provided agent](/docs/angular/chat/getting-started/quickstart#connect-the-chat). Shift+Enter adds a line.
 
-```typescript
-function submitMessage(agent: Agent, text: string): string | null;
+</div>
+
+<div data-view="newline">
+
+```html {3} title="trip-input.component.ts · template"
+<chat-input
+  [agent]="agent"
+  [submitOnEnter]="false"
+  placeholder="Ask about the trip" />
 ```
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `agent` | `Agent` | The agent to submit to |
-| `text` | `string` | The message text to send |
+Press Enter between the two questions. Use the arrow button to send them together.
 
-It trims the text, returns `null` without calling the agent when nothing remains or the agent refuses input, and otherwise calls `agent.submit({ message: trimmed })` and returns the trimmed string. A submission the session rejects is published as the agent's error rather than thrown. The component calls this same function, so a programmatic send behaves exactly like a typed one, minus the clearing and the focus.
+</div>
+
+</ChatGuideDemo>
+
+## What gets sent?
+
+`<chat-input>` trims the draft, checks that the agent can accept it and calls `agent.submit({ message })`. The `submitted` output fires on dispatch. A server response may still fail.
+
+Use `(submitted)` to update your UI. Calling `submit()` again in that handler sends the question twice.
+
+| While you type | What happens on Send |
+| --- | --- |
+| Empty or whitespace only | Send stays disabled. |
+| `agent.inputBlocked()` has a value | The draft stays in place. |
+| `agent.status() === 'running'` | Stop replaces Send. Pressing Enter with a draft explains why it is waiting. |
+| Ready | The component clears the draft after dispatch and returns focus to the textarea. |
+
+## Keyboard handling
+
+| Key | Default | `[submitOnEnter]="false"` |
+| --- | --- | --- |
+| Enter | Send | New line |
+| Shift+Enter | New line | New line |
+
+Enter confirms a character during input method composition. It will not send the message.
+
+## Try it with a streaming agent
+
+Open **Run**. In **Composer settings**, clear **Enter sends a message**. Ask **Which airlines fly out of SFO?** and press Ctrl+Enter or Command+Enter. This app adds the shortcut in its `keydown` handler.
+
+Type a follow-up while the answer arrives. Watch **Draft** change to **Unsent** and compare **Activity** with the button in the composer.
+
+<details className="chat-starter">
+<summary>See the input and the state signals</summary>
+
+<ExampleCode file="input.component.ts" region="input-strip" title="input.component.ts · composer" />
+
+<ExampleCode file="input.component.ts" region="agent-state" title="input.component.ts · signals" />
+
+<ExampleCode file="input.component.ts" region="state-panel" title="input.component.ts · settings" />
+
+</details>
+
+<details className="chat-starter">
+<summary>Follow the question into LangGraph</summary>
+
+The example gets the server URL and assistant ID from the host. `provideAgent` gives the transcript and input the same session for the current thread.
+
+<ExampleCode file="app.config.ts" />
+
+<ExampleCode file="graph.py" region="streaming-graph" title="graph.py · streaming graph" />
+
+</details>
+
+## Inputs
+
+| Input | Default | What it controls |
+| --- | --- | --- |
+| `agent` | Required | The `Agent` that receives the message and reports running and blocked states. |
+| `submitOnEnter` | `true` | Send on Enter. |
+| `placeholder` | `''` | Text to show when the field is empty. |
+| `showStopButton` | `true` | Set to `false` to keep a disabled Send button during a reply. |
+
+## Outputs
+
+| Output | Value | When it fires |
+| --- | --- | --- |
+| `submitted` | `string` | After dispatch, with the trimmed text. |
+| `stopped` | `void` | After the user requests a stop, before the agent confirms it. |
+
+## submitMessage()
+
+Use the same trim and input-block checks for a button outside the composer. The helper returns the submitted string, or `null` for blank or blocked input. Check for a running reply separately, as the component does.
+
+```ts title="send-directions.ts"
+import { submitMessage, type Agent } from '@threadplane/angular/chat';
+
+export function askForDirections(agent: Agent) {
+  if (agent.status() === 'running') return null;
+  return submitMessage(agent, 'How do I get there?');
+}
+```
+
+`submitMessage` leaves the visible draft and focus alone. Read `agent.error()` if the request fails.
 
 ## Slots
 
-Six content-projection slots sit around the input pill:
+Project a control into one of six slots.
 
 | Slot | Selector | Description |
 |------|----------|-------------|
@@ -152,17 +142,20 @@ Six content-projection slots sit around the input pill:
 | Trailing | `[chatInputTrailing]` | In the controls row, after the model-select slot and before the button. |
 | Footer | `[chatInputFooter]` | Below the pill. |
 
-The model-select slot is sized for `<chat-select>`, which takes an options array and a two-way value, but it accepts any element:
+Put a [model picker](/docs/angular/chat/components/chat-select) beside Send.
 
-```html
+```html title="trip-input.component.ts · template"
 <chat-input [agent]="agent">
   <chat-select chatInputModelSelect [options]="opts" [(value)]="selected" />
 </chat-input>
 ```
 
-## Styling
+## Auto-sizing
 
-The host renders a container, a pill holding the textarea and the controls row, and one circular button. The component reads these custom properties from the chat theme:
+The textarea starts at one row and grows to the smaller of 40% of the visible viewport height and 320px. Longer drafts scroll inside the field. The component measures the text again as it changes and when the viewport resizes.
+
+<details className="chat-starter">
+<summary>Style the composer</summary>
 
 | Variable | Applied to |
 |----------|-----------|
@@ -170,34 +163,27 @@ The host renders a container, a pill holding the textarea and the controls row, 
 | `--tplane-chat-max-width` | Maximum width of the container |
 | `--tplane-chat-surface` | Pill background |
 | `--tplane-chat-separator` | Pill border, and the textarea scrollbar thumb |
-| `--tplane-chat-text` | Textarea text, and the send button background |
-| `--tplane-chat-text-muted` | Placeholder, the disabled send button, and the stop button background |
-| `--tplane-chat-bg` | Icon color inside both buttons |
+| `--tplane-chat-text` | Textarea text |
+| `--tplane-chat-text-muted` | Placeholder and disabled Send background |
+| `--tplane-chat-primary` | Send background |
 
-The pill is fully rounded, and the buttons are 36 pixels square. Setting the variables is covered in the theming guide.
+See [Theming](/docs/angular/chat/guides/theming) to set these values across the chat.
+
+</details>
 
 ## Accessibility
 
-- The textarea carries `aria-label="Type a message"`.
-- The send button carries `aria-label="Send message"`, and is a real `disabled` button when submission is not possible.
-- The stop button carries `aria-label="Stop generating"` and the same text as its `title`.
-- Button icons are marked `aria-hidden="true"`.
+The field is named **Type a message**. The buttons are **Send message** and **Stop generating**. The textarea stays editable during a reply.
 
-The component also exposes a `focusTextarea()` method, so a parent that holds a template reference can move focus into the input, for example after dismissing a panel, and a `clearDraft()` method that discards the unsent text.
+Use a template reference such as `#composer` to call `composer.focusTextarea()` after closing a dialog or `composer.clearDraft()` when starting a new thread.
 
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Theming" href="/docs/angular/chat/guides/theming">
-    Set the chat custom properties the input reads.
+  <Card title="Add a picker" href="/docs/angular/chat/components/chat-select">
+    Choose a model or a trip pace beside Send.
   </Card>
-  <Card title="Message model" href="/docs/angular/chat/concepts/message-model">
-    What a submitted message becomes once the agent has it.
-  </Card>
-  <Card title="ChatToolCalls" href="/docs/angular/chat/components/chat-tool-calls">
-    Render the tool calls an answer makes on its way back.
-  </Card>
-  <Card title="ChatTrace" href="/docs/angular/chat/components/chat-trace">
-    Follow a run end to end while it streams.
+  <Card title="Add suggestions" href="/docs/angular/chat/concepts/primitives-vs-compositions">
+    Let people edit a suggested question before sending it.
   </Card>
 </CardGroup>

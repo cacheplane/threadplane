@@ -1,20 +1,56 @@
 ---
-description: The ChatActivityTemplateDirective replaces the reasoning pill and tool-call region of each assistant message with your own per-message activity renderer.
+description: Replace reasoning and tool activity above an Angular answer with a summary, individual steps or nested subagent cards.
 ---
 
 # ChatActivityTemplateDirective
 
-`ChatActivityTemplateDirective` registers one per-message activity renderer on `<chat>`. When it is present, the template replaces the reasoning pill and the tool-call region (`<chat-reasoning>` + `<chat-tool-calls>`) of every assistant message. Markdown, tool views, generative UI, and message actions still render around it.
+One airport question led to two lookups. Switch from **Summary** to **Steps** and open the train lookup. The activity above the reply changes. The answer and its actions stay in place.
 
-Use it when activity reads better per turn than per tool call: one summary line with plain-language steps, nested subagent turns, or approval cards attached to the gated step.
+<ChatGuideDemo>
 
-**Selector:** `ng-template[chatActivityTemplate]`
+<div data-view="summary">
 
-**Import:**
-
-```typescript
-import { ChatActivityTemplateDirective, type ChatActivityTemplateContext } from '@threadplane/angular/chat';
+```html {3-8} title="trip-chat.html"
+<chat [agent]="agent">
+  <ng-template
+    chatActivityTemplate
+    let-calls="toolCalls"
+  >
+    @if (calls.length) {
+      <small>{{ calls.length }} tool calls</small>
+    }
+  </ng-template>
+</chat>
 ```
+
+The template runs for every assistant message. Skip the count when the message has no calls.
+
+</div>
+
+<div data-view="steps">
+
+```html {6-8} title="trip-chat.html"
+<chat [agent]="agent">
+  <ng-template
+    chatActivityTemplate
+    let-calls="toolCalls"
+  >
+    @for (call of calls; track call.id) {
+      <chat-tool-call-card [toolCall]="call" />
+    }
+  </ng-template>
+</chat>
+```
+
+Track each call by ID so two requests to the same tool keep their own cards.
+
+</div>
+
+</ChatGuideDemo>
+
+## Placement
+
+`<chat>` renders this template above the assistant’s Markdown, in place of the default reasoning and tool calls. Tool views, generative UI and message actions still render. The template sits outside `<chat-trace>`, so the trace’s height limit does not clip a long list.
 
 ## Template context
 
@@ -32,52 +68,73 @@ The context object is reused while the message, its tool calls and its subagents
 
 ## Example
 
-```html
-<chat [agent]="agent">
-  <ng-template
-    chatActivityTemplate
-    let-message
-    let-toolCalls="toolCalls"
-    let-subagents="subagents"
-  >
-    @if (message.reasoning || toolCalls.length > 0) {
-      <my-turn-activity
-        [reasoning]="message.reasoning"
-        [steps]="toolCalls"
-        [subagents]="subagents"
-      />
-    }
-  </ng-template>
-</chat>
+Keep reasoning visible and group calls with the built-in component. Pass the current message so each reply shows only its own calls.
+
+```ts {17-26} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import {
+  ChatActivityTemplateDirective, ChatComponent,
+  ChatReasoningComponent, ChatToolCallsComponent,
+} from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'trip-chat',
+  imports: [
+    ChatComponent, ChatActivityTemplateDirective,
+    ChatReasoningComponent, ChatToolCallsComponent,
+  ],
+  template: `
+    <chat [agent]="agent">
+      <ng-template chatActivityTemplate let-message let-calls="toolCalls">
+        @if (message.reasoning) {
+          <chat-reasoning
+            [content]="message.reasoning"
+            [delivery]="message.delivery"
+            [durationMs]="message.reasoningDurationMs"
+          />
+        }
+        @if (calls.length) {
+          <chat-tool-calls [agent]="agent" [message]="message" />
+        }
+      </ng-template>
+    </chat>
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+}
 ```
-
-The template renders for every assistant message, including ones with no reasoning and no tool calls. Guard on the context when an empty message should render nothing.
-
-## Before the first assistant message
-
-The template renders per assistant message, so a run has nothing to render into until its first assistant message arrives, which can take a long time when the first model call is slow. Project a [`chatRunActivityTemplate`](/docs/angular/chat/components/chat-run-activity-template) alongside this one to show the run in that window. It stops rendering when the first assistant message arrives and this template takes over.
-
-## Placement
-
-The template renders at message level, inside the assistant bubble and above the markdown. It is not placed inside a [`<chat-trace>`](/docs/angular/chat/components/chat-trace) body, so tall activity is never clipped by the trace's maximum height.
 
 ## Precedence over tool-call templates
 
-The activity template owns the whole reasoning and tool-call region. While it is present, `<chat>` does not render `<chat-tool-calls>`, so a [`chatToolCallTemplate`](/docs/angular/chat/components/chat-tool-call-template) projected into `<chat>` is not used. To keep per-tool templates, render `<chat-tool-calls>` yourself inside the activity template:
+A `chatToolCallTemplate` projected directly into `<chat>` has no default tool list to receive it once you supply `chatActivityTemplate`. Put the named template inside your own `<chat-tool-calls>` instead.
 
-```html
+```html {3-7} title="trip-chat.html"
 <chat [agent]="agent">
-  <ng-template chatActivityTemplate let-message let-ctxAgent="agent">
-    <my-turn-summary [message]="message" />
-    <chat-tool-calls [agent]="ctxAgent" [message]="message">
-      <ng-template chatToolCallTemplate="search_web" let-call>
-        <my-search-card [call]="call" />
+  <ng-template chatActivityTemplate let-message>
+    <chat-tool-calls [agent]="agent" [message]="message">
+      <ng-template chatToolCallTemplate="get_weather" let-call>
+        <chat-tool-call-card [toolCall]="call" [defaultCollapsed]="false" />
       </ng-template>
     </chat-tool-calls>
   </ng-template>
 </chat>
 ```
 
-Without an activity template, `<chat>` renders exactly as before.
+Import `ChatToolCallTemplateDirective` and `ChatToolCallCardComponent` from `@threadplane/angular/chat` for this version.
 
-For React, see [the corresponding guide](/docs/react/chat/guides/render-props).
+## Before the first assistant message
+
+The first model call can take a few seconds. Use `chatRunActivityTemplate` alongside this template to show progress until there is a message to attach it to.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Run activity" href="/docs/angular/chat/components/chat-run-activity-template">
+    Show progress immediately after submit.
+  </Card>
+  <Card title="Tool templates" href="/docs/angular/chat/components/chat-tool-call-template">
+    Change how one tool renders.
+  </Card>
+</CardGroup>

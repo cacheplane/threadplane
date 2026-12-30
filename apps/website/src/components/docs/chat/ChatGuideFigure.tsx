@@ -4,8 +4,11 @@ import '../../../styles/chat-guide-figure.css';
 export type ChatGuideExample =
   | 'dashboard'
   | 'messages'
+  | 'models'
+  | 'checkpoint'
   | 'suggestions'
   | 'layouts'
+  | 'sidebar'
   | 'palette'
   | 'trips'
   | 'booking'
@@ -59,6 +62,42 @@ export function ChatGuideFigure({
   }
 
   switch (example) {
+    case 'models':
+      return (
+        <div className="chat-guide-pair">
+          <figure>
+            <figcaption>Move to Careful</figcaption>
+            {screenshot(
+              'models',
+              872,
+              792,
+              'Careful has keyboard focus. Fast is still checked and the draft asks about the food carts.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>Press Enter</figcaption>
+            {screenshot(
+              'careful',
+              872,
+              792,
+              'The trigger shows Careful, the value below the draft is careful and the question is still unsent.'
+            )}
+          </figure>
+        </div>
+      );
+    case 'checkpoint':
+      return (
+        <div className="chat-guide-checkpoint">
+          {screenshot(
+            'checkpoint',
+            1160,
+            angular ? 960 : 1520,
+            angular
+              ? 'Selecting One traveler in the timeline compares it with the newer checkpoint. The seat count goes from two to one.'
+              : 'The State tab compares the selected checkpoint to current state. The seat count increased from one to two.'
+          )}
+        </div>
+      );
     case 'suggestions':
       return (
         <div className="chat-guide-pair">
@@ -89,6 +128,29 @@ export function ChatGuideFigure({
         1120,
         'The completed answer shows boarding at 2:40 PM and departure at 3:20 PM in a table. The composer holds an unsent follow-up about arriving at 2:15 PM.',
         { width: 792, height: 1068 }
+      );
+    case 'sidebar':
+      return (
+        <div className="chat-guide-pair chat-guide-layouts">
+          <figure>
+            <figcaption>Beside the itinerary</figcaption>
+            {screenshot(
+              'sidebar',
+              1676,
+              900,
+              'The Portland itinerary takes up half the page. A question about lunch is in the chat composer on the right.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>Full screen</figcaption>
+            {screenshot(
+              'sidebar-mobile',
+              788,
+              900,
+              'On a phone, the same draft stays in the full-width chat. Close is in the top right.'
+            )}
+          </figure>
+        </div>
       );
     case 'layouts':
       return (

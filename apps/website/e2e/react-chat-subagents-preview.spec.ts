@@ -56,6 +56,7 @@ test('native Chat Subagents keeps canonical Docs, Code and Run aligned', async (
       exact: true,
     })
   ).toBeVisible();
+  await page.getByText('Confirm a delegated run before the next question', { exact: true }).click();
   await expect(
     page.locator(
       '[data-example-file="cockpit/chat/subagents/react/src/application.ts"]'

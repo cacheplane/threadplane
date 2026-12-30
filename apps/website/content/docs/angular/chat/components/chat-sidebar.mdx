@@ -1,78 +1,83 @@
 ---
-description: The ChatSidebarComponent docked chat panel - overlay and push-content modes, inputs and outputs, projection slots, and the panel-width token.
+description: Show Angular chat beside your page or over it. Control the panel width and see what changes on a phone.
 ---
 
 # ChatSidebarComponent
 
-`ChatSidebarComponent` is a composition that renders a slide-in chat panel anchored to the right edge of the screen. Unlike a popup window, the sidebar can optionally push your app content aside rather than overlaying it, keeping both the chat and your UI visible at the same time.
+Switch between **Push content** and **Overlay**. Watch the Portland skyline. On a phone, close the chat to get back to the itinerary.
 
-**Selector:** `chat-sidebar`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="push">
 
-```typescript
-import { ChatSidebarComponent } from '@threadplane/angular/chat';
-```
-
-## When to Use It
-
-Use `ChatSidebarComponent` when you want the chat to be accessible without completely obscuring the underlying application. It works well for copilot-style experiences where the user references the app while talking to the assistant.
-
-If you need a floating overlay that does not affect layout, use [`<chat-popup>`](/docs/angular/chat/components/chat-popup). If you need the chat to always fill its container, use [`<chat>`](/docs/angular/chat/components/chat).
-
-## Basic Usage
-
-```typescript
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { injectAgent, provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
-import { ChatSidebarComponent } from '@threadplane/angular/chat';
-
-@Component({
-  selector: 'app-shell',
-  standalone: true,
-  imports: [ChatSidebarComponent, RouterOutlet],
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'chat',
-        }),
-    }),
-  ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <chat-sidebar [agent]="chatAgent">
-      <!-- your app content -->
-      <main>
-        <router-outlet />
-      </main>
-    </chat-sidebar>
-  `,
-})
-export class AppShellComponent {
-  protected readonly chatAgent = injectAgent();
-}
-```
-
-## Push-Content Mode
-
-When `pushContent` is `true`, the sidebar shifts the projected `<ng-content>` to the left rather than overlaying it. This keeps your application content fully visible alongside the chat panel.
-
-```html
-<chat-sidebar [agent]="chatAgent" [pushContent]="true">
-  <main>
-    <router-outlet />
-  </main>
+```html {1} title="trip-sidebar.component.ts · template"
+<chat-sidebar [agent]="agent" [(open)]="open" [pushContent]="true">
+  <main><router-outlet /></main>
+  <strong chatSidebarPanelTitle>Trip planner</strong>
 </chat-sidebar>
 ```
 
-<Callout type="tip" title="Layout requirements">
-`ChatSidebarComponent` always sets `display: flex` on its host. In push-content mode the projected content is additionally inset by the panel width, so it should be designed to reflow gracefully when its available width is reduced.
-</Callout>
+`pushContent` reserves the panel’s width while chat is open. The itinerary reflows to fit.
+
+</div>
+
+<div data-view="overlay">
+
+```html {1,2} title="trip-sidebar.component.ts · template"
+<chat-sidebar [agent]="agent" [(open)]="open">
+  <main><router-outlet /></main>
+  <strong chatSidebarPanelTitle>Trip planner</strong>
+</chat-sidebar>
+```
+
+Overlay is the default. The itinerary keeps its full width and the chat covers the right edge.
+
+</div>
+
+</ChatGuideDemo>
+
+## Where does my page go?
+
+Project the page inside `<chat-sidebar>`. Put the title next to Close with `chatSidebarPanelTitle`. The separate `chatHeader` slot goes inside the conversation.
+
+```ts {10-13,19} title="src/app/trip-sidebar.component.ts"
+import { Component, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { injectAgent } from '@threadplane/angular';
+import { ChatSidebarComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-trip-sidebar',
+  imports: [ChatSidebarComponent, RouterOutlet],
+  template: `
+    <chat-sidebar [agent]="agent" [(open)]="open" [pushContent]="true">
+      <main><router-outlet /></main>
+      <strong chatSidebarPanelTitle>Trip planner</strong>
+    </chat-sidebar>
+  `,
+  styles: ':host { display: block; height: 100dvh; }',
+})
+export class TripSidebarComponent {
+  readonly agent = injectAgent();
+  readonly open = signal(true);
+}
+```
+
+Keep the [agent provider](/docs/angular/chat/getting-started/quickstart) above the shell. The sidebar fills the height of its parent. Keeping the router outlet inside it lets the conversation stay mounted across routes.
+
+## How wide should the panel be?
+
+The default width is `28rem`. The preview caps it at half the page so the stops stay readable. The same variable sets the panel width and the space reserved for it.
+
+```css title="styles.css"
+chat-sidebar {
+  --tplane-chat-sidebar-width-drawer: min(50vw, 500px);
+}
+```
+
+At 640px and below, both modes cover the page. Close the panel to return to the itinerary at full width. Reopen it to pick up the same draft.
+
+<ChatGuideFigure example="sidebar" />
 
 ## API
 
@@ -83,13 +88,13 @@ When `pushContent` is `true`, the sidebar shifts the projected `<ng-content>` to
 | `agent` | `Agent` | **Required** | The agent providing streaming state |
 | `views` | `ViewRegistry \| undefined` | `undefined` | json-render component registry forwarded to the inner `<chat>` |
 | `a2ui` | `ChatA2uiRenderer \| undefined` | `undefined` | A2UI renderer from `a2uiRenderer()` in `@threadplane/angular/a2ui`, forwarded to the inner `<chat>` |
-| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). They are on with no value. `false` shows them as code, and a registration changes the defaults. |
+| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). Enabled by default. `false` shows them as code, and a registration changes the defaults. |
 | `answerUiLabels` | `Partial<ChatAnswerUiInputs['labels']> \| undefined` | `undefined` | Replaces the English strings of Answer UI blocks. |
 | `clientTools` | `ClientToolRegistry \| undefined` | `undefined` | Frontend-declared client tools forwarded to the inner `<chat>` |
 | `modelOptions` | `readonly ChatSelectOption[]` | `[]` | Options for the chat input model picker |
 | `showModelPicker` | `boolean` | `true` | Hides the model picker when `false`, even when `modelOptions` is non-empty |
 | `selectedModel` | `string` (two-way) | `''` | Current selected model value |
-| `open` | `boolean` (two-way) | `false` | Two-way bindable. Controls whether the sidebar is open |
+| `open` | `boolean` (two-way) | `false` | Controls whether the sidebar is open |
 | `closeOnEscape` | `boolean` | `true` | Closes the sidebar when Escape is pressed |
 | `pushContent` | `boolean` | `false` | When `true`, the sidebar shifts projected content rather than overlaying it |
 
@@ -102,6 +107,7 @@ When `pushContent` is `true`, the sidebar shifts the projected `<ng-content>` to
 | `edit` | `{ messageId: string; content: string }` | Emits when the edited run finishes, whatever its outcome; not for an edit the session refused. A refused edit opens the editor again with the text kept. Edit is shown only while the agent has an `edit` command. See [Edit and Versions](/docs/angular/chat/guides/edit-and-versions). |
 | `branchChange` | `string \| undefined` | Emits `agent.branch()` each time it changes, as after the user switches to another version of a turn. Not emitted for the initial value. Save it and pass it back as the LangGraph session's `branch` option to restore the same versions after a reload. |
 | `rate` | `{ messageIndex: number; rating: 'up' \| 'down' }` | Emits when the user rates an assistant message |
+| `ratingChange` | `{ messageIndex: number; rating: 'up' \| 'down' \| null }` | Includes clearing a rating (`null`). Added in `0.5.0-rc.6`. |
 | `messageCopy` | `{ messageIndex: number; content: string }` | Emits when the user copies an assistant message |
 
 ### Slots
@@ -112,6 +118,7 @@ When `pushContent` is `true`, the sidebar shifts the projected `<ng-content>` to
 | Panel title | `[chatSidebarPanelTitle]` | Projected into the sidebar's own header bar, next to the close button. Empty by default |
 | Chat header | `[chatHeader]` | Forwarded to the inner `<chat>` window header bar, which is empty by default |
 | Welcome suggestions | `[chatWelcomeSuggestions]` | Forwarded to the inner `<chat>` welcome-state suggestion area |
+| Interrupt | `ng-template[chatInterruptTemplate]` | Renders [pending requests](/docs/angular/chat/components/chat-interrupt-template) inside the conversation. |
 
 ### Methods
 
@@ -121,69 +128,13 @@ When `pushContent` is `true`, the sidebar shifts the projected `<ng-content>` to
 | `openWindow()` | Opens the sidebar |
 | `closeWindow()` | Closes the sidebar |
 
-## Controlled Open State
+## What’s next?
 
-```typescript
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { injectAgent, provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
-import { ChatSidebarComponent } from '@threadplane/angular/chat';
-
-@Component({
-  imports: [ChatSidebarComponent, RouterOutlet],
-  template: `
-    <button (click)="sidebarOpen.set(!sidebarOpen())">Toggle Chat</button>
-
-    <chat-sidebar
-      [agent]="chatAgent"
-      [pushContent]="true"
-      [(open)]="sidebarOpen"
-    >
-      <main><router-outlet /></main>
-    </chat-sidebar>
-  `,
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'chat',
-        }),
-    }),
-  ],
-})
-export class AppShellComponent {
-  sidebarOpen = signal(false);
-  chatAgent = injectAgent();
-}
-```
-
-## A2UI and Client Tools
-
-`ChatSidebarComponent` forwards `views`, `a2ui`, and `clientTools` to the inner `<chat>`. Use these inputs when the sidebar should render A2UI surfaces or expose browser-declared tools to the agent. Build the A2UI renderer with `a2ui = a2uiRenderer()` from `@threadplane/angular/a2ui`:
-
-```html
-<chat-sidebar
-  [agent]="chatAgent"
-  [a2ui]="a2ui"
-  [clientTools]="clientTools"
->
-  <main><router-outlet /></main>
-</chat-sidebar>
-```
-
-## Styling
-
-Override the sidebar width using a CSS custom property:
-
-```css
-chat-sidebar {
-  --tplane-chat-sidebar-width-drawer: 420px;
-}
-```
-
-The same token drives the panel width and, in push-content mode, the inset applied to the projected content. It defaults to `28rem`.
-
-See [Theming](/docs/angular/chat/guides/theming) for the full token reference.
+<CardGroup cols={2}>
+  <Card title="ChatPopup" href="/docs/angular/chat/components/chat-popup">
+    Open a smaller conversation from a page button.
+  </Card>
+  <Card title="ChatSidenav" href="/docs/angular/chat/components/chat-sidenav">
+    Add a list of saved conversations on the left.
+  </Card>
+</CardGroup>

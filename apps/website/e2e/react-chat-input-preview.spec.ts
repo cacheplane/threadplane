@@ -56,6 +56,7 @@ test('native Chat Input keeps canonical Docs, Code and Run aligned', async ({
       exact: true,
     })
   ).toBeVisible();
+  await page.getByText('How the app confirms a saved response', { exact: true }).click();
   await expect(
     page.locator(
       '[data-example-file="cockpit/chat/input/react/src/application.ts"]'

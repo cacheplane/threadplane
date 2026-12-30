@@ -43,7 +43,7 @@ class TripState {
   readonly active = signal<string | null>(trips[0].id);
   readonly rows = signal([...trips]);
 
-  constructor(readonly initial: LayoutMode) {}
+  constructor(readonly initial: LayoutMode, readonly variant?: string) {}
 
   add(id: string) {
     this.rows.update((rows) => [
@@ -81,11 +81,24 @@ class LayoutPreview {
   readonly state = inject(TripState);
   readonly chat = viewChild(ChatComponent);
   readonly layout = signal(this.state.initial);
+  readonly variant = signal(this.state.variant);
+  readonly recent = computed(() =>
+    this.variant() === 'archive'
+      ? this.state.rows().filter((row) => row.id !== 'coast')
+      : this.state.rows()
+  );
+  readonly archive = computed(() =>
+    this.variant() === 'archive'
+      ? this.state.rows().filter((row) => row.id === 'coast')
+      : null
+  );
   readonly narrow = signal(window.innerWidth <= 640);
   readonly panelOpen = signal(
-    this.state.initial === 'sidebar' && !this.narrow()
+    this.state.variant
+      ? this.state.variant !== 'action'
+      : this.state.initial === 'sidebar' && !this.narrow()
   );
-  readonly drawerOpen = signal(false);
+  readonly drawerOpen = signal(!!this.state.variant && this.narrow());
   readonly desktopMode = signal<ChatSidenavMode>('expanded');
   readonly rail = computed(() =>
     this.narrow() ? 'drawer' : this.desktopMode()
@@ -116,19 +129,22 @@ class LayoutPreview {
     this.state.active.set(id);
   }
 
-  show(mode: LayoutMode) {
+  show(mode: LayoutMode, variant?: string) {
     this.layout.set(mode);
-    this.panelOpen.set(true);
-    this.drawerOpen.set(false);
+    this.variant.set(variant);
+    this.panelOpen.set(variant !== 'action');
+    this.drawerOpen.set(!!variant && this.narrow());
+    if (variant) this.desktopMode.set('expanded');
     this.searching.set(false);
   }
 }
 
 export async function mount(
   host: HTMLElement,
-  initial: LayoutMode
-): Promise<(mode: LayoutMode) => void> {
-  const state = new TripState(initial);
+  initial: LayoutMode,
+  variant?: string
+) {
+  const state = new TripState(initial, variant);
   const app = await createApplication({
     providers: [
       provideZonelessChangeDetection(),
@@ -144,5 +160,6 @@ export async function mount(
     ],
   });
   const preview = app.bootstrap(LayoutPreview, host).instance;
-  return (mode) => preview.show(mode);
+  return (mode: LayoutMode, nextVariant?: string) =>
+    preview.show(mode, nextVariant);
 }

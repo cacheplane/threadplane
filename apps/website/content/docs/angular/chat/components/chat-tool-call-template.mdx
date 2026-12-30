@@ -1,83 +1,119 @@
 ---
-description: The ChatToolCallTemplateDirective that registers a per-tool-name template inside chat-tool-calls, including the wildcard catch-all name.
+description: Render a custom forecast for one Angular tool and choose how to display every other call with a wildcard template.
 ---
 
 # ChatToolCallTemplateDirective
 
-`ChatToolCallTemplateDirective` registers a per-tool-name template inside `<chat-tool-calls>`. The primitive collects all directive instances and dispatches each tool call to the template matching its `name`. A literal `"*"` registers a wildcard catch-all for any unmapped name.
+Show the forecast inline and keep the train lookup available for inspection. Switch to **Wildcard**. Only the train changes. The named template still handles `get_weather`.
 
-**Selector:** `[chatToolCallTemplate]`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="named">
 
-```typescript
-import { ChatToolCallTemplateDirective, type ChatToolCallTemplateContext } from '@threadplane/angular/chat';
-```
-
-## Template context
-
-Each registered template receives:
-
-| Variable | Type | Description |
-|---|---|---|
-| `let-call` (`$implicit`) | `ToolCall` | The full tool call: `id`, `name`, `args` and `status`, with `result` on a `complete` call and `error` (a string) on an `error` call |
-| `let-status="status"` | `ToolCallStatus` | `'pending' \| 'running' \| 'complete' \| 'error'` |
-
-`args` and `result` are plain data whose shape belongs to the tool, and `result` exists only on a `complete` call. The examples below read the result through `resultOf`, a component field set to `toolCallResult` from `@threadplane/angular/chat`, which returns `undefined` for a call that has none. Narrow `args` in the component class the same way when your templates are type-checked strictly.
-
-## Examples
-
-### Custom search-result card
-
-```html
-<chat-tool-calls [agent]="agent" [message]="msg">
-  <ng-template chatToolCallTemplate="search_web" let-call let-status="status">
-    <my-search-result-card
-      [query]="call.args.query"
-      [results]="resultOf(call)"
-      [status]="status"
-    />
+```html {3-9} title="trip-message.html"
+<chat-tool-calls [agent]="agent" [message]="message">
+  <ng-template
+    chatToolCallTemplate="get_weather"
+    let-call
+  >
+    @if (call.status === 'complete') {
+      <strong>
+        Portland · {{ call.result }}
+      </strong>
+    }
   </ng-template>
 </chat-tool-calls>
 ```
 
-### Wildcard catch-all
+This weather tool returns a string. For an object, validate the result before reading its fields.
 
-```html
-<chat-tool-calls [agent]="agent" [message]="msg">
-  <ng-template chatToolCallTemplate="search_web" let-call let-status="status">
-    <my-search-result-card [query]="call.args.query" [results]="resultOf(call)" />
+</div>
+
+<div data-view="wildcard">
+
+```html {8-10} title="trip-message.html"
+<chat-tool-calls [agent]="agent" [message]="message">
+  <ng-template chatToolCallTemplate="get_weather" let-call>
+    @if (call.status === 'complete') {
+      <strong>Portland · {{ call.result }}</strong>
+    }
   </ng-template>
 
-  <!-- Anything not search_web falls through to here -->
   <ng-template chatToolCallTemplate="*" let-call>
     <chat-tool-call-card [toolCall]="call" />
   </ng-template>
 </chat-tool-calls>
 ```
 
-### Project through `<chat>` directly
+Open `find_train` to inspect the arguments and result in a standalone card.
 
-`<chat>` collects every `chatToolCallTemplate` placed as a direct child and passes them to the inner `<chat-tool-calls>` of each assistant message:
+</div>
 
-```html
-<chat [agent]="agent">
-  <ng-template chatToolCallTemplate="generate_image" let-call let-status="status">
-    <my-image-card
-      [prompt]="call.args.prompt"
-      [imageUrl]="resultOf(call)"
-      [status]="status"
-    />
-  </ng-template>
-</chat>
-```
-
-When a [`chatActivityTemplate`](/docs/angular/chat/components/chat-activity-template) is also projected into `<chat>`, it owns the whole tool-call region and these templates are not used.
+</ChatGuideDemo>
 
 ## Dispatch order
 
-1. Per-tool template whose `name` exactly matches `tc.name`.
-2. Wildcard template with `name === "*"`.
-3. Default `<chat-tool-call-card>` (no template registered for either).
+[`<chat-tool-calls>`](/docs/angular/chat/components/chat-tool-calls) first checks for a subagent whose `toolCallId` matches the call. That child gets its own card. For other calls, Angular uses the first match below.
 
-For React, see [the corresponding guide](/docs/react/chat/guides/render-props).
+1. A `chatToolCallTemplate` with the exact tool name.
+2. A `chatToolCallTemplate="*"` fallback.
+3. Built-in tool activity with the configured grouping.
+
+A template projected into `<chat-tool-calls>` wins over a template of the same name forwarded by a parent. Use `chatToolResultTemplate` to add a result below the built-in activity while retaining its disclosure.
+
+## Template context
+
+| Variable | Type | What you get |
+| --- | --- | --- |
+| `let-call` | `ToolCall` | The call ID, name, arguments and status, plus `result` on completion or `error` on failure. |
+| `let-status="status"` | `ToolCallStatus` | `pending`, `running`, `complete` or `error`. |
+
+## Project through `<chat>` directly
+
+When you use `<chat>`, put the template directly inside it. The template owns every state of the matched call. Here the card stays visible while the forecast loads, if it fails or if its result has an unexpected shape.
+
+```ts {13-19} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import type { ToolCall } from '@threadplane/core';
+import {
+  ChatComponent, ChatToolCallTemplateDirective, ChatToolCallCardComponent,
+} from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'trip-chat',
+  imports: [ChatComponent, ChatToolCallTemplateDirective, ChatToolCallCardComponent],
+  template: `
+    <chat [agent]="agent">
+      <ng-template chatToolCallTemplate="get_weather" let-call>
+        @if (forecast(call); as weather) {
+          <strong>{{ weather }}</strong>
+        } @else {
+          <chat-tool-call-card [toolCall]="call" />
+        }
+      </ng-template>
+    </chat>
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+  forecast(call: ToolCall) {
+    return call.status === 'complete' && typeof call.result === 'string'
+      ? call.result
+      : undefined;
+  }
+}
+```
+
+If you also project `chatActivityTemplate`, that template takes over the activity region. Put your named templates inside a `<chat-tool-calls>` there.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Tool call card" href="/docs/angular/chat/components/chat-tool-call-card">
+    Choose when to expand a call.
+  </Card>
+  <Card title="Message activity" href="/docs/angular/chat/components/chat-activity-template">
+    Take over the reasoning and tool region together.
+  </Card>
+</CardGroup>

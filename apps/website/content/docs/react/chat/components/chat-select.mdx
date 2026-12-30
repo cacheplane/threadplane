@@ -1,73 +1,119 @@
 ---
-title: "Select"
-description: "Let the traveler pick a model beside the draft, while your application decides what the choice means."
+title: Select
+description: Put a model picker beside the React draft, control the open menu and send the selection with the next question.
 ---
 
 # Select a model
 
-Let's add a model picker beside the draft and send the selected value with the next question.
+Type a question and choose **Careful** beside Send. The trigger shows the label. The value below the draft is the string your app can use.
 
-## Goals
+<ChatGuideDemo>
 
-- Put a model picker inside the composer.
-- Hold the chosen value and the open list in your own state.
-- Refuse a change when the application cannot accept it.
-- Know what the keyboard does before you ship it.
+<div data-view="model">
+
+```jsx {1-2,6-9} title="TripComposer.tsx · picker"
+const [model, setModel] = useState('fast');
+const [open, setOpen] = useState(false);
+
+<Select
+  label="Model"
+  options={models}
+  value={model}
+  onValueChange={setModel}
+  open={open}
+  onOpenChange={setOpen}
+/>
+```
+
+Open the list with the arrow keys. **Research** is disabled, so focus skips it.
+
+</div>
+
+<div data-view="pace">
+
+```jsx {1-2,6-9} title="TripComposer.tsx · picker"
+const [pace, setPace] = useState('easy');
+const [open, setOpen] = useState(false);
+
+<Select
+  label="Trip pace"
+  options={paces}
+  value={pace}
+  onValueChange={setPace}
+  open={open}
+  onOpenChange={setOpen}
+/>
+```
+
+Choose **Busy**. The picker emits `busy` and leaves the question unsent.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Add a model picker to the composer
 
-`Select` is a small dropdown for one choice out of a few.
-The most common home for it is the composer, so that is where this page starts.
-Pass it to [`ChatInput`](/docs/react/chat/components/chat-input) as `trailing` content and it sits between the draft and Send.
+Pass `Select` to [ChatInput](/docs/react/chat/components/chat-input) as `trailing` content. Keep `value` and `open` in React state. Closing the list leaves the selection and draft in place.
 
-~~~tsx
+```tsx {15-16,21,25-29} title="TripComposer.tsx"
 import { useState } from 'react';
 import { ChatInput, Select, type SelectOption } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
 const models: readonly SelectOption[] = [
-  { value: 'fast', label: 'Fast', description: 'Quick answers to simple questions.' },
-  { value: 'careful', label: 'Careful', description: 'Slower, for trips with several legs.' },
+  { value: 'fast', label: 'Fast', description: 'Quick questions' },
+  { value: 'careful', label: 'Careful', description: 'Multi-city trips' },
   { value: 'research', label: 'Research', disabled: true },
 ];
 
 export function TripComposer({ busy, accept }: {
-  readonly busy: boolean;
-  readonly accept: (text: string, model: string) => boolean;
+  busy: boolean;
+  accept: (text: string, model: string) => boolean;
 }) {
   const [model, setModel] = useState('fast');
   const [open, setOpen] = useState(false);
   return (
     <ChatInput
       busy={busy}
-      onSubmit={(text) => accept(text, model)}
+      placeholder="Ask…"
+      onSubmit={text => accept(text, model)}
       trailing={
         <Select
           label="Model"
           options={models}
           value={model}
-          onValueChange={(next) => {
-            if (!busy) setModel(next);
-          }}
+          onValueChange={setModel}
           open={open}
           onOpenChange={setOpen}
         />
       }
+      footer={<output>model: "{model}"</output>}
     />
   );
 }
-~~~
+```
 
-There are two pieces of state here, and both are yours.
-`value` is the chosen option, and `open` is whether the list is showing.
-`Select` never keeps either one for you.
+<details className="chat-starter">
+<summary>Use the trip pace picker instead</summary>
+
+The **Trip pace** tab uses these options. Read `pace` in `onSubmit` and display it in the footer.
+
+```ts title="paces.ts"
+import type { SelectOption } from '@threadplane/react/chat';
+
+export const paces: readonly SelectOption[] = [
+  { value: 'easy', label: 'Easy', description: 'One stop a day' },
+  { value: 'busy', label: 'Busy', description: 'A full day out' },
+];
+```
+
+</details>
 
 ## How does the graph get the model?
 
-Choosing an option only changes your React state.
-For a graph that accepts a `model` state field, pass a function like this one to `accept`.
+The preview updates local state. For a graph that accepts a `model` field, pass the result of `acceptQuestion(session, report)` to `accept`.
 
-~~~ts
+```ts title="acceptQuestion.ts"
 import type { AgentSession } from '@threadplane/core';
 
 export function acceptQuestion(session: AgentSession, report: (error: unknown) => void) {
@@ -77,82 +123,47 @@ export function acceptQuestion(session: AgentSession, report: (error: unknown) =
     return true;
   };
 }
-~~~
+```
 
-The graph must read the field and map each allowed value to a model.
-Check the next request after choosing **Careful**.
-You should see `model: 'careful'` in the input.
-
-## Why do I have to hold the open state?
-
-For me, this is the part that feels like extra typing at first.
-It earns its keep the first time you need to close the list from somewhere else.
-
-A new conversation, a route change or a finished response can all set `open` to `false`.
-You do not need a ref or an imperative handle to do it.
-The cost is one more `useState` in every place you use a `Select`.
-
-**Always pass the value you get from `onOpenChange` back to `open`, or decide on purpose not to.**
-If you ignore it, the list won't open, and it won't close.
+Have the graph map each allowed value to a model. Choose **Careful**, send a question and inspect the request for `model: 'careful'`. Changing the picker during a run affects the next send.
 
 ## Refuse a change
 
-`onValueChange` is a request.
-The trigger keeps showing the option that matches `value` until you change `value` yourself.
+`onValueChange` requests a new value. Leave `model` alone to reject it. For example, use `onValueChange={next => { if (!busy) setModel(next) }}` to lock the current model while a reply streams.
 
-In the example above, a choice made while a response is running is dropped.
-The list still closes, and the trigger still shows the model that is in use.
-I think this is the right default for a model picker, because a model that changes halfway through an answer is hard to explain to the traveler.
-
-Choosing the option that is already selected closes the list and doesn't call `onValueChange`.
-A `disabled` option stays visible, cannot be chosen and is skipped by the arrow keys.
+The list still closes because `onOpenChange` fires separately. Selecting the current value also closes the list without firing `onValueChange`. Call `setOpen(false)` when the user switches threads to close the picker from elsewhere.
 
 ## What does the keyboard do?
 
-The trigger is a native button, so Tab reaches it in document order.
-Inside the composer, that is after the draft and before Send.
+With the list open on **Fast**, press ↓ to highlight **Careful**. Press Enter to commit the selection. The draft stays in the composer.
 
-- **Enter**, **Space** or **Arrow Down** on the trigger opens the list.
-- Focus starts on the selected option, or on the first enabled one.
-- **Arrow Up** on the trigger opens the list at the last enabled option.
-- **Arrow Up** and **Arrow Down** move between enabled options and wrap at the ends, and **Home** and **End** jump to the ends.
-- **Enter** or **Space** chooses the focused option.
-- **Escape** closes the list and returns focus to the trigger.
-- **Tab** closes the list and moves on.
+<ChatGuideFigure example="models" />
 
-None of these keys send the draft.
-The trigger and every option are `type="button"`, so a `Select` inside the composer form never submits it.
+| Key | What happens |
+| --- | --- |
+| Enter, Space or ↓ on the trigger | Open on the selected option, or the first enabled one. |
+| ↑ on the trigger | Open on the last enabled option. |
+| ↑ or ↓ in the list | Move between enabled options, wrapping at the ends. |
+| Home or End | Jump to the first or last enabled option. |
+| Enter or Space | Choose the focused option and return to the trigger. |
+| Escape | Close the list and return to the trigger. |
+| Tab | Close the list. |
+
+Type the first letters of an option to move focus by label. The trigger and options use `type="button"`, so choosing an option won’t send the draft.
 
 ## Where does the list render?
 
-The list renders at the end of the document body.
-A composer usually sits in a scrolling column at the bottom of the window, and a list rendered in place would be clipped by it.
+The list opens above the trigger when there’s room and flips below if needed. It renders in a portal outside the composer. Use `className` for the trigger and `menuClassName` for the list.
 
-The list opens above the trigger by default, since that is where the room is (a composer at the bottom of the screen doesn't leave much below it).
-It flips below when there is not space above, and it stays inside the viewport on a narrow screen.
+`label` names the list for assistive technology. The trigger displays the selected option’s label or `placeholder` if no value matches. Keep labels and descriptions plain text.
 
-The catch is styling.
-A class on the composer won't reach the list, because the list is not a descendant of the composer.
-Use `className` for the trigger and `menuClassName` for the list.
-The list keeps the text direction, color scheme and font of the place it was opened from.
+## What’s next?
 
-## Name it for assistive technology
-
-`label` names the list, so write it as the thing being chosen, such as “Model”.
-The trigger reads the current option's label, or `placeholder` when `value` matches nothing.
-
-Option labels and descriptions are text.
-They are rendered as written, so markup in a label shows up as characters.
-
-## Conclusion
-
-`Select` gives you the trigger, the list, the keyboard and the positioning.
-You keep the value, the open state and the decision about what a choice means.
-For a model picker, that means the model is one more piece of state your `onSubmit` reads.
-
-## What's Next
-
-- [ChatInput](/docs/react/chat/components/chat-input) covers the other places you can put your own controls around the draft.
-- The [React conversation walkthrough](/docs/react/langgraph/concepts/conversation-turns) shows where a submitted message goes next.
-
-If the keyboard or the positioning doesn't hold up in your layout, let me know where it breaks.
+<CardGroup cols={2}>
+  <Card title="Customize the composer" href="/docs/react/chat/components/chat-input">
+    Handle attachments and preserve a refused draft.
+  </Card>
+  <Card title="Give each trip a URL" href="/docs/react/chat/guides/thread-routing">
+    Keep the selected trip in sync with navigation.
+  </Card>
+</CardGroup>

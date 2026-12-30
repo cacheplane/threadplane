@@ -1,58 +1,138 @@
 ---
-description: The ChatInterruptTemplateDirective renders your approval card or other interrupt UI at the end of the chat transcript while an interrupt is pending.
+description: Place an approval card inside an Angular chat and collect one or several decisions before resuming the run.
 ---
 
 # ChatInterruptTemplateDirective
 
-`ChatInterruptTemplateDirective` registers an interrupt renderer on `<chat>`. While the agent has a pending interrupt, the template renders at the end of the transcript, inside the scroll region and after any [run activity](/docs/angular/chat/components/chat-run-activity-template), so approval cards sit in the conversation instead of beside it.
+Choose **Two requests** and answer the checked bag first. The flight stays open. Once you have answered both, the agent gets one response per request in a single call.
 
-`<chat>` has no default interrupt UI. With no pending interrupt, or no template, nothing renders.
+<ChatGuideDemo>
 
-The same template works inside `<chat-popup>` and `<chat-sidebar>`. Both wrappers forward the agent and interrupt context to the inner chat, keeping approval UI inside its scrollable conversation instead of overlaying the composer.
+<div data-view="one">
 
-**Selector:** `ng-template[chatInterruptTemplate]`
-
-**Import:**
-
-```typescript
-import { ChatInterruptTemplateDirective, type ChatInterruptTemplateContext } from '@threadplane/angular/chat';
-```
-
-## Template context
-
-| Variable | Type | Description |
-|---|---|---|
-| `let-agent` (`$implicit`) | `Agent` | The agent bound to `<chat>`. |
-| `let-interrupt="interrupt"` | `AgentInterrupt` | The first pending interrupt, `agent.interrupts()[0]`. |
-| `let-interrupts="interrupts"` | `readonly AgentInterrupt[]` | Every interrupt the paused run waits on, in the agent's order. |
-
-The template renders while `agent.interrupts()` lists at least one interrupt. A run continues once, so when it waits on several, answer them together with one `agent.resume(responses)` call. `resume` is an optional command: it is `undefined` on a session that cannot pause.
-
-## Example
-
-```html
+```html {2-4} title="flight.html"
 <chat [agent]="agent">
-  <ng-template chatInterruptTemplate let-agent let-interrupt="interrupt">
-    <my-approval-card
-      [request]="interrupt.value"
-      (decide)="agent.resume?.([{ interruptId: interrupt.id, status: 'resolved', value: $event }])"
-    />
+  <ng-template chatInterruptTemplate
+    let-agent let-item="interrupt">
+    <chat-approval-card
+      [agent]="agent" [request]="item"
+      [title]="item.message ?? 'Review request'"
+      cancelLabel="Decline"
+      (action)="answer(item.id,
+        $event === 'approve')" />
   </ng-template>
 </chat>
 ```
 
-[`<chat-interrupt-panel>`](/docs/angular/chat/components/chat-interrupt-panel) works inside the template too:
+`let-item="interrupt"` gives you the first request. Use it when the graph pauses for one decision at a time.
 
-```html
+</div>
+
+<div data-view="two">
+
+```html {3-4} title="flight.html"
+<chat [agent]="agent">
+  <ng-template chatInterruptTemplate
+    let-agent let-items="interrupts">
+    @for (item of items; track item.id) {
+      <chat-approval-card
+        [agent]="agent" [request]="item"
+        [title]="item.message ?? 'Review request'"
+        cancelLabel="Decline"
+        (action)="answer(item.id,
+          $event === 'approve')" />
+    }
+  </ng-template>
+</chat>
+```
+
+`let-items="interrupts"` gives you every pending request. Track each card by ID so answering one leaves the other available.
+
+</div>
+
+</ChatGuideDemo>
+
+## Template context
+
+Project `ng-template[chatInterruptTemplate]` into `<chat>`, `<chat-popup>` or `<chat-sidebar>`. The template appears below [run activity](/docs/angular/chat/components/chat-run-activity-template) while the agent waits for a decision. The chat leaves that space empty unless you supply a template.
+
+| Variable | Type | Value |
+| --- | --- | --- |
+| `let-agent` | `Agent` | The agent bound to the chat. |
+| `let-item="interrupt"` | `AgentInterrupt` | The first pending request. |
+| `let-items="interrupts"` | `readonly AgentInterrupt[]` | All pending requests, in the agent’s order. |
+
+## Example
+
+Both templates use the same handler. Save each choice by ID, then walk the original list to build the response. A declined bag is still an answer, so test for the presence of the ID with `has`.
+
+```ts {20,26-27,29-35} title="flight.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import {
+  ChatApprovalCardComponent,
+  ChatComponent,
+  ChatInterruptTemplateDirective,
+} from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-flight',
+  imports: [
+    ChatComponent,
+    ChatInterruptTemplateDirective,
+    ChatApprovalCardComponent,
+  ],
+  templateUrl: './flight.html',
+})
+export class Flight {
+  readonly agent = injectAgent();
+  private readonly choices = new Map<string, boolean>();
+
+  async answer(id: string, approved: boolean) {
+    const items = this.agent.interrupts() ?? [];
+    if (!this.agent.resume || !items.some(item => item.id === id)) return;
+    if (items.some(item => item.resumable === false)) return;
+    this.choices.set(id, approved);
+    if (!items.every(item => this.choices.has(item.id))) return;
+
+    const answers = items.map(item => ({
+      interruptId: item.id,
+      status: 'resolved' as const,
+      value: { approved: this.choices.get(item.id) === true },
+    }));
+    this.choices.clear();
+    await this.agent.resume(answers);
+  }
+}
+```
+
+This example assumes one pause with a stable set of booking requests. In an app that changes threads or refreshes the pause, discard the choices when the thread or checkpoint changes. If resume fails, reload the pending requests before offering a retry.
+
+### Use the built-in panel
+
+For the default four actions, project [ChatInterruptPanelComponent](/docs/angular/chat/components/chat-interrupt-panel) instead. Map the emitted action to the value your graph expects.
+
+```html title="review.html"
 <chat [agent]="agent">
   <ng-template chatInterruptTemplate let-agent>
-    <chat-interrupt-panel [agent]="agent" (action)="onInterruptAction($event)" />
+    <chat-interrupt-panel
+      [agent]="agent"
+      (action)="onAction($event)" />
   </ng-template>
 </chat>
 ```
 
 ## Accessibility and scrolling
 
-The template renders inside a `role="status"` region with `aria-atomic="false"`, matching the typing indicator, so the arrival of an interrupt is announced. While the transcript is pinned to the bottom, `<chat>` scrolls to keep the region in view as it appears and changes size.
+The template renders inside a `role="status"` region with `aria-atomic="false"`. When the transcript is pinned to the bottom, chat keeps the cards in view as they appear or change size. In the 0.5 preview, set `[autoFocus]="false"` on multiple cards so they do not compete for focus.
 
-For React, see [the corresponding guide](/docs/react/chat/guides/render-props).
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Interrupt panel" href="/docs/angular/chat/components/chat-interrupt-panel">
+    Try Accept, Edit, Respond and Ignore on a booking.
+  </Card>
+  <Card title="Interrupts" href="/docs/angular/langgraph/guides/interrupts">
+    Send a decision back to the graph that requested it.
+  </Card>
+</CardGroup>

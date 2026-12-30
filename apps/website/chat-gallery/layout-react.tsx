@@ -21,11 +21,13 @@ const narrow = window.matchMedia('(max-width: 640px)');
 
 function Panel({
   sidebar,
+  variant,
   initial,
   tripId,
   children,
 }: {
   sidebar: boolean;
+  variant?: string;
   initial: boolean;
   tripId: string;
   children: ReactNode;
@@ -36,7 +38,12 @@ function Panel({
     },
     [tripId]
   );
-  const [open, setOpen] = useState(!initial || (sidebar && !narrow.matches));
+  const [open, setOpen] = useState(
+    variant ? variant !== 'action' : !initial || (sidebar && !narrow.matches)
+  );
+  useEffect(() => {
+    if (variant) setOpen(variant !== 'action');
+  }, [variant]);
   const panel = {
     title: 'Trip planner',
     open,
@@ -45,27 +52,48 @@ function Panel({
   };
   const page = <div className="layout-itinerary" ref={itinerary} />;
   return sidebar ? (
-    <ChatSidebar {...panel} pushContent pageContent={page} />
+    <ChatSidebar
+      {...panel}
+      pushContent={variant !== 'overlay'}
+      pageContent={page}
+    />
   ) : (
     <>
       {page}
+      {variant === 'action' && (
+        <button
+          type="button"
+          className="layout-ask"
+          onClick={() => setOpen(true)}
+        >
+          Ask about lunch
+        </button>
+      )}
       <ChatPopup {...panel} />
     </>
   );
 }
 
 function Navigation({
+  variant,
   rows,
   active,
   select,
 }: {
+  variant?: string;
   rows: typeof trips;
   active: string | null;
   select: (id: string | null) => void;
 }) {
   const [drawer, setDrawer] = useState(narrow.matches);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(!!variant && narrow.matches);
   const [mode, setMode] = useState<'expanded' | 'collapsed'>('expanded');
+  useEffect(() => {
+    if (!variant) return;
+    setOpen(narrow.matches);
+    setMode('expanded');
+  }, [variant]);
+  const archived = variant === 'archive';
   useEffect(() => {
     const resize = () => {
       setDrawer(narrow.matches);
@@ -94,7 +122,10 @@ function Navigation({
         launcherLabel="Trips"
       >
         <ChatSidenavSections
-          threads={rows}
+          threads={archived ? rows.filter((row) => row.id !== 'coast') : rows}
+          archivedThreads={
+            archived ? rows.filter((row) => row.id === 'coast') : null
+          }
           activeThreadId={active}
           onThreadSelect={choose}
           onNewChat={() => choose(null)}
@@ -104,7 +135,15 @@ function Navigation({
   );
 }
 
-function Planner({ mode, initial }: { mode: LayoutMode; initial: boolean }) {
+function Planner({
+  mode,
+  initial,
+  variant,
+}: {
+  mode: LayoutMode;
+  initial: boolean;
+  variant?: string;
+}) {
   const [saved, setSaved] = useState(() =>
     trips.map((trip) => ({
       ...trip,
@@ -136,6 +175,7 @@ function Planner({ mode, initial }: { mode: LayoutMode; initial: boolean }) {
       <Panel
         key={mode}
         sidebar={mode === 'sidebar'}
+        variant={variant}
         initial={initial}
         tripId={active.id}
       >
@@ -157,6 +197,7 @@ function Planner({ mode, initial }: { mode: LayoutMode; initial: boolean }) {
   ) : (
     <div className="layout-threads">
       <Navigation
+        variant={variant}
         rows={saved}
         active={draft ? null : active.id}
         select={select}
@@ -168,12 +209,15 @@ function Planner({ mode, initial }: { mode: LayoutMode; initial: boolean }) {
 
 export async function mount(
   host: HTMLElement,
-  initial: LayoutMode
-): Promise<(mode: LayoutMode) => void> {
+  initial: LayoutMode,
+  initialVariant?: string
+) {
   const root = createRoot(host);
-  function render(mode: LayoutMode, first = false) {
-    flushSync(() => root.render(<Planner mode={mode} initial={first} />));
+  function render(mode: LayoutMode, variant?: string, first = false) {
+    flushSync(() =>
+      root.render(<Planner mode={mode} initial={first} variant={variant} />)
+    );
   }
-  render(initial, true);
+  render(initial, initialVariant, true);
   return render;
 }

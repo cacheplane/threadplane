@@ -1,45 +1,107 @@
 ---
 title: Reasoning
-description: Display reasoning supplied by an agent in a React disclosure and preserve the reader’s choice while the answer streams.
+description: Show reasoning supplied by your agent and keep the disclosure steady as tools run and an answer arrives.
 ---
 
 # Reasoning
 
-If your agent supplies reasoning, [MessageList](/docs/react/chat/components/chat-message-list) can display it above the assistant's answer.
-Let's use the same disclosure in a custom row.
+The agent is checking the airport train and the weather. Switch to **Answered** and open the folded reasoning. Then compare **Two steps** with the first step.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="thinking">
+
+```tsx {7} title="TripReasoning.tsx"
 import type { MarkdownSnapshot } from '@threadplane/content/markdown';
 import { Reasoning } from '@threadplane/react/chat';
 
-export function ResponseReasoning({ snapshot }: { readonly snapshot: MarkdownSnapshot }) {
+export function TripReasoning({ snapshot }: {
+  snapshot: MarkdownSnapshot;
+}) {
   return <Reasoning snapshot={snapshot} />;
 }
-~~~
+```
 
-Pass `row.reasoning` when it's available.
-An empty Markdown document renders nothing.
-The view only displays what your backend supplied.
+A streaming Markdown snapshot opens the first step. Empty content renders nothing.
+
+</div>
+
+<div data-view="answered">
+
+```tsx {9} title="TripReasoning.tsx"
+import type { MarkdownSnapshot } from '@threadplane/content/markdown';
+import { Reasoning } from '@threadplane/react/chat';
+
+export function TripReasoning({ snapshot }: {
+  snapshot: MarkdownSnapshot;
+}) {
+  return <Reasoning
+    snapshot={snapshot}
+    durationMs={4000}
+  />;
+}
+```
+
+Pass the completed reasoning snapshot when the answer begins. Supply the measured duration if you have it.
+
+</div>
+
+<div data-view="steps">
+
+```tsx {12-13} title="TripReasoning.tsx"
+import type { MarkdownSnapshot } from '@threadplane/content/markdown';
+import {
+  Reasoning, ToolActivity, type ToolActivityInfo,
+} from '@threadplane/react/chat';
+
+export function TripReasoning({ snapshot, train }: {
+  snapshot: MarkdownSnapshot;
+  train: ToolActivityInfo;
+}) {
+  return (
+    <>
+      <Reasoning snapshot={snapshot} steps={2} />
+      <ToolActivity activity={train} />
+    </>
+  );
+}
+```
+
+Open the train lookup. The next step stays closed by default so you can keep your place in the result.
+
+</div>
+
+</ChatGuideDemo>
+
+For the behavior shown here, install [matching `0.5.0-rc.6` packages](/docs/react/chat/getting-started/installation#prerequisites). In `0.4.0`, later steps also open automatically while streaming.
 
 ## When is it collapsed?
 
-During streaming the disclosure opens with **Thinking…**.
-In `Chat` and `MessageList` the document completes when the answer's text or a tool call begins, so the disclosure closes before there is a control below it to move.
-A completed document starts collapsed with **Show reasoning** unless you set `defaultExpanded`.
-Use `label` to change the wording or supply `durationMs` and `steps` to summarize completed work.
-The component doesn't time a run.
+[MessageList](/docs/react/chat/components/chat-message-list) and [Chat](/docs/react/chat/components/chat) show reasoning when the backend supplies it. Their reasoning document completes when answer text or a tool call begins. In a custom `renderMessage`, pass `row.reasoning` to `Reasoning` when available.
 
-Tab to the button and press Space while the text's streaming.
-Your choice sticks through the rest of that generation, including completion.
-A new generation resets the choice.
-A completed document that starts streaming again opens a disclosure you closed and leaves one you opened open.
+| Snapshot | Default label | Opens by default |
+| --- | --- | --- |
+| First step streaming | **Thinking…** | Yes |
+| Later step streaming | **Thinking…** | No |
+| Complete | **Show reasoning** | No |
+| Complete with a duration | **Thought for 4s** | No |
+| Two completed steps with a duration | **Thought for 4s · 2 steps** | No |
+
+Set `defaultExpanded` to start open or `label` to override the text. The component doesn’t time the run.
+
+Press **Space** or **Enter** on the toggle. Your choice survives completion. A new generation resets the choice. If the same generation starts streaming again, a disclosure you closed returns to its default behavior. One you opened stays open.
 
 ## What if a turn has several steps?
 
-`Chat` merges reasoning across a multi-step turn by default.
-A later step doesn't open the disclosure, because a tool view from an earlier step may be in use below it.
-The label shows **Thinking…**, and a disclosure you opened stays open.
-Reasoning that follows answer text gets its own disclosure below that text.
-Set `mergeReasoning={false}` to keep the steps separate.
-If you supply `renderMessage`, include the disclosure yourself.
-See [ChatMessage](/docs/react/chat/components/chat-message) for the answer, reasoning and sources in one article.
+`Chat` merges reasoning across steps by default. Reasoning that arrives after answer text gets its own disclosure below that text. Set `mergeReasoning={false}` to keep the steps separate.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatMessage" href="/docs/react/chat/components/chat-message">
+    Put reasoning, the answer and sources in one article.
+  </Card>
+  <Card title="Render props" href="/docs/react/chat/guides/render-props">
+    Choose what to render above the answer.
+  </Card>
+</CardGroup>

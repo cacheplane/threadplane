@@ -27,6 +27,36 @@ const modes = [
   ['sidenav', 'Sidenav', PanelLeft],
 ] as const;
 
+export function LayoutFrame({
+  framework,
+  mode,
+  generation,
+  variant,
+}: {
+  framework: 'angular' | 'react';
+  mode: string;
+  generation: number;
+  variant?: string;
+}) {
+  const workspace = useContext(WebsiteWorkspaceLayoutContext);
+  return (
+    <div className="chat-layout-stage">
+      {workspace?.activeToken !== null && (
+        <iframe
+          key={framework + generation}
+          src="/chat-gallery/layouts.html"
+          data-framework={framework}
+          data-layout={mode}
+          data-variant={variant}
+          title={`${
+            framework === 'angular' ? 'Angular' : 'React'
+          } chat layouts · Trip planner`}
+        />
+      )}
+    </div>
+  );
+}
+
 export function ChatLayoutDemo({
   framework,
   children,
@@ -34,7 +64,6 @@ export function ChatLayoutDemo({
   framework: 'angular' | 'react';
   children?: ReactNode;
 }) {
-  const workspace = useContext(WebsiteWorkspaceLayoutContext);
   const name = useId();
   const [mode, setMode] = useState('sidebar');
   const [generation, reset] = useState(0);
@@ -76,17 +105,11 @@ export function ChatLayoutDemo({
             <span>Reset</span>
           </button>
         </div>
-        <div className="chat-layout-stage">
-          {workspace?.activeToken !== null && (
-            <iframe
-              key={framework + generation}
-              src="/chat-gallery/layouts.html"
-              data-framework={framework}
-              data-layout={mode}
-              title={title + ' · Trip planner'}
-            />
-          )}
-        </div>
+        <LayoutFrame
+          framework={framework}
+          mode={mode}
+          generation={generation}
+        />
         {snippet && <div className="chat-layout-source">{snippet}</div>}
       </figure>
     </div>

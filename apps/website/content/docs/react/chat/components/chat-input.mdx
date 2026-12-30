@@ -1,15 +1,61 @@
 ---
 title: ChatInput
-description: Control a React draft, keep it when a send is refused and submit an image with a question using structured blocks.
+description: Keep a React draft while a reply streams, change what Enter does and send an uploaded image with a question.
 ---
 
 # ChatInput
 
-Let's type the next question while the answer to the first one's still coming in.
+Send **How do I get there?** and type **What time should I go?** while the directions stream. Stop the reply. Your next question stays in the composer.
+
+<ChatGuideDemo>
+
+<div data-view="send">
+
+```tsx {10-12} title="TripInput.tsx"
+import type { AgentSession } from '@threadplane/core';
+import { useAgent } from '@threadplane/react';
+import { ChatInput } from '@threadplane/react/chat';
+
+export function TripInput({ session }: { session: AgentSession }) {
+  const { status } = useAgent(session);
+  return (
+    <ChatInput
+      placeholder="Ask about the trip"
+      busy={status === 'running'}
+      onSubmit={text => void session.submit(text.trim())}
+      onStop={() => void session.stop()}
+    />
+  );
+}
+```
+
+`busy` blocks a second send. Pass `onStop` to let the user stop the current reply.
+
+</div>
+
+<div data-view="newline">
+
+```jsx {2} title="TripInput.tsx · composer"
+<ChatInput
+  submitOnEnter={false}
+  placeholder="Ask about the trip"
+  busy={status === 'running'}
+  onSubmit={text => void session.submit(text.trim())}
+  onStop={() => void session.stop()}
+/>
+```
+
+Press Enter between two questions. Ctrl+Enter or Command+Enter sends both together.
+
+</div>
+
+</ChatGuideDemo>
 
 ## How do I keep the draft?
 
-~~~tsx
+Use `value` and `onValueChange` when a parent needs to read or replace the draft. Return `false` from `onSubmit` to refuse a send and keep the text in place.
+
+```tsx {12-15} title="TripComposer.tsx"
 import { useState } from 'react';
 import { ChatInput } from '@threadplane/react/chat';
 
@@ -19,32 +65,39 @@ export function TripComposer({ busy, accept, stop }: {
   stop: () => void;
 }) {
   const [draft, setDraft] = useState('');
-  return <ChatInput value={draft} onValueChange={setDraft} busy={busy}
-    onSubmit={accept} onStop={stop} placeholder="Change the itinerary…" />;
+  return (
+    <ChatInput
+      value={draft}
+      onValueChange={setDraft}
+      busy={busy}
+      onSubmit={accept}
+      onStop={stop}
+    />
+  );
 }
-~~~
+```
 
-`onSubmit` receives the text as typed.
-Return `false` immediately if you can't accept it.
-Otherwise `ChatInput` clears a local draft or asks you to set the controlled value to an empty string.
-An asynchronous failure happens after that decision.
+`onSubmit` gets the text as typed. A `true` or `void` return clears the local draft or calls `onValueChange('')`. If your request can fail later, save a copy before sending so you can offer to restore it.
 
-Enter sends and Shift+Enter adds a line.
-Set `submitOnEnter={false}` to use Enter for a newline.
-Ctrl+Enter or Command+Enter still sends.
-Blank drafts stay put.
+| Setting | Effect |
+| --- | --- |
+| Default | Enter sends. Shift+Enter adds a line. Blank drafts stay put. |
+| `submitOnEnter={false}` | Enter adds a line. Ctrl+Enter and Command+Enter still send. |
+| `busy` | Keep editing. Use `runningHint` to explain a blocked send. |
+| `disabled` | Block editing and sending. Stop remains available during a reply. |
 
-`busy` blocks another send and leaves the draft editable.
-Pass `onStop` to show Stop and `runningHint` to explain a blocked Enter.
-`disabled` also prevents editing, but Stop stays available while busy.
+<ChatGuideFigure example="suggestions" />
+
+See [how to fill the draft from a suggestion](/docs/react/chat/concepts/primitives-vs-compositions).
 
 ## How do I send an attachment?
 
-The `attachments` slot displays what you've chosen.
-Your app uploads the file and sends the blocks to a session that accepts them.
-Here we'll start with the URL of an uploaded image.
+Upload the file in your app. Use `attachments` for the selected file and send its URL in an image block alongside the text. Your adapter and model need to accept image input.
 
-~~~tsx
+<details className="chat-starter">
+<summary>Send text and an uploaded photo together</summary>
+
+```tsx title="PhotoQuestion.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { useAgent } from '@threadplane/react';
 import { ChatInput } from '@threadplane/react/chat';
@@ -71,40 +124,50 @@ export function PhotoQuestion({ session, url, clear, report }: {
     onStop={() => { void session.stop().catch(report); }}
   />;
 }
-~~~
+```
 
-`clear` removes the parent component's current selection.
-If you'd like to restore it on failure, save the accepted draft and URL with that request.
-Use `type="button"` on your own controls inside the form and disable them separately when needed.
-Try `leading` for an upload button, `trailing` for a [model picker](/docs/react/chat/components/chat-select), `banner` for a notice and `footer` for a status.
+`clear` removes the parent’s selection. Save the URL with the draft if you want to restore both on failure.
 
-## Can I try the keyboard shortcuts?
+</details>
 
-Choose **Run** and send an aviation question.
-Type your next question while the first answer arrives.
-Your draft should survive **Response saved**.
+Use `leading` for an upload button, `trailing` for a [model picker](/docs/react/chat/components/chat-select), `banner` for a notice and `footer` for status. Give your own buttons `type="button"` and disable them separately when needed.
+
+## Try it with a streaming agent
+
+Open **Run**, clear **Enter sends a message** and ask **Which airlines fly out of SFO?** Press Ctrl+Enter or Command+Enter. Start a follow-up. **Draft** should read **Unsent** even after **Response saved.**
+
+<details className="chat-starter">
+<summary>See the composer and its settings</summary>
 
 <ExampleCode file="cockpit/chat/input/react/src/app.tsx" />
 
-This text-only demo checks saved history before it accepts another question.
-If a response stops, fails, pauses unexpectedly or can't be confirmed, choose **New conversation**.
-The app clears the old draft right away.
-Anything you type while cleanup finishes stays in place.
+</details>
+
+<details className="chat-starter">
+<summary>How the app confirms a saved response</summary>
+
+The example checks saved history before it accepts another question. If a response stops, fails, pauses or can’t be confirmed, choose **New conversation**. The old draft clears immediately. Anything you type while cleanup finishes stays in place.
 
 <ExampleCode file="cockpit/chat/input/react/src/application.ts" />
 
-The same LangGraph connection handles thread creation, streaming and the history check.
-Reloading resets the demo.
+</details>
+
+<details className="chat-starter">
+<summary>Connect the example to LangGraph</summary>
+
+The same connection handles thread creation, streaming and history. Reloading resets the demo.
 
 <ExampleCode file="cockpit/chat/input/react/src/connection.ts" />
 
-## What's next?
+</details>
+
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Give each trip a URL" href="/docs/react/chat/guides/thread-routing">
-    Switch between two trips and keep track of the selected thread.
+  <Card title="Add a picker" href="/docs/react/chat/components/chat-select">
+    Send the selected model with the question.
   </Card>
-  <Card title="Customize a row" href="/docs/react/chat/guides/render-props">
-    Replace one part of a message while keeping the rest of the UI.
+  <Card title="Give each trip a URL" href="/docs/react/chat/guides/thread-routing">
+    Switch conversations and track the selected thread.
   </Card>
 </CardGroup>

@@ -6,11 +6,20 @@
 </main>
 } @case ('popup') {
 <div layoutItinerary class="layout-itinerary"></div>
+@if (variant() === 'action') {
+<button type="button" class="layout-ask" (click)="panelOpen.set(true)">
+  Ask about lunch
+</button>
+}
 <chat-popup [agent]="agent" [(open)]="panelOpen" [shortcut]="null">
   <strong chatHeader>Trip planner</strong>
 </chat-popup>
 } @case ('sidebar') {
-<chat-sidebar [agent]="agent" [(open)]="panelOpen" [pushContent]="true">
+<chat-sidebar
+  [agent]="agent"
+  [(open)]="panelOpen"
+  [pushContent]="variant() !== 'overlay'"
+>
   <div layoutItinerary class="layout-itinerary"></div>
   <strong chatSidebarPanelTitle>Trip planner</strong>
 </chat-sidebar>
@@ -20,14 +29,15 @@
   [mode]="rail()"
   (modeChange)="desktopMode.set($event)"
   [(open)]="drawerOpen"
-  [threads]="state.rows()"
+  [threads]="recent()"
+  [archivedThreads]="archive()"
   [activeThreadId]="state.active()"
   (threadSelected)="select($event)"
   (newChat)="select(null)"
   (searchOpened)="query.set(''); searching.set(true)"
 />
 <main class="layout-conversation" [attr.data-mode]="rail()">
-  <chat [agent]="agent">
+  <chat [agent]="agent" [welcomeDisabled]="narrow()">
     @if (narrow()) {
     <button
       chatHeader

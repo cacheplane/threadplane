@@ -1,106 +1,102 @@
 ---
-description: How the interrupts example pauses a flight booking at interrupt() and resumes it from the panel's Accept and Ignore buttons, plus the component API
+description: Review a pending approval in Angular, choose how the panel displays a booking and send the decision back to a paused agent.
 ---
 
 # ChatInterruptPanelComponent
 
-`ChatInterruptPanelComponent` is a composition that renders an inline card whenever the agent is waiting on a human decision. It reads the first pending interrupt off the agent (`agent.interrupts()?.[0]`), prints a summary of the payload, and offers four buttons: Accept, Edit, Respond, and Ignore. It emits which one was clicked and nothing else, so the resume payload stays yours to choose. The running example is a flight booking that pauses before it completes, and this page walks the four files behind it.
+Approve the Portland flight, decline it with **Ignore**, or choose **Edit** to request a change. Switch to **Details** to see how the same panel handles a structured payload. No ticket is purchased.
 
-**Selector:** `chat-interrupt-panel`
+<ChatGuideDemo>
 
-## What the demo does
+<div data-view="summary">
 
-The Run tab shows the prebuilt `<chat>` composition, with the panel projected into its transcript, beside a sidebar holding the agent status. Two welcome suggestions set up the same pause on two different paths. "Book a flight (you confirm)" asks the agent to book UA123, and "Book a flight (you cancel)" asks it to book AA404.
+```ts {6-7} title="flight.ts"
+import type { AgentInterrupt } from '@threadplane/core';
 
-Either request reaches the `book_flight` tool, which stops mid-call. The panel appears at the end of the transcript with the booking payload and the four buttons.
-
-Accept resumes the run with `confirm`, the tool returns a booking confirmation, and the agent relays it in the transcript. Ignore resumes with `cancel`, and the tool returns "Booking cancelled." instead. Edit and Respond render, because the panel always renders all four, but this example leaves them unhandled: a single-decision booking has nothing to edit.
-
-## How it is built
-
-Four files carry the feature: a Python tool that pauses, the graph that runs it, an application config that provides the agent, and an Angular component that places the panel and maps its buttons onto resume values. Open the Code tab to read them in place.
-
-### The tool that pauses
-
-`interrupt()` freezes the run and streams its argument to the client, and that argument is exactly what the panel renders. Here the tool looks the flight up first, builds a one-line summary, and interrupts with a dictionary carrying the summary and the flight record. When the client resumes, the same `interrupt()` call returns the resume value, so the decision is read as an ordinary return value on the next line.
-
-<ExampleCode file="graph.py" region="book-flight" title="graph.py — the booking tool" />
-
-The tool accepts any resume value that starts with `confirm` and treats everything else as a cancellation, which is why the client can answer with a bare string.
-
-<Callout type="warning" title="A resumed tool runs again from the top">
-LangGraph resumes by running the interrupting task again, and `interrupt()` returns the resume value rather than pausing a second time. The flight lookup above therefore runs twice. Keep that stretch free of side effects: reading data is safe, charging a card there is not.
-</Callout>
-
-### The graph around it
-
-The graph is an ordinary agent and tool loop. `book_flight` is registered next to the read-only aviation tools, and nothing in the wiring is interrupt-specific, because the pause happens inside the tool rather than in the topology.
-
-<ExampleCode file="graph.py" region="graph" title="graph.py — the agent and tool loop" />
-
-`compile()` is called with no checkpointer here, because this graph is served by the LangGraph API server, which supplies persistence itself.
-
-### The agent provider
-
-`provideAgent()` from `@threadplane/angular` provides the agent once for the whole application, and it is the only provider the `<chat>` composition requires. Its `createSession` factory returns a LangGraph session for the thread the agent asks for. The example wraps the config in a factory because it resolves its connection details at runtime from the host that serves the demo.
-
-<ExampleCode file="app.config.ts" />
-
-Your own application does not need the outer factory. Pass the values directly:
-
-```typescript
-import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
-
-provideAgent({
-  createSession: async (context) =>
-    createSession({
-      ...context,
-      apiUrl: 'https://your-deployment.langgraph.app',
-      assistantId: 'c-interrupts',
-    }),
-});
+export const request: AgentInterrupt = {
+  id: 'flight',
+  value: {
+    reason:
+      'AS 204 to Portland on Saturday · $189',
+    flight: 'AS 204',
+    to: 'PDX',
+    day: 'Saturday',
+    fare: '$189',
+  },
+};
 ```
 
-`assistantId` must match the graph name in `langgraph.json`.
+The panel reads `value.reason` first. Keep the other fields for your handler.
 
-### The panel in the transcript
+</div>
 
-The panel takes one input, the agent, and renders nothing at all while no interrupt is pending, so it is safe to leave mounted permanently. This demo projects it through a [`chatInterruptTemplate`](/docs/angular/chat/components/chat-interrupt-template), so `<chat>` renders it at the end of the transcript while the interrupt is pending:
+<div data-view="details">
 
-```html
+```ts {5-8} title="flight.ts"
+import type { AgentInterrupt } from '@threadplane/core';
+
+export const request: AgentInterrupt = {
+  id: 'flight',
+  value: {
+    flight: 'AS 204',
+    to: 'PDX',
+    day: 'Saturday',
+    fare: '$189',
+  },
+};
+```
+
+Without a `reason` string, the panel prints the object as JSON. Only send fields the traveler should see.
+
+</div>
+
+</ChatGuideDemo>
+
+## The panel in the transcript
+
+Import `ChatComponent`, `ChatInterruptTemplateDirective` and `ChatInterruptPanelComponent` from `@threadplane/angular/chat`. The [interrupt template](/docs/angular/chat/components/chat-interrupt-template) puts the panel below the last message. You can also mount it beside the chat.
+
+```html {2-5} title="flight.html"
 <chat [agent]="agent">
   <ng-template chatInterruptTemplate let-agent>
-    <chat-interrupt-panel [agent]="agent" (action)="onInterruptAction($event)" />
+    <chat-interrupt-panel
+      [agent]="agent"
+      (action)="onAction($event)" />
   </ng-template>
 </chat>
 ```
 
-There is no interrupted status: pending interrupts are a separate signal, `agent.interrupts()`, and the panel is what reads it. The sidebar shows the status on its own.
+The panel reads the first entry in `agent.interrupts()`. A paused run can have an `idle` status. Check the pending requests to decide whether you need an answer.
 
-<ExampleCode file="interrupts.component.ts" region="panel" title="interrupts.component.ts — the sidebar" />
+## The InterruptAction union
 
-The status line reads `agent.status()`, which is `idle`, `running`, or `error`. A run that paused has settled, so it reads `idle` while the panel is on screen.
+The panel emits one of four `InterruptAction` strings. Your handler chooses how to answer.
 
-The panel does not need the transcript. Mount `<chat-interrupt-panel [agent]="agent" />` anywhere the agent is in scope, such as a sidebar, to keep the decision beside the conversation instead.
+| Button | Action | In this preview |
+| --- | --- | --- |
+| Accept | `'accept'` | Resolve with `{ approved: true }`. |
+| Edit | `'edit'` | Prefill a field with the request, then send the edited text. |
+| Respond | `'respond'` | Ask for a reply and send it as text. |
+| Ignore | `'ignore'` | Resolve with `{ approved: false }`. |
+
+All four buttons render. In the 0.5 preview, Accept and Ignore disable the actions for that request ID. Edit and Respond leave the panel active. If your graph only accepts yes or no, use a [custom card](/docs/angular/chat/components/chat-interrupt-template).
+
+## Confirm a flight in LangGraph
+
+Choose **Run** to try the connected LangGraph example. Pick either flight suggestion, then choose **Accept** or **Ignore**. This graph expects `'confirm'` or `'cancel'`. Edit and Respond leave the run paused.
 
 ### Resuming with the decision
 
-The panel emits an `InterruptAction`, and the component turns the two actions it cares about into resume values. The graph expects a string, so `accept` answers with `'confirm'` and `ignore` answers with `'cancel'`.
+Match `interruptId` to the pending request. A refusal is a resolved value in LangGraph. Use `status: 'cancelled'` only with a backend that supports it.
 
-<ExampleCode file="interrupts.component.ts" region="resume" title="interrupts.component.ts — resuming the run" />
+<ExampleCode file="interrupts.component.ts" region="resume" title="interrupts.component.ts" />
 
-`agent.resume(responses)` continues the paused run instead of starting a new one. Each response names one pending interrupt by `interruptId`, and the `value` of a `resolved` response is exactly what `interrupt()` returns on the server. A paused run continues once, so the handler answers every interrupt `agent.interrupts()` lists in the same call; this graph pauses on one at a time.
+<details className="chat-starter">
+<summary>A complete panel component with error handling</summary>
 
-<Callout type="info" title="The panel never resumes for you">
-`chat-interrupt-panel` emits the action and stops there. Leaving an action unhandled, as this example leaves Edit and Respond, means the run stays paused and the panel stays on screen. All four buttons always render; a wrapper does not hide individual actions. For a two-button UI, build custom controls with the lower level primitive below.
-</Callout>
+Hide the panel while the request is in flight. If the decision fails, check the current pause before retrying. A missing panel alone does not tell you whether the backend accepted the booking.
 
-### A complete panel component
-
-This complete standalone Angular component uses the agent provided above. The output binding is `(action)`. Accept and Ignore answer with the flight tool's strings; Edit and Respond display an explanation and leave the run paused. The component hides the panel while submitting and displays rejected operations and agent errors.
-
-```typescript
+```ts title="flight-decision.component.ts"
 import { Component, signal } from '@angular/core';
 import { ChatInterruptPanelComponent, type InterruptAction } from '@threadplane/angular/chat';
 import { injectAgent } from '@threadplane/angular';
@@ -135,7 +131,8 @@ export class FlightDecisionComponent {
       return;
     }
     const interrupt = this.agent.interrupts()?.[0];
-    if (!interrupt || !this.agent.resume) return;
+    if (!interrupt || interrupt.resumable === false ||
+        this.agent.interrupts()?.length !== 1 || !this.agent.resume) return;
     this.busy.set(true);
     this.error.set('');
     try {
@@ -155,60 +152,73 @@ export class FlightDecisionComponent {
 }
 ```
 
-`confirm` and `cancel` belong to this flight tool's backend contract. A refund or Mastra tool may instead expect `{ approved: true }` or `{ approved: false }`; the button label does not define the resume value. A response can also be `{ interruptId, status: 'cancelled' }`, which carries no value. A session rejects a status its backend cannot express: LangGraph has no cancelled response, so a refusal there is a value the graph reads, as above.
+</details>
 
-The panel accepts any `Agent`, but it shows only the first pending interrupt and does not coordinate batches, hydrate storage, or reconcile uncertain outcomes. An application whose runs pause on several interrupts at once reads `agent.interrupts()` and answers them together. Applications using the AG-UI session's `interruptSession()` or `persistence` reconciliation need controls that read those fields. LangGraph restores pending interrupts from its server checkpoint. With either backend, disappearance of the panel alone is not evidence that the backend completed the decision; the promise `resume` returns resolves with the continued run's outcome.
+## Where should the graph pause?
+
+### The tool that pauses
+
+The flight tool reads the booking details, calls `interrupt()` and waits. On resume, LangGraph reruns the task from the top. This time `interrupt()` returns the decision. Keep irreversible work like charging a card after the approval and make the operation idempotent.
+
+<ExampleCode file="graph.py" region="book-flight" title="graph.py" />
+
+<details className="chat-starter">
+<summary>See the graph, provider and Angular layout</summary>
+
+The LangGraph API server persists this thread. The Angular provider connects to the graph, and the template binds the panel to the same agent as the conversation.
+
+<ExampleCode file="graph.py" region="graph" title="graph.py · agent and tools" />
+<ExampleCode file="app.config.ts" />
+<ExampleCode file="interrupts.component.ts" region="panel" title="interrupts.component.ts · layout" />
+
+</details>
 
 ## Import
 
-```typescript
-import { ChatInterruptPanelComponent } from '@threadplane/angular/chat';
-import type { InterruptAction } from '@threadplane/angular/chat';
+```ts title="flight.ts"
+import {
+  ChatInterruptPanelComponent,
+  type InterruptAction,
+} from '@threadplane/angular/chat';
 ```
-
-The component is standalone, so add it to a component's `imports` array.
 
 ## Inputs
 
-| Input | Type | Default | Description |
-|-------|------|---------|-------------|
-| `agent` | `Agent` | **Required** | The agent whose pending interrupt the panel renders. |
+| Input | Type | Description |
+| --- | --- | --- |
+| `agent` | `Agent` | Required. The panel disappears when the agent has no pending requests. |
 
 ## Outputs
 
 | Output | Type | Description |
-|--------|------|-------------|
-| `action` | `InterruptAction` | Emits the action the user selected. The panel takes no other step. |
-
-## The InterruptAction union
-
-```typescript
-type InterruptAction = 'accept' | 'edit' | 'respond' | 'ignore';
-```
-
-| Action | Button | Typical use |
-|--------|--------|-------------|
-| `'accept'` | Accept | Approve the proposed action and resume the run. |
-| `'edit'` | Edit | Open your own editor, then resume with the edited value. |
-| `'respond'` | Respond | Collect free text, then resume with it. |
-| `'ignore'` | Ignore | Reject or dismiss. The run stays paused until you resume it. |
-
-All four buttons always render. The union is the whole of the component's contract with your code.
+| --- | --- | --- |
+| `action` | `InterruptAction` | The button selected. Your app calls `agent.resume`. |
 
 ## How the payload is rendered
 
-The panel derives one string from the interrupt value and prints it, preserving line breaks:
+| Incoming data | Panel text |
+| --- | --- |
+| Object with a string `reason` | The reason alone. |
+| String | The string as sent. |
+| No value | `interrupt.message`, falling back to `interrupt.reason`. |
+| Other structured value | Indented JSON. |
 
-- An object with a string `reason` field renders that field alone.
-- A string value renders directly.
-- A pause that carries no value renders the interrupt's `message`, or else its `reason`.
-- Anything else is rendered as indented JSON.
+## The lower level primitive
 
-The flight example sends a dictionary with `type`, `summary`, and `flight`. It has no `reason` field, so the panel shows the booking record as JSON.
+Use `ChatInterruptComponent` to provide your own controls. The template receives the first pending interrupt. Check `resumable` and the available commands before offering a decision.
 
-<Callout type="tip" title="Add a reason field for prose">
-Interrupt with a `reason` string alongside your structured fields and the panel shows the sentence rather than the JSON dump, with no change on the Angular side.
-</Callout>
+```html title="request.html"
+<chat-interrupt [agent]="agent">
+  <ng-template let-item>
+    <p>{{ item.message ?? item.reason }}</p>
+    @if (item.resumable !== false && agent.resume) {
+      <button type="button" (click)="confirm(item)">Confirm</button>
+    }
+  </ng-template>
+</chat-interrupt>
+```
+
+Use `getInterrupt(agent)` from `@threadplane/angular/chat` for the same first item. If a run waits on several requests, [answer them together](/docs/angular/chat/components/chat-interrupt-template) in one call.
 
 ## Theme variables
 
@@ -229,53 +239,15 @@ The panel reads these from the chat theme:
 | `--tplane-chat-radius-button` | Button corner radius |
 | `--tplane-chat-text-muted` | Ignore button label |
 
-The panel uses `role="status"` so screen readers can announce the pause politely.
+The 0.5 preview uses `role="status"` so screen readers can announce the pause politely. Version 0.4 uses `role="alert"`.
 
-## The lower level primitive
-
-When the four buttons are the wrong set, `ChatInterruptComponent` gives you the pause detection without the chrome. It renders its own heading and projects an `ng-template` whose implicit value is the pending interrupt, so the body and every control are yours.
-
-```html
-<chat-interrupt [agent]="agent">
-  <ng-template let-interrupt>
-    <p>{{ summaryOf(interrupt) }}</p>
-    <button (click)="confirm()">Confirm</button>
-  </ng-template>
-</chat-interrupt>
-```
-
-`value` is plain data whose shape belongs to the graph that paused, so narrow it in the component rather than in the template:
-
-```typescript
-summaryOf(interrupt: AgentInterrupt): string {
-  const value = interrupt.value as { summary?: string };
-  return value.summary ?? '';
-}
-```
-
-The primitive's module exports the same read as a standalone function:
-
-```typescript
-import { getInterrupt } from '@threadplane/angular/chat';
-
-const pending = getInterrupt(agent); // AgentInterrupt | undefined
-```
-
-An `AgentInterrupt` carries `id` and may carry the opaque `value`, a `reason`, a display `message` and the `toolCallId` it is about. `resumable` is `false` for an interrupt the session can show and cannot answer; when it is absent, the interrupt is answered through `agent.resume()` whenever the agent has that command. `getInterrupt(agent)` returns the first entry of `agent.interrupts()`, which lists them all.
-
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Interrupts" href="/docs/angular/langgraph/guides/interrupts">
-    The interrupt lifecycle, typed payloads, and timeout strategies.
+  <Card title="Interrupt templates" href="/docs/angular/chat/components/chat-interrupt-template">
+    Build a two-button card and collect several decisions.
   </Card>
-  <Card title="Filesystem" href="/docs/angular/deep-agents/capabilities/filesystem">
-    The same panel gating writes behind an approval.
-  </Card>
-  <Card title="ChatComponent" href="/docs/angular/chat/components/chat">
-    The composition the panel sits beside.
-  </Card>
-  <Card title="Theming" href="/docs/angular/chat/guides/theming">
-    Where the variables above come from.
+  <Card title="LangGraph interrupts" href="/docs/angular/langgraph/guides/interrupts">
+    Pause the server before changing a booking.
   </Card>
 </CardGroup>
