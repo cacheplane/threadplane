@@ -8,6 +8,8 @@ from langchain_core.messages import BaseMessage, ChatMessage, HumanMessage, Syst
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import MessagesState
 
+from threadplane.middleware.answer_ui import AnswerUi, PreparedAnswerUi, create_answer_ui
+
 # Where providers report why generation stopped, and the values that mean the answer was
 # cut short or withheld. Values are compared without regard to case. A spelling outside
 # these lists is not detected.
@@ -63,15 +65,37 @@ def _recent_questions(messages: list[BaseMessage]) -> list[str]:
     return questions
 
 
+def answer_ui_messages(
+    *, messages: list[BaseMessage], prepared: PreparedAnswerUi, system: str | None = None,
+) -> list[BaseMessage]:
+    """Build input for a single model call. Keep tools and multipart history intact."""
+    instructions = _checked_instructions(prepared.instructions)
+    if messages and isinstance(messages[0], SystemMessage):
+        first = messages[0]
+        extra = "\n\n".join(filter(None, [system if system != first.text else None, instructions]))
+        content = ("\n\n".join(filter(None, [first.content, extra]))
+                   if isinstance(first.content, str)
+                   else [*first.content, {"type": "text", "text": extra}])
+        return [first.model_copy(update={"content": content}), *messages[1:]]
+    return [SystemMessage(content="\n\n".join(filter(None, [system, instructions]))), *messages]
+
+
 def answer_ui_node(
     model: BaseChatModel,
-    instructions: str | Callable[[list[str]], str],
+    instructions: str | Callable[[list[str]], str] | None = None,
     *,
+    ui: AnswerUi | None = None,
+    system: str | None = None,
+    selection: Callable[[MessagesState, RunnableConfig], object] | None = None,
+    context: Callable[[MessagesState, RunnableConfig], dict | None] | None = None,
+    tool_selections: Callable[[MessagesState, RunnableConfig], list] | None = None,
+    on_prepare: Callable | None = None,
     compile_message: Callable[[str], Awaitable[None] | None] | None = None,
 ):
     """Use an unbound model. Only the original assistant message enters history.
 
-    Pass static instructions or a synchronous resolver receiving up to three
+    Omit instructions for core only or supply a configured UI with optional
+    private turn callbacks. Also accepts static instructions or a synchronous resolver receiving up to three
     recent user turns in chronological order, each limited to its last 8,192
     Unicode code points of text. A turn without text contributes an empty string.
 
@@ -79,17 +103,28 @@ def answer_ui_node(
     or has no message ID. It returns the model's original message, so the
     streamed ID is preserved.
     """
-    if isinstance(instructions, str) or not callable(instructions):
+    if instructions is None:
+        ui = ui or create_answer_ui()
+    elif any(option is not None for option in (ui, system, selection, context, tool_selections, on_prepare)):
+        raise ValueError("Choose static instructions, a resolver or configured Answer UI")
+    elif not callable(instructions):
         _checked_instructions(instructions)
 
     async def answer(state: MessagesState, config: RunnableConfig):
-        prompt = (
-            instructions if isinstance(instructions, str)
-            else _checked_instructions(instructions(_recent_questions(state["messages"])))
-        )
-        result = await model.ainvoke(
-            [SystemMessage(content=prompt), *state["messages"]], config=config
-        )
+        if ui is not None:
+            prepared = ui.prepare(
+                context=context(state, config) if context else None,
+                selection=selection(state, config) if selection else None,
+                tool_selections=tool_selections(state, config) if tool_selections else (),
+            )
+            if on_prepare is not None:
+                on_prepare(prepared.diagnostics)
+            inputs = answer_ui_messages(messages=state["messages"], system=system, prepared=prepared)
+        else:
+            prompt = (instructions if isinstance(instructions, str)
+                      else _checked_instructions(instructions(_recent_questions(state["messages"]))))
+            inputs = [SystemMessage(content=prompt), *state["messages"]]
+        result = await model.ainvoke(inputs, config=config)
         metadata = result.response_metadata or {}
         # Providers report truncation under different keys, so every key is read. A normal
         # or empty value under one never hides a truncating value under another.

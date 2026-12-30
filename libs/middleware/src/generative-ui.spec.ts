@@ -15,6 +15,8 @@ import { END, MessagesAnnotation, START, StateGraph } from '@langchain/langgraph
 import { describe, expect, it, vi } from 'vitest';
 import {
   answerUiNode,
+  answerUiMessages,
+  createAnswerUi,
   intelligentUIAnswer,
   selectGenerativeUiFormat,
   type GenerativeUiFormat,
@@ -125,6 +127,29 @@ describe('selectGenerativeUiFormat', () => {
 
 describe('answerUiNode', () => {
   const state = { messages: [new HumanMessage('Plan a trip')] };
+
+  it('composes one local prompt while preserving multipart content and tool messages', async () => {
+    const ui = createAnswerUi({ defaultCapabilities: ['geometry'] });
+    const messages = [
+      new SystemMessage({ id: 'p', content: [{ type: 'text', text: 'Host' }] }),
+      new HumanMessage({ content: [{ type: 'text', text: 'SQL' }, { type: 'image_url', image_url: 'local' }] }),
+      new AIMessage({ content: '', tool_calls: [{ id: 'k', name: 'query', args: { answerUi: 'records' } }] }),
+      new ToolMessage({ tool_call_id: 'k', content: 'Use records' }),
+    ];
+    const input = answerUiMessages({ messages, prepared: ui.prepare(), system: 'Host' });
+    expect(input[0].text.match(/Host(?=Respond)/g)).toHaveLength(1);
+    expect(input[0].id).toBe('p');
+    expect(input[0].text).toContain('slice:');
+    expect(input[0].text).not.toContain('lineage:');
+    expect(messages[0].text).toBe('Host');
+    messages.slice(1).forEach((m, i) => expect(input[i + 1]).toBe(m));
+    const model = modelReturning(new AIMessage({ id: 'reply', content: '3' }));
+    const onPrepare = vi.fn();
+    await answerUiNode(model, { ui, selection: () => ({ capabilities: [] }), onPrepare })({ messages }, {});
+    expect(onPrepare).toHaveBeenCalledWith(expect.objectContaining({ source: 'plan', capabilities: [] }));
+    await answerUiNode(model)(state, {});
+    expect(model.invoke).toHaveBeenCalledTimes(2);
+  });
 
   it.each(answerGuard)('$name', async ({ message, error }) => {
     const result = new AIMessage(message);

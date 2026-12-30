@@ -4,6 +4,8 @@ import type { RunnableConfig } from '@langchain/core/runnables';
 import type { Assert, Equal } from './decisions/type-assert.type-test.js';
 import {
   answerUiNode,
+  answerUiMessages,
+  createAnswerUi,
   selectGenerativeUiFormat,
   type GenerativeUiFormat,
   type SelectGenerativeUiFormatInput,
@@ -44,6 +46,14 @@ declare const model: {
   invoke(messages: BaseMessage[], config?: RunnableConfig): Promise<AIMessage>;
 };
 const node = answerUiNode(model, 'instructions', { compile: (text: string) => text });
+const ui = createAnswerUi({ allowedCapabilities: ['geometry'] });
+answerUiNode(model);
+answerUiNode(model, { ui, selection: () => ({ capabilities: ['geometry'] }) });
+answerUiMessages({ messages: [], prepared: ui.prepare() });
+// @ts-expect-error only known capabilities are allowed in application configuration
+createAnswerUi({ defaultCapabilities: ['unregistered'] });
+// @ts-expect-error raw controls must never enter the traced input helper
+answerUiMessages({ messages: [], prepared: ui.prepare(), controls: {} });
 export type NodeReturnsTheOriginalMessage = Assert<
   Equal<Awaited<ReturnType<typeof node>>, { messages: AIMessage[] }>
 >;
