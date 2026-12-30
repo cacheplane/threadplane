@@ -1,7 +1,6 @@
 import { parse } from '@babel/parser';
 import type { JSXOpeningElement } from '@babel/types';
-import type { AuthoredControls } from './rendered-controls.js';
-import type { ControlBinding } from './settings.js';
+import type { AuthoredControls, ControlBinding } from './settings.js';
 import { createCompiler as internal } from './compiler';
 import { createMarkdown } from '@threadplane/content/markdown';
 import { answerUiLimits } from '@threadplane/content/messages';

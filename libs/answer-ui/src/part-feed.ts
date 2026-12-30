@@ -12,7 +12,7 @@ export { reportCompiler };
 // a transcript with no authorized block never pays for it. The package build
 // points this import at the packaged compiler entry.
 const loadCompiler = () => import('./page-compiler');
-let review: typeof import('./page-compiler').authoredControls | undefined;
+let review: Awaited<ReturnType<typeof loadCompiler>>['authoredControls'] | undefined;
 
 /** @internal Never starts an import. The feed has loaded the compiler by the ready frame. */
 export const authoredControlsFor = (source: string, binding: ControlBinding) => review?.(source, binding);

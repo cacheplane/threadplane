@@ -30,7 +30,7 @@ describe('native Answer UI handoff', () => {
       vi.stubGlobal('fetch', fetcher);
       const transport = new FetchStreamTransport(apiUrl, undefined, { maxRetries: 0 });
       const { signal } = new AbortController();
-      bindAnswerUiControls(signal, { read: async () => ({
+      bindAnswerUiControls(signal, { current: () => true, read: async () => ({
         version: 1,
         settings: [{
           message: 'reply', revision: '0'.repeat(64), block: 0,

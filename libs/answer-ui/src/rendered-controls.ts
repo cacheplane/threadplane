@@ -3,17 +3,12 @@ import type {
   AnswerUiBlockSettings,
   AnswerUiControl,
   AnswerUiControlKind,
+  AuthoredControls,
   ControlBinding,
   ControlSource,
   ControlTurn,
   SyncControls,
 } from './settings.js';
-
-/** @internal A literal label and, for a choice, all its literal options. */
-export type AuthoredControls = Map<string, {
-  kind: 'number' | 'toggle' | 'choice';
-  options?: readonly string[];
-}>;
 
 // A local investigation or host attachment keeps the entire block private.
 export const privateFrame = (frame: Frame) =>

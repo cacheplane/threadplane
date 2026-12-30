@@ -1049,7 +1049,7 @@ export function createSession(
     // handle is not assigned. Its done promise must select the local outcome.
     if (!attempt.starting && !attempt.handle) finish(attempt, 'aborted', false);
   };
-  const dispatch = (attempt: Attempt, payload?: Awaited<ReturnType<ɵAnswerUiAdmission['read']>>) => {
+  const dispatch = (attempt: Attempt, payload?: Awaited<ReturnType<ɵAnswerUiAdmission['read']>>, admission?: ɵAnswerUiAdmission) => {
     if (!current(attempt)) return;
     let input: RunAgentInput;
     try {
@@ -1085,7 +1085,7 @@ export function createSession(
       ? createRun({ url: 'scripted:', fetch: scripted, interruptMode })
       : factory;
     // createRun owns all first-result and invocation facts once start is called.
-    if (payload && !scripted) {
+    if (payload && !scripted && admission?.current()) {
       attempt.sentControls = true;
       input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
     }
@@ -1212,7 +1212,7 @@ export function createSession(
         () => publication.command(() => finish(attempt, 'error', false))
       );
     // Dispatch only after commands queued by this publication have drained.
-    else if (admission) void admission.read().then(payload => dispatch(attempt, payload));
+    else if (admission) void admission.read().then(payload => dispatch(attempt, payload, admission));
     else queueMicrotask(() => dispatch(attempt));
   };
   const close = (permanent: boolean): Promise<void> => {
@@ -2393,7 +2393,7 @@ function createToolsOwner(
       });
     });
   };
-  const dispatch = (command: Command, physical: Physical, payload?: Awaited<ReturnType<ɵAnswerUiAdmission['read']>>) => {
+  const dispatch = (command: Command, physical: Physical, payload?: Awaited<ReturnType<ɵAnswerUiAdmission['read']>>, admission?: ɵAnswerUiAdmission) => {
     if (
       !owns(command, physical) ||
       command.controller.signal.aborted ||
@@ -2462,7 +2462,7 @@ function createToolsOwner(
     const runner = scripted
       ? createRun({ url: 'scripted:', fetch: scripted, interruptMode })
       : factory;
-    if (payload && !scripted) {
+    if (payload && !scripted && admission?.current()) {
       physical.sentControls = true;
       input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
     }
@@ -2689,7 +2689,7 @@ function createToolsOwner(
             settlePhysical(command, physical, 'error', false)
           )
       );
-    else if (admission) void admission.read().then(payload => dispatch(command, physical, payload));
+    else if (admission) void admission.read().then(payload => dispatch(command, physical, payload, admission));
     else queueMicrotask(() => dispatch(command, physical));
   };
   const close = (permanent: boolean) => {

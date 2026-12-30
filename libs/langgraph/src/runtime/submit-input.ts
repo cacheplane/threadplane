@@ -1,4 +1,5 @@
-import { ɵwithoutAnswerUiFields, type ContentBlock, type PlainValue } from '@threadplane/core';
+import type { ContentBlock, PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields } from '@threadplane/core/tools';
 import { captureInputBlocks } from './content-blocks.js';
 import { ownValue } from './ownership.js';
 

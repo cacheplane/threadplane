@@ -110,6 +110,16 @@ describe('verified Answer UI turn capture', () => {
     owner.dispose();
     expect(await released.read()).toBeUndefined();
   });
+  it('requires agreement between an explicit turn mode and the application preference', () => {
+    for (const [requested, preference] of [['markdown', 'answer-ui'], ['answer-ui', 'markdown']]) {
+      const owner = required(ɵcreateAnswerUiControls({ ...options, mode: () => preference }));
+      const s = source();
+      owner.hook.register(s);
+      expect(owner.admit([message], 'b', undefined, requested)).toBeUndefined();
+      expect(s.capture).not.toHaveBeenCalled();
+      expect(s.advance).toHaveBeenCalledOnce();
+    }
+  });
   it('advances without reading in a different mode and survives renderer errors', () => {
     const owner = required(ɵcreateAnswerUiControls(options));
     const s = source();

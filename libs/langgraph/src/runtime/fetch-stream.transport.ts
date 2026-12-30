@@ -76,7 +76,7 @@ export class FetchStreamTransport implements AgentTransport {
             !/\/threads\/[^/]+\/runs\/stream$/.test(new URL(String(input)).pathname))
           return send(input, init);
         const payload = await admission.read();
-        if (!payload) return send(input, init);
+        if (!payload || !admission.current()) return send(input, init);
         init.signal?.throwIfAborted();
         markSent();
         return protectedSend(input, {
