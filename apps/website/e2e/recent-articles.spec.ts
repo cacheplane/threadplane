@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test.describe('Home page — Recent articles', () => {
   test('renders the section header on /', async ({ page }) => {

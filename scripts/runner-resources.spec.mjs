@@ -34,7 +34,7 @@ test('all browser runners measure once before setup and post even on failure', (
     const { jobs } = yaml('.github/workflows/' + file);
     for (const [name, { steps = [] }] of Object.entries(jobs)) {
       if (!steps.some(step => step.uses?.includes('install-playwright-browser') ||
-        /playwright (test|install)|nx e2e|:e2e|:deployed-e2e|-t e2e/.test(step.run)) &&
+        /playwright (test|install)|nx e2e|:e2e|:deployed-smoke|:verify-docs-deployment|-t e2e/.test(step.run)) &&
         !['website-preview-build', 'website-e2e-assets'].includes(name)) continue;
       const setup = steps.filter(step => [workspace, action].includes(step.uses));
       assert.equal(setup.length, 1, file + ' ' + name);

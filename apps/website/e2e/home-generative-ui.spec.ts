@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 
 async function chapter(page: Page, id: string) {
   const section = page.locator('#' + id);

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
+import { reconcile } from '../apps/website/scripts/check-website-metrics.mjs';
 import { foundationProjects } from './react-parity/package-policy.mjs';
 import { spawnSync } from 'node:child_process';
 import { classifyFromAffected } from './ci-scope.mjs';
@@ -37,7 +38,7 @@ it('requires the Scripts owner for reviewed test-only changes while allowing unr
 it('binds immutable and public documentation audits to the actual build before recording deployment success', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const deploy = readJobBlock(workflow, 'deploy');
-  const names = ['Deploy immutable Website preview', 'Verify Website preview runtime embedding policy', 'Verify immutable Website documentation', 'Check this commit is still the tip before Website promotion', 'Promote verified Website artifact unchanged', 'Verify production Website documentation', 'Verify deployed website'];
+  const names = ['Deploy immutable Website preview', 'Verify Website preview runtime embedding policy', 'Verify immutable Website documentation', 'Check this commit is still the tip before Website promotion', 'Promote verified Website artifact unchanged', 'Verify production Website documentation'];
   const positions = names.map((name) => deploy.indexOf(`- name: ${name}\n`));
   assert.ok(positions.every((position, index) => position >= 0 && (!index || position > positions[index - 1])));
   assert.match(readNamedStep(deploy, names[0]), /THREADPLANE_DOCS_BUILD_REVISION: \$\{\{ github.sha \}\}/);
@@ -114,6 +115,57 @@ it('prioritizes browser runners without dropping coverage after an optional prod
       }
     }
   }
+});
+
+it('records coverage and per-phase Website request evidence for each CI attempt', async () => {
+  const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+  for (const [name, phases] of Object.entries({
+    website: [],
+    'website-e2e': ['local-${{ matrix.suite }}-${{ matrix.shard || 1 }}'],
+    'website-site-e2e': ['local-${{ matrix.suite }}-${{ matrix.shard || 1 }}'],
+    'website-production-checks': ['public-copy', 'built', 'bfcache'],
+    'website-preview-e2e': ['preview'],
+    deploy: ['immutable-embedding'],
+    'production-smoke': ['platform'],
+  })) {
+    const steps = jobs[name].steps;
+    const upload = steps.find(step => step.with?.path === 'dist/website-metrics');
+    assert.ok(upload, name);
+    assert.match(upload.with.name, /github\.run_attempt/);
+    assert.match(upload.if, /always\(\)/);
+    assert.deepEqual(steps.map(step => step.env?.WEBSITE_METRICS_PHASE).filter(Boolean), phases, name);
+  }
+  const gate = jobs['required-pr-checks'].steps.find(step => step.run?.includes('check-website-metrics.mjs'));
+  assert.match(gate.if, /needs.website-e2e.result == 'success'/);
+  assert.match(gate.run, /--preview/);
+  assert.ok(jobs.website.steps.some(step => step.env?.WEBSITE_COVERAGE_INVENTORY === 'true'));
+  assert.deepEqual(jobs.deploy.steps.map(step => step.env?.DOCS_DEPLOYMENT_PHASE).filter(Boolean), ['immutable', 'production']);
+});
+
+it('verifies measured passes across shards and refuses missing, duplicate and unmeasured cases', () => {
+  const inventory = {};
+  const reports = new Map();
+  for (const suite of ['site', 'control-plane', 'agents', 'ag-ui', 'chat', 'chat-tools', 'render', 'built', 'copy', 'bfcache']) {
+    inventory[suite] = [];
+    const count = suite === 'site' ? 3 : suite === 'control-plane' ? 2 : 1;
+    for (let i = 1; i <= count; i++) {
+      const phase = ({ built: 'built', copy: 'public-copy', bfcache: 'bfcache' })[suite] ?? `local-${suite}-${i}`;
+      const titlePath = [suite, String(i)];
+      inventory[suite].push(JSON.stringify(titlePath));
+      reports.set(phase, { status: 'passed', cases: [{ titlePath, outcome: 'expected', attempts: [{ status: 'passed', requests: {} }] }] });
+    }
+  }
+  const site = reports.get('local-site-1').cases[0];
+  site.outcome = 'flaky';
+  assert.deepEqual(reconcile(inventory, reports, false), { count: 13, flaky: 1 });
+  assert.throws(() => reconcile(inventory, reports, true), /preview/);
+  site.attempts[0].requests = null;
+  assert.throws(() => reconcile(inventory, reports), /measured pass/);
+  site.attempts[0].requests = {};
+  reports.get('local-site-2').cases.push(site);
+  assert.throws(() => reconcile(inventory, reports), /duplicate case/);
+  reports.delete('local-site-2');
+  assert.throws(() => reconcile(inventory, reports), /local-site-2/);
 });
 
 it('deploys the Website independently while verification waits for both same-run producers', async () => {
@@ -268,11 +320,11 @@ it('groups the complete Website suite by runtime dependencies and runs productio
   assert.match(production, CHROMIUM_INSTALL_PATTERN);
 });
 
-it('delegates local public coverage only when its required deployed preview is eligible', async () => {
+it('keeps all regression coverage local regardless of preview eligibility', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const local = readJobBlock(workflow, 'website-e2e');
-  const flag = local.match(/WEBSITE_E2E_DEPLOYED_OWNER: \$\{\{ (.+) \}\}/);
-  assert.ok(flag, 'local selection must explicitly identify its deployed owner');
+  assert.doesNotMatch(local, /WEBSITE_E2E_DEPLOYED_OWNER|BASE_URL/);
+  assert.doesNotMatch(workflow, /website:deployed-e2e/);
   const preview = readJobFieldBlock(readJobBlock(workflow, 'website-preview-e2e'), 'if')
     .replace(/^ {4}if:\s*(?:>-)?/, '').trim();
   const evaluate = expression => Function('github', 'needs', `return (${expression.replace(/needs\.([a-z0-9-]+)\./g, (_, key) => `needs[${JSON.stringify(key)}].`)});`);
@@ -286,8 +338,7 @@ it('delegates local public coverage only when its required deployed preview is e
         const needs = { 'ci-scope': { outputs: { website_e2e: String(selected) } } };
         // Merge-queue candidates keep complete local coverage: no preview runs there.
         const expected = selected && event === 'pull_request' && trusted;
-        assert.equal(evaluate(flag[1])(github, needs), expected, `${event}/${trusted}/${selected}`);
-        assert.equal(evaluate(preview)(github, needs), expected, 'local ownership and preview eligibility must agree');
+        assert.equal(evaluate(preview)(github, needs), expected, `${event}/${trusted}/${selected}`);
       }
     }
   }
@@ -636,14 +687,13 @@ it('partitions preview builds without weakening provenance or production assembl
   assert.doesNotMatch(readNamedStep(readJobBlock(workflow, 'deploy'), 'Build and assemble Angular examples'), /--skip-build|--build-artifacts/);
 });
 
-for (const jobName of ['deploy', 'ag-ui-demo-deploy']) {
-  it(`keeps Python setup without saving an empty uv cache in ${jobName}`, async () => {
-    const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
-    const setup = jobs[jobName].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
-    assert.equal(setup?.with?.['python-version'], '3.12');
-    assert.equal(setup.with['enable-cache'], false);
-  });
-}
+it('keeps Python for the AG-UI demo and runs deployed Website probes without Python', async () => {
+  const { jobs } = parseYaml(await readFile('.github/workflows/ci.yml', 'utf8'));
+  const setup = name => jobs[name].steps.find(step => step.uses?.startsWith('astral-sh/setup-uv@'));
+  assert.equal(setup('deploy'), undefined);
+  assert.equal(setup('ag-ui-demo-deploy')?.with?.['python-version'], '3.12');
+  assert.equal(setup('ag-ui-demo-deploy').with['enable-cache'], false);
+});
 
 it('installs and caches Python only for the Website suites that start Python examples', async () => {
   // Without an earlier cache, setup-uv fails the job when nothing was installed.
@@ -719,13 +769,13 @@ it('installs pinned Python before every local fixture prerequisite', async () =>
 
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const websiteCallers = [
-    ['deploy', 'Set up Python for Website fixture prerequisites', 'npx nx run website:deployed-e2e'],
-    ['website-preview-e2e', null, 'npx nx run website:deployed-e2e'],
+    ['website-production-checks', null, 'npx nx run website:e2e-built'],
+    ['website-preview-e2e', null, 'npx nx run website:deployed-smoke'],
     ['website-e2e', 'Prepare frozen dashboard browser producer', 'npx nx run website:prepare-'],
   ];
   const discoveredWebsiteCallers = [...withoutYamlCommentLines(workflow).matchAll(/^ {2}([A-Za-z0-9_-]+):\s*$/gm)]
     .map((match) => match[1])
-    .filter((jobName) => /\bnpx\s+nx\s+run\s+website:(?:e2e-|deployed-e2e)/.test(readJobBlock(workflow, jobName)));
+    .filter((jobName) => /\bnpx\s+nx\s+run\s+website:(?:e2e-|deployed-smoke)/.test(readJobBlock(workflow, jobName)));
   assert.deepEqual(discoveredWebsiteCallers.sort(), websiteCallers.map(([jobName]) => jobName).sort(),
     'review the Python prerequisites of every Website Nx e2e caller');
 
@@ -734,8 +784,15 @@ it('installs pinned Python before every local fixture prerequisite', async () =>
     ['cockpit-e2e', 'Install uv', 'npx nx run-many -t e2e'],
   ]) {
     const job = readJobBlock(workflow, jobName);
+    if (jobName === 'website-production-checks') {
+      for (const name of ['e2e-built', 'e2e-bfcache']) {
+        assert.deepEqual(website.targets[name].dependsOn, []);
+        assert.ok(job.includes('npx nx run website:' + name));
+      }
+      continue;
+    }
     if (jobName === 'website-preview-e2e') {
-      assert.deepEqual(website.targets['deployed-e2e'].dependsOn, []);
+      assert.deepEqual(website.targets['deployed-smoke'].dependsOn, []);
       assert.ok(job.includes(command));
       assert.doesNotMatch(job, /website:e2e-/);
       continue;
@@ -751,11 +808,6 @@ it('installs pinned Python before every local fixture prerequisite', async () =>
     assert.ok(invocation >= 0, `expected ${jobName} to invoke ${command}`);
     assert.ok(job.indexOf(setup) + setup.length <= invocation,
       `${jobName} must install uv and Python before Nx executes fixture prerequisites`);
-    if (jobName === 'deploy') {
-      const firstNpmOrNx = /\b(?:npm|npx\s+nx)\s/.exec(job);
-      assert.ok(firstNpmOrNx && job.indexOf(setup) + setup.length <= firstNpmOrNx.index,
-        'deploy must install uv and Python before any npm or Nx command');
-    }
   }
 });
 
@@ -1103,12 +1155,10 @@ describe('CI workflow', () => {
   it('verifies the redesigned homepage against the existing production build', async () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const job = readJobBlock(workflow, 'website-production-checks');
-    const step = readNamedStep(job, 'Homepage layout and interactions (production build)');
-    assert.match(step, /nx serve website --configuration=production --port=4308 --excludeTaskDependencies /);
-    assert.match(step, /BASE_URL=http:\/\/127\.0\.0\.1:4308/);
-    for (const spec of ['home-hero', 'home-capabilities', 'home-airport', 'home-architecture', 'home-no-runtime', 'home-editorial', 'home-stage']) {
-      assert.ok(step.includes(`${spec}.spec.ts`), `production homepage gate must run ${spec}`);
-    }
+    const step = readNamedStep(job, 'Built Website browser coverage');
+    assert.match(step, /WEBSITE_E2E_MODE: production/);
+    assert.match(step, /website:e2e-built/);
+    assert.match(job, /website:e2e-bfcache/);
     assert.ok(job.indexOf('Public copy boundary (production build)') < job.indexOf(step));
     assert.doesNotMatch(step, /nx build website|examples-chat-angular|STAGE_LIVE_FRAME|NEXT_PUBLIC_STAGE_DEMO_ORIGIN|scroll-craft|ffmpeg/);
     assert.match(job, /name: Upload homepage browser report/);
@@ -1567,10 +1617,8 @@ describe('CI workflow', () => {
     const ifBlock = readJobFieldBlock(job, 'if');
 
     assert.deepEqual(readJobNeeds(job), ['ci-scope', 'website-preview-examples', 'website-preview-deploy']);
-    // Playwright runs only its shard of the suite, so the shards must cover all of it.
-    const { matrix } = parseYaml(workflow).jobs['website-preview-e2e'].strategy;
-    assert.deepEqual(matrix.shard, Array.from({ length: matrix.shard.length }, (_, index) => index + 1));
-    assert.ok(job.includes(`--shard=\${{ matrix.shard }}/${matrix.shard.length}\n`));
+    assert.equal(parseYaml(workflow).jobs['website-preview-e2e'].strategy, undefined);
+    assert.doesNotMatch(job, /--shard|--grep/);
     assert.match(ifBlock, /github\.event_name == 'pull_request' &&/);
     assert.doesNotMatch(job, /merge_group/, 'a queued candidate must not wait on a preview deployment');
     assert.match(ifBlock, /needs\.ci-scope\.outputs\.website_e2e == 'true'/);
@@ -1585,7 +1633,7 @@ describe('CI workflow', () => {
     const assemble = readNamedStep(producer, 'Build and assemble Angular examples for the preview');
     const examples = readNamedStep(producer, 'Deploy examples preview and alias it');
     const website = readNamedStep(readJobBlock(workflow, 'website-preview-deploy'), 'Build, deploy, and alias the Website preview');
-    const suite = readNamedStep(job, 'Run the Website suite against the aliased preview');
+    const suite = readNamedStep(job, 'Smoke test the aliased Website preview');
 
     assert.match(aliases, /id:\s*aliases/);
     assert.match(aliases, /key="pr-\$\{\{ github\.event\.pull_request\.number \}\}"/);
@@ -1645,10 +1693,13 @@ describe('CI workflow', () => {
     );
 
     assert.match(suite, /BASE_URL:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.website \}\}/);
-    assert.match(suite, /RUNTIME_BYPASS_ORIGIN:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.examples \}\}/);
+    assert.match(suite, /EXAMPLES_URL:\s*https:\/\/\$\{\{ steps\.aliases\.outputs\.examples \}\}/);
     assert.match(suite, /VERCEL_AUTOMATION_BYPASS_SECRET:\s*\$\{\{ secrets\.VERCEL_AUTOMATION_BYPASS_SECRET \}\}/);
     assert.match(suite, /VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET:\s*\$\{\{ secrets\.VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET \}\}/);
-    assert.match(suite, /npx nx run website:deployed-e2e --skip-nx-cache/);
+    assert.match(suite, /npx nx run website:deployed-smoke --skip-nx-cache/);
+    assert.match(suite, /WEBSITE_SMOKE_PHASE: preview/);
+    assert.match(suite, /DOCS_DEPLOYMENT_REVISION: \$\{\{ github.sha \}\}/);
+    assert.match(website, /THREADPLANE_DOCS_BUILD_REVISION: \$\{\{ github.sha \}\}/);
     assert.doesNotMatch(job, /vercel(?:@[^\s]+)? promote/);
     assert.doesNotMatch(job, /vercel(?:@[^\s]+)? remove/);
   });

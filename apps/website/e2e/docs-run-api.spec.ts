@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 const intro = '/docs/angular/ag-ui/getting-started/introduction';
 const interrupts = '/docs/angular/ag-ui/guides/interrupts';

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 
 /**
  * Table readability (tables audit, 2026-10). The runtime matrix on

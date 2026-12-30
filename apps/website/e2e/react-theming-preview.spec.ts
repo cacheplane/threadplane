@@ -1,7 +1,7 @@
 import { selectExampleView } from './fixtures/example-inspector';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 import { selectFramework } from './fixtures/framework-controls';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 import { writeFile } from 'node:fs/promises';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
 

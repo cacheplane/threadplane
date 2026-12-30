@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 /** Batch 5 (Contracts and APIs): json-render vs A2UI, injectAgent(), AG-UI vs WebMCP. */
@@ -87,7 +87,7 @@ test.describe('contracts and APIs posts', () => {
     await expect(fig.locator('.blog-doors-sees')).toContainText('stay with the browser’s agent');
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     test.skip(
       !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
       'The no-JavaScript rendering contract requires production output.',

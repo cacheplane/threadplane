@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 import { chooseFramework, frameworkControl, selectFramework } from './fixtures/framework-controls';
 
@@ -50,7 +50,7 @@ for (const framework of ['angular', 'react'] as const) {
 }
 
 // These tests need only the website at BASE_URL, never a running example backend.
-test('a JavaScript-disabled hard load renders the selected React article and canonical metadata', async ({ browser, baseURL }) => {
+test('a JavaScript-disabled hard load renders the selected React article and canonical metadata', { tag: '@built' }, async ({ browser, baseURL }) => {
   // Next dev streams the article into a hidden Suspense segment that needs
   // its development script to reveal it; the public no-JS contract is the
   // prerendered production response, also exercised against deployed BASE_URLs.

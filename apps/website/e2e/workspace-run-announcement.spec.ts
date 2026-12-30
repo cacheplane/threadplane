@@ -3,7 +3,7 @@ import {
   hideDevelopmentIndicator,
   selectWorkspaceMode as mode,
 } from './fixtures/workspace-controls';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 
 const toast = (page: Page) => page.locator('[data-announcement-toast]');
 const region = (page: Page) => page.locator('[data-announcement-region]');

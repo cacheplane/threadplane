@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext } from './fixtures/website-test';
 
 import {
   NON_INDEXED_PUBLIC_ROUTES,

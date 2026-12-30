@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 import {
   INSTALL_COMMANDS,
   REACT_INSTALL_COMMANDS,

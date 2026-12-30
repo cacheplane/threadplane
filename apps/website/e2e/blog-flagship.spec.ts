@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 const POST = '/blog/traces-vs-raw-message-history';
@@ -79,7 +79,7 @@ test.describe('Traces flagship post', () => {
     ).toBeVisible();
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     // Next dev streams the article into a hidden Suspense segment that only its
     // development script reveals; readers get the prerendered production page,
     // which this checks locally in production mode and post-deploy at BASE_URL.

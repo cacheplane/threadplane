@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 
 async function openGuide(page: Page, framework: string, guide: string) {
   await page.goto(`/docs/${framework}/chat/a2ui/${guide}`);

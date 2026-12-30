@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { openWorkspaceTool } from './fixtures/workspace-controls';
 
 const observations = new WeakMap<Page, { writes: string[]; errors: string[] }>();

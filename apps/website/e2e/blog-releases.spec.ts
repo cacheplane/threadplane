@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 /*
@@ -112,7 +112,7 @@ test('HVTrust Figure 1 lights a signal where it counts', async ({ page }) => {
   );
 });
 
-test('the figures read correctly without JavaScript', async ({ browser }) => {
+test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
   test.skip(
     !process.env['BASE_URL'] &&
       process.env['WEBSITE_E2E_MODE'] !== 'production',

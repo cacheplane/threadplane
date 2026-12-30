@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 
 const LANGGRAPH_PATH = '/docs/angular/langgraph/guides/streaming';
 const FIXTURE_ORIGIN = 'http://127.0.0.1:4399';
@@ -75,10 +75,11 @@ test('clears its memory-only target on an actual persisted BFCache restore', asy
   await expect(
     page.locator('[data-runtime-section]').getByText('Ready', { exact: true })
   ).toBeVisible({ timeout: 15_000 });
-  // The lifecycle under test is the top-level memory provider. Detach the
-  // already-proven child after its real handshake so Chromium does not reject
-  // the top page merely because an embedded frame is still navigating.
-  await runtimeFrame.evaluate((frame) => frame.remove());
+  // Detach the mount point after the real handshake. Removing just the
+  // iframe lets React mount a replacement when pagehide resets the target.
+  // That navigation evicts the entire document from Chromium's BFCache.
+  await runtimeFrame.evaluate((frame) => frame.parentElement!.remove());
+  await expect(settings).toHaveAttribute('data-runtime-target-kind', 'langsmith');
 
   // A cross-site top-level navigation forces Chromium to create a distinct
   // browsing instance; same-site Next routes are intentionally not BFCache

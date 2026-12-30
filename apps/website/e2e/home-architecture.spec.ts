@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 for (const width of [1440, 768, 375]) {
   test(`architecture reads in order and aligns at ${width}px`, async ({

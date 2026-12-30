@@ -1,88 +1,211 @@
+// @vitest-environment node
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import { deployedSurfaceSpecs, runtimeSpecs } from '../e2e-suites';
+import { websiteSuites } from '../e2e-suites';
 
 type Suite = {
+  title?: string;
   suites?: Suite[];
   specs?: {
     file: string;
-    line: number;
-    column: number;
     title: string;
+    tags: string[];
     tests: { projectName: string }[];
   }[];
 };
 
-function cases(suite: Suite): { key: string; file: string }[] {
+type Case = { key: string; file: string; built: boolean };
+
+function cases(suite: Suite, parents: string[] = []): Case[] {
+  const path = suite.title ? [...parents, suite.title] : parents;
   return [
-    ...(suite.specs ?? []).flatMap(spec => spec.tests.map(test => ({
-      key: JSON.stringify([spec.file, spec.line, spec.column, spec.title, test.projectName]),
-      file: spec.file,
-    }))),
-    ...(suite.suites ?? []).flatMap(cases),
+    ...(suite.specs ?? []).flatMap((spec) =>
+      spec.tests.map((test) => ({
+        key: JSON.stringify([test.projectName, ...path, spec.title]),
+        file: spec.file,
+        built: spec.tags.includes('built'),
+      }))
+    ),
+    ...(suite.suites ?? []).flatMap((child) => cases(child, path)),
   ];
 }
 
-it('keeps every generic case covered by exactly one local suite or the deployed selection', () => {
-  const root = resolve(import.meta.dirname, '../../..');
-  const work = mkdtempSync(join(tmpdir(), 'website-ownership-'));
-  const list = (suite: 'site' | 'control-plane' | 'deployed', owned: boolean) => {
-    const deployed = suite === 'deployed';
-    const report = join(work, `${suite}-${owned}.json`);
-    execFileSync(process.execPath, [
-      join(root, 'node_modules/playwright/cli.js'), 'test',
-      `--config=apps/website/${deployed ? 'deployed' : `e2e-${suite}`}.playwright.config.ts`,
-      '--list', '--reporter=json',
-    ], {
-      cwd: root,
-      env: {
-        ...process.env,
-        BASE_URL: deployed ? 'https://preview.invalid' : '',
-        WEBSITE_E2E_DEPLOYED_OWNER: owned ? 'true' : '',
-        WEBSITE_E2E_MODE: '', PRODUCTION_SMOKE: '', CUSTOM_RUNTIME_BFCACHE: '',
-        WEBSITE_E2E_REACT_TOPIC: '', RUNTIME_BYPASS_ORIGIN: '',
-        VERCEL_AUTOMATION_BYPASS_SECRET: '',
-        VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: '',
-        PLAYWRIGHT_JSON_OUTPUT_FILE: report,
-      },
-      timeout: 20_000,
-      stdio: 'pipe',
-    });
-    const data = JSON.parse(readFileSync(report, 'utf8'));
-    expect(data.errors).toEqual([]);
-    return cases(data);
+const root = resolve(import.meta.dirname, '../../..');
+const keys = (tests: Case[]) => tests.map((test) => test.key).sort();
+const home =
+  /^home-(hero|capabilities|airport|architecture|no-runtime|editorial|stage|bundle)\.spec\.ts$/;
+
+// Compare multisets, not just counts. Removing one case and duplicating
+// another in a different runner must not leave the gate green.
+function assertCoverage(all: Case[], local: Case[], built: Case[]) {
+  expect(keys(local)).toEqual(keys(all.filter((test) => !test.built)));
+  expect(keys(built)).toEqual(
+    keys(all.filter((test) => test.built || home.test(test.file)))
+  );
+}
+
+it('uses the measured test fixture in every Website browser spec', () => {
+  const dir = join(root, 'apps/website/e2e');
+  const missing = readdirSync(dir)
+    .filter((name) => name.endsWith('.spec.ts'))
+    .filter(
+      (name) =>
+        !/from ['"]\.\/fixtures\/website-test['"]/.test(
+          readFileSync(join(dir, name), 'utf8')
+        )
+    );
+  expect(missing, 'Import test from ./fixtures/website-test').toEqual([]);
+});
+
+it('rejects a missing production check or duplicate runtime owner', () => {
+  const blog = { key: 'figure', file: 'blog.spec.ts', built: true };
+  const runtime = {
+    key: 'stream',
+    file: 'react-streaming-preview.spec.ts',
+    built: false,
   };
+  expect(() => assertCoverage([blog, runtime], [runtime], [])).toThrow();
+  expect(() =>
+    assertCoverage([blog, runtime], [runtime, runtime], [blog])
+  ).toThrow();
+});
+
+it('assigns the full browser inventory locally and limits deployed discovery to smoke', () => {
+  const work = mkdtempSync(join(tmpdir(), 'website-ownership-'));
+  const inventory: Record<string, string[]> = {};
+  function list(
+    name: string,
+    config: string,
+    env: Record<string, string> = {}
+  ) {
+    const report = join(work, name + '.json');
+    execFileSync(
+      process.execPath,
+      [
+        join(root, 'node_modules/playwright/cli.js'),
+        'test',
+        '--config=apps/website/' + config + 'playwright.config.ts',
+        '--list',
+        '--reporter=json',
+      ],
+      {
+        cwd: root,
+        env: {
+          ...process.env,
+          CI: 'true',
+          BASE_URL: '',
+          WEBSITE_METRICS_PHASE: '',
+          WEBSITE_E2E_MODE: '',
+          PRODUCTION_SMOKE: '',
+          CUSTOM_RUNTIME_BFCACHE: '',
+          WEBSITE_E2E_REACT_TOPIC: '',
+          RUNTIME_BYPASS_ORIGIN: '',
+          VERCEL_AUTOMATION_BYPASS_SECRET: '',
+          VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: '',
+          PLAYWRIGHT_JSON_OUTPUT_FILE: report,
+          ...env,
+        },
+        timeout: 45_000,
+        stdio: 'pipe',
+      }
+    );
+    const data = JSON.parse(readFileSync(report, 'utf8'));
+    expect(data.errors, name).toEqual([]);
+    const tests = cases(data);
+    expect(tests.length, name).toBeGreaterThan(0);
+    inventory[name] = keys(tests);
+    return tests;
+  }
+
   try {
-    const site = list('site', false);
-    const runtime = list('control-plane', false);
-    const files = (tests: { file: string }[]) => [...new Set(tests.map(test => test.file))].sort();
-    expect(files(runtime)).toEqual([...runtimeSpecs].sort());
-    expect(files(site).filter(file => files(runtime).includes(file))).toEqual([]);
-    const full = [...site, ...runtime];
-    const local = [...list('site', true), ...list('control-plane', true)];
-    const deployed = list('deployed', false);
-    const localKeys = new Set(local.map(test => test.key));
-    const deployedKeys = new Set(deployed.map(test => test.key));
-    const removed = full.filter(test => !localKeys.has(test.key));
-    expect(removed.length).toBeGreaterThan(0);
-    expect([...new Set(removed.map(test => test.file))].sort()).toEqual([...deployedSurfaceSpecs].sort());
-    for (const test of full) {
-      expect(localKeys.has(test.key) || deployedKeys.has(test.key), test.key).toBe(true);
-      if (deployedSurfaceSpecs.some(file => file === test.file)) {
-        expect(localKeys.has(test.key), test.key).toBe(false);
-        expect(deployedKeys.has(test.key), test.key).toBe(true);
-      } else expect(localKeys.has(test.key), test.key).toBe(true);
+    const all = list('all', '');
+    // Freeze pre-cutover identities from 3c92bd120. New cases may be added
+    // freely. A rename or consolidation must account for the original case.
+    const baseline = readFileSync(
+      join(import.meta.dirname, 'fixtures/website-coverage.txt'),
+      'utf8'
+    )
+      .trim()
+      .split(/\r?\n/);
+    const discovered = new Set(keys(all));
+    expect(baseline.filter((key) => !discovered.has(key))).toEqual([]);
+    const local = websiteSuites.flatMap((name) =>
+      list(name, 'e2e-' + name + '.')
+    );
+    const built = list('built', 'built.');
+    assertCoverage(all, local, built);
+    expect(built.filter((test) => test.built).length).toBeGreaterThanOrEqual(
+      45
+    );
+    expect(
+      built.filter((test) => home.test(test.file)).length
+    ).toBeGreaterThanOrEqual(36);
+
+    // Reproduce the former BASE_URL selection without network or credentials.
+    const old = list('legacy', '', { BASE_URL: 'https://preview.invalid' });
+    const owned = new Set(keys([...local, ...built]));
+    expect(keys(old).filter((key) => !owned.has(key))).toEqual([]);
+    const copy = list('copy', 'public-copy.');
+    const restore = list('bfcache', 'bfcache.');
+    const platform = list('platform', '', {
+      BASE_URL: 'https://threadplane.ai',
+      PRODUCTION_SMOKE: 'true',
+    });
+    for (const [file, tests] of [
+      ['public-copy', copy],
+      ['custom-runtime-bfcache', restore],
+      ['platform-production-smoke', platform],
+    ] as const) {
+      expect([...new Set(tests.map((test) => test.file))]).toEqual([
+        file + '.spec.ts',
+      ]);
     }
-    // Listing cannot evaluate test-body skips. Delegated files must not hide
-    // local-only cases or environment branches inside an apparently full list.
-    for (const file of deployedSurfaceSpecs) {
-      const source = readFileSync(join(root, 'apps/website/e2e', file), 'utf8');
-      expect(source, file).not.toMatch(/test\.(?:describe\.)?(?:skip|fixme)\s*\(|process\.env|localhost:|127\.0\.0\.1/);
+    expect(restore).toHaveLength(1);
+    expect(copy.length).toBeGreaterThanOrEqual(11);
+    expect(platform.length).toBeGreaterThanOrEqual(110);
+    for (const phase of ['preview', 'immutable', 'production']) {
+      const preview = phase === 'preview';
+      const tests = list(phase, 'deployed-smoke.', {
+        WEBSITE_SMOKE_PHASE: phase,
+        BASE_URL: preview
+          ? 'https://threadplane-pr-1-cacheplane.vercel.app'
+          : phase === 'immutable'
+          ? 'https://threadplane-123456789-cacheplane.vercel.app'
+          : 'https://threadplane.ai',
+        EXAMPLES_URL: preview
+          ? 'https://threadplane-examples-pr-1-cacheplane.vercel.app'
+          : 'https://examples.threadplane.ai',
+        DOCS_DEPLOYMENT_REVISION: '0'.repeat(40),
+        VERCEL_AUTOMATION_BYPASS_SECRET: 'unused',
+        VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: 'unused',
+      });
+      expect(tests).toHaveLength(preview ? 8 : 7);
+      expect(tests.some((test) => test.key.includes('Angular streaming'))).toBe(
+        preview
+      );
+      expect([...new Set(tests.map((test) => test.file))]).toEqual([
+        'deployed-smoke.spec.ts',
+      ]);
+    }
+    if (process.env['WEBSITE_COVERAGE_INVENTORY']) {
+      const dir = join(root, 'dist/website-metrics');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        join(dir, 'inventory.json'),
+        JSON.stringify(inventory, null, 2)
+      );
     }
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-}, 60_000);
+}, 180_000);

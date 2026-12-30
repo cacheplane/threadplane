@@ -1,3 +1,4 @@
+import { smokeUserAgent } from './e2e/fixtures/website-requests';
 import { defineConfig, devices } from '@playwright/test';
 import { resolve } from 'node:path';
 import { RUNTIME_BYPASS_STORAGE_STATE } from './e2e/runtime-bypass-setup';
@@ -56,8 +57,8 @@ export const createWebsitePlaywrightConfig = (
       ];
   // The custom-target specs drive the fixture runtime on 127.0.0.1:4399 and
   // the local example apps, which exist only because this config starts them.
-  // A run against a deployed BASE_URL — the post-promotion verification, the
-  // production smoke — starts nothing, so every case would dial a fixture that
+  // A run against a deployed BASE_URL, including the
+  // production smoke, starts nothing, so every case would dial a fixture that
   // is not there and fail with ECONNREFUSED after the site already promoted.
   const fixtureDrivenSpecs: readonly string[] = [
     '**/custom-runtime-targets.spec.ts',
@@ -68,12 +69,25 @@ export const createWebsitePlaywrightConfig = (
     : [...new Set([...modeIgnores, ...fixtureDrivenSpecs])];
   if (!shouldStartLocalServer || productionMode) testIgnore.push('**/react-ag-ui-a2ui-preview.spec.ts');
 
+  testIgnore.push('**/deployed-smoke.spec.ts');
+
+  // Keep the browser cache active. Routing every request through a
+  // Playwright handler would disable caching and alter the bundle tests.
+  const networkArgs = shouldStartLocalServer && environment['WEBSITE_METRICS_PHASE']
+    ? ['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1, EXCLUDE [::1]']
+    : [];
   const config = defineConfig({
+    reporter: environment['WEBSITE_METRICS_PHASE']
+      ? [['list'], ['./e2e/reporters/website-cost.ts']]
+      : undefined,
+    forbidOnly: Boolean(environment['CI']),
     testDir: './e2e',
     globalTimeout: shouldStartLocalServer && !productionMode && !bfcacheRuntimeTest
       ? 30 * 60 * 1000
       : undefined,
-    testMatch: bfcacheRuntimeTest
+    testMatch: productionSmoke
+      ? '**/platform-production-smoke.spec.ts'
+      : bfcacheRuntimeTest
       ? '**/custom-runtime-bfcache.spec.ts'
       : undefined,
     testIgnore,
@@ -98,7 +112,7 @@ export const createWebsitePlaywrightConfig = (
       // times out. When CI supplies the project's automation bypass, send it so
       // the preview is reachable. Every URL this suite touches is a first-party
       // Threadplane origin. Unset locally and in production runs.
-      ...(environment['VERCEL_AUTOMATION_BYPASS_SECRET']
+      ...(!productionSmoke && environment['VERCEL_AUTOMATION_BYPASS_SECRET']
         ? {
             extraHTTPHeaders: {
               'x-vercel-protection-bypass':
@@ -128,12 +142,14 @@ export const createWebsitePlaywrightConfig = (
         name: 'chromium',
         use: {
           ...devices['Desktop Chrome'],
+          ...(productionSmoke && smokeUserAgent(environment) ? { userAgent: smokeUserAgent(environment) } : {}),
+          ...(networkArgs.length ? { launchOptions: { args: networkArgs } } : {}),
           ...(bfcacheRuntimeTest
             ? {
                 launchOptions: {
                   channel: 'chromium',
                   ignoreDefaultArgs: ['--disable-back-forward-cache'],
-                  args: ['--enable-features=BackForwardCache'],
+                  args: ['--enable-features=BackForwardCache', ...networkArgs],
                 },
               }
             : {}),
@@ -703,5 +719,48 @@ export const createPublicCopyPlaywrightConfig = (
       : config.webServer,
   });
 };
+
+// Both gates run after public-copy has built the site and linked its MDX.
+// Keep the readiness check and teardown under Playwright's ownership.
+export function createPrebuiltWebsitePlaywrightConfig(
+  suite: 'built' | 'bfcache',
+  environment: WebsitePlaywrightEnvironment = process.env
+) {
+  if (environment['BASE_URL']) throw new Error('Prebuilt Website suites do not support BASE_URL');
+  const built = suite === 'built';
+  const config = createWebsitePlaywrightConfig({
+    CI: environment['CI'],
+    WEBSITE_METRICS_PHASE: environment['WEBSITE_METRICS_PHASE'],
+    WEBSITE_E2E_MODE: built ? 'production' : undefined,
+    CUSTOM_RUNTIME_BFCACHE: built ? undefined : 'true',
+  });
+  const servers = Array.isArray(config.webServer) ? config.webServer : [];
+  const website = {
+    command: 'test -s .next/BUILD_ID && test -d content && exec npx next start --hostname 127.0.0.1 --port 4308',
+    cwd: '../../dist/apps/website',
+    url: 'http://127.0.0.1:4308/',
+    env: { GROWTH_FORM_POLICY: 'growth_v1', NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL: '' },
+    reuseExistingServer: false,
+    timeout: 120_000,
+  };
+  if (!built) {
+    return defineConfig({ ...config, webServer: [website, ...servers.slice(1)] });
+  }
+
+  return defineConfig({
+    ...config,
+    webServer: [website],
+    workers: 2,
+    reporter: environment['WEBSITE_METRICS_PHASE']
+      ? [['line'], ['html', { open: 'never' }], ['./e2e/reporters/website-cost.ts']]
+      : [['line'], ['html', { open: 'never' }]],
+    testMatch: [
+      '**/blog-*.spec.ts',
+      '**/docs-framework.spec.ts',
+      '**/home-{hero,capabilities,airport,architecture,no-runtime,editorial,stage,bundle}.spec.ts',
+    ],
+    grep: /@built\b|\bhome-[\w-]+\.spec\.ts\b/,
+  });
+}
 
 export default createWebsitePlaywrightConfig();

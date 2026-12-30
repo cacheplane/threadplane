@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures/website-test';
 import { browseDocsTrigger, hideDevelopmentIndicator } from './fixtures/workspace-controls';
 
 const streamingDocsPath = '/docs/angular/langgraph/guides/streaming';

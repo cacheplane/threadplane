@@ -1,4 +1,4 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 /**
@@ -120,7 +120,7 @@ test.describe('production and testing posts: figures', () => {
   });
 });
 
-test.describe('production and testing posts: production output', () => {
+test.describe('production and testing posts: production output', { tag: '@built' }, () => {
   test.skip(
     !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
     'The no-JavaScript contract and chunk splitting are properties of production output.',

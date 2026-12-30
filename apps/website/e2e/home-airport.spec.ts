@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 for (const width of [1440, 1024, 768, 375]) {
   test(`compatibility cards align and remain readable at ${width}px`, async ({

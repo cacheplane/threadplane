@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 const ARTICLE = '/docs/angular/langgraph/getting-started/introduction';

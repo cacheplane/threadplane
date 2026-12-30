@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 const STREAMING = '/blog/build-a-streaming-chat-ui-in-angular-with-langgraph';
@@ -101,7 +101,7 @@ test.describe('foundation posts', () => {
     await expect(chat).toContainText('Declined: Issue refund');
   });
 
-  test.describe('production output', () => {
+  test.describe('production output', { tag: '@built' }, () => {
     test.skip(
       !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
       'Chunk splitting and the no-JavaScript reading are properties of production output.',

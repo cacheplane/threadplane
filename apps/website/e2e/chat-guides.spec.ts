@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 
 async function example(page: Page, framework: string, guide: string) {

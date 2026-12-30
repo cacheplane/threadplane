@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { installProductionReplay } from './fixtures/production-replay';
 
 // Stand in for the network *under* the production guard. Even a regression

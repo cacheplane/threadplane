@@ -1,7 +1,7 @@
 // The preview server (`serve.mjs <example> --backend`) runs the real graph under
 // `langgraph dev` on aimock fixtures shared with the Angular example; controls
 // come from scripts/react-cockpit/langgraph-proxy.mjs.
-import { test, expect, type Page, type FrameLocator } from '@playwright/test';
+import { test, expect, type Page, type FrameLocator } from './fixtures/website-test';
 import { selectFramework } from './fixtures/framework-controls';
 
 test.describe.configure({ mode: 'serial' });

@@ -3,7 +3,7 @@
 // come from scripts/react-cockpit/langgraph-proxy.mjs.
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test('public React client tools aligns the canonical Chat guide, source, runtime and history', async ({ page }, testInfo) => {
   await page.goto('/docs/react/chat/guides/client-tools');

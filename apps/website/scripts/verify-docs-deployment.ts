@@ -1,4 +1,5 @@
 /** Verify source identity around one browser pass, preserving evidence on every failure. */
+import { smokeDeployment } from '../deployed-smoke';
 import { spawn } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -21,6 +22,7 @@ async function main() {
     redactDiagnostic(value instanceof Error ? value.message : String(value), [
       secret,
     ]);
+  const revisionRequests: Record<string, number> = {};
   const observations: { phase: 'before' | 'after'; identity: DocsIdentity }[] =
     [];
   const startedAt = new Date().toISOString();
@@ -51,29 +53,46 @@ async function main() {
         : requireDocsOrigin(
             process.env['DOCS_PRODUCTION_ORIGIN'] ?? 'https://threadplane.ai'
           );
+    // Validate both destinations before the first credentialed identity request.
+    smokeDeployment({
+      WEBSITE_SMOKE_PHASE: 'immutable',
+      BASE_URL: immutableOrigin,
+      EXAMPLES_URL: 'https://examples.threadplane.ai',
+      VERCEL_AUTOMATION_BYPASS_SECRET: secret,
+    });
+    if (phase === 'production' && auditOrigin !== 'https://threadplane.ai')
+      throw new Error('Unexpected public website origin');
     await verifyDocsDeployment({
       origins: [immutableOrigin, auditOrigin],
       auditOrigin,
       revision,
       bypassOrigin: immutableOrigin,
       bypassSecret: secret,
+      fetchRevision(url, init) {
+        const { origin } = new URL(url);
+        revisionRequests[origin] = (revisionRequests[origin] ?? 0) + 1;
+        return fetch(url, init);
+      },
       onIdentity: (phase, identity) => observations.push({ phase, identity }),
       audit: (origin) =>
         new Promise<void>((done, fail) => {
           const child = spawn(
             process.execPath,
             [
-              '--import',
-              'tsx',
-              join(root, 'apps/website/scripts/run-docs-audit.ts'),
+              join(root, 'node_modules/playwright/cli.js'),
+              'test',
+              '--config=apps/website/deployed-smoke.playwright.config.ts',
             ],
             {
               cwd: root,
               env: {
                 ...process.env,
-                DOCS_AUDIT_ORIGIN: origin,
-                DOCS_AUDIT_BYPASS_ORIGIN: immutableOrigin,
-                DOCS_AUDIT_OUTPUT: join(output, 'browser'),
+                WEBSITE_SMOKE_PHASE: phase,
+                WEBSITE_METRICS_PHASE: phase,
+                BASE_URL: origin,
+                EXAMPLES_URL: 'https://examples.threadplane.ai',
+                VERCEL_AUTOMATION_BYPASS_SECRET:
+                  phase === 'immutable' ? secret : '',
               },
               stdio: ['ignore', 'pipe', 'pipe'],
             }
@@ -86,8 +105,8 @@ async function main() {
             });
           const timer = setTimeout(() => {
             child.kill('SIGTERM');
-            fail(new Error('Documentation browser audit timed out'));
-          }, 6 * 60 * 1000);
+            fail(new Error('Website smoke timed out'));
+          }, 120_000);
           child.once('error', (error) => {
             clearTimeout(timer);
             fail(error);
@@ -98,9 +117,9 @@ async function main() {
             else
               fail(
                 new Error(
-                  `Documentation browser audit failed (${
+                  `Website smoke failed (${
                     signal ?? code
-                  }); inspect browser/report.json`
+                  }); inspect browser.log`
                 )
               );
           });
@@ -112,12 +131,28 @@ async function main() {
     console.error(fatalError);
     process.exitCode = 1;
   } finally {
+    const phase = process.env['DOCS_DEPLOYMENT_PHASE'];
+    if (phase === 'immutable' || phase === 'production') {
+      const metrics = join(root, 'dist/website-metrics');
+      await mkdir(metrics, { recursive: true });
+      await writeFile(
+        join(metrics, phase + '-revision.json'),
+        JSON.stringify({
+          phase: phase + '-revision',
+          requests: { api: revisionRequests },
+          startedAt,
+          finishedAt: new Date().toISOString(),
+        })
+      );
+    }
     await writeFile(join(output, 'browser.log'), browserLog);
     await writeFile(
       join(output, 'verification.json'),
       JSON.stringify(
         {
           passed,
+          scope: 'website-smoke',
+          revisionRequests,
           revision,
           immutableOrigin,
           auditOrigin,

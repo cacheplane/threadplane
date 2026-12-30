@@ -317,6 +317,7 @@ async function checkMedia(page: Page, media: Locator) {
 
 async function main() {
   const startedAt = new Date().toISOString();
+  const browserRequests: Record<string, number> = {};
   const results: {
     route: string;
     width: number;
@@ -348,6 +349,8 @@ async function main() {
     writeDocsAuditEvidence(
       output,
       {
+        scope: 'full-docs',
+        browserRequests,
         passed: finished && succeeded(),
         status: finished ? 'finished' : activeTarget ? 'running' : 'started',
         origin,
@@ -481,6 +484,7 @@ async function main() {
       await context.route('**/*', async (route) => {
         const request = route.request();
         const requestOrigin = new URL(request.url()).origin;
+        browserRequests[requestOrigin] = (browserRequests[requestOrigin] ?? 0) + 1;
         if (request.isNavigationRequest() && request.frame().parentFrame()) {
           events.push({
             event: 'runtime-not-exercised',

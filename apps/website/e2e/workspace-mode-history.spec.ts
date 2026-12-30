@@ -1,5 +1,5 @@
 import { documentationModes } from './fixtures/workspace-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { chooseFramework } from './fixtures/framework-controls';
 
 const topics = [

@@ -1,6 +1,6 @@
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 // These cases own one local producer's request log and held response.
 test.describe.configure({ mode: 'default' });

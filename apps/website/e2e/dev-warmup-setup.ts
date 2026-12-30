@@ -1,3 +1,6 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import { websiteRequests } from './fixtures/website-requests';
 import { chromium, type FullConfig } from '@playwright/test';
 
 /**
@@ -20,7 +23,10 @@ const pages = [
 export default async function warmUp(config: FullConfig) {
   const baseURL = config.projects[0]?.use.baseURL;
   if (!baseURL) return;
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(config.projects[0].use.launchOptions);
+  const phase = process.env['WEBSITE_METRICS_PHASE'];
+  const metrics = websiteRequests(baseURL, true);
+  if (phase) metrics.watchBrowser(browser);
   try {
     const page = await browser.newPage();
     for (const path of pages) {
@@ -38,6 +44,18 @@ export default async function warmUp(config: FullConfig) {
         .waitFor({ timeout: 300_000 });
     }
   } finally {
+    metrics.stop();
     await browser.close();
+    if (phase) {
+      const directory = resolve(__dirname, '../../../dist/website-metrics');
+      mkdirSync(directory, { recursive: true });
+      writeFileSync(
+        join(directory, 'warmup.json'),
+        JSON.stringify({
+          phase: phase + '-warmup',
+          requests: metrics.counts,
+        })
+      );
+    }
   }
 }

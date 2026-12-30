@@ -471,12 +471,30 @@
         }
       ]
     },
-    "deployed-e2e": {
+    "e2e-built": {
       "executor": "@nx/playwright:playwright",
       "cache": false,
       "dependsOn": [],
       "options": {
-        "config": "apps/website/deployed.playwright.config.ts",
+        "config": "apps/website/built.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "e2e-bfcache": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "config": "apps/website/bfcache.playwright.config.ts",
+        "skipInstall": true
+      }
+    },
+    "deployed-smoke": {
+      "executor": "@nx/playwright:playwright",
+      "cache": false,
+      "dependsOn": [],
+      "options": {
+        "config": "apps/website/deployed-smoke.playwright.config.ts",
         "skipInstall": true
       }
     },

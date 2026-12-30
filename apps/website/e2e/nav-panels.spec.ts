@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 
 for (const width of [390, 1440]) {
   test(`library marks align with their labels on a fresh marketing visit at ${width}px`, async ({ page }) => {

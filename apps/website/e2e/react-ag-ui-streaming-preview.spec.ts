@@ -1,7 +1,7 @@
 import { expectSharedRuntime } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test('public React AG-UI streaming keep topic docs, sources, runtime, and history aligned', async ({
   page,

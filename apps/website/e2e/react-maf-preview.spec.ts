@@ -1,7 +1,7 @@
 import { selectExampleView } from './fixtures/example-inspector';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 import { writeFile } from 'node:fs/promises';
-import { test, expect, type Page, type Locator, type APIRequestContext } from '@playwright/test';
+import { test, expect, type Page, type Locator, type APIRequestContext } from './fixtures/website-test';
 
 const origin = 'http://127.0.0.1:4642';
 const approved = 'Expense recorded: $220.00 to Blue Finch Bistro (meals) — queued for reimbursement.';

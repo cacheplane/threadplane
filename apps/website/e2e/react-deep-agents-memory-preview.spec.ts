@@ -1,7 +1,7 @@
 import { documentationModes } from './fixtures/workspace-controls';
 import { hydrated, previewChecks, runTitles } from './fixtures/react-preview';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 const route = '/docs/angular/deep-agents/capabilities/memory';
 const reactRoute = '/docs/react/deep-agents/capabilities/memory';
 const reactFrame = /(?:localhost:4632|deep-agents\/memory\/react)/;

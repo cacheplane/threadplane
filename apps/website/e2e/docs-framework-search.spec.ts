@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 // Website-only checks. No message submissions or runtime services are needed.
