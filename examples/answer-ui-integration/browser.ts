@@ -195,6 +195,26 @@ export async function browserTest(
         await input.inputValue({ timeout: 20_000 }),
         panel ? '240' : '10'
       );
+      // The native input changes before the worker returns the new frame.
+      // Confirm the calculation for each edit before starting the next one.
+      const verifyEdit = async (count: number) => {
+        await page.waitForFunction(
+          ({ expected, selector }) =>
+            [...document.querySelectorAll(selector)].some(
+              (node) =>
+                node.textContent?.replace(/[^0-9]/g, '') === String(expected)
+            ),
+          {
+            expected: count * 2,
+            selector: panel
+              ? '[data-primitive=text]'
+              : '[data-primitive=metric]',
+          },
+          { timeout: 15_000 }
+        );
+        assert.equal(await input.inputValue(), String(count));
+      };
+      const first = panel ? value - 1 : value;
       await input.evaluate(
         (element, count) => {
           const set = Object.getOwnPropertyDescriptor(
@@ -206,25 +226,14 @@ export async function browserTest(
           element.dispatchEvent(new Event('input', { bubbles: true }));
           element.dispatchEvent(new Event('change', { bubbles: true }));
         },
-        panel ? value - 1 : value,
+        first,
         { timeout: 20_000 }
       );
+      await verifyEdit(first);
       if (panel) {
         await input.press('ArrowRight');
-        assert.equal(await input.inputValue(), String(value));
+        await verifyEdit(value);
       }
-      await page.waitForFunction(
-        ({ expected, selector }) =>
-          [...document.querySelectorAll(selector)].some(
-            (node) =>
-              node.textContent?.replace(/[^0-9]/g, '') === String(expected)
-          ),
-        {
-          expected: value * 2,
-          selector: panel ? '[data-primitive=text]' : '[data-primitive=metric]',
-        },
-        { timeout: 15_000 }
-      );
       assert.equal(
         requests.length,
         panel && !journey.sliderFirst ? 2 : 1,
