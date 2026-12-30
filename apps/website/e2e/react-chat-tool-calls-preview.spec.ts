@@ -56,6 +56,7 @@ test('native Chat Tool Calls keeps canonical Docs, Code and Run aligned', async 
       exact: true,
     })
   ).toBeVisible();
+  await page.getByText('Connect the tools example to LangGraph', { exact: true }).click();
   await expect(
     page.locator(
       '[data-example-file="cockpit/chat/tool-calls/react/src/application.ts"]'

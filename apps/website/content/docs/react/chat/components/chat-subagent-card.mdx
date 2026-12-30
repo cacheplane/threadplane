@@ -1,12 +1,97 @@
 ---
 title: SubagentCard
-description: Match a specialist’s answer to its parent tool call, display child sources and keep child text out of the main transcript.
+description: Place a specialist’s answer beside the call that started it, inspect child tools and keep the root transcript free of duplicates.
 ---
 
 # Show a specialist's answer with SubagentCard
 
-Let's say a travel agent asks one specialist to research a flight and another to plan the itinerary.
-Each card leads with the supplied `description` and shows the agent name, message count and status. Without a description, the heading uses the agent name or “Subagent”. The card starts closed. Expand it to read a long task in full and follow the child’s messages. Streaming updates preserve your choice.
+The trip planner delegates the airport train search to a transit planner. Open **Find a train from PDX**. Compare the child’s messages and tool result across **Running**, **Complete** and **Failed**.
+
+<ChatGuideDemo>
+
+<div data-view="running">
+
+```tsx {9-11} title="TransitCard.tsx"
+import {
+  SubagentCard, type SubagentInfo,
+} from '@threadplane/react/chat';
+
+export function TransitCard({ messages }: {
+  messages: SubagentInfo['messages'];
+}) {
+  return <SubagentCard subagent={{
+    id: 'transit', toolCallId: 'task-1',
+    name: 'Transit planner',
+    status: 'running',
+    description: 'Find a train from PDX',
+    messages,
+  }} />;
+}
+```
+
+Inspect the train lookup’s arguments while the specialist works. The child owns that call.
+
+</div>
+
+<div data-view="complete">
+
+```tsx {9-11} title="TransitCard.tsx"
+import {
+  SubagentCard, type SubagentInfo,
+} from '@threadplane/react/chat';
+
+export function TransitCard({ messages }: {
+  messages: SubagentInfo['messages'];
+}) {
+  return <SubagentCard subagent={{
+    id: 'transit', toolCallId: 'task-1',
+    name: 'Transit planner',
+    status: 'complete',
+    description: 'Find a train from PDX',
+    messages,
+  }} />;
+}
+```
+
+The child now has two messages. Open the card to compare the specialist’s recommendation with the parent’s answer.
+
+</div>
+
+<div data-view="error">
+
+```tsx {10-12} title="TransitCard.tsx"
+import {
+  SubagentCard, type SubagentInfo,
+} from '@threadplane/react/chat';
+
+export function TransitCard({ messages }: {
+  messages: SubagentInfo['messages'];
+}) {
+  return <SubagentCard subagent={{
+    id: 'transit', toolCallId: 'task-1',
+    name: 'Transit planner',
+    status: 'error',
+    errorSummary: 'I couldn’t confirm a train from PDX.',
+    description: 'Find a train from PDX',
+    messages,
+  }} />;
+}
+```
+
+The failed lookup stays in the child transcript. Keep its explanation safe to display to a traveler.
+
+</div>
+
+</ChatGuideDemo>
+
+In a transcript, render the same card across states. It starts closed and remembers your choice while messages stream. In `0.4.0` the heading shows the specialist’s name. In `0.5.0-rc.6` it leads with the task shown here.
+
+| Field on `SubagentInfo` | What the card shows |
+| --- | --- |
+| `description` and `name` | The task, then the specialist’s name. Without a task the heading uses the name or **Subagent**. |
+| `status` | Pending, running, complete, failed or unavailable. |
+| `messages` | The message count and the child’s text, reasoning and tool activities. |
+| `errorSummary` | A reader-safe explanation below a failed card. |
 
 ## How do I connect a child to its parent?
 
@@ -14,7 +99,7 @@ Each card leads with the supplied `description` and shows the agent name, messag
 A child's `toolCallId` connects its card to the call that started it.
 For a custom list, pass the same data through `sessionSubagents`.
 
-~~~tsx
+```tsx {9,12-14} title="Specialists.tsx"
 import type { AgentSnapshot } from '@threadplane/core';
 import type { MessageRow } from '@threadplane/content/messages';
 import { MessageList, sessionSubagents, SubagentCard } from '@threadplane/react/chat';
@@ -32,9 +117,9 @@ export function Specialists({ snapshot, rows }: {
     </>
   );
 }
-~~~
+```
 
-A matching card replaces the tool activity.
+`sessionSubagents` converts core child snapshots to `SubagentInfo`. A matching card replaces the tool activity.
 Here we display children with no call ID separately.
 `MessageList` also supports `placeUnanchoredSubagents` to place them on the first assistant message of the latest turn.
 Use `renderText` if you want to replace the card's literal text.
@@ -44,7 +129,7 @@ Use `renderText` if you want to replace the card's literal text.
 For a transcript with AG-UI run evidence, `subagentsFromEvidence` returns the child cards and a transcript with their tagged messages removed.
 Use the returned transcript for your root rows so you don't show each answer twice.
 
-~~~ts
+```ts {4-7} title="trip.ts"
 import { subagentsFromEvidence, type SubagentEvidence } from '@threadplane/react/chat';
 
 export function splitTrip(evidence: SubagentEvidence) {
@@ -53,7 +138,7 @@ export function splitTrip(evidence: SubagentEvidence) {
     toolLabel: name => name === 'read_reference' ? 'Reading a reference' : undefined,
   });
 }
-~~~
+```
 
 Include `earlierSubagents` for children that settled before the current run.
 A current child with no terminal event shows as running only while the parent runs.
@@ -70,24 +155,37 @@ Choose **Run**, select **Plan LAX to JFK** and send the draft.
 Open the research, booking and itinerary calls.
 These specialists generate suggestions without checking live prices or purchasing tickets.
 
+<details className="chat-starter">
+<summary>Render the parent and child transcripts</summary>
+
 <ExampleCode file="cockpit/chat/subagents/react/src/app.tsx" />
 <ExampleCode file="cockpit/chat/subagents/react/src/projection.ts" />
 
-Look for the child response panel.
-The demo keeps those observations in the page.
-Only the root transcript and matching task results are checked against saved history.
+</details>
+
+Compare the child panel with the parent transcript. The page keeps the child observations locally and checks the parent transcript and matching task results against saved history.
+
+<details className="chat-starter">
+<summary>Match specialist results to saved messages</summary>
 
 <ExampleCode file="cockpit/chat/subagents/react/src/children.ts" />
 <ExampleCode file="cockpit/chat/subagents/react/src/authority.ts" />
+
+</details>
 
 Wait for confirmation before asking a follow-up.
 A stopped or unconfirmed run requires **New conversation** here.
 Reloading clears the local child observations.
 
+<details className="chat-starter">
+<summary>Confirm a delegated run before the next question</summary>
+
 <ExampleCode file="cockpit/chat/subagents/react/src/application.ts" />
 <ExampleCode file="cockpit/chat/subagents/react/src/connection.ts" />
 
-## What's next?
+</details>
+
+## What’s next?
 
 <CardGroup cols={2}>
   <Card title="Follow a child run" href="/docs/react/ag-ui/guides/subagents">

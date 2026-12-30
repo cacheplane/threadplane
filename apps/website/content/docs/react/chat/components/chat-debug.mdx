@@ -1,24 +1,63 @@
 ---
 title: ChatDebug
-description: Inspect LangGraph checkpoints in React, compare two supplied states and connect a session to AG-UI DevTools during development.
+description: Inspect a saved checkpoint in React, compare it with the current state and connect a session to AG-UI DevTools.
 ---
 
 # ChatDebug
 
-Let's find out what changed in a trip without sending another message.
+Choose **Inspect** beside **One traveler**, open **State** and compare the checkpoint with the current trip. Look for the change from one seat to two.
+
+<ChatGuideDemo>
+
+<div data-view="history">
+
+```jsx {3-8} title="TripDebug.tsx"
+<ChatDebug
+  defaultOpen defaultDock="bottom"
+  contextKey="trip"
+  current={current}
+  checkpointPage={page}
+  selection={selection}
+  inspection={inspection}
+  onInspect={inspect}
+/>
+```
+
+Your app supplies the checkpoint list and resolves each selection. The panel displays the values you return.
+
+</div>
+
+<div data-view="state">
+
+```tsx {8-11} title="TripDebug.tsx"
+import { ChatDebug } from '@threadplane/react/debug';
+import '@threadplane/react/debug/styles.css';
+
+export function TripDebug() {
+  return <ChatDebug
+    defaultOpen defaultDock="bottom"
+    contextKey="trip"
+    current={{
+      contextKey: 'trip', status: 'ready',
+      values: { city: 'Portland', seats: 2 },
+    }}
+  />;
+}
+```
+
+Pass only the current observation to open on **State**. **Timeline** stays available but has no checkpoint page to display.
+
+</div>
+
+</ChatGuideDemo>
 
 ## How do I open the panel?
 
-Choose **Run**, ask a question and open the debug panel.
-Changing tabs and docking the panel perform no network reads.
+Import `ChatDebug` and its stylesheet from the debug entry point. It opens on **State** by default. The 0.5 preview adds `defaultTab="timeline"` to open on checkpoints as shown above. A saved tab takes precedence when you supply `storageKey`.
 
-The panel opens on **State** by default. Set `defaultTab="timeline"` to put **Timeline** first and open directly on the checkpoints. If you use `storageKey`, a saved tab selection takes precedence.
+Choose **Run**, ask a question and open the debug panel. Choose **Refresh checkpoints** to request the latest ten entries. Select **Inspect** in **Timeline** and return to **State**.
 
-Drag the inside edge to resize the panel, or focus the separator and use the arrow keys. To keep the conversation beside the inspector, use `onDockSizeChange(dock, pixels)` to reserve that much space on the corresponding edge. The previous edge reports zero when the panel moves or closes. Set `closeOnOutsideClick={false}` to keep the panel open while interacting with the conversation.
-
-Choose **Refresh checkpoints** to request the latest ten entries. Open **Timeline** and choose **Inspect** on a checkpoint. Return to **State** to compare it with the current state. Your transcript stays in place.
-
-~~~tsx
+~~~tsx title="ConversationDebug.tsx"
 import {
   ChatDebug,
   type ChatDebugProps,
@@ -39,80 +78,92 @@ export function ConversationDebug({ view, refresh, inspect }: {
 }
 ~~~
 
-The app supplies the values, makes each SDK request and checks that the result still belongs to the selected thread and checkpoint.
-The panel stores display preferences only.
-Escape closes it and returns focus to the launcher.
+Check the selection before displaying an asynchronous response. A request can finish after you’ve already switched threads or refreshed the page.
+
+| Selection field | What it identifies |
+| --- | --- |
+| `contextKey` | The conversation being inspected. |
+| `pageGeneration` | The specific checkpoint list that was on screen. |
+| `rowKey` | The row your app maps to a checkpoint read. |
+
+The panel stores display preferences only. In the 0.5 preview, drag its inner edge to resize or use the arrow keys on the separator. Use `onDockSizeChange(dock, pixels)` to reserve space. The previous edge reports zero when the panel moves or closes. Set `closeOnOutsideClick={false}` to type in chat while inspecting.
 
 ## How can I tell whether inspection starts a run?
 
-Watch the Network tab during Refresh and Inspect.
-You'll see a history read and a checkpoint state read.
-Both can use POST, but neither creates a run.
-The demo doesn't pass `onReplay` or `onFork`.
-Those callbacks report a selection to your app when you choose to enable them.
+Open the Network tab during Refresh and Inspect. You’ll see a history read and a checkpoint state read. Both can use POST. Neither creates a run. Switching tabs and docking the panel require no reads.
 
-The demo checks the saved root checkpoint and transcript after a send.
-A failed read leaves the confirmed conversation available.
-Stop during a send or an unconfirmed response requires **New conversation**.
-Reload if the previous session couldn't be cleaned up.
+The connected example leaves `onReplay` and `onFork` unset. Supplying them adds buttons that report the selection to your app. Your handler decides which operation to start.
+
+<details className="chat-starter">
+<summary>See the graph behind the saved checkpoints</summary>
+
+A failed read leaves the confirmed conversation available. Stopping a send or losing confirmation requires **New conversation** in the example.
 
 <ExampleCode file="cockpit/chat/debug/python/src/graph.py" region="graph-wiring" />
 
+</details>
+
 ## Can I compare just the state?
 
-Select **Compare selected checkpoint with current state** when both are available.
-You can also use `StateDiff` on its own.
+Inspect **One traveler** and open **State**. Expand **Compare selected checkpoint with current state**. The path `/seats` changed from `1` in the selected checkpoint to `2` in the current trip.
 
-~~~tsx
+<ChatGuideFigure example="checkpoint" />
+
+For a standalone comparison, render `StateDiff`.
+
+```tsx title="TripChanges.tsx"
 import { StateDiff } from '@threadplane/react/debug';
 import '@threadplane/react/debug/styles.css';
 
 export function TripChanges() {
-  return <StateDiff before={{ days: 2 }} after={{ days: 7 }} />;
+  return <StateDiff before={{ seats: 1 }} after={{ seats: 2 }} />;
 }
-~~~
+```
 
-Look for `/days` in the JSON Pointer paths.
-Changed arrays appear in full.
-An oversized comparison shows an unavailable notice.
-The demo retains at most 131,072 bytes for an inspection.
-The viewer limits depth to 6, entries to 200, strings to 2,000 code points and displayed or copied JSON to 32,768 UTF-8 bytes.
-Copy gives you the displayed JSON, including any truncation.
-These limits apply to the inspection view.
-The SDK decodes the server response before the app limits its size.
+Look for `/seats` in the JSON Pointer paths. Changed arrays appear in full. An oversized comparison shows an unavailable notice.
+
+<details className="chat-starter">
+<summary>Inspection and copy limits</summary>
+
+The demo retains up to 131,072 bytes per inspection. The viewer limits depth to 6, entries to 200, strings to 2,000 code points and displayed or copied JSON to 32,768 UTF-8 bytes. Copy includes any truncation. The SDK decodes the server response before the app limits its size.
+
+</details>
 
 ## Why was an A2UI message not drawn?
 
-When the chat rejects an A2UI message, it shows `This interactive message is unavailable.` in place of the message. In development, the browser console and the debug panel tell you why.
+When a chat displays `This interactive message is unavailable.`, open **A2UI** in a development build of the 0.5 preview. `A2uiMessageSurfaces` checks each message when it finishes streaming or the renderer rejects it.
 
-In a development build, `A2uiMessageSurfaces` inspects its message when it finishes streaming, or as soon as it rejects it. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
+The tab lists messages still on screen, newest first. Rows show the message ID when available. The number beside the tab counts messages with errors.
 
-```text
+| Outcome | What to check |
+| --- | --- |
+| Streaming… | Wait for the remaining frames. |
+| Not drawn | The renderer rejected the message. Read the first error. |
+| 1 surface not drawn | Check the failed surface. Other surfaces can still render. |
+| Drawn, 1 warning | The content is visible. Review the warning before shipping. |
+| Drawn | The renderer found no problems. |
+
+<details className="chat-starter">
+<summary>Console output and inspection limits</summary>
+
+Each finding includes a code and text. Look for the line, surface, component, path and source when available. Errors go to `console.error` and warnings to `console.warn`.
+
+```text title="Browser console"
 [threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
 ```
 
-While the page is rendering at least one A2UI message, the debug panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: it reads `Message` followed by the message ID, or `A2UI message` when there is no ID. The tab lists only the A2UI messages that the page is rendering now, so rows go away when you switch conversations. Rows are newest first, and each one shows an outcome:
+The panel and console report the first 50 findings per message, errors first, and count the rest. A message with more than 500 components produces a console warning and no final row. Changing a runtime option such as a late catalog registration triggers another inspection.
 
-| Outcome | Meaning |
-| --- | --- |
-| `Streaming…` | The message is still arriving. |
-| `Not drawn` | The chat draws none of the message. |
-| `1 surface not drawn`, `n surfaces not drawn` | An error stops those surfaces from being drawn. Other surfaces of the same message may still draw. |
-| `Drawn, 1 warning`, `Drawn, n warnings` | The message is drawn, with warnings to read. |
-| `Drawn` | No problems were found. |
+Production builds skip inspection. Server rendering writes no findings. If a test renders an invalid message on purpose, assert the expected console error. To validate a string directly, use [`inspectA2uiMessage`](/docs/react/a2ui/reference/parser-resolver-guards) from `@threadplane/a2ui`.
 
-Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. The console and the tab both stop at the first 50 findings of a message, errors first, and then say in one more line how many are left. A message with more than 500 components is not inspected. One console warning says so, and the message has no row in the tab once it finishes streaming. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
-
-Production builds do not inspect, print or record anything, so the tab never appears there. Server rendering prints and records nothing either. A test or story that renders a rejected A2UI message on purpose now prints a `console.error` in development, and no option turns these lines off. If your suite fails on console errors, assert that line for such a fixture.
-
-To check a message in a test or an evaluation without rendering it, call `inspectA2uiMessage` from `@threadplane/a2ui`. It returns the findings for a message string. See [Parsing and inspecting frames](/docs/react/a2ui/reference/parser-resolver-guards).
+</details>
 
 ## How do I connect AG-UI DevTools?
 
 Create the session in `AgentProvider` and spread the context into it.
 In development, the context carries a `developmentTools` factory that connects the session to the [AG-UI DevTools](/blog/debugging-angular-agent-ui-ag-ui-devtools) browser extension.
 
-~~~tsx
+~~~tsx title="Trip.tsx"
 import { AgentProvider, type AgentSessionFactoryContext } from '@threadplane/react';
 import { Chat } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
@@ -155,7 +206,7 @@ Production builds contain none of it.
 This hook is deprecated.
 Use it only for a session you create without `AgentProvider`.
 
-~~~tsx
+~~~tsx title="TripReporter.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { useAgentDevtools } from '@threadplane/react/debug';
 
@@ -170,15 +221,13 @@ Use `adapter: 'ag-ui'` for that adapter.
 When a provider session already reports for itself, the hook sends nothing.
 Keep inspection UI and its stylesheet in your development build and review the data you expose.
 
-For a reader-facing history picker, try [Timeline and Trace](/docs/react/chat/components/chat-trace).
-
-## What's next?
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Read a session in React" href="/docs/react/langgraph/concepts/react-hooks">
-    Subscribe to the part of the itinerary your component displays.
+  <Card title="Timeline and Trace" href="/docs/react/chat/components/chat-trace">
+    Let the traveler inspect a step in the conversation.
   </Card>
-  <Card title="Check session cleanup" href="/docs/react/chat/guides/client-boundaries">
-    See what happens when React mounts the chat again in Strict Mode.
+  <Card title="Time travel" href="/docs/react/langgraph/guides/time-travel">
+    Start a branch from the selected checkpoint.
   </Card>
 </CardGroup>

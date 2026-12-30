@@ -1,57 +1,143 @@
 ---
 title: ChatSidenav
-description: Add recent conversations and projects to a React navigation drawer with search, keyboard shortcuts and focus return.
+description: Switch between saved React conversations, group archived threads and move the list into a drawer on a phone.
 ---
 
 # ChatSidenav
 
-Let's add a list of saved trips to the left of the conversation.
-On a narrow screen, we'll put the list in a drawer.
+Choose **Oregon coast**, then return to **Portland weekend**. Each trip has its own conversation. On a phone, use **Trips** to reopen the list.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="recent">
+
+```jsx {2-5} title="Trips.tsx · thread list"
+<ChatSidenavSections
+  threads={trips}
+  activeThreadId={active}
+  onThreadSelect={select}
+  onNewChat={() => select(null)}
+/>
+```
+
+Select **New chat**. Send a question and watch for a new row in the list. The preview keeps these trips in memory until you reset it.
+
+</div>
+
+<div data-view="archive">
+
+```jsx {3} title="Trips.tsx · thread list"
+<ChatSidenavSections
+  threads={recent}
+  archivedThreads={archive}
+  activeThreadId={active}
+  onThreadSelect={select}
+  onNewChat={() => select(null)}
+/>
+```
+
+Expand **Archived** and choose **Oregon coast**. Pass that row in `archivedThreads` and leave it out of `threads` so it appears once.
+
+</div>
+
+</ChatGuideDemo>
+
+## Open a conversation
+
+`ChatSidenav` owns the navigation controls. `ChatSidenavSections` renders the rows. Your app owns the selected ID and uses it to load the [matching session](/docs/react/chat/guides/thread-routing).
+
+Pass `threads`, `archivedThreads`, `activeThreadId`, `onThreadSelect` and `onNewChat` through `sections`. Render `Trips` beside `<Chat />` inside the [quickstart’s AgentProvider](/docs/react/chat/getting-started/quickstart). Import the chat stylesheet once.
+
+```tsx {19-22,26-31} title="src/Trips.tsx"
 import { useState } from 'react';
 import {
-  ChatSidenav, ChatSidenavScrim, ChatSidenavSections, type ChatSidenavSectionsProps,
+  ChatSidenav, ChatSidenavScrim, ChatSidenavSections,
+  type ChatSidenavSectionsProps,
 } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
 
-export function Trips({ narrow, sections, search }: {
+export function Trips({ narrow, sections }: {
   narrow: boolean;
   sections: ChatSidenavSectionsProps;
-  search: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'expanded' | 'collapsed'>('expanded');
+
   return (
     <>
       <ChatSidenavScrim open={narrow && open} onDismiss={() => setOpen(false)} />
-      <ChatSidenav mode={narrow ? 'drawer' : mode} onModeChange={setMode}
-        open={open} onOpenChange={setOpen} onSearch={search} searchShortcut toggleShortcut
-        collapsedContent={<button type="button" onClick={search}>Find</button>}>
-        <ChatSidenavSections {...sections}
+      <ChatSidenav
+        mode={narrow ? 'drawer' : mode}
+        onModeChange={setMode}
+        open={open}
+        onOpenChange={setOpen}
+        launcherLabel="Trips"
+      >
+        <ChatSidenavSections
+          {...sections}
           onThreadSelect={id => {
             sections.onThreadSelect?.(id);
             setOpen(false);
           }}
+          onNewChat={sections.onNewChat && (() => {
+            sections.onNewChat?.();
+            setOpen(false);
+          })}
         />
       </ChatSidenav>
     </>
   );
 }
-~~~
+```
 
-Pass your layout's breakpoint as `narrow` and supply `threads`, `archivedThreads`, `projects` and selection handlers through `sections`.
-`ChatSidenavSections` composes `ThreadList` and `ProjectList`.
-Pass `onNewChat` and an optional `newChatLabel` to `ChatSidenav` to keep the action above Search in the header. Pass them to `ChatSidenavSections` instead to place it with the conversation list.
-If you already have a connected directory, [ThreadSidebar](/docs/react/chat/guides/thread-routing) can populate the lists for you.
+## Drawer mode
+
+Pass your layout’s breakpoint as `narrow`. The preview uses 640px. On a wide screen, give the navigation a column. On a phone, let the launcher sit above the conversation. Choosing a row closes the drawer.
+
+<ChatGuideFigure example="layouts" />
+
+```css title="styles.css"
+.trip-planner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  height: 100dvh;
+}
+
+@media (max-width: 640px) {
+  .trip-planner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .trip-planner .tp-chat-sidenav--drawer {
+    height: auto;
+  }
+}
+```
+
+## Where do my controls go?
+
+| I want to | Use |
+| --- | --- |
+| Show **New chat** above Search | Pass `onNewChat` to `ChatSidenav`. Put it on `ChatSidenavSections` instead to keep it with the thread list. |
+| Group trips into projects | Pass `projects`, `selectedProjectId` and `onProjectSelect` to `ChatSidenavSections`. |
+| Add row menus | Supply `threadActions` or `projectActions`. Update the rows after a successful action. |
+| Show a compact rail | Use `collapsedContent` for shortcuts. The hidden region stays mounted when modes change. |
+| Use a connected directory | [ThreadSidebar](/docs/react/chat/guides/thread-routing) can supply the rows and actions. |
+| Inspect a session locally | Supply `devtools` to `ChatSidenav` and render [ChatDebug](/docs/react/chat/components/chat-debug). Reserve space with `onDockSizeChange`. |
 
 ## Can I use the keyboard?
 
-Try Ctrl or Command with K to search and B to toggle the wide navigation.
-Shortcuts skip editable targets, composition and handled events.
-The drawer focuses Close when it opens.
-Escape requests closure and focus returns to the launcher when the drawer had focus.
-The backdrop is a separate dismissal control and the drawer doesn't trap focus.
+Pass `onSearch` and `searchShortcut` to `ChatSidenav` for ⌘K or Ctrl+K. Add `toggleShortcut` for ⌘B or Ctrl+B on desktop. Both shortcuts skip editable targets and handled events.
 
-The full and compact contents stay mounted while the inactive region is hidden.
-For a development-only footer button, pass `devtools` with a session and a function that renders [ChatDebug](/docs/react/chat/components/chat-debug) with the supplied panel props.
-The inspector opens on the bottom edge and stays available while you work in the conversation. In drawer mode, opening the inspector requests that the drawer close. Use `onDockSizeChange` on `ChatDebug` to reserve space around the navigation and chat as you resize or move the inspector.
+The drawer focuses Close when it opens. Escape requests closure. Focus returns to the launcher when the drawer had focus. The scrim handles clicks outside the drawer.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Thread routing" href="/docs/react/chat/guides/thread-routing">
+    Open a saved trip from its own URL.
+  </Card>
+  <Card title="ChatSidebar" href="/docs/react/chat/components/chat-sidebar">
+    Show the conversation beside a page in your app.
+  </Card>
+</CardGroup>

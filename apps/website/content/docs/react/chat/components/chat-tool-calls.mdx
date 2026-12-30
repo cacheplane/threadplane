@@ -1,21 +1,61 @@
 ---
 title: Tool activity
-description: Display observed tool calls in React, group progress, decode a forecast and distinguish a confirmed write from an approval.
+description: Group tool calls behind a React answer, inspect their arguments and results, then decode a forecast or offer a retry.
 ---
 
 # Show a tool call in React
 
-Let's show a forecast when an agent calls `get_weather`.
-The backend already made the call.
-Rendering a row shouldn't fetch the forecast a second time.
+Open **Used 2 tools** and inspect `find_train` and `get_weather`. Switch to **Separate** to put both calls directly above the answer. Neither view runs the tools again.
+
+<ChatGuideDemo>
+
+<div data-view="grouped">
+
+```tsx {8-10} title="TripActivity.tsx"
+import {
+  ToolActivityGroup, type ToolActivityInfo,
+} from '@threadplane/react/chat';
+
+export function TripActivity({ calls }: {
+  calls: readonly ToolActivityInfo[];
+}) {
+  return (
+    <ToolActivityGroup activities={calls} />
+  );
+}
+```
+
+Pass one assistant message’s activities in order. In `0.5.0-rc.6`, add `defaultExpanded` to open the group on first render.
+
+</div>
+
+<div data-view="separate">
+
+```tsx {8-10} title="TripActivity.tsx"
+import {
+  ToolActivity, type ToolActivityInfo,
+} from '@threadplane/react/chat';
+
+export function TripActivity({ calls }: {
+  calls: readonly ToolActivityInfo[];
+}) {
+  return calls.map(call => (
+    <ToolActivity key={call.id} activity={call} />
+  ));
+}
+```
+
+Use the call ID as the key. Two calls to the same tool can take different arguments and finish out of order.
+
+</div>
+
+</ChatGuideDemo>
 
 ## How does the transcript know what's running?
 
-[Chat](/docs/react/chat/components/chat) associates tool calls with assistant messages and groups related activities by default.
-Use `groupRelatedTools={false}` to show each separately.
-For your own layout, supply the observed status and message delivery to `toolActivityPhase`.
+[Chat](/docs/react/chat/components/chat) associates calls with assistant messages and groups related activity by default. In a custom layout, pass each observed phase, the message delivery and whether the session is running to `toolActivityPhase`.
 
-~~~tsx
+```tsx {12-15} title="WeatherActivity.tsx"
 import {
   ToolActivity, ToolActivityGroup, toolActivityPhase,
   type ToolActivityDelivery, type ToolActivityInfo,
@@ -33,25 +73,23 @@ export function WeatherActivity({ delivery, running, calls }: {
   if (activities.length === 1) return <ToolActivity activity={activities[0]} />;
   return <ToolActivityGroup activities={activities} />;
 }
-~~~
+```
 
-Stop an unfinished call and its phase becomes `stopped`.
-Pause the response and an unresolved call becomes `waiting`.
-A browser tool can still be running after a successful message while the session's busy.
-Without enough information to determine what happened, the component shows **Status unavailable**.
+| What the session reports | What the reader sees |
+| --- | --- |
+| A running call while the session is busy | A gold dot and **Running**. A browser tool may still be running after the requesting message completes. |
+| A stopped response with an unresolved call | **Stopped** |
+| A paused response with an unresolved call | **Waiting** |
+| A completed tool | A check. Decode the result before treating it as a successful operation. |
+| No reliable status | **Status unavailable** |
 
-Open the group, tab to a tool name and press Enter or Space to inspect that call. A check marks a completed tool. The gold dot marks work in progress.
-To show the thread on first render, use `<ToolActivityGroup label="Forecast" activities={activities} defaultExpanded />`. The reader can still close it while the forecast loads.
-You can read the status in words and inspect the literal arguments and result.
-A rich result stays outside that technical disclosure.
-A standalone `ToolObservation` works when all you have is a name, `argumentsText` and optional `resultText`.
+Tab to a tool name and press **Enter** or **Space** to inspect its arguments and result. A rich result stays visible outside the disclosure. Use `ToolObservation` if you only have a name, `argumentsText` and optional `resultText`.
 
 ## Did the forecast succeed?
 
-A completed call can still return an error.
-Let's decode a particular weather service's response and give readers a retry only for recoverable failures.
+The preview uses a string forecast. Suppose your weather service returns JSON with either `forecast` or `error`. A completed request can still report a failure. Offer a retry only for a recoverable read.
 
-~~~tsx
+```tsx {4,8-14,35} title="TripChat.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { Chat, toolOutcomes, type ToolActivityInfo } from '@threadplane/react/chat';
 
@@ -88,7 +126,7 @@ export function TripChat({ session, retry }: {
 }) {
   return <Chat session={session} toolOutcome={outcome} onToolRetry={retry} />;
 }
-~~~
+```
 
 `toolOutcomes` runs the named decoder only for a completed call with a result.
 It parses JSON and leaves other result text as a string.
@@ -106,7 +144,7 @@ A successful outcome can include `sources` with a title and an absolute HTTP or 
 `Chat` and `MessageList` put these in the message's Sources panel.
 When composing your own, pass `sources="panel"` to the group and use `citationsWithToolSources` to merge sources by URL.
 
-~~~tsx
+```tsx {12-13} title="Sources.tsx"
 import type { Citation } from '@threadplane/core';
 import {
   Citations, ToolActivityGroup, citationsWithToolSources, type ToolActivityInfo,
@@ -123,7 +161,7 @@ export function Sources({ calls, citations }: {
     </>
   );
 }
-~~~
+```
 
 For a custom forecast card, see [renderToolResult and renderToolCall](/docs/react/chat/guides/render-props).
 Use `StatusPanel` for a separate notice your app controls.
@@ -135,26 +173,41 @@ The aviation demo uses a read-only dataset.
 Each airport lookup keeps its own ID even if the results arrive out of order.
 Try **Flight UA123** and **Find routes** as well.
 
+<details className="chat-starter">
+<summary>Match tool calls with their results</summary>
+
 <ExampleCode file="cockpit/chat/tool-calls/react/src/app.tsx" />
 <ExampleCode file="cockpit/chat/tool-calls/react/src/projection.ts" />
+
+</details>
 
 The example matches the tool ID and name and checks the result shape before showing a summary.
 An unknown flight can return an error.
 A valid empty route list means zero flights.
 The app checks the saved conversation before letting you continue.
 
+<details className="chat-starter">
+<summary>Check the saved conversation</summary>
+
 <ExampleCode file="cockpit/chat/tool-calls/react/src/authority.ts" />
+
+</details>
 
 If a run stops or the app can't confirm the result, start a **New conversation**.
 Switching between **Code** and **Run** preserves the draft.
 Reloading clears it.
 
+<details className="chat-starter">
+<summary>Connect the tools example to LangGraph</summary>
+
 <ExampleCode file="cockpit/chat/tool-calls/react/src/application.ts" />
 <ExampleCode file="cockpit/chat/tool-calls/react/src/connection.ts" />
 
+</details>
+
 To run code in the browser when the agent requests a tool, see [client tools](/docs/react/chat/guides/client-tools).
 
-## What's next?
+## What’s next?
 
 <CardGroup cols={2}>
   <Card title="Render a tool result" href="/docs/react/ag-ui/guides/tool-views">

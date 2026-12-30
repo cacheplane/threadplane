@@ -1,19 +1,95 @@
 ---
 title: Timeline and Trace
-description: Inspect completed checkpoints in a React timeline, expand a step and deliberately fork a LangGraph conversation.
+description: Expand a route lookup with Trace, select a checkpoint with Timeline and fork a LangGraph conversation in React.
 ---
 
 # Timeline and Trace
 
-Let's look at an earlier answer without changing the conversation we're in.
+Collapse the route lookup and the directions stay in view. Switch to **Failed** to see what happens when the transit feed times out.
+
+<ChatGuideDemo>
+
+<div data-view="done">
+
+```tsx {5-6} title="Route.tsx"
+import { Trace } from '@threadplane/react/chat';
+
+export function Route() {
+  return (
+    <Trace state="done" defaultExpanded
+      label="Checked the Red Line"
+      meta="320 ms">
+      PDX → Pioneer Square North · 38 min
+    </Trace>
+  );
+}
+```
+
+Set `defaultExpanded` to show the route alongside the answer. Collapse the row to leave just the duration and label.
+
+</div>
+
+<div data-view="running">
+
+```tsx {5} title="Route.tsx"
+import { Trace } from '@threadplane/react/chat';
+
+export function Route() {
+  return (
+    <Trace state="running"
+      label="Checking the Red Line"
+      meta="Live">
+      Looking up departures from PDX.
+    </Trace>
+  );
+}
+```
+
+A running step opens automatically. Close the row to keep reading while the lookup runs.
+
+</div>
+
+<div data-view="error">
+
+```tsx {5} title="Route.tsx"
+import { Trace } from '@threadplane/react/chat';
+
+export function Route() {
+  return (
+    <Trace state="error"
+      label="Schedule unavailable"
+      meta="Timeout">
+      No response from the transit feed
+      after 5 seconds.
+    </Trace>
+  );
+}
+```
+
+The failed step opens with the error. The assistant can still give directions without claiming a departure time.
+
+</div>
+
+</ChatGuideDemo>
+
+## When does a trace open?
+
+| State | Opens by default | What to show |
+| --- | --- | --- |
+| `pending` | No | The next step in a plan. |
+| `running` | Yes | What the agent is checking. |
+| `done` | No | The result and how long it took. |
+| `error` | Yes | What failed and which details remain unverified. |
+
+A click overrides the default until the step enters `running` or `error` again. An untouched running row returns to `defaultExpanded` when it finishes. The gold dot respects reduced motion. Set `--tplane-chat-activity-signal` on a parent to change its color.
+
+For a group of calls, use [ToolActivityGroup](/docs/react/chat/components/chat-tool-calls). Each call gets its own disclosure.
 
 ## How do I show a checkpoint?
 
-`Timeline` reports the ID you select.
-`Trace` displays the details for one step.
-Here's a local example you can try without a network request.
+A trace shows one step. A timeline lets you choose which step to inspect. Store the selected ID and use it as the key so each selection gets a fresh disclosure.
 
-~~~tsx
+~~~tsx title="TripHistory.tsx"
 import { useState } from 'react';
 import { Timeline, Trace } from '@threadplane/react/chat';
 
@@ -36,56 +112,48 @@ export function TripHistory() {
 }
 ~~~
 
-A trace opens automatically when its state enters `running` or `error`.
-For `pending` and `done`, use `defaultExpanded` to set its initial state.
-Toggling the disclosure changes only what you see.
-
-Use `meta` for a short count or duration beside the label. A running trace shows a gold dot that stays still when the reader prefers reduced motion. Override `--tplane-chat-activity-signal` on a parent to change its color. For multiple calls, [ToolActivityGroup](/docs/react/chat/components/chat-tool-calls) draws the thread and gives each call its own disclosure.
-
 ## How does this work with saved history?
 
-Choose **Run** and send two questions, A and B.
-Choose **Refresh checkpoints**, then select a completed root checkpoint after A.
-The app reads at most ten recent entries and keeps the preview separate from your draft.
-This demo accepts plain alternating human and assistant messages.
-It skips invalid or unfinished checkpoints and doesn't restore arbitrary tool or subgraph histories.
+Choose **Run** and ask *Which airlines fly out of Boston?* Then ask about Seattle. Choose **Refresh checkpoints** and select a completed root checkpoint after the Boston answer.
+
+The app reads up to ten recent entries. It previews plain alternating user and assistant messages, skipping unfinished checkpoints and histories with tool calls or subgraphs. Your draft stays in the composer.
+
+<details className="chat-starter">
+<summary>See how the app builds the checkpoint preview</summary>
 
 <ExampleCode file="cockpit/chat/timeline/react/src/app.tsx" />
 <ExampleCode file="cockpit/chat/timeline/react/src/checkpoints.ts" />
 <ExampleCode file="cockpit/chat/timeline/react/src/preview.ts" />
 
+</details>
+
 ## Does selecting a checkpoint start a run?
 
-No.
-Keep A selected and send C.
-You should see A, B and C in the current conversation.
-Now type D and choose **Fork from here**.
-The confirmed branch contains A and D.
-Send E to continue that branch.
+Selection changes only the preview. With Boston selected, ask about Denver. You’ll see all three cities in the current conversation.
+
+Type *What about Miami?* and choose **Fork from here**. The new branch contains Boston and Miami. Send another question to continue that branch.
 
 <ExampleCode file="cockpit/chat/timeline/react/src/application.ts" />
 
-A fork must preserve the selected messages and add exactly one new exchange.
-Refresh clears the selection.
-The example doesn't automatically refresh the list after a send.
+A fork preserves the selected messages and adds one exchange. Refreshing clears the selection. The list stays put after a send until you refresh it.
+
+<details className="chat-starter">
+<summary>See how the app verifies a fork and handles failed reads</summary>
+
+A failed or cancelled read leaves the conversation available. Stopping a run or losing confirmation requires **New conversation** in this demo.
 
 <ExampleCode file="cockpit/chat/timeline/react/src/authority.ts" />
-
-A failed or cancelled read leaves the conversation available.
-Stopping a run or losing confirmation requires **New conversation** in this demo.
-The same backend handles creation, streams and history.
-
 <ExampleCode file="cockpit/chat/timeline/react/src/connection.ts" />
 
-Use [ChatDebug](/docs/react/chat/components/chat-debug) to compare checkpoint state or [message versions](/docs/react/chat/guides/edit-and-versions) to switch branches in the transcript.
+</details>
 
-## What's next?
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Try another itinerary" href="/docs/react/langgraph/guides/time-travel">
-    Go back to an earlier checkpoint and take a different path.
+  <Card title="ChatDebug" href="/docs/react/chat/components/chat-debug">
+    Compare saved values with the current state.
   </Card>
-  <Card title="Reconnect to a run" href="/docs/react/langgraph/guides/durable-execution">
-    Find out what happened while you were offline.
+  <Card title="Time travel" href="/docs/react/langgraph/guides/time-travel">
+    Start a new branch from a checkpoint.
   </Card>
 </CardGroup>

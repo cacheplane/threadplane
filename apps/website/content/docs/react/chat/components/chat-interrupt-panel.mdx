@@ -1,108 +1,132 @@
 ---
 title: ApprovalCard and interrupts
-description: Ask for a booking decision in React, collect several answers in one resume and handle rejected or outdated decisions.
+description: Show an approval in a React chat, collect several decisions and resume a paused run with answers in the original order.
 ---
 
 # Ask for approval in a React chat
 
-Let's show the details of a flight before someone agrees to book it.
+Choose **Book flight** or **Decline** to answer the agent. Switch to **Details** to show the full request before you decide. No ticket is purchased.
+
+<ChatGuideDemo>
+
+<div data-view="summary">
+
+```tsx {14} title="Booking.tsx"
+import { ApprovalCard, type RenderInterrupt }
+  from '@threadplane/react/chat';
+
+export const booking: RenderInterrupt = (item, send) => (
+  <ApprovalCard title="Book this flight?"
+    autoFocus={false}
+    disabled={send.sending || send.answered}
+    actions={[
+      { id: 'yes', label: 'Book flight',
+        onSelect: () => send.resolve({ approved: true }) },
+      { id: 'no', label: 'Decline',
+        onSelect: () => send.resolve({ approved: false }) },
+    ]}>
+    {item.message}
+  </ApprovalCard>
+);
+```
+
+The agent supplies `item.message`. Each button resolves the same request with a different value.
+
+</div>
+
+<div data-view="details">
+
+```tsx {14} title="Booking.tsx"
+import { ApprovalCard, type RenderInterrupt }
+  from '@threadplane/react/chat';
+
+export const booking: RenderInterrupt = (item, send) => (
+  <ApprovalCard title="Book this flight?"
+    autoFocus={false}
+    disabled={send.sending || send.answered}
+    actions={[
+      { id: 'yes', label: 'Book flight',
+        onSelect: () => send.resolve({ approved: true }) },
+      { id: 'no', label: 'Decline',
+        onSelect: () => send.resolve({ approved: false }) },
+    ]}>
+    <pre>{JSON.stringify(item.value, null, 2)}</pre>
+  </ApprovalCard>
+);
+```
+
+`item.value` carries the structured booking. Only show fields the traveler should see.
+
+</div>
+
+</ChatGuideDemo>
 
 ## How do I answer an interrupt?
 
-A paused session lists its requests in `snapshot.interrupts`.
-The backend decides which value answers each request.
-Here's a session where every pause is a booking decision that expects `{ approved: boolean }`.
+A paused session lists its requests in `snapshot.interrupts`. Pass `booking` to `renderInterrupt` and `Chat` supplies the request and its responder. This example assumes each request is a flight booking. Check the request type, flight and price before offering a real purchase.
 
-~~~tsx
-import type { AgentSession } from '@threadplane/core';
-import { ApprovalCard, Chat, type RenderInterrupt } from '@threadplane/react/chat';
+```jsx {3-4} title="FlightChat.tsx"
+<Chat
+  session={session}
+  renderInterrupt={booking}
+  onInterruptError={report}
+/>
+```
 
-const booking: RenderInterrupt = (interrupt, respond) => (
-  <ApprovalCard title="Book this flight?"
-    disabled={interrupt.resumable === false || respond.sending || respond.answered}
-    actions={[
-      { id: 'yes', label: 'Book flight', onSelect: () => respond.resolve({ approved: true }) },
-      { id: 'no', label: 'Decline flight', onSelect: () => respond.resolve({ approved: false }) },
-    ]}>
-    {interrupt.message ?? interrupt.reason}
-  </ApprovalCard>
-);
-
-export function FlightChat({ session, report }: {
-  session: AgentSession;
-  report: (reason: unknown) => void;
-}) {
-  return <Chat session={session} renderInterrupt={booking} onInterruptError={report} />;
-}
-~~~
-
-The first action is primary. Secondary actions use an outline by default in an inline card. Set `variant: 'text'` for a lower-emphasis action such as Ignore. In a dialog with multiple actions, the last action you supply appears first as a text button unless you set `variant: 'outline'`.
-
-In a real booking flow, validate the request type and flight details before offering either button.
-Keep informational pauses separate, especially those marked `resumable: false`.
-`Chat` ignores the callback on sessions without `resume`.
+Use `item.resumable === false` to identify a read-only pause. Show a notice in place of the buttons. On sessions without `resume`, `Chat` skips the renderer.
 
 ## What if two flights need approval?
 
-Answer the second card first.
-`respond.answered` disables that card while the first one waits.
-The `InterruptResponder` passed to each card exposes both `answered` and `sending`.
-Once both have answers, `Chat` calls `session.resume` once, in the original interrupt order.
-`respond.sending` stays true while the request is in flight.
+The traveler can answer in either order. `Chat` calls `session.resume` once, with both responses in the original request order.
 
-If resume rejects, `onInterruptError` receives the error and the pending cards can be answered again.
-Try replacing the pause with different IDs and clicking a retained button from the first one.
-An ID that's no longer pending is ignored.
-Don't reuse a captured response for a later pause that happens to have the same wording.
+| When | What changes |
+| --- | --- |
+| The traveler answers the second card first | `send.answered` disables that card. The first card stays active. |
+| Both cards have answers | `send.sending` stays true while the agent resumes. |
+| Resume rejects | `onInterruptError` receives the error. Pending requests can be answered again. |
+| The pause changes | A response for an ID that’s no longer pending is ignored. Discard any callbacks you saved from the old pause. |
 
-Declining with `respond.resolve({ approved: false })` gives the graph an answer so it can continue.
-`respond.cancel()` requests a cancelled interrupt only where the backend supports that status.
-`session.stop()` stops active work.
+Declining with `send.resolve({ approved: false })` lets this graph continue. `send.cancel()` sends a cancelled response only where the backend supports it. `session.stop()` stops active work.
 
 ## Can I supply the card myself?
 
-Pass a card as `approval` to override `renderInterrupt`.
-Omit `approval` or set it to `undefined` to restore the callback.
-Passing `null` hides both.
-Your app then handles the pending state and dispatch.
-An inline card keeps focus in the composer or any other active control. When focus is on the document body, or when the card opens as a dialog, the first action receives focus by default. Use `autoFocus={true}` to move focus explicitly.
-Use `autoFocus={false}` if you're coordinating multiple cards, `destructive` for irreversible changes or `presentation="dialog"` with `onDismiss` to handle Escape.
+Set `approval` to your own React element to manage pending state and dispatch. Passing `null` hides both the card and renderer. Omit the prop or set it to `undefined` to restore `renderInterrupt`.
 
-While a card's pending, the composer asks for an answer.
-Disable sending explicitly when your workflow requires it.
-After a confirmed decision, add `{ afterId, verdict: 'approved', label: 'Book flight' }` to `approvalRecords`.
-`Chat` draws an `ApprovalRecord` after that message, or at the end if it can't find the row.
+| Option | Behavior |
+| --- | --- |
+| `actions` | The first action is primary. In the 0.5 preview, use `variant: 'text'` to reduce emphasis on a secondary action. |
+| `autoFocus` | Set `false` for several requests or `true` to focus the first button. Version 0.4 defaults to `true`. Inline cards in the 0.5 preview preserve existing focus. |
+| `presentation="dialog"` | Handle Escape with `onDismiss`. In the 0.5 preview, the last action appears first as text unless you choose `variant: 'outline'`. |
+| `destructive` | Warn about an irreversible change and name it in the primary button. |
+
+The composer prompts for an answer. Disable sending explicitly if the workflow requires it. Once the backend confirms, add `{ afterId, verdict: 'approved', label: 'Book flight' }` to `approvalRecords`. The record follows that message or appears at the end if the message is missing.
 
 ## How does the booking demo handle this?
 
-Choose **Run**, select **Book UA123** or **Book AA404** and send the draft.
-Review the fictional flight and choose **Book flight** or decline.
-No ticket is purchased.
-This graph expects a scalar decision, so the demo supplies its own actions.
+Choose **Run**, select **Book UA123** or **Book AA404** and send the draft. Choose **Book flight** or decline. This graph expects a string, so the app supplies its own actions.
 
-<ExampleCode file="cockpit/chat/interrupts/react/src/app.tsx" />
-
-The app requires one pending booking, a matching flight number and a saved checkpoint for this conversation.
-It withdraws the decision if it sees a different pause or checkpoint.
-This local check can't catch an unseen change from another client.
-
-<ExampleCode file="cockpit/chat/interrupts/react/src/authority.ts" />
-
-Once the server confirms the resumed response, you can continue the conversation.
-Stop, a failure or an unconfirmed answer requires **New conversation** here.
+The app checks for one pending booking, a matching flight number and a saved checkpoint. It withdraws the decision if the pause or checkpoint changes. The server still needs to guard against changes another client hasn’t reported.
 
 <ExampleCode file="cockpit/chat/interrupts/react/src/application.ts" />
+
+<details className="chat-starter">
+<summary>See the booking controls, validation and connection</summary>
+
+After the server confirms the decision, continue the conversation. Stopping, a failure or an unconfirmed answer requires **New conversation** here.
+
+<ExampleCode file="cockpit/chat/interrupts/react/src/app.tsx" />
+<ExampleCode file="cockpit/chat/interrupts/react/src/authority.ts" />
 <ExampleCode file="cockpit/chat/interrupts/react/src/connection.ts" />
 
-If a browser tool needs the answer, see [client tools](/docs/react/chat/guides/client-tools).
+</details>
 
-## What's next?
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Ask for approval" href="/docs/react/langgraph/guides/interrupts">
-    Let the traveler review a request before the graph continues.
+  <Card title="LangGraph interrupts" href="/docs/react/langgraph/guides/interrupts">
+    Pause the server before changing a booking.
   </Card>
-  <Card title="Handle a failed request" href="/docs/react/chat/guides/error-handling">
-    Decide when it's safe to try again.
+  <Card title="Client tools" href="/docs/react/chat/guides/client-tools">
+    Ask for a decision before running a tool in the browser.
   </Card>
 </CardGroup>

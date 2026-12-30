@@ -5,7 +5,11 @@ import {
 } from '@threadplane/core/testing';
 import type { AgentSession } from '@threadplane/core';
 import { useAgent } from '@threadplane/react';
-import { Chat, TextTranscript } from '@threadplane/react/chat';
+import {
+  Chat,
+  TextTranscript,
+  WelcomeSuggestion,
+} from '@threadplane/react/chat';
 import type { ChatView } from '../src/lib/quickstart-example';
 
 // The editable reply is message text, even when it includes a code fence.
@@ -28,7 +32,7 @@ export default function ReactChat({
   renderAnswers = false,
 }: {
   config: FakeAgentSessionInit;
-  view?: ChatView;
+  view?: ChatView | 'welcome';
   onSession?: (session: AgentSession) => void;
   renderAnswers?: boolean;
 }) {
@@ -43,7 +47,20 @@ export default function ReactChat({
         <Chat
           session={session}
           header={
-            view === 'header' ? <TripHeader session={session} /> : undefined
+            view === 'header' || view === 'welcome' ? (
+              <TripHeader session={session} />
+            ) : undefined
+          }
+          welcome={
+            view === 'welcome' && {
+              suggestions: (
+                <WelcomeSuggestion
+                  label="Lunch in Portland"
+                  value="Where can we get lunch near Powell’s Books?"
+                  onSelect={(text) => void session.submit(text)}
+                />
+              ),
+            }
           }
           conversationLabel="React conversation"
           generativeUi={renderAnswers ? undefined : generativeUi}

@@ -1,227 +1,146 @@
 ---
-description: The ChatMessageListComponent inputs, the chatMessageTemplate directive contexts, and how to read a message's content in a custom template.
+description: Build an Angular transcript with a template for each role. Compare a streaming Markdown reply with the literal message text.
 ---
 
 # ChatMessageListComponent
 
-`ChatMessageListComponent` is the core primitive for rendering chat messages. It receives an `agent` input and reads `agent.messages()`, rendering each message using a matching `MessageTemplateDirective`. This gives you full control over how each message type is displayed.
+Switch to **Plain text** and look at the asterisks around **Midtown Beer Garden**. The reply stays the same. Only the assistant template changes.
 
-**Selector:** `chat-message-list`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="markdown">
 
-```typescript
-import {
-  ChatMessageListComponent,
-  MessageTemplateDirective,
-  getMessageType,
-  messageContent,
-} from '@threadplane/angular/chat';
-```
-
-## How It Works
-
-1. The component receives an `agent` input and reads `agent.messages()` to get the current message list
-2. For each message, it calls `getMessageType()` to determine the template type
-3. It finds the matching `MessageTemplateDirective` among its content children
-4. It renders the message using `ngTemplateOutlet` with the message as the implicit context
-
-## Basic Usage
-
-Expose the imported helper on your component with `readonly messageContent = messageContent`. It returns the message's visible text:
-
-```html
-<chat-message-list [agent]="chatAgent">
-  <ng-template chatMessageTemplate="human" let-message>
-    <div class="user-bubble">{{ messageContent(message) }}</div>
-  </ng-template>
-
-  <ng-template chatMessageTemplate="ai" let-message>
-    <div class="ai-message">{{ messageContent(message) }}</div>
-  </ng-template>
-
-  <ng-template chatMessageTemplate="tool" let-message>
-    <pre>{{ messageContent(message) }}</pre>
-  </ng-template>
-
-  <ng-template chatMessageTemplate="system" let-message>
-    <em>{{ messageContent(message) }}</em>
-  </ng-template>
-</chat-message-list>
-```
-
-## API
-
-### Inputs
-
-| Input | Type | Default | Description |
-|-------|------|---------|-------------|
-| `agent` | `Agent` | **Required** | The agent whose `messages()` signal the list renders |
-
-### Content Children
-
-The component queries all `MessageTemplateDirective` instances declared as content children. Each directive declares which message type it handles.
-
-### Template Context
-
-Each template receives:
-
-| Variable | Type | Description |
-|----------|------|-------------|
-| `$implicit` (via `let-message`) | `Message` | The chat message, as `@threadplane/core` defines it |
-| `index` | `number` | The index of the message in the array |
-
-```html
-<ng-template chatMessageTemplate="ai" let-message let-idx="index">
-  <div>Message #{{ idx }}: {{ messageContent(message) }}</div>
+```html {3-8} title="trip-list.component.ts · assistant"
+<ng-template chatMessageTemplate="ai" let-message>
+  <chat-message role="assistant">
+    <chat-streaming-md
+      [document]="markdownDocument(
+        message.content,
+        message.delivery
+      )" />
+  </chat-message>
 </ng-template>
 ```
 
-## MessageTemplateDirective
+`markdownDocument` pairs the text with the message’s delivery state so the reader can see Markdown as the reply arrives.
 
-The `MessageTemplateDirective` is a structural directive applied to `ng-template` elements. It declares which message type the template should handle.
+</div>
 
-**Selector:** `ng-template[chatMessageTemplate]`
+<div data-view="text">
 
-```typescript
-import { MessageTemplateDirective } from '@threadplane/angular/chat';
+```html {3} title="trip-list.component.ts · assistant"
+<ng-template chatMessageTemplate="ai" let-message>
+  <chat-message role="assistant">
+    {{ message.content }}
+  </chat-message>
+</ng-template>
 ```
 
-### Input
+Angular escapes the text and displays the Markdown characters literally.
 
-| Input | Type | Description |
-|-------|------|-------------|
-| `chatMessageTemplate` | `MessageTemplateType` | The message type this template handles |
+</div>
 
-### MessageTemplateType
+</ChatGuideDemo>
 
-```typescript
-type MessageTemplateType = 'human' | 'ai' | 'tool' | 'system' | 'function';
+## Build the transcript
+
+`<chat-message-list>` reads `agent.messages()` and tracks each message by ID. It only shows roles with a matching template. If your list is empty, check for both `chatMessageTemplate="human"` and `chatMessageTemplate="ai"`.
+
+In the [Angular quickstart](/docs/angular/chat/getting-started/quickstart#connect-the-chat), keep the provided agent and replace the transcript with this component.
+
+```ts {15-19,21-30} title="trip-list.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import {
+  ChatMessageComponent,
+  ChatMessageListComponent,
+  ChatStreamingMdComponent,
+  MessageTemplateDirective,
+  markdownDocument,
+} from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-trip-list',
+  imports: [ChatMessageListComponent, MessageTemplateDirective,
+    ChatMessageComponent, ChatStreamingMdComponent],
+  template: `
+    <chat-message-list [agent]="agent">
+      <ng-template chatMessageTemplate="human" let-message>
+        <chat-message role="user">{{ message.content }}</chat-message>
+      </ng-template>
+
+      <ng-template chatMessageTemplate="ai" let-message let-i="index">
+        <chat-message
+          role="assistant"
+          [current]="i === agent.messages().length - 1"
+          [streaming]="message.delivery.phase === 'streaming'">
+          <chat-streaming-md
+            [document]="markdownDocument(message.content, message.delivery)" />
+        </chat-message>
+      </ng-template>
+    </chat-message-list>
+  `,
+})
+export class TripListComponent {
+  readonly agent = injectAgent();
+  readonly markdownDocument = markdownDocument;
+}
 ```
+
+The last row gets `current`. Only a current, streaming assistant shows the caret. For a complete conversation with scrolling and a composer, use [ChatComponent](/docs/angular/chat/components/chat).
+
+## API
+
+| Binding | What you get |
+| --- | --- |
+| `[agent]` | Required `Agent`. The list reads its `messages()` signal. |
+| `chatMessageTemplate` | A `MessageTemplateDirective` on a child `ng-template`. Its value selects the message category. |
+| `let-message` | The implicit `Message` from `@threadplane/core`. |
+| `let-i="index"` | Zero-based position in the original array, including messages you skip. |
 
 ## getMessageType()
 
-The `getMessageType()` function maps a `Message` role to a `MessageTemplateType`.
+`getMessageType(message)` from `@threadplane/angular/chat` decides which template to use. The template names differ from the roles on `<chat-message>`.
 
-```typescript
-import { getMessageType } from '@threadplane/angular/chat';
+| Message role | `chatMessageTemplate` |
+| --- | --- |
+| `user` | `human` |
+| `assistant` | `ai` |
+| `tool` | `tool` |
+| `system` | `system` |
 
-const type = getMessageType(message); // 'human' | 'ai' | 'tool' | 'system' | 'function'
-```
+`MessageTemplateType` also accepts `function`. The current role mapping never returns it. An unrecognized role falls back to `ai`.
 
-**Mapping logic:**
+## Working with message content
 
-| Message role | Returns |
-|--------------|---------|
-| `'user'` | `'human'` |
-| `'assistant'` | `'ai'` |
-| `'tool'` | `'tool'` |
-| `'system'` | `'system'` |
-| Any other value | `'ai'` (default fallback) |
+`message.content` contains the text. Use `message.blocks` for structured content such as images and tool results. A role with only an image can have an empty text value.
 
-## Working with Message Content
+<details className="chat-starter">
+<summary>Inspect the blocks in a tool message</summary>
 
-A `Message` from `agent.messages()` always has text in `content`. When the backend sent, or the caller submitted, more than text, the same message also carries `blocks`, a list of `ContentBlock` values (`text`, `image`, `tool_use`, `tool_result`), and `content` holds the text of its `text` blocks. The library exports a `messageContent()` utility that returns the visible text:
+Add `JsonPipe` from `@angular/common` to the component imports. Put this template inside the list alongside the user and assistant templates.
 
-```typescript
-// If content is a string, returns it directly.
-// If content is a block array, concatenates the visible text blocks
-// (`text` and `output_text`) and skips reasoning, tool-use, and image blocks.
-function messageContent(message: { content: unknown }): string
-```
-
-The parameter is structural: the function reads nothing but `content`. Pass it the `Message` handed to a `chatMessageTemplate` straight out of `agent.messages()`, or a LangChain `BaseMessage` whose content may be a block array. Both type-check, and neither needs a cast.
-
-For custom templates, render `message.content` as text and branch on `message.blocks` when you want the structured parts:
-
-```typescript
-import { Component } from '@angular/core';
-import { JsonPipe } from '@angular/common';
-import {
-  ChatMessageListComponent,
-  MessageTemplateDirective,
-  type Agent,
-} from '@threadplane/angular/chat';
-
-@Component({
-  selector: 'app-my-list',
-  imports: [ChatMessageListComponent, MessageTemplateDirective, JsonPipe],
-  template: `
-    <chat-message-list [agent]="agent">
-      <ng-template chatMessageTemplate="ai" let-message>
-        <p>{{ message.content }}</p>
-        @if (message.blocks; as blocks) {
-          <pre>{{ blocks | json }}</pre>
-        }
-      </ng-template>
-    </chat-message-list>
-  `,
-})
-export class MyListComponent {
-  agent!: Agent;
-}
-```
-
-The paragraph renders plain, escaped text; the block list falls back to serialized JSON. To render Markdown, pass `messageContent(message)` to `renderMarkdown()`, as in the full example below.
-
-## Full Example
-
-```typescript
-import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
-import { injectAgent } from '@threadplane/angular';
-import {
-  ChatMessageListComponent,
-  MessageTemplateDirective,
-  renderMarkdown,
-  messageContent,
-  type Message,
-} from '@threadplane/angular/chat';
-
-@Component({
-  selector: 'app-messages-demo',
-  standalone: true,
-  imports: [ChatMessageListComponent, MessageTemplateDirective],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <chat-message-list [agent]="chatAgent">
-      <ng-template chatMessageTemplate="human" let-message let-idx="index">
-        <div style="display: flex; justify-content: flex-end; margin-bottom: 1rem;">
-          <div style="background: var(--tplane-chat-primary); color: var(--tplane-chat-on-primary); border-radius: var(--tplane-chat-radius-bubble); padding: 0.5rem 1rem; max-width: 70%;" [attr.data-message-index]="idx">
-            {{ messageContent(message) }}
-          </div>
-        </div>
-      </ng-template>
-
-      <ng-template chatMessageTemplate="ai" let-message>
-        <div style="display: flex; gap: 0.75rem; margin-bottom: 1rem;">
-          <div style="flex: 1;" [innerHTML]="renderMd(message)"></div>
-        </div>
-      </ng-template>
-
-      <ng-template chatMessageTemplate="tool" let-message>
-        <div style="background: var(--tplane-chat-surface-alt); border-radius: var(--tplane-chat-radius-card); padding: 0.75rem; font-family: var(--tplane-chat-font-mono); font-size: var(--tplane-chat-font-size-sm); margin-bottom: 1rem;">
-          {{ messageContent(message) }}
-        </div>
-      </ng-template>
-
-      <ng-template chatMessageTemplate="system" let-message>
-        <div style="text-align: center; color: var(--tplane-chat-text-muted); font-size: var(--tplane-chat-font-size-xs); font-style: italic; margin-bottom: 1rem;">
-          {{ messageContent(message) }}
-        </div>
-      </ng-template>
-    </chat-message-list>
-  `,
-})
-export class MessagesDemoComponent {
-  private sanitizer = inject(DomSanitizer);
-
-  // Provided at the app root via provideAgent({ createSession }) from @threadplane/angular.
-  chatAgent = injectAgent();
-  readonly messageContent = messageContent;
-
-  renderMd(message: Message) {
-    return renderMarkdown(messageContent(message), this.sanitizer);
+```html title="trip-list.component.ts · tool template"
+<ng-template chatMessageTemplate="tool" let-message>
+  @if (message.blocks; as blocks) {
+    <pre>{{ blocks | json }}</pre>
+  } @else {
+    <pre>{{ message.content }}</pre>
   }
-}
+</ng-template>
 ```
+
+When integrating with a library that stores an array in `content`, use `messageContent(message)` from `@threadplane/angular/chat`. It joins visible text blocks and skips reasoning, tool use and images.
+
+</details>
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Add the composer" href="/docs/angular/chat/components/chat-input">
+    Send a follow-up to the same agent.
+  </Card>
+  <Card title="Show tool activity" href="/docs/angular/chat/components/chat-tool-calls">
+    Group calls with the reply that requested them.
+  </Card>
+</CardGroup>

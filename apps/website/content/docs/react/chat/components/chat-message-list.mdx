@@ -1,13 +1,71 @@
 ---
 title: MessageList
-description: Render projected messages in React, customize rows and keep the transcript in place when someone scrolls up.
+description: Render projected React message rows, customize the answer and keep the transcript in place when someone scrolls up.
 ---
 
 # MessageList
 
-Let's render [prepared rows](/docs/react/chat/concepts/message-model) with the default layout and then change how each message looks.
+Switch to **Plain text**. The asterisks around **Midtown Beer Garden** are still in the message. You decide whether to render the Markdown or display its source.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="markdown">
+
+```tsx {8} title="Transcript.tsx"
+import type { MessageRow } from '@threadplane/content/messages';
+import { MessageList } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function Transcript({ rows }: {
+  rows: readonly MessageRow[];
+}) {
+  return <MessageList rows={rows} label="Trip conversation" />;
+}
+```
+
+The default renderer reads the parsed Markdown from each message row.
+
+</div>
+
+<div data-view="text">
+
+```jsx {2,8} title="Transcript.tsx · renderer"
+<MessageList rows={rows}
+  renderMessage={plainText} />
+
+function plainText(row, context) {
+  return (
+    <ChatMessage role={row.role} {...context}
+      streaming={row.message.delivery.phase === 'streaming'}>
+      {row.message.content}
+    </ChatMessage>
+  );
+}
+```
+
+`renderMessage` replaces the whole row. `ChatMessage` keeps the user bubble and assistant caret.
+
+</div>
+
+</ChatGuideDemo>
+
+## Which rows do I get?
+
+Start with [`useMessageRows(session)`](/docs/react/chat/concepts/message-model#where-does-the-markdown-come-from) to project snapshots. Pass the resulting array to `MessageList`. If all you need is plain text, `TextTranscript` accepts `messages` with `id`, `role` and `content`.
+
+| What you want | What to use |
+| --- | --- |
+| Markdown, reasoning, sources and tool activity | The default `MessageList` renderer. |
+| A different view for one tool | A [render prop](/docs/react/chat/guides/render-props) for that result. |
+| Your own layout for every role | `renderMessage`. You’ll also receive tool rows the default renderer folds into earlier calls. |
+| A waiting state | Pass `running` to enable the built-in [typing indicator](/docs/react/chat/components/typing-indicator). |
+| An approval after the last message | Pass the controls as children inside `MessageList`. |
+
+## Why define the callback outside my component?
+
+`MessageList` memoizes rows. A fresh callback on every token asks React to render the whole list again. Define it once or use `useCallback`. Put hooks in the component you return.
+
+```tsx {12-16,24} title="PlainTranscript.tsx"
 import type { MessageRow } from '@threadplane/content/messages';
 import {
   ChatMessage,
@@ -15,62 +73,41 @@ import {
   type MessageListRowContext,
 } from '@threadplane/react/chat';
 
-export function Transcript({ rows }: { readonly rows: readonly MessageRow[] }) {
-  return <MessageList rows={rows} label="Trip conversation" />;
+function plainText(row: MessageRow, context: MessageListRowContext) {
+  return (
+    <ChatMessage
+      role={row.role}
+      prevRole={context.prevRole}
+      current={context.current}
+      streaming={row.message.delivery.phase === 'streaming'}
+    >
+      {row.message.content}
+    </ChatMessage>
+  );
 }
 
-// Stable custom renderer showing literal text instead of the default rich view.
-const renderMessage = (row: MessageRow, context: MessageListRowContext) => (
-  <ChatMessage
-    role={row.role}
-    prevRole={context.prevRole}
-    current={context.current}
-    streaming={row.message.delivery.phase === 'streaming'}
-  >
-    <pre>{row.message.content}</pre>
-  </ChatMessage>
-);
-
-export function CustomTranscript({ rows }: { readonly rows: readonly MessageRow[] }) {
-  return <MessageList rows={rows} renderMessage={renderMessage} />;
+export function PlainTranscript({ rows }: {
+  rows: readonly MessageRow[];
+}) {
+  return <MessageList rows={rows} renderMessage={plainText} />;
 }
-~~~
+```
 
-## Which rows do I get?
-
-The default view renders Markdown, reasoning, citations and tool activity.
-If all you need is a plain transcript, use `TextTranscript` with a `messages` array containing `id`, `role` and `content`.
-That component doesn't need a Markdown projection.
-When an earlier call already displays a tool result, the list skips its separate tool row.
-Unmatched tool content appears as literal text.
-
-`renderMessage` replaces the whole row.
-It receives every projected row, including those tool results.
-The second argument tells you whether it's the last row (`current`) and what role immediately preceded it (`prevRole`).
-The first row has no previous role.
-
-Forward both values and the delivery phase to [ChatMessage](/docs/react/chat/components/chat-message).
-Only the current streaming assistant gets a caret.
-Append a user message and the former last row loses its caret, even if its object hasn't changed.
-
-## Why define the callback outside my component?
-
-`MessageList` memoizes rows.
-A fresh callback on every token makes every row render again.
-Define it once or use `useCallback` and put hooks in the component you return.
-
-To keep the default answer and change a tool result, use a narrower [render prop](/docs/react/chat/guides/render-props).
-Pass `running` while the session works to include the [typing indicator](/docs/react/chat/components/typing-indicator).
-Children such as approval controls appear after the rows inside the scrolling region.
+`prevRole` is the preceding visible role. `current` marks the last visible row. Forward both to [ChatMessage](/docs/react/chat/components/chat-message). When the next question arrives, the previous assistant loses its caret even if its content hasn’t changed.
 
 ## What happens when I scroll up?
 
-Give the transcript a constrained height and import `@threadplane/react/chat/styles.css`.
-New content follows the bottom while the list is pinned.
-Scroll up and it releases the pin.
-Return within 32 pixels of the bottom to follow again.
-A new user message, or a run on the last one, pins the list again.
+Give the transcript a constrained height. New content follows the bottom until you scroll up. Return within 32 pixels of the bottom to follow again. A new user message or a run starting on the last user message also restores following.
 
-Pressing or focusing a control in a message, or selecting text there, also releases the pin when more content arrives.
-A slider or field then stays where it is, also when a run starts by itself.
-Try [ScrollBubble](/docs/react/chat/components/scroll-bubble) to give keyboard users the same choice.
+Selecting text or using a control inside a message can release the pin as new content arrives. This keeps a slider or field in place while you’re using it.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Jump to the latest reply" href="/docs/react/chat/components/scroll-bubble">
+    Restore scrolling and keyboard focus together.
+  </Card>
+  <Card title="Customize one row" href="/docs/react/chat/components/chat-message">
+    Add Copy to a finished assistant answer.
+  </Card>
+</CardGroup>

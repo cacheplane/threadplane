@@ -1,61 +1,83 @@
 ---
-description: The ChatPopupComponent launcher and overlay window - inputs, outputs, methods, projection slots, and how to reposition the fixed launcher.
+description: Open an Angular chat over a page, keep a draft while the popup is closed and add a button to your itinerary.
 ---
 
 # ChatPopupComponent
 
-`ChatPopupComponent` is a composition that renders a floating launcher button in the bottom-right corner of the screen. Clicking the launcher opens a chat window as an overlay. The window can be toggled open and closed without destroying conversation state.
+Type **Where should we eat?** and close the popup without sending. Open it again from the launcher. Your draft is still there.
 
-**Selector:** `chat-popup`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="launcher">
 
-```typescript
-import { ChatPopupComponent } from '@threadplane/angular/chat';
+```html {1} title="trip-popup.component.ts · template"
+<chat-popup [agent]="agent" [(open)]="open" [shortcut]="null">
+  <strong chatHeader>Trip planner</strong>
+</chat-popup>
 ```
 
-## When to Use It
+Bind `[(open)]` to a signal. The launcher and Close button both update it. The preview starts with `signal(true)`.
 
-Use `ChatPopupComponent` when you want an unobtrusive chat entry point that does not occupy permanent screen real estate. The popup stays out of the way until the user chooses to engage, making it ideal for support chat, contextual help, and assistant features embedded in existing applications.
+</div>
 
-If you need the chat to always be visible, use [`<chat>`](/docs/angular/chat/components/chat) (embedded) instead. If you need a slide-in panel alongside your app content, use [`<chat-sidebar>`](/docs/angular/chat/components/chat-sidebar).
+<div data-view="action">
 
-## Basic Usage
+```html {1-3,4} title="trip-popup.component.ts · template"
+<button type="button" (click)="open.set(true)">
+  Ask about lunch
+</button>
+<chat-popup [agent]="agent" [(open)]="open" [shortcut]="null">
+  <strong chatHeader>Trip planner</strong>
+</chat-popup>
+```
 
-```typescript
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { injectAgent, provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
+Choose **Ask about lunch** on the itinerary. The page button and the launcher open the same conversation.
+
+</div>
+
+</ChatGuideDemo>
+
+## Open chat from your page
+
+Keep the [quickstart’s agent provider](/docs/angular/chat/getting-started/quickstart). Put the button next to the part of the page someone might have a question about.
+
+```ts {9-14,19} title="src/app/trip-popup.component.ts"
+import { Component, signal } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
 import { ChatPopupComponent } from '@threadplane/angular/chat';
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
+  selector: 'app-trip-popup',
   imports: [ChatPopupComponent],
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'chat',
-        }),
-    }),
-  ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <!-- your app content here -->
-    <chat-popup [agent]="chatAgent" />
+    <button type="button" (click)="open.set(true)">
+      Ask about lunch
+    </button>
+    <chat-popup [agent]="agent" [(open)]="open" [shortcut]="null">
+      <strong chatHeader>Trip planner</strong>
+    </chat-popup>
   `,
 })
-export class AppComponent {
-  protected readonly chatAgent = injectAgent();
+export class TripPopupComponent {
+  readonly agent = injectAgent();
+  readonly open = signal(false);
 }
 ```
 
-<Callout type="tip" title="Place at the root level">
-`ChatPopupComponent` uses `position: fixed` internally. Place it as a direct child of your root component or app shell so it is not clipped by a parent with `overflow: hidden`.
-</Callout>
+## What happens when I close it?
+
+Leave `<chat-popup>` in the template. Wrapping it in `@if (open())` destroys the composer when you close it.
+
+Try sending **Where should we eat?** and close the popup while the reply streams. The hidden panel stops accepting input. Your session keeps receiving the answer.
+
+## Where does focus go?
+
+| Action | Result |
+| --- | --- |
+| Open the popup | Focus moves to Close. The popup is nonmodal, so you can still tab to the page. |
+| Press Escape | Set `[closeOnEscape]="false"` to opt out of dismissal. |
+| Close from inside | Focus returns to the launcher. |
+| Press ⌘K or Ctrl+K | Toggles the popup by default. The example uses `[shortcut]="null"` to leave that shortcut to the page. |
 
 ## API
 
@@ -66,13 +88,13 @@ export class AppComponent {
 | `agent` | `Agent` | **Required** | The agent providing streaming state |
 | `views` | `ViewRegistry \| undefined` | `undefined` | json-render component registry forwarded to the inner `<chat>` |
 | `a2ui` | `ChatA2uiRenderer \| undefined` | `undefined` | A2UI renderer from `a2uiRenderer()` in `@threadplane/angular/a2ui`, forwarded to the inner `<chat>` |
-| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). They are on with no value. `false` shows them as code, and a registration changes the defaults. |
+| `answerUi` | `ChatAnswerUiRenderer \| false \| undefined` | `undefined` | [Answer UI](/docs/angular/render/guides/answer-ui) blocks inside an answer (experimental). Enabled by default. `false` shows them as code, and a registration changes the defaults. |
 | `answerUiLabels` | `Partial<ChatAnswerUiInputs['labels']> \| undefined` | `undefined` | Replaces the English strings of Answer UI blocks. |
 | `clientTools` | `ClientToolRegistry \| undefined` | `undefined` | Frontend-declared client tools forwarded to the inner `<chat>` |
 | `modelOptions` | `readonly ChatSelectOption[]` | `[]` | Options for the chat input model picker |
 | `showModelPicker` | `boolean` | `true` | Hides the model picker when `false`, even when `modelOptions` is non-empty |
 | `selectedModel` | `string` (two-way) | `''` | Current selected model value |
-| `open` | `boolean` (two-way) | `false` | Two-way bindable. Controls whether the chat window is open |
+| `open` | `boolean` (two-way) | `false` | Controls whether the chat window is open |
 | `shortcut` | `string \| null` | `'k'` | Single key toggled with Cmd/Ctrl. Set to `null` to disable |
 | `closeOnEscape` | `boolean` | `true` | Closes the popup when Escape is pressed |
 
@@ -85,6 +107,7 @@ export class AppComponent {
 | `edit` | `{ messageId: string; content: string }` | Emits when the edited run finishes, whatever its outcome; not for an edit the session refused. A refused edit opens the editor again with the text kept. Edit is shown only while the agent has an `edit` command. See [Edit and Versions](/docs/angular/chat/guides/edit-and-versions). |
 | `branchChange` | `string \| undefined` | Emits `agent.branch()` each time it changes, as after the user switches to another version of a turn. Not emitted for the initial value. Save it and pass it back as the LangGraph session's `branch` option to restore the same versions after a reload. |
 | `rate` | `{ messageIndex: number; rating: 'up' \| 'down' }` | Emits when the user rates an assistant message |
+| `ratingChange` | `{ messageIndex: number; rating: 'up' \| 'down' \| null }` | Includes clearing a rating (`null`). Added in `0.5.0-rc.6`. |
 | `messageCopy` | `{ messageIndex: number; content: string }` | Emits when the user copies an assistant message |
 
 ### Slots
@@ -93,6 +116,7 @@ export class AppComponent {
 |------|----------|-------------|
 | Header content | `[chatHeader]` | Forwarded to the inner `<chat>` window header bar, which is empty by default |
 | Welcome suggestions | `[chatWelcomeSuggestions]` | Forwarded to the inner `<chat>` welcome-state suggestion area |
+| Interrupt | `ng-template[chatInterruptTemplate]` | Renders [pending requests](/docs/angular/chat/components/chat-interrupt-template) inside the conversation. |
 
 ### Methods
 
@@ -102,73 +126,26 @@ export class AppComponent {
 | `openWindow()` | Opens the chat window |
 | `closeWindow()` | Closes the chat window |
 
-## Two-Way Binding
+## Leave room for a bottom bar
 
-Control the open state from your component:
+Move the launcher above a fixed toolbar. At 640px and below, the open popup fills the viewport.
 
-```typescript
-@Component({
-  template: `
-    <button (click)="popup.openWindow()">Open Chat</button>
-    <chat-popup [(open)]="chatOpen" [agent]="chatAgent" #popup />
-  `,
-  providers: [
-    provideAgent({
-      createSession: async (context) =>
-        createSession({
-          ...context,
-          apiUrl: 'http://localhost:2024',
-          assistantId: 'chat',
-        }),
-    }),
-  ],
-})
-export class AppComponent {
-  chatOpen = false;
-  chatAgent = injectAgent();
-}
-```
-
-## Custom Header
-
-Project content into the window header with the `[chatHeader]` slot:
-
-```html
-<chat-popup [agent]="chatAgent">
-  <span chatHeader>Support Chat</span>
-</chat-popup>
-```
-
-## A2UI and Client Tools
-
-`ChatPopupComponent` forwards `views`, `a2ui`, and `clientTools` to the inner `<chat>` composition. Pass the same values you would pass to `<chat>` when the popup needs generative UI surfaces, A2UI surfaces, or browser-executed tools. Build the A2UI renderer with `a2ui = a2uiRenderer()` from `@threadplane/angular/a2ui`:
-
-```html
-<chat-popup
-  [agent]="chatAgent"
-  [a2ui]="a2ui"
-  [clientTools]="clientTools"
-/>
-```
-
-## Styling
-
-The popup uses the standard `--tplane-chat-*` token system. Two tokens control where the launcher sits, both defaulting to `1rem`:
-
-| Token | Default | Controls |
-|-------|---------|----------|
-| `--tplane-chat-launcher-offset-x` | `1rem` | Distance from the right edge of the viewport |
-| `--tplane-chat-launcher-offset-y` | `1rem` | Distance from the bottom edge of the viewport |
-
-Set them anywhere the popup inherits from, such as `:root`, to clear a bottom bar or a consent banner:
-
-```css
-:root {
+```css title="styles.css"
+chat-popup {
   --tplane-chat-launcher-offset-x: 1.5rem;
   --tplane-chat-launcher-offset-y: 5rem;
 }
 ```
 
-The popup window reads the same horizontal offset, so it stays aligned with the launcher when you move it. Below 640px the window goes full screen and ignores both.
+The offsets default to `1rem`. The popup uses the same horizontal offset as the launcher.
 
-See [Theming](/docs/angular/chat/guides/theming) for the full token reference.
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatSidebar" href="/docs/angular/chat/components/chat-sidebar">
+    Keep the itinerary visible beside the conversation.
+  </Card>
+  <Card title="Theming" href="/docs/angular/chat/guides/theming">
+    Match chat to the colors and type in your app.
+  </Card>
+</CardGroup>

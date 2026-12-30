@@ -1,0 +1,48 @@
+tp-quickstart-chat trip-activity-example,
+tp-quickstart-chat .trip-activity {
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+tp-quickstart-chat .trip-activity {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  color: var(--tplane-chat-text);
+  padding: var(--tplane-chat-edge-pad);
+  font: 400 15px/1.5 var(--tplane-chat-font-family);
+}
+
+tp-quickstart-chat .trip-activity > * {
+  flex: none;
+  min-width: 0;
+}
+
+tp-quickstart-chat .trip-activity :is(chat-reasoning, .tp-reasoning) {
+  margin-bottom: 12px;
+}
+
+tp-quickstart-chat
+  .trip-activity
+  :is(.chat-message__assistant-body, .tp-chat-message__body)
+  > p {
+  margin: 12px 0 0;
+}
+
+tp-quickstart-chat .trip-forecast {
+  display: block;
+  background: #f2f6fb;
+  color: #274d7c;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-block: 12px;
+}
+
+tp-quickstart-chat .trip-waiting {
+  display: block;
+  padding: 12px calc(var(--tplane-chat-edge-pad) + 4px) 0;
+  color: var(--tplane-chat-text-muted);
+}

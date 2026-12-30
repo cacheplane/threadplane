@@ -1,89 +1,112 @@
 ---
-description: How the tool-calls example renders an aviation agent's calls in a sidebar panel, plus grouping, per-tool templates and the component API.
+description: Group tool calls behind an Angular answer, inspect individual results and retry a failed lookup without repeating successful work.
 ---
 
 # ChatToolCallsComponent
 
-`ChatToolCallsComponent` groups related calls in a compact disclosure. Open it to follow the thread, then select a tool name to inspect the technical name, call ID, arguments and result. Custom templates and subagent cards retain their own boundaries. The aviation example mounts this component in the conversation and in a sidebar.
+Open **Used 2 tools** and inspect `find_train` and `get_weather`. Switch to **Separate** to put both calls directly above the answer. Neither view runs the tools again.
 
-**Selector:** `chat-tool-calls`
+<ChatGuideDemo>
+
+<div data-view="grouped">
+
+```html {2-3} title="trip-message.html"
+<chat-tool-calls
+  [agent]="agent"
+  [message]="message"
+/>
+```
+
+Pass the assistant message to group its calls. Leave out `message` in a sidebar that should show every request in the thread.
+
+</div>
+
+<div data-view="separate">
+
+```html {4} title="trip-message.html"
+<chat-tool-calls
+  [agent]="agent"
+  [message]="message"
+  grouping="none"
+/>
+```
+
+Each tool now has its own disclosure. The argument and result still belong to the same call ID.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Show the work behind an answer
 
-A traveler may see several lookups before receiving an itinerary. Each lookup has an identity, a name, arguments, and eventually a result or error. Keep that structured information with the assistant message that requested it so two calls to the same tool remain distinguishable.
+[`<chat>`](/docs/angular/chat/components/chat) already renders `<chat-tool-calls>` for assistant replies. To add a separate activity panel, inject the same agent in a component of your own.
 
-`ChatToolCallsComponent` observes and presents calls. The backend or client-tool coordinator executes them. A card becoming visible does not itself run the tool. See [Client tools](/docs/angular/chat/guides/client-tools) when your application needs to implement the requested capability.
+```ts {7-8,11} title="trip-activity.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatToolCallsComponent } from '@threadplane/angular/chat';
 
-## What the demo does
+@Component({
+  selector: 'trip-activity',
+  imports: [ChatToolCallsComponent],
+  template: `<chat-tool-calls [agent]="agent" />`,
+})
+export class TripActivity {
+  readonly agent = injectAgent();
+}
+```
 
-The Run tab shows a conversation on the left and a sidebar headed "Tool Calls" on the right, with an "Available Tools" list below it naming the three aviation tools the agent can call. One welcome suggestion, "Check a flight status", asks for the status of flight UA123.
+The list reads the calls from the agent. The backend or a [client tool](/docs/angular/chat/guides/client-tools) executes them.
 
-The agent answers by calling `lookup_flight`. The sidebar and transcript show “Looking up flight information,” its explicit status, and a validated flight status/gate preview when the result arrives. Select the tool name to inspect the technical name, arguments and full flight record. A malformed aviation record does not receive a successful result preview. Ask for flight UA999, which is not in the dataset, and the call shows as failed with the tool's own message.
+## Follow a flight lookup
 
-Grouping is easier to see with a second request. Ask the assistant to compare LAX and JFK: two airport lookups can share a compact activity strip. Confirmed airport summaries remain outside the technical disclosure; expand the strip to inspect each distinct call. Concise counts distinguish completed, running and failed activities in a mixed group.
+Choose **Run** to try the aviation example. Watch the transcript and the **Tool Calls** sidebar as you send these requests.
 
-## How it is built
+| Request | What to inspect |
+| --- | --- |
+| **Check a flight status** | Open the `lookup_flight` call for UA123. Compare the flight record with the gate shown below the group. |
+| **What is the status of UA999?** | The tool completes with an error from the example dataset. The app decodes that error and marks the call as failed. |
+| **Compare LAX and JFK** | Each airport lookup has its own ID. Open the group to match the arguments and results. |
 
-Three files carry the example: the graph that binds the tools and loops until the model stops calling them, the provider that points Angular at that graph, and the component that places the panel.
+## Connect the tools to the model
 
-### The tools and the model that calls them
+The graph binds `lookup_flight`, `get_airport_info` and `find_routes` to a model. The tools read a sample dataset. The model chooses which calls to request.
 
-`ALL_TOOLS` in the example's tool module holds three LangChain tools: `lookup_flight(flight_number)`, `get_airport_info(airport_code)` and `find_routes(from_code, to_code, date_offset_days)`, each returning a dictionary from a small mock aviation dataset. Binding them to the model is what makes the model able to emit tool calls at all; the agent node then prepends the capability's prompt file and awaits the model.
+<ExampleCode file="graph.py" region="bind-tools" title="graph.py — binding the tools" />
 
-<ExampleCode
-  file="graph.py"
-  region="bind-tools"
-  title="graph.py — binding the tools"
-/>
+## Show a confirmed result
 
-These technical names identify and group calls. App-authored `toolLabel` metadata supplies readable activity labels without changing execution.
+Pass a stable `toolOutcome` callback to `<chat>` or `<chat-tool-calls>`. Check the tool name and result shape before returning a summary or source. A completed call alone tells you nothing about whether a flight exists or a save succeeded.
 
-### Confirmed result previews
+| Where you render the call | Where the evidence appears |
+| --- | --- |
+| `<chat>` or `<chat-message>` with a message | Tool sources join citations in one **Sources** panel, deduplicated by URL. |
+| A standalone group | Result summaries stay below the disclosure. After the first three, use **More results**. |
+| `<chat-tool-calls>` outside a message | The collapsed group lists all sources. Opening it moves links under their calls. |
 
-Pass a stable `toolOutcome(activity)` callback to `<chat>` or `<chat-tool-calls>` to return app-authored `{ text, sources?: [{ title, url }] }` evidence for a validated result. The readonly activity includes its explicit phase and literal result text. Inspect the tool's known schema in your application before returning an outcome; arbitrary JSON and completed delivery do not establish business or persistence success.
-
-`ChatToolActivityComponent` and `ChatToolActivityGroupComponent` accept the same metadata in `ToolActivityInfo.outcome`. Only complete activities expose previews. Group previews remain visible below the disclosure. The first three summaries are visible, with the rest under **More results**. An outcome may declare sources alone by leaving `text` empty.
-
-Inside `<chat>` and any `<chat-message>` that receives its `message`, declared sources join the message's one **Sources** panel, which is closed until opened and lists each source once beside the message's own citations. A source whose URL the message already cites is not added again. The activity primitives used on their own have no message panel, so they keep the sources as links under the activity, with the first three visible and the rest under **More sources**. In `<chat-tool-calls>` without a panel, a collapsed group lists every source below it. Open the group and each source moves under the call that produced it, while the result text stays below the group. A source may also carry a `snippet` and an `iconUrl`, which the panel shows on its card. The library never fetches an icon itself. Sources require absolute HTTP(S) URLs without credentials. Mixed groups announce concise status counts politely without announcing raw streaming payloads.
-
-Custom tool templates retain ownership. Project approval controls outside the technical disclosure and dispatch decisions through `agent.resume()` for the interrupts currently pending. A failed read can offer an explicit retry while retaining the successful prefix and failed attempt. Reconcile an uncertain write before retrying it.
+Sources need an absolute HTTP or HTTPS URL without credentials. You can provide `snippet` and `iconUrl`. Threadplane does not look up icons. To show sources alone, leave the outcome text empty.
 
 ### Declare a failed result
 
-A tool can finish delivery and still report that it failed.
-`lookup_flight` returns `{"error": "Flight UA999 not found in dataset"}` for an unknown flight, and the call still completes.
-By default the row stays complete, because the library does not guess what a payload means.
+`lookup_flight` completes with `{"error":"Flight UA999 not found in dataset"}`. Decode that result before passing it to the reader. The library treats values such as `false`, `0`, `""`, `[]` and `null` as literal results.
 
-Decode the tool's declared schema in `toolOutcome` and return `status: 'failed'` only for its declared error shape.
+```ts {4-8} title="flight-outcome.ts"
+import { toolOutcomes } from '@threadplane/angular/chat';
 
-```typescript
-import type { ToolActivityInfo, ToolActivityOutcome } from '@threadplane/angular/chat';
-
-const toolOutcome = (activity: ToolActivityInfo): ToolActivityOutcome | undefined => {
-  if (activity.name !== 'lookup_flight' || !activity.resultText) return undefined;
-  try {
-    const result = JSON.parse(activity.resultText);
-    return typeof result?.error === 'string'
-      ? { status: 'failed', text: result.error }
-      : undefined;
-  } catch {
+export const toolOutcome = toolOutcomes({
+  lookup_flight: ({ result }) => {
+    if (result && typeof result === 'object' &&
+        'error' in result && typeof result.error === 'string') {
+      return { status: 'failed', text: result.error };
+    }
     return undefined;
-  }
-};
+  },
+});
 ```
 
-A failed call shows as failed, its `text` becomes the error explanation, and a settled group counts it.
-For example, a group of three calls with one failure reads **Used 3 tools · 1 failed**.
-Values such as `false`, `0`, `""`, `[]` and `null` are literal results, not failures.
-Returning `undefined` keeps the call as it was.
-Only a call that completed can be marked failed, so a running or stopped call is never rewritten.
+The group counts the failure and shows its explanation. Returning `undefined` keeps the observed status. The model still sees the original result. To signal failure to the model, use your protocol’s error flag on the tool message.
 
-This changes what is shown, not what the model receives.
-The model still sees the original tool result.
-If a tool should tell the model that it failed, set the error flag your protocol provides on the tool message.
-The cost is that you maintain a decoder per tool, and a decoder that drifts from the tool's real schema shows the wrong state.
-`ChatToolActivityComponent` and `ChatToolActivityGroupComponent` apply the same resolution to a failed outcome you pass them directly.
-`resolveToolOutcome(activity, outcome)` is exported if you render activities with your own markup and want the same resolution.
+`ChatToolActivityComponent` and `ChatToolActivityGroupComponent` apply the same rule to an outcome supplied directly. For custom markup use `resolveToolOutcome(activity, outcome)`.
 
 ### Add content to one call
 
@@ -99,52 +122,47 @@ Project an `ng-template` carrying `chatToolResultTemplate` into `<chat>` or `<ch
 </chat>
 ```
 
-The context is the resolved `ToolActivityInfo` as `$implicit`, after `toolOutcome` ran, so a declared failure arrives with `phase: 'error'`.
-Its content stays visible when the group or the individual tool is closed.
-Below a collapsed group, name the call in the control, such as **Retry UA999 lookup**, because a bare **Retry** does not say which call it acts on.
-A literal `"*"` matches any tool without a template of its own, and a name match wins over it.
-A tool with a `chatToolCallTemplate` keeps that full replacement, and result templates do not apply to it.
-The slot only displays what you render.
-It does not run, approve or retry anything, so the handler you bind owns that work.
+The template receives `ToolActivityInfo` after the decoder runs. A declared failure arrives with `phase: 'error'`. Your button stays visible even when the group is closed. Give it a specific label and handle the request in your application.
+
+A named template wins over a `"*"` fallback. A full `chatToolCallTemplate` replaces the activity, including its result template.
 
 ### Recover from a partial failure
 
-One read fails, another succeeds, and the user wants the missing piece without losing the rest.
-You declare what each tool's result means, and the library does the rest of the display work.
-The example tools are `read_reference`, which declares a recoverable `{"error": string, "recoverable": true}` result, and `save_note`, which returns `{"saved": true, "id": string}` only after an approved save.
+Suppose you have added two tools. `read_reference` can report a recoverable read failure. `save_note` confirms a write with a saved ID. Keep the successful read visible while the traveler retries the failed one.
 
-```typescript
+```ts {5-12,21-25} title="trip-outcomes.ts"
 import { toolOutcomes } from '@threadplane/angular/chat';
 
-const toolOutcome = toolOutcomes({
-  read_reference: ({ args, result }) => {
-    const { id } = args as { id: string };
-    const read = result as { error?: string; recoverable?: boolean; title?: string; url?: string; summary?: string };
-    if (read.recoverable === true && typeof read.error === 'string') {
-      return { status: 'failed', text: read.error, retry: { label: `Retry ${id} read` } };
+export const toolOutcome = toolOutcomes({
+  read_reference: ({ result }) => {
+    if (!result || typeof result !== 'object') return undefined;
+    if ('error' in result && typeof result.error === 'string' &&
+        'recoverable' in result && result.recoverable === true) {
+      return {
+        status: 'failed',
+        text: result.error,
+        retry: { label: 'Retry reference lookup' },
+      };
     }
-    return typeof read.summary === 'string' && typeof read.title === 'string' && typeof read.url === 'string'
-      ? { text: read.summary, sources: [{ title: read.title, url: read.url }] }
-      : undefined;
+    if ('summary' in result && typeof result.summary === 'string' &&
+        'title' in result && typeof result.title === 'string' &&
+        'url' in result && typeof result.url === 'string') {
+      return { text: result.summary, sources: [{ title: result.title, url: result.url }] };
+    }
+    return undefined;
   },
   save_note: ({ result }) => {
-    const save = result as { saved?: boolean; id?: string } | null;
-    return save?.saved === true && typeof save.id === 'string'
-      ? { status: 'receipt', text: `Note ${save.id} in Comparisons.` }
-      : undefined;
+    if (result && typeof result === 'object' &&
+        'saved' in result && result.saved === true &&
+        'id' in result && typeof result.id === 'string') {
+      return { status: 'receipt', text: 'Trip note ' + result.id };
+    }
+    return undefined;
   },
 });
 ```
 
-`toolOutcomes` takes one decoder per tool name and returns a `toolOutcome` callback.
-It parses the arguments and the result once, and runs a decoder only for a completed call of its own tool.
-A running, stopped or already failed call never reaches a decoder, and neither does a tool you did not list.
-**Decode each tool's declared schema, and nothing else.**
-`false`, `0`, `""`, `[]` and `null` arrive unchanged and mean nothing until your decoder says so.
-
-Each call keeps its own outcome.
-The successful read keeps its summary and source link beside the failed one, and the group reads **Used 2 tools · 1 failed**.
-Sources appear in the message's **Sources** panel, and the literal JSON stays inside the tool disclosure.
+`toolOutcomes` parses the arguments and result, then runs the named decoder for completed calls. A running, stopped or failed call skips the decoder. If one of two reads fails, the group shows **Used 2 tools · 1 failed**. The successful result keeps its summary and source.
 
 #### Declare a retry
 
@@ -157,17 +175,11 @@ The failure appears in one panel below the group, with the retry after the expla
 
 `(toolRetry)` emits the failed activity.
 
-The library decides only *when* the control is worth showing.
-It hides it while anything is running, and removes it once a later call repeats the same tool and arguments.
-Your handler decides what a retry does.
-Send it as a new request in the same conversation, and have your backend run only the failed read again as a new call.
-Name the call in the label, such as **Retry toSorted read**, because the group may be collapsed above it.
-While that repeat call is still running, the failure panel leads with **Retrying toSorted read**, built from your label. A label that does not start with "Retry" gives a plain **Retrying**.
-`<chat-tool-activity-group>` emits the same `(toolRetry)`, and takes a `context` input with every observed call so it can apply the same rule across messages.
-While a per-call retry is offered, the `<chat>` error banner drops its own **Retry response**, because that one re-sends the whole request.
+The transcript hides retries while the session is busy. Retrying the same tool with the same arguments removes the offer and shows **Retrying reference lookup** while the new call runs. The chat error banner also hides **Retry response** while a per-call retry is available.
 
-I would not declare a retry for a write.
-A write that failed with an uncertain acknowledgment needs reconciliation before another attempt.
+Your handler should repeat only the failed read in the same conversation, with a new call ID. When using `<chat-tool-activity-group>` directly, supply the full list of observed calls as `context` so it can detect retries across messages.
+
+If a write times out, check whether it succeeded before trying again.
 
 #### Show a receipt
 
@@ -188,34 +200,17 @@ Failures and receipts use `<chat-status-panel>`, which you can also use for your
 ```
 
 `tone` is `danger`, `warning`, `success` or `neutral`.
-The lead sentence carries the meaning and the colour only reinforces it.
+Write a lead that makes sense without the color.
 Set `role="alert"` for failures only.
 The panel displays what you give it and runs nothing.
 
-The cost of all this is one decoder per tool, kept in step with that tool's real schema.
-A decoder that drifts shows the wrong state.
+## Connect the graph to the conversation
 
-### The agent and tool loop
+When the model requests a tool, `should_continue` routes to `ToolNode`. The result returns to the model as a tool message in the same turn. When the model finishes requesting tools, the graph moves to the title node.
 
-`should_continue` looks at the last message and routes to the `tools` node whenever it carries tool calls, and the `tools` edge goes straight back to `agent`. That is the loop: the model calls a tool, `ToolNode` runs it, the result returns as a tool message, and the model is invoked again within the same user turn. A model response with no tool calls falls through to the title node instead.
+The LangGraph API server handles persistence. Provide the agent once and create a session for each requested thread. For a fixed deployment, supply the endpoint and graph name directly.
 
-<ExampleCode
-  file="graph.py"
-  region="tool-loop"
-  title="graph.py — the agent and tool loop"
-/>
-
-`compile()` is called with no checkpointer, because this graph is served by the LangGraph API server, which supplies persistence itself.
-
-### The agent provider
-
-`provideAgent()` from `@threadplane/angular` provides the agent once for the whole application, and it is the only provider the `<chat>` composition requires. Its `createSession` factory returns a LangGraph session for the thread the agent asks for. The example wraps the config in a factory because it resolves its connection details at runtime from the host that serves the demo. Your own application does not need the outer factory.
-
-<ExampleCode file="app.config.ts" />
-
-Pass the values directly:
-
-```typescript
+```ts {8-9} title="app.config.ts"
 import { provideAgent } from '@threadplane/angular';
 import { createSession } from '@threadplane/langgraph';
 
@@ -231,9 +226,17 @@ provideAgent({
 
 `assistantId` must match the graph name in `langgraph.json`.
 
+<details className="chat-starter">
+<summary>Follow the tool loop and load the connection settings at runtime</summary>
+
+<ExampleCode file="graph.py" region="tool-loop" title="graph.py · tool loop" />
+<ExampleCode file="app.config.ts" />
+
+</details>
+
 ### The panel in the sidebar
 
-The layout is the `<chat>` composition in the main slot and a panel in the sidebar slot. The sidebar instance takes the agent and nothing else, so it renders `agent.toolCalls()`, which is every call in the thread rather than the calls of one message.
+The sidebar receives the agent alone and shows the full thread’s calls. The transcript passes an assistant message to limit each row to its own calls.
 
 <ExampleCode
   file="tool-calls.component.ts"
@@ -241,11 +244,8 @@ The layout is the `<chat>` composition in the main slot and a panel in the sideb
   title="tool-calls.component.ts — the layout"
 />
 
-The `<chat>` composition mounts the same primitive again under each assistant bubble, passing that message, so the conversation shows a turn's own calls while the sidebar accumulates all of them.
-
-### Submitting the suggestion
-
-The component injects the agent and submits the suggestion text when the chip is clicked. Nothing about tool calls is wired here: the component below only supplies the agent.
+<details className="chat-starter">
+<summary>Submit a suggestion through the same agent as the composer</summary>
 
 <ExampleCode
   file="tool-calls.component.ts"
@@ -253,27 +253,21 @@ The component injects the agent and submits the suggestion text when the chip is
   title="tool-calls.component.ts — the component class"
 />
 
-## Import
-
-```typescript
-import { ChatToolCallsComponent } from '@threadplane/angular/chat';
-```
-
-The component is standalone, so add it to a component's `imports` array.
+</details>
 
 ## Inputs
 
-| Input               | Type                                                     | Default      | Description                                                                                                                                                                                                       |
-| ------------------- | -------------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agent`             | `Agent`                                                  | **Required** | The agent whose `toolCalls()` signal is rendered.                                                                                                                                                                 |
-| `message`           | `Message \| undefined`                                   | `undefined`  | Scopes rendering to one assistant message. Omit it and the whole thread's calls are rendered.                                                                                                                     |
-| `grouping`          | `'auto' \| 'none'`                                       | `'auto'`     | With `'auto'`, consecutive built-in calls use the compact activity row. With `'none'`, every call renders on its own.                                                                                          |
-| `groupSummary`      | `((name: string, count: number) => string) \| undefined` | `undefined`  | Replaces the generic activity count.                                                                                                                                                                              |
-| `groupRelated`      | `boolean`                                                | `true`       | Groups adjacent built-in calls across tool names, including a single call. Set `false` for same-name grouping only. `grouping="none"` disables grouping. Custom templates and subagents stay separate.                                                             |
-| `toolLabel`         | `(name: string, args?: unknown) => string \| undefined` | `undefined`  | Supplies a readable label from the tool name and the call's arguments, so repeated calls to one tool can each say what they did (“Read toSorted”). Without a label, a row reads the tool name as words (`search_documents` becomes “Search documents”). The technical name appears when you open the tool. |
-| `toolOutcome`       | `(activity: ToolActivityInfo) => ToolActivityOutcome \| undefined` | `undefined` | Supplies validated, app-authored previews and source links for default rows, and `status: 'failed'` to mark a completed call failed. Custom templates retain ownership. |
-| `excludeToolNames`  | `readonly string[]`                                      | `[]`         | Tool names to hide entirely. Compositions use it to keep internal orchestration tools out of the transcript.                                                                                                      |
-| `toolCallTemplates` | `readonly ChatToolCallTemplateDirective[]`               | `[]`         | Per-tool templates supplied by a parent composition, such as the ones `<chat>` collects from its own content. A template projected directly into `<chat-tool-calls>` wins over a supplied one with the same name. |
+| Input | Type | Default | Description |
+| --- | --- | --- | --- |
+| `agent` | `Agent` | **Required** | The agent whose `toolCalls()` signal is rendered. |
+| `message` | `Message \| undefined` | `undefined` | Scopes rendering to one assistant message. Omit it and the whole thread's calls are rendered. |
+| `grouping` | `'auto' \| 'none'` | `'auto'` | With `'auto'`, consecutive built-in calls use the compact activity row. With `'none'`, every call renders on its own. |
+| `groupSummary` | `((name: string, count: number) => string) \| undefined` | `undefined` | Replaces the generic activity count. |
+| `groupRelated` | `boolean` | `true` | Groups adjacent built-in calls across tool names, including a single call. Set `false` for same-name grouping only. `grouping="none"` disables grouping. Custom templates and subagents stay separate. |
+| `toolLabel` | `(name: string, args?: unknown) => string \| undefined` | `undefined` | Label a call from its name and arguments, e.g. “Look up JFK”. Open the disclosure to see the original name. |
+| `toolOutcome` | `(activity: ToolActivityInfo) => ToolActivityOutcome \| undefined` | `undefined` | Supplies validated, app-authored previews and source links for default rows, and `status: 'failed'` to mark a completed call failed. Custom templates retain ownership. |
+| `excludeToolNames` | `readonly string[]` | `[]` | Tool names to hide entirely. Compositions use it to keep internal orchestration tools out of the transcript. |
+| `toolCallTemplates` | `readonly ChatToolCallTemplateDirective[]` | `[]` | Per-tool templates supplied by a parent composition, such as the ones `<chat>` collects from its own content. A template projected directly into `<chat-tool-calls>` wins over a supplied one with the same name. |
 | `toolResultTemplates` | `readonly ChatToolResultTemplateDirective[]` | `[]` | Per-call result templates supplied by a parent composition, such as the ones `<chat>` collects from its own content. A template projected directly into `<chat-tool-calls>` wins over a supplied one with the same name. |
 
 ## Outputs
@@ -284,7 +278,7 @@ The component is standalone, so add it to a component's `imports` array.
 
 ## Scoping to one message
 
-With no `message`, the component renders `agent.toolCalls()` unchanged. With an assistant message it renders only that message's calls, resolved in this order:
+With no `message`, the component shows the thread’s calls, including any calls whose arguments are still streaming. With an assistant message it renders only that message's calls, resolved in this order:
 
 1. `message.toolCallIds`, when the session populated it. The LangGraph session fills it from the message's `tool_calls` array.
 2. Otherwise the `tool_use` blocks in `message.blocks`, which is how Anthropic-shaped content is linked.
@@ -294,15 +288,15 @@ A non-assistant message falls back to the full list, so pass the message only wh
 
 ## Grouping
 
-With `grouping` at `'auto'` and `groupRelated` at its default `true`, adjacent built-in calls share one activity row across tool names. Custom templates and subagent cards keep their own boundaries. Grouping remains local to the message or calls supplied to this component.
+| Setting | Calls in order | What the reader sees |
+| --- | --- | --- |
+| Default | Train, weather, weather | One group of three. |
+| `[groupRelated]="false"` | Train, weather, weather | One train row and a group of two forecasts. |
+| `grouping="none"` | Train, weather, weather | Three separate rows. |
 
-The group starts collapsed. Open it to follow the thread and select a tool name to inspect its arguments and result. Your expansion choice persists as calls arrive or settle. Confirmed results, source links and approval controls stay visible when you close the group.
+`excludeToolNames` filters calls before grouping. A custom template or a subagent card breaks the group. On `<chat>` use `[groupRelatedTools]="false"` to group only adjacent calls to the same tool.
 
-When using `<chat-tool-activity-group>` directly, pass `[defaultExpanded]="true"` to show the thread on first render. Use `label="Trip research"` to name the group.
-
-Set `[groupRelated]="false"` to retain same-name adjacency grouping: `search_web`, `read_file`, `search_web` then produces three separate activities. Under that opt-out, a single call renders directly and consecutive calls of the same name still group. Set `grouping="none"` to disable grouping entirely.
-
-`excludeToolNames` is applied before grouping, so an excluded name cannot break a group in two.
+Groups start closed and keep the reader’s choice as calls arrive. On `<chat-tool-activity-group>`, set `label="Trip research"` to name the group. In `0.5.0-rc.6`, pass `[defaultExpanded]="true"` to start open.
 
 ## Default group summaries
 
@@ -314,26 +308,28 @@ A browser client tool runs after the model message that requested it has finishe
 
 A turn can also wait on a browser view, such as a client-tool `ask`. The run has ended by then, so no group is running to list the plan. While the view waits, `<chat>` lists the plan's pending steps after it, dimmed, until the person answers.
 
-Queued, paused, stopped and unavailable activity uses static wording. **Tool activity paused** does not imply approval. A failed call can coexist with running work; the activity row preserves a static failure cue while actual work remains active. Reduced motion and forced colors use readable static text. Meaningful state changes remain available in a polite status region without raw payloads or timer ticks.
+A paused tool may still be waiting on something other than approval. The status region announces changes without reading raw arguments or timer ticks.
 
-Tool-name prefixes do not prove whether a call searched sites, read files, or completed a business operation. Pass `groupSummary` for application-specific wording; explicit summary overrides retain precedence:
+Use `groupSummary` to describe work in terms the reader knows.
 
-```html
+```html title="flights.html"
 <chat-tool-calls [agent]="agent" [message]="msg" [groupSummary]="summarize" />
 ```
 
-```typescript
-const summarize = (name: string, count: number): string =>
+```ts title="flights.ts"
+export const summarize = (name: string, count: number): string =>
   name === 'lookup_flight'
     ? `Looked up ${count} flights`
     : `${name} × ${count}`;
 ```
 
-The `<chat>` composition defaults `groupRelatedTools` to `true` and forwards it with `toolLabel` to its per-message activity region. Set `[groupRelatedTools]="false"` to retain same-name grouping. `ChatToolActivityComponent` and `ChatToolActivityGroupComponent` are also available as readonly presentation primitives. Supply literal evidence and an explicit `phase`; omitted status is shown as unavailable. Their projected content stays mounted outside technical Details, so a rich result or approval control can remain visible. Inside a group, rows name a failure only by their **Failed** status word; the failure message and any retry appear once, in the group's danger panel. Set `[grouped]="true"` on `ChatToolActivityComponent` when you render rows inside your own group panel.
+### Build your own activity group
 
-`ChatToolActivityGroupComponent` has no agent, so it shows the progress view from inputs. While its activities run it shows the elapsed time, measured in the browser from when the group starts running. Set `[stoppable]="true"` to add a **Stop** button beside it and handle `(stop)`; the group only emits, and your handler decides what stopping does. Pass `[plan]` to list the pending steps after the calls while the group runs and is open, and opened while running, the heading reads **Working · 1 of 3 done** unless you set a `label`.
+Pass `ToolActivityInfo` to `ChatToolActivityComponent` or a list to `ChatToolActivityGroupComponent`. Include a `phase` for each activity. A missing status reads **Status unavailable**. Projected content stays visible outside the technical disclosure. Set `[grouped]="true"` on a row in your own group to show the failure details and retry once, at group level.
 
-```html
+The standalone group has no agent. Bind `plan` for pending steps, enable Stop while the agent is busy and handle `(stop)` yourself.
+
+```html title="trip-progress.html"
 <chat-tool-activity-group
   [activities]="activities()"
   [plan]="agent.plan()"
@@ -342,30 +338,19 @@ The `<chat>` composition defaults `groupRelatedTools` to `true` and forwards it 
 />
 ```
 
-These primitives never execute, resume, approve, or persist work. A tool result is separate from application confirmation of saved data.
-
-For AG-UI, `TOOL_CALL_END` closes argument streaming. The session keeps execution running until `TOOL_CALL_RESULT`; it does not infer execution success from finalized arguments. Stopped, interrupted and paused response outcomes remain distinct.
+In AG-UI, `TOOL_CALL_END` closes argument streaming. The session keeps execution running until `TOOL_CALL_RESULT`; it does not infer execution success from finalized arguments. Stopped, interrupted and paused response outcomes remain distinct.
 
 ## Per-tool templates
 
-Project an `ng-template` carrying the `chatToolCallTemplate` directive to replace the card for one tool name. A literal `"*"` registers a wildcard used for any name without a template of its own; a name-specific template wins over it.
+To replace one row, put a [named template](/docs/angular/chat/components/chat-tool-call-template) inside `<chat-tool-calls>`. This version starts each flight lookup expanded. The other tools keep their default grouping.
 
-```html
-<chat-tool-calls [agent]="agent" [message]="msg">
-  <ng-template
-    chatToolCallTemplate="lookup_flight"
-    let-call
-    let-status="status"
-  >
-    <my-flight-card
-      [flightNumber]="call.args.flight_number"
-      [status]="status"
-    />
+```html {2-4} title="flight-list.html"
+<chat-tool-calls [agent]="agent" [message]="message">
+  <ng-template chatToolCallTemplate="lookup_flight" let-call>
+    <chat-tool-call-card [toolCall]="call" [defaultCollapsed]="false" />
   </ng-template>
 </chat-tool-calls>
 ```
-
-The template context is the `ToolCall` as `$implicit` and its status as `status`. Calls handled by a template never render a strip: each one is rendered through the template, so the density is yours to manage. The directive is covered in full on [chatToolCallTemplate](/docs/angular/chat/components/chat-tool-call-template).
 
 ## Calls that spawned a subagent
 
@@ -381,8 +366,8 @@ Calls without a custom template or subagent card use `ChatToolActivityComponent`
 
 Reasoning, traces and tool activity share the chat theme. Set these custom properties on a parent element.
 
-| Variable                    | Applied to                                            |
-| --------------------------- | ----------------------------------------------------- |
+| Variable | Applied to |
+| --- | --- |
 | `--tplane-chat-text-muted` | Metadata and durations |
 | `--tplane-chat-text` | Expanded label and tool names |
 | `--tplane-chat-activity-signal` | Running indicator |
@@ -391,7 +376,7 @@ Reasoning, traces and tool activity share the chat theme. Set these custom prope
 
 Setting the variables is covered in the [theming guide](/docs/angular/chat/guides/theming).
 
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
   <Card
@@ -410,9 +395,9 @@ Setting the variables is covered in the [theming guide](/docs/angular/chat/guide
     title="ChatSubagentCard"
     href="/docs/angular/chat/components/chat-subagent-card"
   >
-    What a call that spawned a subagent renders instead.
+    Follow a child’s work in the parent transcript.
   </Card>
   <Card title="Theming" href="/docs/angular/chat/guides/theming">
-    Set the custom properties the strip reads.
+    Match the activity to your application’s theme.
   </Card>
 </CardGroup>

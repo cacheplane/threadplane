@@ -1,44 +1,100 @@
 ---
 title: ChatPopup
-description: Open a React conversation in a nonmodal popup and keep the draft, focus and active response when it's hidden.
+description: Open a React chat over a page, keep a draft while the popup is closed and add a button to your itinerary.
 ---
 
 # ChatPopup
 
-Let's open a trip planner without leaving the page.
+Type **Where should we eat?** and close the popup without sending. Open it again from the launcher. Your draft is still there.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="launcher">
+
+```tsx {9} title="src/TripPopup.tsx"
 import { useState } from 'react';
 import type { AgentSession } from '@threadplane/core';
 import { Chat, ChatPopup } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
-export function TripPopup({ session }: { readonly session: AgentSession }) {
-  const [open, setOpen] = useState(false);
+export function TripPopup({ session }: { session: AgentSession }) {
+  const [open, setOpen] = useState(true);
   return (
-    <ChatPopup open={open} onOpenChange={setOpen} title="Trip assistant">
+    <ChatPopup title="Trip planner" open={open} onOpenChange={setOpen}>
       <Chat session={session} />
     </ChatPopup>
   );
 }
-~~~
+```
+
+The launcher requests a change through `onOpenChange`. React passes the new `open` value back to the popup.
+
+</div>
+
+<div data-view="action">
+
+```tsx {10-13} title="src/TripPopup.tsx"
+import { useState } from 'react';
+import type { AgentSession } from '@threadplane/core';
+import { Chat, ChatPopup } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+
+export function TripPopup({ session }: { session: AgentSession }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" onClick={() => setOpen(true)}>
+        Ask about lunch
+      </button>
+      <ChatPopup title="Trip planner" open={open} onOpenChange={setOpen}>
+        <Chat session={session} />
+      </ChatPopup>
+    </>
+  );
+}
+```
+
+Choose **Ask about lunch** on the itinerary. The page button and the launcher open the same conversation.
+
+</div>
+
+</ChatGuideDemo>
 
 ## What happens when I close it?
 
-The launcher requests a change through `onOpenChange`.
-We pass the new `open` value back to the popup.
-Closing makes the panel hidden and inert and leaves the children mounted.
-Start a reply, type a new question and close the popup.
-Open it again and your draft should still be there.
+Keep `ChatPopup` mounted. Rendering it only when `open` is true would discard the composer when you close it. Pass the same session each time, or use `<Chat />` inside the [quickstart’s AgentProvider](/docs/react/chat/getting-started/quickstart).
+
+Try sending **Where should we eat?** and close the popup while the reply streams. The hidden panel stops accepting input. Your session keeps receiving the answer.
 
 ## Where does focus go?
 
-Opening puts focus on Close.
-To let readers toggle the popup with Ctrl or Command and K, set `toggleShortcut="k"`.
-Typing in a field outside the popup keeps the shortcut for that field.
-Escape inside the popup requests closure unless another control handled it, a text composition is active or you set `closeOnEscape={false}`.
-Closing returns focus to the launcher if the panel still had focus.
-You can tab to the rest of the page while the popup's open.
+| Action | Result |
+| --- | --- |
+| Open the popup | Focus moves to Close. The popup is nonmodal, so you can still tab to the page. |
+| Press Escape | Closes from inside the popup unless a control handled Escape, text composition is active or you set `closeOnEscape={false}`. |
+| Close from inside | Focus returns to the launcher. |
+| Press ⌘K or Ctrl+K | Set `toggleShortcut="k"` to enable it. Typing in a field outside the popup leaves the shortcut to that field. |
 
-Change `launcherLabel` and `closeLabel` if the default **Chat** and **Close chat** don't identify the conversation.
-For a full-height panel, try [ChatSidebar](/docs/react/chat/components/chat-sidebar).
+## Leave room for a bottom bar
+
+Move the launcher above a fixed toolbar. At 640px and below, the open popup fills the viewport.
+
+```css title="styles.css"
+.tp-chat-popup {
+  --tplane-chat-launcher-offset-x: 1.5rem;
+  --tplane-chat-launcher-offset-y: 5rem;
+}
+```
+
+Use `launcherLabel` and `closeLabel` if the default **Chat** and **Close chat** don’t identify the conversation.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatSidebar" href="/docs/react/chat/components/chat-sidebar">
+    Keep the itinerary visible beside the conversation.
+  </Card>
+  <Card title="Theming" href="/docs/react/chat/guides/theming">
+    Match chat to the colors and type in your app.
+  </Card>
+</CardGroup>

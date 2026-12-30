@@ -1,115 +1,159 @@
 ---
-description: How the debug example mounts the chat-debug panel against a multi-node LangGraph agent, plus the panel inputs, outputs, sidenav integration and bundle gate.
+description: Inspect Angular agent state and checkpoints, track down A2UI errors and connect the debug panel to a LangGraph thread.
 ---
 
 # ChatDebugComponent
 
-The [React debug guide](/docs/react/chat/components/chat-debug) shows how to import `ChatDebug` and its stylesheet, inspect a checkpoint, and compare two states.
+Select **One traveler** in the timeline. Compare the seat count with **Added a traveler**, then switch to **State only** to inspect the current trip without a checkpoint history.
 
-`ChatDebugComponent` is a docked development panel for inspecting an agent. It reads the agent's checkpoint history and current state and renders them in a floating panel, and it ships from a debug-only secondary entry point so applications can keep the implementation out of production bundles unless they opt in. The running example mounts it beside the prebuilt `<chat>` composition, which is how it is meant to be used: the chat produces the runs, the panel inspects them.
+<ChatGuideDemo>
 
-**Selector:** `chat-debug`
+<div data-view="history">
 
-**Import:**
+```ts {6-11} title="trip.ts"
+import { provideFakeAgent }
+  from '@threadplane/angular/testing';
 
-```typescript
-import { ChatDebugComponent } from '@threadplane/angular/chat/debug';
+const state = { city: 'Portland', seats: 2 };
+export const trip = provideFakeAgent({
+  session: { state, checkpoints: [
+    { id: 'first', label: 'One traveler',
+      values: { ...state, seats: 1 } },
+    { id: 'second', label: 'Added a traveler',
+      values: state },
+  ] },
+});
 ```
 
-## What the demo does
+Supply checkpoints oldest first. The timeline lists the newest first and compares the selected row with the row above it.
 
-In the Run tab, choose **Devtools** beside **New conversation**. The Timeline tab lists checkpoints and the State tab shows the agent's current state. The chat stays usable while you inspect it. Press Escape or choose **Close** to restore the full chat area.
+</div>
 
-Before the first turn the Timeline tab shows its empty state: "No checkpoints yet. Send a message to populate the timeline." Send a message through the composer and it fills, one row per checkpoint the run wrote. The dock buttons in the header move the panel between the left, bottom and right edges, and the choice is persisted, as is the open state and the selected tab.
+<div data-view="state">
 
-## How it is built
+```ts {5-6} title="trip.ts"
+import { provideFakeAgent }
+  from '@threadplane/angular/testing';
 
-The example is three files: the graph that produces the checkpoints, the provider that points Angular at it, and the component that mounts the panel. Open the Code tab to read them in place.
+export const trip = provideFakeAgent({
+  session: {
+    state: { city: 'Portland', seats: 2 },
+  },
+});
+```
 
-### A graph with several nodes per turn
+No history means no Timeline tab. Pass `checkpoints: []` to show an empty timeline before the first turn.
 
-The backend is deliberately multi-step, because one node per turn produces one checkpoint and very little to look at. `generate` answers with the model, `process` measures that answer and records the result, and `summarize` asks the model for a one-sentence summary of the conversation so far. The system prompt read by `generate` frames the assistant as an aviation helper; the graph binds no tools, so every answer comes from the model alone.
+</div>
 
-<ExampleCode file="graph.py" region="pipeline-nodes" title="graph.py — the three pipeline nodes" />
+</ChatGuideDemo>
 
-Each node returns a partial state update, and each of those updates becomes a checkpoint on the thread.
+## Mounting the panel
 
-### State the inspector can show
+Bind `<chat>` and `<chat-debug>` to the same agent. For the local example, add `trip` to your application providers. For a connected app, use the [LangGraph provider](#load-history-from-langgraph).
 
-`agent.state()` is the LangGraph values bag with `messages` projected out into the transcript, so a graph that carries nothing but its messages leaves the State tab printing an empty object. This graph widens `MessagesState` with the metrics `process` computes, which is what gives the second tab something to inspect.
+```ts {4-5,12-14} title="trip.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { ChatDebugComponent }
+  from '@threadplane/angular/chat/debug';
 
-<ExampleCode file="graph.py" region="debug-state" title="graph.py — the state the panel inspects" />
+@Component({
+  selector: 'app-trip',
+  imports: [ChatComponent, ChatDebugComponent],
+  template: `
+    <chat [agent]="agent" />
+    <chat-debug [agent]="agent"
+      dock="bottom" storageKey=""
+      [defaultOpen]="true" />
+  `,
+})
+export class Trip {
+  readonly agent = injectAgent();
+}
+```
 
-### Wiring the nodes into a linear pipeline
+An empty `storageKey` disables saved preferences. With the default key, the panel remembers your dock, tab and open state.
 
-The nodes are registered on a `StateGraph` over `DebugState` and chained: `generate` to `process` to `summarize` to `generate_title`, then to the end. `generate_title` is a background node that summarizes the first user message into a thread title; it returns an empty update, so it changes the message list not at all while still adding a step to the run.
+## Read a checkpoint
 
-<ExampleCode file="graph.py" region="graph-wiring" title="graph.py — the compiled pipeline" />
+Select **One traveler**. The timeline compares the newer checkpoint above it with the selected one. The seat count reads `2 → 1`. The current trip still has two seats.
 
-<Callout type="info" title="No checkpointer is compiled in">
-The last line calls `compile()` with no checkpointer. The checkpoints the Timeline tab reads come from the LangGraph API server, which persists thread state for every graph it serves. `langgraph dev` refuses to load a graph that compiles its own saver, and a deployment ignores one — see [Persistence](/docs/angular/langgraph/guides/persistence).
-</Callout>
+<ChatGuideFigure example="checkpoint" />
 
-### The agent provider
+## Inspect a connected run
 
-`provideAgent()` from `@threadplane/angular` provides the agent once for the whole application, and it is the only provider the chat compositions require. Its `createSession` factory returns a LangGraph session created with `historyState: true`, the option that makes the session keep each checkpoint's saved state and publish it as `checkpoints()`. The example resolves its connection details at runtime from the host that serves the demo, which is why the config is itself a factory that reads them rather than hard-coding them.
+Choose **Run**, send a question and open **Devtools** beside **New conversation**. Inspect a checkpoint in **Timeline**, then open **State** to see the latest metrics. The chat remains usable. Press Escape or **Close** to reclaim the space.
 
-<ExampleCode file="app.config.ts" />
+## Load history from LangGraph
 
-Your own application passes the values directly instead:
+Enable `historyState` when you create the LangGraph session. The agent exposes saved states through `checkpoints()` and the current values through `state()`.
 
-```typescript
+```ts {9} title="app.config.ts"
 import { provideAgent } from '@threadplane/angular';
 import { createSession } from '@threadplane/langgraph';
 
-provideAgent({
-  createSession: async (context) =>
-    createSession({
-      ...context,
-      apiUrl: 'https://your-deployment.langgraph.app',
-      assistantId: 'debug',
-      historyState: true,
-    }),
-}),
+export const agent = provideAgent({
+  createSession: async context => createSession({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    assistantId: 'c-debug',
+    historyState: true,
+  }),
+});
 ```
 
-### Mounting the panel
+### State the inspector can show
 
-The example passes the same agent from `injectAgent()` to `<chat>` and `<chat-debug>`. It places the inspector beside `<example-chat-layout>` and uses a header button to open it. The layout reserves the panel's measured width or height as padding, so the header, transcript and composer move together when you resize or change docks.
+The transcript already holds the messages. A graph with only messages leaves little to inspect in **State**. The example saves metrics and a summary alongside them.
 
+<ExampleCode file="graph.py" region="debug-state" title="graph.py · saved fields" />
+
+<details className="chat-starter">
+<summary>See the nodes, checkpoint wiring and Angular layout</summary>
+
+The graph generates a reply, records metrics, summarizes the conversation and generates a title. The LangGraph API server [persists each step](/docs/angular/langgraph/guides/persistence), so the graph calls `compile()` without its own checkpointer.
+
+<ExampleCode file="graph.py" region="pipeline-nodes" title="graph.py · processing a reply" />
+<ExampleCode file="graph.py" region="graph-wiring" title="graph.py · pipeline" />
+<ExampleCode file="app.config.ts" />
 <ExampleCode file="debug.component.ts" />
 
-The agent returned by `injectAgent()` exposes a `checkpoints()` signal as well as `state()`. The Timeline tab appears whenever the agent can report checkpoints. A LangGraph session created with `historyState: true` publishes an empty list from the start, so the tab shows its empty state before the first turn and fills as the thread saves states. While `checkpoints()` is `undefined`, as it stays on a session created without `historyState` and on a backend that keeps no history, the panel has no Timeline tab.
+</details>
 
 ## The A2UI tab
 
-When the chat rejects an A2UI message, it shows `This interactive message is unavailable.` in place of the message. In development, the A2UI tab and the browser console tell you why.
+When a chat displays `This interactive message is unavailable.`, open **A2UI** in a development build of the 0.5 preview. Set `[a2ui]="a2ui"` with `a2ui = a2uiRenderer()` to enable the renderer. Without it, chat displays text.
 
-In a development build, a chat that has an A2UI renderer, set with `[a2ui]="a2ui"` where the component declares `a2ui = a2uiRenderer();`, inspects each A2UI message when it finishes streaming, or as soon as the chat rejects it. Without a renderer, the content is shown as text and nothing is inspected. It prints one console line for each finding, with `console.error` for an error and `console.warn` for a warning. A rejected line prints like this:
+The tab lists messages still on screen, newest first. `Message 2` means the second entry in `agent.messages()`, counting tool messages. The number beside the tab counts messages with errors.
 
-```text
+| Outcome | What to check |
+| --- | --- |
+| Streaming… | Wait for the remaining frames. |
+| Not drawn | The renderer rejected the message. Read the first error. |
+| 1 surface not drawn | Check the failed surface. Other surfaces can still render. |
+| Drawn, 1 warning | The content is visible. Review the warning before shipping. |
+| Drawn | The renderer found no problems. |
+
+<details className="chat-starter">
+<summary>Console output and inspection limits</summary>
+
+Each finding includes a code and text. Look for the line, surface, component, path and source when available. Errors go to `console.error` and warnings to `console.warn`.
+
+```text title="Browser console"
 [threadplane] A2UI message not drawn: line 2, /updateComponents/components/1/foo ("t"): Validation failed for component 'Text' (t): root: Unrecognized key(s) in object: 'foo'
 ```
 
-While the page is rendering at least one A2UI message, the panel adds an `A2UI` tab after the other tabs. It reads `A2UI · n` when `n` messages have an error. The console line does not name the message, but each row of the tab does: `Message 2` is the second entry in the agent's `messages()`, a count that includes tool messages. The tab lists only the A2UI messages that the page is rendering now, so rows go away when you switch conversations. Rows are newest first, and each one shows an outcome:
+The panel and console report the first 50 findings per message, errors first, and count the rest. A message with more than 500 components produces a console warning and no final row. Changing a runtime option such as a late catalog registration triggers another inspection.
 
-| Outcome | Meaning |
-| --- | --- |
-| `Streaming…` | The message is still arriving. |
-| `Not drawn` | The chat draws none of the message. |
-| `1 surface not drawn`, `n surfaces not drawn` | An error stops those surfaces from being drawn. Other surfaces of the same message may still draw. |
-| `Drawn, 1 warning`, `Drawn, n warnings` | The message is drawn, with warnings to read. |
-| `Drawn` | No problems were found. |
+Production builds skip inspection. Server rendering writes no findings. If a test renders an invalid message on purpose, assert the expected console error. To validate a string directly, use [`inspectA2uiMessage`](/docs/angular/a2ui/reference/parser-resolver-guards) from `@threadplane/a2ui`.
 
-Under the outcome, each finding lists `Error` or `Warning`, its code and text, and, where they are known, the line, surface, component, path and offending source line. The console and the tab both stop at the first 50 findings of a message, errors first, and then say in one more line how many are left. A message with more than 500 components is not inspected. One console warning says so, and the message has no row in the tab once it finishes streaming. If a runtime option changes on a finished message, such as a catalog that your app registers late, the message is inspected again and its row is updated.
-
-Production builds do not inspect, print or record anything, so the tab never appears there. Server rendering prints and records nothing either. A test or story that renders a rejected A2UI message on purpose now prints a `console.error` in development, and no option turns these lines off. If your suite fails on console errors, assert that line for such a fixture.
-
-To check a message in a test or an evaluation without rendering it, call `inspectA2uiMessage` from `@threadplane/a2ui`. It returns the findings for a message string. See [Parsing and inspecting frames](/docs/angular/a2ui/reference/parser-resolver-guards).
+</details>
 
 ## Resizing the panel
 
-Drag the inner edge of the panel or focus the resize handle and use the arrow keys. Left and right docks share a width. The bottom dock keeps a separate height.
+In the 0.5 preview, drag the inner edge of the panel or focus the resize handle and use the arrow keys. Left and right docks share a width. The bottom dock keeps a separate height.
 
 To keep the composer visible in a full-screen chat, set `[closeOnOutsideClick]="false"` and reserve the measured space on the chat container. The sidenav launcher already disables outside-click dismissal.
 
@@ -127,14 +171,14 @@ To keep the composer visible in a full-screen chat, set `[closeOnOutsideClick]="
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `agent` | `DebugAgent \| DebugAgentWithHistory \| null` | `null` | Agent to inspect. The panel renders nothing while this is `null`; the floating launcher still appears, but opening it shows no content. An agent whose `checkpoints()` holds a loaded history enables the Timeline tab. |
+| `agent` | `DebugAgent \| DebugAgentWithHistory \| null` | `null` | Agent to inspect. With `null`, the floating launcher stays disabled. An agent whose `checkpoints()` holds a loaded history enables the Timeline tab. |
 | `dock` | `'right' \| 'bottom' \| 'left'` | `'right'` | Initial dock position, used when no persisted position exists. When a sibling `<chat-sidebar>` is on the page and the user has not clicked a dock button this session, an auto-dock effect forces `bottom` on open. |
 | `defaultOpen` | `boolean` | `false` | Initial open state, used when no persisted state exists. |
-| `closeOnOutsideClick` | `boolean` | `true` | Set to `false` to keep the inspector open while interacting with chat. Escape and Close still dismiss it. |
+| `closeOnOutsideClick` | `boolean` | `true` | In the 0.5 preview, set to `false` to keep the inspector open while interacting with chat. Escape and Close still dismiss it. |
 | `launcher` | `'floating' \| 'none'` | `'floating'` | Shows the built-in floating launcher, or hides it when another surface opens the panel. |
 | `storageKey` | `string` | `'chat-debug'` | Local storage key prefix for the persisted open, dock and tab state. |
 
-`DebugAgent` is a structural type: signals for `messages`, `status`, `error`, `toolCalls` and `state`, and an optional `checkpoints`. `DebugAgentWithHistory` makes `checkpoints` required. The agent returned by `injectAgent()` satisfies both.
+The agent returned by `injectAgent()` supplies the required signals. In the 0.5 preview, a `decisions()` list also enables the **Decisions** tab, even before the first record arrives.
 
 ## Outputs
 
@@ -145,47 +189,38 @@ To keep the composer visible in a full-screen chat, set `[closeOnOutsideClick]="
 | `openChange` | `boolean` | Emits when the panel opens or closes. |
 | `dockChange` | `'right' \| 'bottom' \| 'left'` | Emits when the dock position changes. |
 
-`replayRequested` and `forkRequested` are integration hooks, and the example demonstrates the panel without them. The panel never mutates the agent by itself: selecting a checkpoint reveals a Replay button, a Fork button and a before-and-after diff of that step's state, and the host application decides whether an emitted id opens a replay view, starts a forked thread, or maps to a backend-specific time travel operation.
+Replay and Fork emit the selected checkpoint ID. The preview reports the request. Your app decides whether to replay a run or create a branch.
 
-```html
+```html title="trip.html"
 <chat-debug
   [agent]="agent"
   (replayRequested)="replay($event)"
-  (forkRequested)="fork($event)"
-/>
+  (forkRequested)="fork($event)" />
 ```
 
 ## Sidenav integration
 
-`ChatSidenavComponent` can own the launcher for applications that already use the sidenav footer. Pass the same agent and leave `[debug]` at its default of `true`:
+The [sidenav](/docs/angular/chat/components/chat-sidenav) can own the launcher. Bind the same agent and keep `debug` enabled.
 
-```html
+```html title="navigation.html"
 <chat-sidenav [agent]="agent" [debug]="true" />
 ```
 
-The footer button appears only when an agent is bound and the debug entry point is included in the build. It is labeled "Devtools" in expanded and drawer modes; in collapsed mode it is the status dot alone, and the dot pulses while `agent.status()` is `running`. Pressing it lazily imports `ChatDebugComponent`, mounts it with `launcher="none"` and the storage key `chat-sidenav-debug`, and opens it. The sidenav does not re-expose `replayRequested` or `forkRequested`, so mount `<chat-debug>` yourself when you need those hooks.
+The **Devtools** button becomes a status dot in collapsed mode. Clicking it loads the inspector with `launcher="none"` and `storageKey="chat-sidenav-debug"`. Mount `<chat-debug>` yourself to handle replay and fork requests.
 
 ## Production bundles
 
-Importing `ChatDebugComponent` from `@threadplane/angular/chat/debug` includes the launcher and saved preferences at startup. The first time the panel opens with an agent, Angular loads the dock controls and the inspectors for all of its tabs together. A saved open preference or `[defaultOpen]="true"` can trigger that request on page load.
+The debug entry point includes the launcher and saved preferences. Angular loads the inspectors when the panel first opens with an agent. A saved preference or `[defaultOpen]="true"` can trigger that request on page load.
 
-The sidenav also defers the launcher. It offers Devtools in development and in builds that explicitly define `THREADPLANE_CHAT_DEBUG` as `true`. The canonical Angular demo sets the flag to `false` for `production` and `true` for `production-debug`.
+The sidenav also defers the launcher. It offers Devtools in development and builds that set `THREADPLANE_CHAT_DEBUG` to `true`.
 
-Keep debug controls of your own outside the panel. The panel intentionally exposes a small fixed surface, so consumers do not expect application-specific controls to appear in it.
-
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
   <Card title="Time travel" href="/docs/angular/langgraph/guides/time-travel">
-    What the replay and fork checkpoint hooks plug into, and how to wire them against the agent's checkpoints.
+    Replay a checkpoint or fork the thread.
   </Card>
   <Card title="Persistence" href="/docs/angular/langgraph/guides/persistence">
-    Where the checkpoints come from, and why this graph compiles without a checkpointer.
-  </Card>
-  <Card title="ChatSidenav" href="/docs/angular/chat/components/chat-sidenav">
-    The layout composition that can own the debug launcher.
-  </Card>
-  <Card title="ChatTrace" href="/docs/angular/chat/components/chat-trace">
-    An in-conversation view of graph execution, for surfaces your users see.
+    Keep history across sessions.
   </Card>
 </CardGroup>

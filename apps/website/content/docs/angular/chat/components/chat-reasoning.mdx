@@ -1,32 +1,71 @@
 ---
-description: The ChatReasoningComponent pill that expands to reveal an assistant's reasoning text, its seven inputs, and the auto-collapse behavior.
+description: Show an agent's reasoning in Angular, collapse it when the answer begins and keep earlier tool results in place.
 ---
 
 # ChatReasoningComponent
 
-`ChatReasoningComponent` renders an assistant's reasoning content as a compact pill that expands to reveal the underlying text. The `<chat>` composition automatically renders this primitive above the assistant response when `Message.reasoning` is populated by the session — most consumers do not need to use it directly.
+The agent is checking the airport train and the weather. Switch to **Answered**. The reasoning folds up as soon as the answer starts. Open it again to see what the agent shared.
 
-**Selector:** `chat-reasoning`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="thinking">
 
-```typescript
-import {
-  ChatReasoningComponent,
-  completeDelivery,
-  formatDuration,
-  streamingDelivery,
-  type MessageDelivery,
-} from '@threadplane/angular/chat';
+```html {2-3} title="trip-message.html"
+<chat-reasoning
+  [content]="message.reasoning ?? ''"
+  [delivery]="message.delivery"
+/>
 ```
+
+The first step opens while `delivery.phase` is `streaming`. The component renders the Markdown your backend sends.
+
+</div>
+
+<div data-view="answered">
+
+```html {4-5} title="trip-message.html"
+<chat-reasoning
+  [content]="message.reasoning ?? ''"
+  [delivery]="message.delivery"
+  [answered]="true"
+  [durationMs]="4000"
+/>
+```
+
+The answer can still be streaming. Set `answered` when text or a tool call arrives. Use a duration measured by your backend.
+
+</div>
+
+<div data-view="steps">
+
+```html {4} title="trip-message.html"
+<chat-reasoning
+  [content]="combinedReasoning"
+  [delivery]="message.delivery"
+  [steps]="2"
+/>
+<chat-tool-call-card [toolCall]="train" />
+```
+
+Open `find_train`. The next step stays closed by default so you can keep your place in the train result.
+
+</div>
+
+</ChatGuideDemo>
+
+For `answered` and `steps`, install [matching `0.5.0-rc.6` packages](/docs/angular/chat/getting-started/installation#prerequisites). On `0.4.0`, omit those inputs. The panel follows the message’s delivery and closes on completion.
 
 ## Visual states
 
-| State | Pill label | Behavior |
-|---|---|---|
-| `[delivery]` phase is `streaming` | "Thinking…" with pulsing dot | Auto-expanded on the first step; body streams in |
-| `[answered]` is `true`, or `[delivery]` phase is `complete`, with `[durationMs]` set | "Thought for Ns" | Collapsed by default; click to expand |
-| `[answered]` is `true`, or `[delivery]` phase is `complete`, with no `[durationMs]` | "Show reasoning" | Collapsed by default; click to expand |
+[`<chat>`](/docs/angular/chat/components/chat) already puts this disclosure above an assistant reply with `message.reasoning`. Use `ChatReasoningComponent` when you build your own message template.
+
+| Reasoning | Default label | Opens by default |
+| --- | --- | --- |
+| First step streaming | **Thinking…** | Yes |
+| Later step streaming | **Thinking…** | No |
+| Answer started or delivery complete | **Show reasoning** | No |
+| Complete with a duration | **Thought for 4s** | No |
+| Two steps with a duration | **Thought for 4s · 2 steps** | No |
 
 ## Inputs
 
@@ -42,29 +81,36 @@ import {
 
 ## Standalone usage
 
-```html
-<chat-reasoning
-  [content]="reasoningText"
-  [delivery]="reasoningDelivery"
-  [durationMs]="thoughtFor"
-/>
-```
+For a standalone disclosure that also works on `0.4.0`, pass the message’s delivery through unchanged. Keep the same generation while an answer streams and completes.
 
-Keep the generation stable while the same response attempt moves from streaming to complete:
+```ts {10-12} title="trip-reasoning.ts"
+import { Component, input } from '@angular/core';
+import { ChatReasoningComponent } from '@threadplane/angular/chat';
+import type { Message } from '@threadplane/core';
 
-```typescript
-reasoningDelivery: MessageDelivery = streamingDelivery('turn-42');
-
-finishReasoning() {
-  this.reasoningDelivery = completeDelivery('turn-42', 'success');
+@Component({
+  selector: 'trip-reasoning',
+  imports: [ChatReasoningComponent],
+  template: `
+    <chat-reasoning
+      [content]="message().reasoning ?? ''"
+      [delivery]="message().delivery"
+      [durationMs]="message().reasoningDurationMs"
+    />
+  `,
+})
+export class TripReasoning {
+  readonly message = input.required<Message>();
 }
 ```
 
 ## formatDuration utility
 
-Use `formatDuration(ms)` to render the duration string yourself (e.g. for a sidebar):
+Use the same duration format outside the disclosure.
 
-```typescript
+```ts title="duration.ts"
+import { formatDuration } from '@threadplane/angular/chat';
+
 formatDuration(0)      // "<1s"
 formatDuration(4_000)  // "4s"
 formatDuration(72_000) // "1m 12s"
@@ -72,9 +118,15 @@ formatDuration(72_000) // "1m 12s"
 
 ## Behavior
 
-- The component hides itself entirely (`display: none`) when `[content]` is empty.
-- A `streaming` delivery force-expands the panel so streaming content is visible, until `[answered]` is `true`. `<chat>` sets it when the response text or a tool call begins, so the panel closes before there is a control below it to move.
-- When `[steps]` is more than one, the panel does not expand by itself. What the earlier steps showed, such as a tool view, is below it and stays in place. The pill still shows "Thinking…", and a click opens the panel.
-- A user click on the pill toggles the panel; the user choice persists across delivery phase transitions for the lifetime of the instance.
-- When the delivery enters `streaming` after a completed phase, a panel that the user closed resets to expanded. One that the user opened stays open.
-- The body re-uses `<chat-streaming-md>` so reasoning content gets the same markdown rendering pipeline as the response (lists, code blocks, headings render).
+Empty content hides the disclosure. Press **Space** or **Enter** on the toggle to override its automatic state. The choice survives completion. If thinking starts again, a panel you closed returns to its default behavior. A panel you opened stays open.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Message activity" href="/docs/angular/chat/components/chat-activity-template">
+    Combine reasoning and tool calls into one summary.
+  </Card>
+  <Card title="Message model" href="/docs/angular/chat/concepts/message-model">
+    Follow one delivery from streaming to completion.
+  </Card>
+</CardGroup>

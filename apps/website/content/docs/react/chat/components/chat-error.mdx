@@ -1,47 +1,115 @@
 ---
 title: ChatError
-description: Display a classified session error in one React alert and offer only the recovery action that applies.
+description: Show one React alert and choose between retrying a failed send and checking whether an answer was saved.
 ---
 
 # ChatError
 
-When a request fails, tell the reader what happened and what they can do next.
-`ChatError` displays the message and optional detail from an `AgentError` in one alert.
+Did the question reach the server? Try **Retry** and **Check status**. Both examples lose the connection, but only one should send the question again.
 
-~~~tsx
-import type { AgentError } from '@threadplane/core';
-import { ChatError } from '@threadplane/react/chat';
+<ChatGuideDemo>
 
-export function FailureNotice({ error, retry, checkStatus }: {
-  readonly error: AgentError | null | undefined;
-  readonly retry?: () => void;
-  readonly checkStatus?: () => void;
-}) {
-  return <ChatError error={error} onRetry={retry} onCheckStatus={checkStatus} />;
-}
-~~~
+<div data-view="retry">
+
+```jsx {5-6} title="FailureNotice.tsx · retry"
+<ChatError
+  error={{
+    kind: 'connection',
+    message: 'Your question didn’t reach the guide.',
+    retryable: true,
+    recovery: 'retry',
+  }}
+  onRetry={retry}
+/>
+```
+
+Choose **Retry response**. The first send failed, so the app can make another attempt.
+
+</div>
+
+<div data-view="check">
+
+```jsx {6-7} title="FailureNotice.tsx · check"
+<ChatError
+  error={{
+    kind: 'connection',
+    message: 'Connection lost after sending.',
+    detail: 'The answer may already be saved.',
+    retryable: false,
+    recovery: 'check',
+  }}
+  onCheckStatus={checkStatus}
+/>
+```
+
+Choose **Check status** to recover the saved reply without sending a duplicate.
+
+</div>
+
+<div data-view="none">
+
+```jsx {6-7} title="FailureNotice.tsx · none"
+<ChatError
+  error={{
+    kind: 'auth',
+    message: 'Your session expired.',
+    detail: 'Sign in to continue planning.',
+    retryable: false,
+    recovery: 'none',
+  }}
+/>
+```
+
+The person needs to sign in. Neither recovery action would fix the expired session.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Which button will I see?
 
-| Error | Action |
+The adapter classifies the failure as an `AgentError`. Pass the session’s error to `ChatError` along with the recovery actions your application supports.
+
+| `recovery` | When the button appears |
 | --- | --- |
-| `recovery: 'check'` | **Check status** if you supply `onCheckStatus` |
-| `recovery: 'retry'` or no recovery value | **Retry response** if `retryable` is true and you supply `onRetry` |
-| `recovery: 'none'` | No action |
+| `'check'` | **Check status** requires `onCheckStatus`. There’s no fallback to retry. |
+| `'retry'` or omitted | **Retry response** requires both `retryable: true` and `onRetry`. |
+| `'none'` | The alert has no button. |
 
-Try a retryable error with `recovery: 'check'` and leave out the check handler.
-You should see just the alert.
-A missing check never changes to a retry.
+```tsx {12-15} title="FailureNotice.tsx"
+import type { AgentError } from '@threadplane/core';
+import { ChatError } from '@threadplane/react/chat';
 
-Use `disabled` while handling a click to keep the button visible and prevent another activation.
-The callbacks receive no arguments.
-Your app handles the asynchronous result and ignores late results for a different conversation.
+export function FailureNotice({ error, busy, retry, checkStatus }: {
+  error: AgentError | null | undefined;
+  busy: boolean;
+  retry?: () => void;
+  checkStatus?: () => void;
+}) {
+  return (
+    <ChatError
+      error={error}
+      disabled={busy}
+      onRetry={retry}
+      onCheckStatus={checkStatus}
+    />
+  );
+}
+```
+
+The callbacks receive no arguments. Keep the button disabled while a request is pending and ignore late results if the user switches threads.
 
 ## Should I add this next to Chat?
 
-[Chat](/docs/react/chat/components/chat) already includes the alert.
-Use the standalone component when you're building your own transcript.
-A null or undefined error renders nothing.
-Clearing an error won't move focus or issue a request.
+[Chat](/docs/react/chat/components/chat) already includes the alert. Use `ChatError` when you assemble the transcript yourself. Pass `null` or `undefined` to clear it. Clearing the error leaves focus alone.
 
-See [error handling](/docs/react/chat/guides/error-handling) for wiring the session's optional commands.
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Wire up recovery" href="/docs/react/chat/guides/error-handling">
+    Connect the buttons to the session commands.
+  </Card>
+  <Card title="Preserve a draft" href="/docs/react/chat/components/chat-input">
+    Keep the question when a submission is refused.
+  </Card>
+</CardGroup>

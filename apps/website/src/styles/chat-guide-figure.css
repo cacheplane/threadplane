@@ -14,6 +14,7 @@
   margin: 0;
 }
 .docs-prose > .chat-guide-shot,
+.docs-prose .chat-guide-checkpoint,
 .docs-prose .chat-guide-pair figure {
   border-radius: var(--qs-radius);
   border: 1px solid #dce2eb;
@@ -24,6 +25,10 @@
 .docs-prose > .chat-guide-shot,
 .docs-prose .chat-guide-pair {
   margin-block: var(--qs-gap);
+}
+.docs-prose .chat-guide-checkpoint {
+  max-width: 580px;
+  margin: var(--qs-gap) auto;
 }
 .chat-guide-pair {
   display: grid;

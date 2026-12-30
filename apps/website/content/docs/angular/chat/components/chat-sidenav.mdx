@@ -1,83 +1,129 @@
 ---
-description: The ChatSidenavComponent thread list - its inputs and outputs, the Thread and ThreadActionAdapter shapes, named projection slots, and drawer mode.
+description: Switch between saved Angular conversations, group archived threads and move the list into a drawer on a phone.
 ---
 
 # ChatSidenavComponent
 
-`ChatSidenavComponent` is the conversation sidebar: the thread list, projects, search, and the new-chat action. Pair it with a runtime's thread store to turn a single chat surface into a multi-conversation app.
+Choose **Oregon coast**, then return to **Portland weekend**. Each trip has its own conversation. On a phone, use **Trips** to reopen the list.
 
-**Selector:** `chat-sidenav`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="recent">
 
-```typescript
-import { ChatSidenavComponent } from '@threadplane/angular/chat/threads';
+```html {2-5} title="trips.component.ts · thread list"
+<chat-sidenav
+  [threads]="trips()"
+  [activeThreadId]="agent.threadId()"
+  (threadSelected)="select($event)"
+  (newChat)="select(null)"
+  (searchOpened)="search.emit()"
+/>
 ```
 
-## When to Use It
+Select **New chat**. Send a question and watch for a new row in the list. The preview keeps these trips in memory until you reset it.
 
-Use `<chat-sidenav>` when users need more than one conversation — history they can return to, rename, archive, or organize into projects.
+</div>
 
-It expects a backend that can actually enumerate and restore threads. `provideThreadDirectory()` from `@threadplane/angular` provides that over [`createLangGraphThreadDirectory()`](/docs/angular/langgraph/guides/persistence) from `@threadplane/langgraph`. AG-UI is event-stream-only and defines no thread-lookup endpoint, so with that backend the thread list is app-owned state you maintain yourself.
+<div data-view="archive">
 
-<Callout type="warning" title="It renders the sidebar, not a layout wrapper">
-  Every `<ng-content>` slot on this component is **named**, and each one targets
-  a region *inside* the sidebar. There is no default slot, so a `<chat>` placed
-  between the tags is silently dropped — you get a sidebar and an empty pane,
-  with no error.
+```html {3} title="trips.component.ts · thread list"
+<chat-sidenav
+  [threads]="recent()"
+  [archivedThreads]="archive()"
+  [activeThreadId]="agent.threadId()"
+  (threadSelected)="select($event)"
+  (newChat)="select(null)"
+  (searchOpened)="search.emit()"
+/>
+```
 
-  Render the chat as a **sibling** and lay the two out yourself. This is the
-  opposite of [`<chat-sidebar>`](/docs/angular/chat/components/chat-sidebar), which does
-  project your app content.
-</Callout>
+Expand **Archived** and choose **Oregon coast**. Pass that row in `archivedThreads` and leave it out of `threads` so it appears once.
 
-## Basic Usage
+</div>
 
-```typescript
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+</ChatGuideDemo>
+
+## Open a conversation
+
+Place `<chat>` **beside** `<chat-sidenav>`. The sidenav only accepts named slots. A chat nested inside it will not render. The [sidebar](/docs/angular/chat/components/chat-sidebar) is the layout that wraps your page.
+
+Keep the agent from the [Angular quickstart](/docs/angular/chat/getting-started/quickstart). Pass two arrays of saved threads to this component. Each row needs an `id`. Use `title` to give it a readable name.
+
+```ts {14-19,37-39} title="src/app/trips.component.ts"
+import { Component, input, output, signal } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
 import { ChatComponent } from '@threadplane/angular/chat';
-import { ChatSidenavComponent } from '@threadplane/angular/chat/threads';
-import { injectAgent, injectThreadDirectory, refreshOnRunEnd } from '@threadplane/angular';
+import {
+  ChatSidenavComponent, type ChatSidenavMode, type Thread,
+} from '@threadplane/angular/chat/threads';
 
 @Component({
-  selector: 'app-shell',
-  standalone: true,
+  selector: 'app-trips',
   imports: [ChatComponent, ChatSidenavComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <chat-sidenav
-      [threads]="threads.threads()"
-      [archivedThreads]="threads.archivedThreads()"
-      [activeThreadId]="activeThreadId()"
-      [actions]="threads"
-      [agent]="agent"
-      (newChat)="activeThreadId.set(null)"
-      (threadSelected)="activeThreadId.set($event)"
+      [(mode)]="mode"
+      [threads]="recent()"
+      [archivedThreads]="archive()"
+      [activeThreadId]="agent.threadId()"
+      (threadSelected)="select($event)"
+      (newChat)="select(null)"
+      (searchOpened)="search.emit()"
     />
-    <main class="chat-pane">
+    <main [class.compact]="mode() === 'collapsed'">
       <chat [agent]="agent" />
     </main>
   `,
   styles: `
-    :host { display: flex; height: 100dvh; }
-    .chat-pane { flex: 1; min-width: 0; }
+    main { height: 100dvh; padding-left: var(--tplane-chat-sidenav-width-expanded, 280px); }
+    main.compact { padding-left: var(--tplane-chat-sidenav-width-collapsed, 56px); }
   `,
 })
-export class AppShellComponent {
-  protected readonly agent = injectAgent();
-  protected readonly threads = injectThreadDirectory();
-  protected readonly activeThreadId = ACTIVE_THREAD; // module-scope signal
+export class TripsComponent {
+  readonly agent = injectAgent();
+  readonly recent = input.required<Thread[]>();
+  readonly archive = input<Thread[]>([]);
+  readonly search = output<void>();
+  readonly mode = signal<ChatSidenavMode>('expanded');
 
-  constructor() {
-    refreshOnRunEnd(this.agent, this.threads);
-    void this.threads.refresh();
+  select(id: string | null) {
+    this.agent.switchThread(id);
   }
 }
 ```
 
-The injected thread directory view carries its row commands under the names `ThreadActionAdapter` uses (`rename`, `delete`, `archive`, `unarchive`, `pin`, `unpin`, `moveToProject` and `reorderPinned`), so the view itself is bound as `[actions]`. Each command shows at once and rolls back when it fails. The app config provides the directory with `provideThreadDirectory({ createDirectory: () => createLangGraphThreadDirectory({ apiUrl }) })`.
+Already passing a `threadId` signal to `provideAgent`? Write the selection to that signal instead of calling `switchThread`. [Thread routing](/docs/angular/chat/guides/thread-routing) connects it to the URL.
 
-Selecting a conversation is a signal write. When `provideAgent({ threadId: ACTIVE_THREAD, createSession })` is wired to the same signal, the agent follows it and switches conversations — the sidebar never talks to the agent directly. See [Thread Routing](/docs/angular/chat/guides/thread-routing) for keeping that signal in sync with the URL.
+## Drawer mode
+
+The desktop rail is fixed. Reserve space beside it for the expanded and collapsed widths. On a phone, remove that padding, set `mode` to `drawer` and add a scrim.
+
+<ChatGuideFigure example="layouts" />
+
+Add `ChatSidenavScrimComponent` from `@threadplane/angular/chat/threads` to `imports` and define `readonly open = signal(false)`. Use this template for the narrow layout. The preview switches at 640px.
+
+```html {1-4,8-9,13} title="trips.component.ts · drawer"
+<chat-sidenav-scrim [open]="open()" (dismiss)="open.set(false)" />
+<chat-sidenav
+  mode="drawer"
+  [(open)]="open"
+  [threads]="recent()"
+  [archivedThreads]="archive()"
+  [activeThreadId]="agent.threadId()"
+  (threadSelected)="select($event); open.set(false)"
+  (newChat)="select(null); open.set(false)"
+  (searchOpened)="search.emit()"
+/>
+<chat [agent]="agent" [welcomeDisabled]="true">
+  <button chatHeader type="button" (click)="open.set(true)">Trips</button>
+</chat>
+```
+
+The welcome screen replaces the header in an empty chat. Set `welcomeDisabled` to keep **Trips** available if someone starts a new chat and wants to go back before sending anything.
+
+## Where do the rows come from?
+
+With LangGraph, register [a thread directory](/docs/angular/chat/guides/thread-routing#connected-sidebar). Bind `directory.threads()` and `directory.archivedThreads()` to the two lists. Pass the injected directory to `[actions]` for its row commands. It sorts pinned rows and updates the list after each command. With AG-UI, supply the lists from your app’s own storage.
 
 ## Inputs
 
@@ -92,8 +138,8 @@ Selecting a conversation is a signal write. When `provideAgent({ threadId: ACTIV
 | `projects` | `Project[] \| null` | `null` | Optional project grouping. |
 | `selectedProjectId` | `string \| null` | `null` | Currently selected project. |
 | `projectActions` | `ProjectActionAdapter \| null` | `null` | Project menu handlers. |
-| `agent` | `Agent \| null` | `null` | Powers the devtools panel and history search. |
-| `debug` | `boolean` | `true` | Shows the devtools launcher in the footer. |
+| `agent` | `Agent \| null` | `null` | Supplies the session for the devtools panel. |
+| `debug` | `boolean` | `true` | Allows the devtools launcher when an agent and debug build are available. |
 
 ## Outputs
 
@@ -109,7 +155,7 @@ Selecting a conversation is a signal write. When `provideAgent({ threadId: ACTIV
 
 ## Search conversations
 
-Handle `searchOpened` by opening `chat-history-search-palette`. Bind `[(open)]` and `[(query)]`, supply `[results]`, and navigate on `(threadSelected)`. Your app controls filtering and order. The chat example shows the five most recently updated active conversations for an empty query and searches loaded titles, including archived conversations, as you type.
+Handle `searchOpened` by opening `chat-history-search-palette`. Bind `[open]`, handle `(closed)` and bind `[(query)]`, supply `[results]`, and navigate on `(threadSelected)`. Your app controls filtering and order. The chat example shows the five most recently updated active conversations for an empty query and searches loaded titles, including archived conversations, as you type.
 
 Each match can include a `subtitle` for the project, a formatted `dateLabel`, and an `archived` flag for the archive icon. Use `--tplane-chat-search-accent` to theme the selection indicator and matching text.
 
@@ -127,12 +173,7 @@ export type Thread = {
 };
 ```
 
-Two of these fields are **documentation of intent, not behavior** — the component does not act on them for you:
-
-- **`status` is not auto-filtered.** Pre-filter your list and pass archived rows through the separate `archivedThreads` input.
-- **`pinned` is not auto-sorted.** The pin icon renders, but you sort pinned threads to the top yourself.
-
-The injected thread directory view already does both, which is why the example above passes `threads()` and `archivedThreads()` straight through.
+If you manage the rows yourself, split active and archived trips before rendering. Put pinned trips first. The `pinned` flag adds the icon.
 
 ## Row actions
 
@@ -149,30 +190,15 @@ export interface ThreadActionAdapter {
 }
 ```
 
-The framework handles the confirmation dialog for `delete`, the inline editor for `rename`, and optimistic UI with rollback on rejection.
+Leave out a method to hide its menu item. The list handles delete confirmation and inline rename. Update your rows before the command resolves. The optimistic change clears when the promise settles, so stale input can make a successful rename appear to revert.
 
-<Callout type="warning" title="Refresh your thread list after every successful action">
-  Optimistic overrides are cleared in a `finally` block. If an action
-  resolves but the `threads` input still holds the old data, the row snaps back
-  to its previous state — which reads as "the rename did not work."
-</Callout>
-
-## Drawer mode
-
-On narrow viewports, switch `mode` to `'drawer'` and pair the sidenav with `<chat-sidenav-scrim>` for the dismissable backdrop:
-
-```html
-<chat-sidenav-scrim [open]="mode() === 'drawer' && open()" (dismiss)="open.set(false)" />
-<chat-sidenav [mode]="mode()" [(open)]="open" … />
-```
-
-## What's next
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Thread Routing" href="/docs/angular/chat/guides/thread-routing">
-    Bind the active-thread signal to the URL so links and reloads land correctly.
+  <Card title="Thread routing" href="/docs/angular/chat/guides/thread-routing">
+    Open a saved trip from its own URL.
   </Card>
-  <Card title="LangGraph Persistence" href="/docs/angular/langgraph/guides/persistence">
-    The server-side thread store behind `createLangGraphThreadDirectory()`.
+  <Card title="ChatSidebar" href="/docs/angular/chat/components/chat-sidebar">
+    Show the conversation beside a page in your app.
   </Card>
 </CardGroup>

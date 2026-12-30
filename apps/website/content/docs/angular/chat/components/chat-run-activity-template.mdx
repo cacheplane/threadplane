@@ -1,29 +1,62 @@
 ---
-description: The ChatRunActivityTemplateDirective renders a chat run while it is active and has no assistant message, in place of the typing indicator.
+description: Replace the typing indicator in Angular while you wait for the first assistant message and hand off to per-message tool activity.
 ---
 
 # ChatRunActivityTemplateDirective
 
-`ChatRunActivityTemplateDirective` registers one turn-level run renderer on `<chat>`. The template renders after the last message, inside the transcript's scroll region, while a run is active and has no assistant message yet. In that window it replaces the default typing indicator.
+The traveler has pressed Send. There is no assistant message yet. Use `chatRunActivityTemplate` to show progress now, then switch to **First reply** to see the tool count take its place.
 
-A run's first model call can take a long time before any text or tool call arrives. Until then there is no assistant message, so the per-message [`chatActivityTemplate`](/docs/angular/chat/components/chat-activity-template) has nothing to render into. A host that renders turn-level activity uses this template to show the run from the moment the user submits.
+<ChatGuideDemo>
 
-**Selector:** `ng-template[chatRunActivityTemplate]`
+<div data-view="waiting">
 
-**Import:**
-
-```typescript
-import { ChatRunActivityTemplateDirective, type ChatRunActivityTemplateContext } from '@threadplane/angular/chat';
+```html {2-4} title="trip-chat.html"
+<chat [agent]="agent">
+  <ng-template chatRunActivityTemplate>
+    Planning your airport transfer…
+  </ng-template>
+</chat>
 ```
+
+This replaces the typing indicator while the run is active and the assistant has yet to send a message.
+
+</div>
+
+<div data-view="reply">
+
+```html {6-12} title="trip-chat.html"
+<chat [agent]="agent">
+  <ng-template chatRunActivityTemplate>
+    Planning your airport transfer…
+  </ng-template>
+
+  <ng-template
+    chatActivityTemplate
+    let-calls="toolCalls"
+  >
+    @if (calls.length) {
+      <small>{{ calls.length }} tool calls</small>
+    }
+  </ng-template>
+</chat>
+```
+
+The first assistant message ends the waiting state, even if the message contains only a tool call.
+
+</div>
+
+</ChatGuideDemo>
 
 ## When it renders
 
-The current run is every message after the last user message, or every message when there is none. The template renders while both hold:
+`<chat>` checks the messages after the latest user message. With no user message, it checks the entire transcript.
 
-- `agent.status()` is `'running'`.
-- The current run has no assistant message.
-
-It stops rendering when the first assistant message of the run arrives, at which point the per-message activity slot takes over, and when the run ends. A resumed run that continues an existing assistant message never shows it, because the current run already has an assistant message.
+| Run state | What appears |
+| --- | --- |
+| Running, no assistant message yet | `chatRunActivityTemplate` below the last message. |
+| First assistant message arrives | The default message activity or your `chatActivityTemplate`. |
+| Run resumes an existing assistant message | That message’s activity. The waiting state stays hidden. |
+| Run stops before a reply | The waiting state disappears. |
 
 ## Template context
 
@@ -38,25 +71,53 @@ The context object is reused while the agent and the run's messages are unchange
 
 ## Example
 
-```html
-<chat [agent]="agent">
-  <ng-template chatActivityTemplate let-message let-toolCalls="toolCalls">
-    <my-turn-activity [message]="message" [steps]="toolCalls" />
-  </ng-template>
-  <ng-template chatRunActivityTemplate let-agent>
-    <my-turn-activity [agent]="agent" />
-  </ng-template>
-</chat>
+Use both directives on the same chat. The agent supplies the run state, so there is no timer to start or clear.
+
+```ts {12-20} title="trip-chat.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import {
+  ChatComponent, ChatActivityTemplateDirective, ChatRunActivityTemplateDirective,
+} from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'trip-chat',
+  imports: [ChatComponent, ChatActivityTemplateDirective, ChatRunActivityTemplateDirective],
+  template: `
+    <chat [agent]="agent">
+      <ng-template chatRunActivityTemplate>
+        Planning your airport transfer…
+      </ng-template>
+      <ng-template chatActivityTemplate let-calls="toolCalls">
+        @if (calls.length) {
+          <small>{{ calls.length }} tool calls</small>
+        }
+      </ng-template>
+    </chat>
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+}
 ```
 
 ## Typing indicator
 
-With the template projected, the typing indicator is hidden only while the template renders. Outside that window, for example once an empty assistant message has arrived, the indicator behaves as it does without the template. Without the template, `<chat>` renders exactly as before.
+The run template hides the typing indicator only while the template is on screen. If an empty assistant message arrives, the normal typing indicator rules apply again.
 
 ## Accessibility and scrolling
 
-The template renders inside a `role="status"` region, like the typing indicator, with `aria-atomic="false"` so assistive technology announces additions rather than the whole region. Mark frequently changing text, such as an elapsed-time counter, `aria-hidden="true"` to keep announcements quiet.
+The template sits in a `role="status"` region with `aria-atomic="false"`. Screen readers announce additions. Hide decorative timer ticks with `aria-hidden="true"` so they do not interrupt the reader.
 
-While the transcript is pinned to the bottom, `<chat>` scrolls to keep the region in view as it appears and changes size.
+If the reader is at the bottom, `<chat>` keeps the status in view as it grows.
 
-For React, see [the corresponding guide](/docs/react/chat/guides/render-props).
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Message activity" href="/docs/angular/chat/components/chat-activity-template">
+    Show the calls behind each answer.
+  </Card>
+  <Card title="Streaming" href="/docs/angular/chat/guides/streaming">
+    Follow the reply from the first token to completion.
+  </Card>
+</CardGroup>

@@ -2,6 +2,7 @@ import { Component, input, type ComponentRef } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 import {
   ChatComponent,
+  ChatWelcomeSuggestionComponent,
   TextTranscriptComponent,
 } from '@threadplane/angular/chat';
 import {
@@ -16,30 +17,42 @@ import type { ChatView } from '../src/lib/quickstart-example';
 
 @Component({
   selector: 'quickstart-conversation',
-  imports: [ChatComponent, TextTranscriptComponent],
+  imports: [
+    ChatComponent,
+    ChatWelcomeSuggestionComponent,
+    TextTranscriptComponent,
+  ],
   template: `
     @if (view() === 'transcript') {
-      <threadplane-text-transcript [messages]="agent.messages()" />
+    <threadplane-text-transcript [messages]="agent.messages()" />
     } @else {
-      <chat
-        [agent]="agent"
-        [welcomeDisabled]="hideWelcome()"
-        [answerUi]="renderAnswers() ? undefined : false"
-        conversationLabel="Angular conversation"
-      >
-        @if (view() === 'header') {
-          <strong chatHeader>
-            Portland · {{ agent.messages().length }} messages
-          </strong>
-        }
-      </chat>
+    <chat
+      #chat
+      [agent]="agent"
+      [welcomeDisabled]="hideWelcome()"
+      [answerUi]="renderAnswers() ? undefined : false"
+      conversationLabel="Angular conversation"
+    >
+      @if (view() === 'welcome') {
+      <chat-welcome-suggestion
+        chatWelcomeSuggestions
+        label="Lunch in Portland"
+        value="Where can we get lunch near Powell’s Books?"
+        (selected)="chat.submitMessage($event)"
+      />
+      } @if (view() === 'header' || view() === 'welcome') {
+      <strong chatHeader>
+        Portland · {{ agent.messages().length }} messages
+      </strong>
+      }
+    </chat>
     }
   `,
 })
 class Conversation {
   readonly agent = injectAgent();
   readonly session = injectFakeAgentSession();
-  readonly view = input<ChatView>();
+  readonly view = input<ChatView | 'welcome'>();
   readonly hideWelcome = input(false);
   readonly renderAnswers = input(false);
 }
@@ -51,7 +64,7 @@ export default function AngularChat({
   renderAnswers = false,
 }: {
   config: FakeAgentConfig;
-  view?: ChatView;
+  view?: ChatView | 'welcome';
   onSession?: (session: AgentSession) => void;
   renderAnswers?: boolean;
 }) {

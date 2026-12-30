@@ -1,94 +1,153 @@
 ---
-description: How the subagents example dispatches task calls to real subgraphs, and the AgentSubagent data the card reads to render each dispatch inline
+description: Match a child agent to its parent tool call, inspect the child’s transcript and follow a real delegation in Angular.
 ---
 
 # ChatSubagentCardComponent
 
-The card leads with the task description when supplied. Below it, the agent name and message count identify the worker. If the task is missing, the name becomes the heading, with “Subagent” as the fallback. The status stays visible while you expand the card to read the full task and transcript.
+The trip planner delegates the airport train search to a transit planner. Compare **Running**, **Complete** and **Failed**. The parent’s call ID stays the same. The specialist’s messages and status change.
 
-This example follows a trip planner that delegates research, booking, and itinerary work to a child graph.
+Render `<chat-subagent-card [subagent]="child" />` with the child’s own messages and tool calls.
 
-**Selector:** `chat-subagent-card`
+<ChatGuideDemo>
 
-**Import:**
+<div data-view="running">
 
-```typescript
-import { ChatSubagentCardComponent } from '@threadplane/angular/chat';
+```ts {8-10} title="transit.ts"
+import type { AgentSubagent } from '@threadplane/core';
+
+export function transit(
+  messages: AgentSubagent['messages'],
+  toolCalls: AgentSubagent['toolCalls'],
+): AgentSubagent {
+  return {
+    id: 'transit', toolCallId: 'task-1',
+    name: 'Transit planner',
+    status: 'running',
+    description: 'Find a train from PDX',
+    messages, toolCalls,
+  };
+}
 ```
 
-## What the demo does
+Inspect the train lookup’s arguments while the specialist works. The child owns that call.
 
-The Run tab shows the prebuilt `<chat>` composition beside a sidebar that lists the pipeline: orchestrator, then a research subagent, a booking subagent, and an itinerary subagent. One welcome suggestion, "Plan a trip from LAX to JFK", starts the run.
+</div>
 
-Send it and the orchestrator calls one `task` tool three times, in that order. Each call renders in the transcript as a subagent card rather than as a generic tool-call chip. A card opens while its subagent is running, streams that subagent's answer inside itself, and collapses to a compact summary when the dispatch completes. A manual toggle takes precedence over automatic expansion. The cards stay in the transcript afterwards, so the finished run reads as three collapsed dispatches followed by the orchestrator's own summary of the trip.
+<div data-view="complete">
 
-## How it is built
+```ts {8-10} title="transit.ts"
+import type { AgentSubagent } from '@threadplane/core';
 
-A child graph the orchestrator can invoke, a `task` tool that invokes it, one session option that says `task` means delegation, a helper that binds the child stream to its tool call, the orchestrator's own tool-calling loop, and a component that renders the standard `<chat>` composition carry the feature together. Open the Code tab to read them in place.
+export function transit(
+  messages: AgentSubagent['messages'],
+  toolCalls: AgentSubagent['toolCalls'],
+): AgentSubagent {
+  return {
+    id: 'transit', toolCallId: 'task-1',
+    name: 'Transit planner',
+    status: 'complete',
+    description: 'Find a train from PDX',
+    messages, toolCalls,
+  };
+}
+```
 
-### The subagent subgraph
+The child now has two messages. Open the card to compare the specialist’s recommendation with the parent’s answer.
 
-Each specialist is the same compiled child graph, parameterized by a `subagent_type` that selects its system prompt. The child keeps its own state schema, so the task description arrives as a field rather than as a chat message.
+</div>
 
-<ExampleCode file="graph.py" region="subagent-graph" title="graph.py — the child graph" />
+<div data-view="error">
 
-Invoking that compiled graph from inside a tool is what makes LangGraph nest its run under a `tools:<id>` namespace, and everything the card shows comes from that namespaced stream.
+```ts {8-11} title="transit.ts"
+import type { AgentSubagent } from '@threadplane/core';
 
-### The task tool
+export function transit(
+  messages: AgentSubagent['messages'],
+  toolCalls: AgentSubagent['toolCalls'],
+): AgentSubagent {
+  return {
+    id: 'transit', toolCallId: 'task-1',
+    name: 'Transit planner',
+    status: 'error',
+    error: 'I couldn’t confirm a train from PDX.',
+    description: 'Find a train from PDX',
+    messages, toolCalls,
+  };
+}
+```
 
-The tool is an ordinary LangChain tool. It takes the specialist to dispatch and a plain-English description of the work, invokes the child graph, and returns the child's final text to the orchestrator.
+The failed lookup stays in the child transcript. Keep its explanation safe to display to a traveler.
 
+</div>
+
+</ChatGuideDemo>
+
+## Show specialists beside the conversation
+
+In your own transcript, show the same child throughout its run. Track the child by `id` to preserve its disclosure as messages arrive.
+
+```ts {9-11} title="specialists.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatSubagentCardComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'trip-specialists',
+  imports: [ChatSubagentCardComponent],
+  template: `
+    @for (child of agent.subagents(); track child.id) {
+      <chat-subagent-card [subagent]="child" />
+    }
+  `,
+})
+export class Specialists {
+  readonly agent = injectAgent();
+}
+```
+
+[`<chat>`](/docs/angular/chat/components/chat) already places a card at the tool call that started the child. `child.toolCallId` matches the parent’s `call.id`. The child’s own `id` identifies its run. Use the loop above for a separate view.
+
+## Follow a delegated run
+
+Choose **Run** and send **Plan a trip from LAX to JFK**. The parent calls `task` for research, booking and itinerary planning. Open each card to read the child’s work. These specialists suggest options without checking live prices or buying tickets.
+
+## How does a card find its tool call?
+
+Each specialist runs the same child graph. The `subagent_type` argument selects its system prompt. The task description goes into the child’s state.
+
+<details className="chat-starter">
+<summary>Run a specialist and return its answer to the parent</summary>
+
+<ExampleCode file="graph.py" region="subagent-graph" title="graph.py · child graph" />
 <ExampleCode file="graph.py" region="task-tool" title="graph.py — the delegation tool" />
 
-`subagent_type` is a `Literal`, which matters twice: it constrains what the model may dispatch, and it becomes the card's label.
+</details>
 
-### Binding the child stream to its tool call
-
-Nothing on the wire links the child's `tools:<uuid>` namespace to the parent's `call_*` tool-call id — the uuid is a checkpoint id assigned independently. Inside the tool body both halves are known, so the example emits them together as one custom event.
+LangGraph assigns the child a `tools:<uuid>` namespace. Its UUID is a checkpoint ID. The parent has a separate tool call ID. Inside `task`, both IDs are available. Publish them together to associate parallel children with the right calls.
 
 <ExampleCode file="graph.py" region="announce" title="graph.py — announcing the binding" />
 
-The LangGraph session reads that `threadplane.subagent_binding` event to relate the child graph to the tool call that started it.
+The session reads `threadplane.subagent_binding`. Without the event, it tries to match the child’s first message to a task description, then looks for a single unmatched pending or running call. Ambiguous children can remain unlinked. Use `threadplane.middleware.langgraph.announce_subagent` to send the event from your graph.
 
-<Callout type="info" title="The binding is authoritative, the fallback is a heuristic">
-Without the announcement the session falls back in order: it matches the child's first message against the `description` of one unrelated call, and failing that relates the child only when exactly one unrelated call is still pending or running. With several calls outstanding and nothing to tell them apart, a child stays unrelated. Announcing the binding is what makes parallel fan-out safe. The canonical helper is `threadplane.middleware.langgraph.announce_subagent`; the example inlines it because each example stands alone.
-</Callout>
+<details className="chat-starter">
+<summary>Connect the orchestrator and the LangGraph session</summary>
 
-### The orchestrator
-
-The parent is a plain tool-calling loop: a model bound to the single `task` tool, a `ToolNode` that runs it, and a conditional edge back to the model until no tool calls remain.
+The parent model calls `task`. `ToolNode` runs it and returns the result to the model. The loop ends when the parent stops requesting tools.
 
 <ExampleCode file="graph.py" region="orchestrator" title="graph.py — the parent graph" />
 
-The system prompt tells the orchestrator to dispatch research, then booking, then itinerary, which is why the demo produces three cards in a stable order.
-
-### Telling the session that task means delegation
-
-`provideAgent()` from `@threadplane/angular` provides the agent once for the whole application, and it is the only provider the `<chat>` composition requires. The one subagent-specific line is the `subagentToolNames` option of `createSession()`. The default is already `['task']`, so this example states explicitly what it would otherwise inherit.
-
-The example resolves its connection details at runtime from the host that serves the demo, which is why the config is itself a factory that reads them rather than hard-coding them; your own application passes `apiUrl` and `assistantId` to `createSession()` directly.
+The LangGraph session defaults to `subagentToolNames: ['task']`. Set the option if you use another tool name. The session reads `subagent_type` and `description` from the call arguments.
 
 <ExampleCode file="app.config.ts" />
 
-A tool call counts as a delegation only when its name is in `subagentToolNames` and its arguments carry a plausible `subagent_type`; that argument then becomes the child's `name`, and the call's task becomes its `description`.
+</details>
 
-### Where the card appears
+## Where does the card appear?
 
-The component is small on purpose. It renders `<chat>`, a welcome suggestion, and a static sidebar note — and nothing about subagents at all. Subagent cards appear because `<chat-tool-calls>`, inside the `<chat>` composition, cross-references each tool call against `agent.subagents()` by `toolCallId`: a call that started a child agent renders as a standalone `<chat-subagent-card>` instead of a tool-call card, and never groups with adjacent calls.
+The example passes the agent to `<chat>`. Its [tool list](/docs/angular/chat/components/chat-tool-calls) replaces each matching task with a card and keeps surrounding tool groups separate.
 
 <ExampleCode file="subagents.component.ts" region="template" title="subagents.component.ts — the template" />
-
-That cross-reference works because the agent the demo injects publishes the session's `subagents()` for `<chat-tool-calls>` to read.
-
 <ExampleCode file="subagents.component.ts" region="agent" title="subagents.component.ts — the agent" />
-
-## Basic usage
-
-Rendering a card directly needs only the subagent:
-
-```html
-<chat-subagent-card [subagent]="subagentRef" />
-```
 
 ## API
 
@@ -104,7 +163,7 @@ The component exposes no outputs.
 
 ## AgentSubagent
 
-The `AgentSubagent` type is defined by `@threadplane/core` and re-exported by `@threadplane/angular/chat`. It is plain, frozen data, not a set of signals: `agent.subagents()` publishes a new list when a child changes.
+The `AgentSubagent` type is defined by `@threadplane/core` and re-exported by `@threadplane/angular/chat`. Each child is frozen data. `agent.subagents()` publishes a new list when a child changes.
 
 | Property | Type | Description |
 |----------|------|-------------|
@@ -130,15 +189,15 @@ The LangGraph session never reports `pending`: LangGraph names a child by a name
 
 ### Header
 
-The `<chat-trace>` toggle shows up to two lines of the task description when closed. Expand it to see the whole task. A chevron indicates whether the transcript is open. The status and message count remain visible in either state.
+In `0.4.0` the heading shows the specialist’s name. In `0.5.0-rc.6` it uses the task, then the agent name, then **Subagent**. The `<chat-trace>` toggle shows up to two lines of the task description when closed. Expand it to see the whole task. A chevron indicates whether the transcript is open. The status and message count remain visible in either state.
 
 ### Expansion
 
-Expansion is delegated to [`<chat-trace>`](/docs/angular/chat/components/chat-trace): the card expands automatically while the status is `running` or `error`, and otherwise stays collapsed. Clicking the header sets a manual override that wins from then on. Re-entering `running` or `error` from another state clears that override, so a card that is dispatched again opens again.
+Expansion is delegated to [`<chat-trace>`](/docs/angular/chat/components/chat-trace): the card opens automatically for `running` or `error` once it has messages or a failure explanation. Clicking the header sets a manual override that wins from then on. Re-entering `running` or `error` from another state clears that override, so a card that is dispatched again opens again.
 
 ### Transcript
 
-When expanded, the card renders the subagent's entire message list, not just the latest message. For each message, in order:
+When expanded, the card renders the child’s messages in order. Each can include the following.
 
 - Any `reasoning` text, as a muted italic line
 - The message content, rendered through `<chat-streaming-md>` so it streams as markdown
@@ -146,7 +205,7 @@ When expanded, the card renders the subagent's entire message list, not just the
 
 ### Status labels
 
-The card pairs a small icon with **Pending**, **Running**, **Complete**, **Failed** or **Status unavailable**. A supplied error message appears inside the expanded card. The `data-status` attribute keeps the raw status value for styling. Existing consumers can still call `statusColor()` for the legacy badge styles.
+The card pairs a small icon with **Pending**, **Running**, **Complete**, **Failed** or **Status unavailable**. A supplied error message appears inside the expanded card. The `data-status` attribute keeps the raw status value for styling.
 
 ## Cards outside the transcript
 
@@ -182,19 +241,19 @@ The card reads these CSS custom properties:
 
 The header is a real `<button>` and exposes `aria-expanded` reflecting the current state, so the card is operable from the keyboard and announced as a disclosure.
 
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
   <Card title="ChatTrace" href="/docs/angular/chat/components/chat-trace">
-    The disclosure primitive the card is built on, including its auto-expand rules.
+    Control when a disclosure opens.
   </Card>
   <Card title="ChatToolCalls" href="/docs/angular/chat/components/chat-tool-calls">
-    How tool calls group in the transcript, and where a subagent card takes their place.
+    Group the calls behind an answer.
   </Card>
   <Card title="Subgraphs" href="/docs/angular/langgraph/guides/subgraphs">
-    Child graphs mounted as nodes rather than dispatched as tools, and how their streams are classified.
+    See how a child graph mounted as a node streams its output.
   </Card>
   <Card title="Deep Agents subagents" href="/docs/angular/deep-agents/capabilities/subagents">
-    The same card in front of the Deep Agents task tool, where one turn fans out to four specialists.
+    Follow four specialists working on one turn.
   </Card>
 </CardGroup>

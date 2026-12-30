@@ -4,11 +4,30 @@
 .chat-overview.chat-guide-demo .qs-preview {
   flex-basis: 424px;
 }
-.docs-prose .chat-guide-demo[data-guide='message-model'] .qs-preview {
+.docs-prose
+  .chat-guide-demo:is(
+    [data-guide='message-model'],
+    [data-guide='chat-trace'],
+    [data-guide='chat-tool-calls'],
+    [data-guide='chat-tool-call-template'],
+    [data-guide='chat-reasoning']
+  )
+  .qs-preview {
   flex-basis: 344px;
+}
+.docs-prose
+  .chat-guide-demo:is(
+    [data-guide='chat-message-list'],
+    [data-guide='chat-message'],
+    [data-guide='chat-error'],
+    [data-guide='typing-indicator']
+  )
+  .qs-preview {
+  flex-basis: 240px;
 }
 .chat-guide-demo:is(
     [data-guide='render-props'],
+    [data-guide='chat-subagent-card'],
     [data-guide='generative-ui'],
     [data-guide='thread-routing']
   )
@@ -22,6 +41,11 @@
 }
 .chat-guide-demo .qs-example > [data-view] > p strong {
   color: inherit;
+}
+[data-quickstart] .docs-prose .chat-guide-demo .qs-example > [data-view] > p a {
+  color: #ffdb88;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 [data-quickstart]
   .docs-prose

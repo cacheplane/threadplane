@@ -17,6 +17,10 @@ const ReactChat = lazy(() => import('./quickstart-react'));
 const LocalChat = lazy(() => import('./local-chat'));
 const RenderPropsChat = lazy(() => import('./render-props'));
 const guidePreviews = {
+  shell: lazy(() => import('./guide-shell')),
+  controls: lazy(() => import('./guide-controls')),
+  activity: lazy(() => import('./guide-activity')),
+  inspection: lazy(() => import('./guide-inspection')),
   concepts: lazy(() => import('./guide-concepts')),
   presentation: lazy(() => import('./guide-presentation')),
   rich: lazy(() => import('./guide-rich')),

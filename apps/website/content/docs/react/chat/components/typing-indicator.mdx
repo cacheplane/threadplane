@@ -1,40 +1,98 @@
 ---
 title: TypingIndicator
-description: Show a waiting label in React until the first assistant text arrives and avoid duplicate progress announcements.
+description: Show a waiting message in React until the assistant sends text or a content block. Keep progress announcements in one place.
 ---
 
 # TypingIndicator
 
-Let's give someone waiting for the first word of an answer a little feedback.
+Switch to **First word**. The run is still active. The waiting label disappears as soon as the assistant starts its answer.
 
-~~~tsx
+<ChatGuideDemo>
+
+<div data-view="waiting">
+
+```tsx {8-9} title="Waiting.tsx"
 import type { AgentSnapshot } from '@threadplane/core';
 import { isTyping, TypingIndicator } from '@threadplane/react/chat';
-import '@threadplane/react/chat/styles.css';
 
 export function Waiting({ snapshot }: {
-  readonly snapshot: Pick<AgentSnapshot, 'status' | 'messages'>;
+  snapshot: AgentSnapshot;
 }) {
-  return <TypingIndicator active={isTyping(snapshot)} />;
+  return <TypingIndicator
+    active={isTyping(snapshot)}
+    label="Finding a lunch spot"
+  />;
 }
-~~~
+```
+
+The agent is running and the last message is the question. `isTyping(snapshot)` returns `true`.
+
+</div>
+
+<div data-view="answer">
+
+```ts {8-10} title="first-word.ts"
+import { streamingDelivery } from '@threadplane/core';
+import { isTyping } from '@threadplane/react/chat';
+
+export const waiting = isTyping({
+  status: 'running',
+  messages: [{
+    id: 'lunch',
+    role: 'assistant',
+    content: 'Try',
+    delivery: streamingDelivery('lunch'),
+  }],
+});
+```
+
+`waiting` is now `false`. The streaming caret shows where the next word will appear.
+
+</div>
+
+</ChatGuideDemo>
 
 ## When does it disappear?
 
-`isTyping` checks for `status === 'running'`.
-While the run's active, you'll see the indicator if the transcript is empty, the last message is from the user or the last assistant message has empty text.
+`isTyping` first checks for `status === 'running'`. If the run stops, pauses or fails, it returns `false`. During the run it checks the last message.
 
-Even a space counts as assistant text.
-A final tool or system message also hides the indicator.
-Stop the run or have it report an error and the waiting label disappears.
+| Last message | Show the indicator? |
+| --- | --- |
+| Empty transcript or user question | Yes |
+| Assistant with no text and no blocks | Yes |
+| Assistant with text, even a space | No |
+| Assistant with a block and no text | No in the 0.5 preview. Yes in `0.4.0`. |
+| Tool or system message | No |
 
 ## What does a screen reader hear?
 
-The label defaults to **Assistant is typing** in one polite status region.
-The dots are decorative and the stylesheet respects reduced motion.
-If your composer already announces progress, set `announce={false}`.
-The label stays visible.
+The indicator announces **Assistant is typing** in a polite status region. The 0.5 preview shows dots by default. Pass `label` for a visible message in both versions. If another part of the UI announces progress, set `announce={false}`. The dots respect reduced motion.
 
-[MessageList](/docs/react/chat/components/chat-message-list) includes the indicator after its rows when you pass `running`.
-Use `typingIndicator={false}` if you render your own.
-[Chat](/docs/react/chat/components/chat) also accepts `typingIndicator={{ announce: false }}` or a [custom waiting message](/docs/react/chat/guides/render-props).
+[MessageList](/docs/react/chat/components/chat-message-list) includes an indicator after its rows. Pass `running` and customize the built-in label, or set `typingIndicator={false}` when you supply your own.
+
+```tsx {10-11} title="TripList.tsx"
+import type { MessageRow } from '@threadplane/content/messages';
+import { MessageList } from '@threadplane/react/chat';
+
+export function TripList({ rows, busy }: {
+  rows: readonly MessageRow[];
+  busy: boolean;
+}) {
+  return <MessageList
+    rows={rows}
+    running={busy}
+    typingIndicator={{ label: 'Finding a lunch spot' }}
+  />;
+}
+```
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Show a streaming caret" href="/docs/react/chat/components/chat-message">
+    Mark the current assistant reply as streaming.
+  </Card>
+  <Card title="Customize the waiting state" href="/docs/react/chat/guides/render-props">
+    Replace one part of a conversation.
+  </Card>
+</CardGroup>

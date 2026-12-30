@@ -1,38 +1,103 @@
 ---
 title: ChatSidebar
-description: Display React chat beside a trip itinerary and decide whether to push the page aside on wider screens.
+description: Show React chat beside your page or over it. Control the panel width and see what changes on a phone.
 ---
 
 # ChatSidebar
 
-Let's keep an itinerary visible while someone asks a question about it.
+Switch between **Push content** and **Overlay**. Watch the Portland skyline. On a phone, close the chat to get back to the itinerary.
 
-~~~tsx
-import { useState } from 'react';
+<ChatGuideDemo>
+
+<div data-view="push">
+
+```jsx {5-6} title="TripSidebar.tsx · layout"
+<ChatSidebar
+  title="Trip planner"
+  open={open}
+  onOpenChange={setOpen}
+  pushContent
+  pageContent={itinerary}
+>
+  <Chat session={session} />
+</ChatSidebar>
+```
+
+`pushContent` reserves the panel’s width while chat is open. The itinerary reflows into the space that’s left.
+
+</div>
+
+<div data-view="overlay">
+
+```jsx {5} title="TripSidebar.tsx · layout"
+<ChatSidebar
+  title="Trip planner"
+  open={open}
+  onOpenChange={setOpen}
+  pageContent={itinerary}
+>
+  <Chat session={session} />
+</ChatSidebar>
+```
+
+Overlay is the default. The itinerary keeps its full width and the chat covers the right edge.
+
+</div>
+
+</ChatGuideDemo>
+
+## Where does my page go?
+
+Pass the page as `pageContent`. Put `<Chat>` inside `<ChatSidebar>`. Its session keeps receiving messages while the panel is closed.
+
+```tsx {14-17,19} title="src/TripSidebar.tsx"
+import { type ReactNode, useState } from 'react';
 import type { AgentSession } from '@threadplane/core';
 import { Chat, ChatSidebar } from '@threadplane/react/chat';
 import '@threadplane/react/chat/styles.css';
 
-export function TripSidebar({ session }: { session: AgentSession }) {
-  const [open, setOpen] = useState(false);
+export function TripSidebar({ itinerary, session }: {
+  itinerary: ReactNode;
+  session: AgentSession;
+}) {
+  const [open, setOpen] = useState(true);
   return (
-    <ChatSidebar title="Trip assistant" open={open} onOpenChange={setOpen}
-      pushContent pageContent={<main><h1>Saturday in Portland</h1></main>}>
+    <ChatSidebar
+      title="Trip planner"
+      open={open}
+      onOpenChange={setOpen}
+      pushContent
+      pageContent={itinerary}
+    >
       <Chat session={session} />
     </ChatSidebar>
   );
 }
-~~~
+```
 
-## Where does the page go?
+Pass your itinerary as a React element. If you already use [AgentProvider](/docs/react/chat/getting-started/quickstart), you can drop the `session` prop and render `<Chat />` inside the panel.
 
-`pageContent` supplies the surrounding page and `children` supplies the full-height conversation.
-By default the panel overlays the page.
-`pushContent` makes room for it on wider screens.
-Try shrinking the browser while it's open and check that you can still reach Close.
+## How wide should the panel be?
 
-The sidebar uses the [popup's keyboard and focus behavior](/docs/react/chat/components/chat-popup).
-Close it while an answer streams, then reopen it.
-The mounted chat retains your draft and keeps receiving messages.
+The default width is `28rem`. The preview caps it at half the page so the stops stay readable. The same variable sets the panel width and the space reserved for it.
 
-If you want a list of trips beside your chat, use [ChatSidenav](/docs/react/chat/components/chat-sidenav).
+```css title="styles.css"
+.tp-chat-sidebar-layout {
+  --tplane-chat-sidebar-width-drawer: min(50vw, 500px);
+}
+```
+
+At 640px and below, both modes cover the page. Close the panel to return to the itinerary at full width. Reopen it to pick up the same draft.
+
+<ChatGuideFigure example="sidebar" />
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatPopup" href="/docs/react/chat/components/chat-popup">
+    Open a smaller conversation from a page button.
+  </Card>
+  <Card title="ChatSidenav" href="/docs/react/chat/components/chat-sidenav">
+    Add a list of saved conversations on the left.
+  </Card>
+</CardGroup>

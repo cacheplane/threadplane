@@ -1,8 +1,50 @@
+import { activityComponents } from './chat-components-activity';
+import { controlsComponents } from './chat-components-controls';
+import { inspectionComponents } from './chat-components-inspection';
 import { richGuides } from './chat-guides-rich';
 import { sessionGuides } from './chat-guides-session';
 import { threadGuides } from './chat-guides-thread';
 
+const componentGroups = {
+  shell: {
+    chat: {
+      label: 'Start a conversation',
+      options: [
+        ['welcome', 'Welcome'],
+        ['header', 'Conversation'],
+      ],
+    },
+  },
+  panels: {
+    'chat-popup': {
+      label: 'Open the trip planner',
+      options: [
+        ['launcher', 'Launcher'],
+        ['action', 'Page button'],
+      ],
+    },
+    'chat-sidebar': {
+      label: 'Position the chat panel',
+      options: [
+        ['push', 'Push content'],
+        ['overlay', 'Overlay'],
+      ],
+    },
+    'chat-sidenav': {
+      label: 'Organize conversations',
+      options: [
+        ['recent', 'Recent'],
+        ['archive', 'With archive'],
+      ],
+    },
+  },
+  controls: controlsComponents,
+  activity: activityComponents,
+  inspection: inspectionComponents,
+} as const;
+
 const guides = {
+  ...componentGroups,
   concepts: {
     'primitives-vs-compositions': {
       label: 'How to build the conversation',
@@ -71,7 +113,12 @@ export interface ChatGuide {
 const byPath = new Map<string, ChatGuide>();
 for (const group of Object.keys(guides) as ChatGuide['group'][]) {
   for (const [slug, config] of Object.entries(guides[group])) {
-    const section = group === 'concepts' ? 'concepts' : 'guides';
+    const section =
+      group in componentGroups
+        ? 'components'
+        : group === 'concepts'
+        ? 'concepts'
+        : 'guides';
     byPath.set(`chat/${section}/${slug}`, { group, slug, ...config });
   }
 }
