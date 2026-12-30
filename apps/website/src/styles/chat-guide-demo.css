@@ -58,6 +58,17 @@
 .chat-guide-demo[data-guide='upgrading'] .qs-preview {
   flex-basis: 548px;
 }
+.docs-prose .chat-guide-demo[data-group='render'] .qs-preview {
+  flex-basis: 350px;
+}
+.docs-prose
+  .chat-guide-demo[data-group='render']:is(
+    [data-guide='events'],
+    [data-guide='repeat-loops']
+  )
+  .qs-preview {
+  flex-basis: 406px;
+}
 .docs-prose
   .chat-guide-demo:is(
     [data-guide='catalog'],

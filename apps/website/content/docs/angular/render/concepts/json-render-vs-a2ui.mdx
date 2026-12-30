@@ -1,172 +1,121 @@
 ---
-description: json-render renders a fixed spec. A2UI is an agent-to-UI protocol for surfaces that update over time and send user actions back. When to pick each.
+title: json-render vs A2UI
+description: Compare a native Angular itinerary component with an A2UI 1.0 surface. Follow a change of time from the agent to the screen.
 ---
 
 # json-render vs A2UI in Angular
 
-For a side-by-side decision example, see [how to choose between json-render and A2UI](/blog/json-render-vs-a2ui-choosing). This guide covers the payloads, state and validation in Angular.
+Switch between **json-render** and **A2UI**. Both show the same stop. Which message lets your Angular component decide how to display the time?
 
-`@threadplane/angular/render` and `@threadplane/a2ui` both render structured UI, but they solve different problems.
+<ChatGuideDemo>
 
-`@threadplane/angular/render` renders a fixed json-render spec into Angular components.
+<div data-view="spec">
 
-`@threadplane/a2ui` defines an agent-to-UI protocol: surfaces, components, dynamic values, data model updates, and actions. In the Angular chat UI, A2UI surfaces are rendered by `@threadplane/angular/a2ui` through the same render infrastructure where possible.
-
-This matters because the tradeoff is not "which renderer is better." The tradeoff is contract shape. A fixed spec is easier to validate and reason about. A2UI is better when the agent needs to update a UI over time or receive structured user actions back.
-
-## The Layers
-
-<RenderVsA2ui />
-
-Use `@threadplane/angular/render` directly when your application already has a spec.
-
-Use A2UI through `@threadplane/angular/chat` and `@threadplane/angular/a2ui` when the agent is producing UI as part of a conversation.
-
-## json-render
-
-json-render takes a single spec with a root and an element map.
-
-```html
-<render-spec [spec]="spec" [registry]="registry" [handlers]="handlers" />
+```json {5,7-8} title="json-render · One stop"
+{
+  "root": "morning",
+  "elements": {
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    }
+  }
+}
 ```
 
-The registry maps element types to Angular components. Components receive resolved props, child keys, an `emit()` function, loading state, and the full spec.
+Your app registers a `Stop` component. It gets the name and time separately, so you can change the layout without changing the agent.
 
-```ts
-import {
-  RenderSpecComponent,
-  defineAngularRegistry,
-  signalStateStore,
-} from '@threadplane/angular/render';
+</div>
 
-const registry = defineAngularRegistry({
-  OrderSummary: OrderSummaryComponent,
-});
+<div data-view="surface">
+
+```json {4,8-9} title="A2UI 1.0 · One surface"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "trip",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "components": [
+      {
+        "id": "root",
+        "component": "Text",
+        "text": "9:00 AM · Portland Japanese Garden"
+      }
+    ]
+  }
+}
 ```
 
-When you render a spec directly through `<render-spec>`, build the registry with `defineAngularRegistry()`. The chat-facing `views()` helper shown in [Registries And Catalogs](#registries-and-catalogs) below produces a `ViewRegistry` that chat converts to this same `AngularRegistry` under the hood. See the [Registry guide](/docs/angular/render/guides/registry) for the full registry contract.
+The agent puts the time and name in one `Text` component. Any client that supports the Basic 1.0 catalog can show this stop.
 
-Choose json-render when:
+</div>
 
-- The UI can be represented as one spec.
-- You want a fixed contract that is easy to validate before rendering.
-- The application, not the agent protocol, owns event semantics.
-- You need custom Angular components with explicit inputs.
-- You are rendering structured results, cards, forms, or dashboards outside chat.
+</ChatGuideDemo>
 
-The practical advantage is control. You decide the schema, registry, handlers, and state store.
+## Move the visit to 10 AM
 
-The practical cost is that streaming and progressive surface updates are not the protocol. Chat can parse a streaming JSON object incrementally, but the model is still "one spec becomes one component tree."
+Both formats support live updates. The difference is who decides how to apply the change.
 
-## A2UI
+### json-render
 
-A2UI is a wire protocol for agent-built interfaces.
+Replace the literal time in `morning.props` with a reference to your [state store](/docs/angular/render/guides/state-store).
 
-A 1.0 frame creates a surface, updates components or data, deletes a surface, invokes a registered renderer function or returns an agent function result. A surface owns a data model and component IDs. A binding such as `{ "@path": "/guest" }` connects an input to that model.
-
-Choose A2UI when:
-
-- The agent needs to build UI incrementally.
-- Data can arrive separately from component structure.
-- Components bind to live data model paths.
-- User actions should be sent back as structured action messages.
-- Fallbacks matter while some bound data is still unresolved.
-- The UI is part of a conversational agent response.
-
-The practical advantage is that A2UI models an ongoing surface, not just a rendered object.
-
-The practical cost is protocol discipline. The agent must emit valid envelopes in the right order, the catalog must support the component types, and action semantics must be designed.
-
-## Chat Detection
-
-`ChatComponent` classifies assistant message content as it streams.
-
-| Content | Rendering path |
-|---|---|
-| Normal text | Markdown |
-| First non-whitespace character is `{` | json-render |
-| Starts with `---a2ui_JSON---` | A2UI JSONL |
-
-For json-render, chat parses the JSON into a spec and renders it with the `views` registry. The [chat generative-UI guide](/docs/angular/chat/guides/generative-ui) covers how to wire the agent and catalog for this path end to end.
-
-For A2UI, the renderer bound to `[a2ui]` parses newline-delimited A2UI messages, applies them to an `A2uiSurfaceStore`, and renders each surface with `<a2ui-surface>`. The [chat A2UI overview](/docs/angular/chat/a2ui/overview) covers the `---a2ui_JSON---` detection path and the surface-store wiring.
-
-```html
-<chat [agent]="agent" [views]="catalog" [a2ui]="a2ui" [handlers]="handlers" />
+```json {3} title="morning.props"
+{
+  "name": "Portland Japanese Garden",
+  "time": { "$state": "/visitTime" }
+}
 ```
 
-The `views` input drives the json-render path. The `a2ui` input drives the A2UI path, and without it A2UI content shows as its source text. `a2uiRenderer()` uses `a2uiBasicCatalog()`, the built-in catalog, unless you pass one:
+Create `signalStateStore({ visitTime: '9:00 AM' })` and pass the result to `[store]` on `<render-spec>`.
+When the traveler reschedules, call `store.set('/visitTime', '10:00 AM')`. Every view reading that path updates. Your app decides which agent responses can write to the store.
 
-```ts
-import { a2uiRenderer } from '@threadplane/angular/a2ui';
+### A2UI
 
-a2ui = a2uiRenderer();
+To replace the entire label, send an `updateComponents` message for `trip` with the same component ID, `root`. For frequent edits, bind the label to the surface data model instead.
+
+1. In `createSurface`, add `"dataModel": { "visit": "9:00 AM · Portland Japanese Garden" }` alongside `components`.
+2. Replace the literal `text` value with `{ "@path": "/visit" }`.
+3. Send this second message to the same runtime.
+
+```json {4-6} title="Update the visit"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "trip",
+    "path": "/visit",
+    "value": "10:00 AM · Portland Japanese Garden"
+  }
+}
 ```
 
-## Registries And Catalogs
+The runtime uses `surfaceId` to find the trip. The binding updates `Text` without resending the component. A second itinerary with its own surface ID keeps its original time.
 
-`@threadplane/angular/render` uses a view registry:
+## Who handles the edits?
 
-```ts
-import { views, withViews } from '@threadplane/angular/render';
+| Task | json-render | A2UI |
+| --- | --- | --- |
+| Choose the available views | Register the Angular components your app supports. | Agree on a catalog. Use Basic for common controls or publish a custom catalog for a shared `Stop`. |
+| Handle **Save trip** | The view calls `emit`. Its `on` binding selects a handler in your app. | A button can send an action with the surface ID, source component, event name and current context. |
+| Validate a change | Check the spec and props before rendering. Check the arguments before running a handler. | Validate each incoming message. Apply `@checks` to fields and the submit button. Validate the action again on the server. |
+| Wait for missing data | Use a fallback while a required prop is unresolved. | A child can arrive after its parent. The renderer leaves pending children out of the layout. |
 
-const registry = views({
-  OrderSummary: OrderSummaryComponent,
-});
+## How does chat tell the difference?
+
+For [generative UI in chat](/docs/angular/chat/guides/generative-ui), bind both renderers on the same component.
+
+```html title="Conversation template"
+<chat [agent]="agent" [views]="registry" [a2ui]="renderer" />
 ```
 
-`views()` produces a `ViewRegistry` -- the shape chat catalogs consume. `defineAngularRegistry()` produces the `AngularRegistry` that `<render-spec>` consumes directly. `toRenderRegistry()` converts the former into the latter, so a chat catalog and a direct render share one component map. Use `views()` when you are wiring components into chat; use `defineAngularRegistry()` when you are driving `<render-spec>` yourself. See the [Registry guide](/docs/angular/render/guides/registry) for the low-level registry, and the [chat views guide](/docs/angular/chat/guides/generative-ui) for the chat-facing path.
+- A leading `{` selects json-render. Use `views({ Stop: StopComponent })` for `[views]`. Outside chat, `<render-spec>` takes a [registry](/docs/angular/render/guides/registry) from `defineAngularRegistry()`. Convert an existing view map with `toRenderRegistry()`.
+- The marker `---a2ui_JSON---` selects [A2UI](/docs/angular/chat/a2ui/overview). Bind `a2uiRenderer()` to `[a2ui]` for the Basic catalog. Without that binding the message appears as source text.
 
-A2UI catalogs use the same underlying registry shape in chat. Component names such as `Text`, `Button`, `Card`, `Column`, `Row`, `TextField`, `CheckBox`, `ChoicePicker`, and `Slider` resolve to Angular components.
+The previews show formatted JSON. In chat, send each [A2UI message](/docs/angular/a2ui/guides/message-protocol) on one line after the marker. If the client does not support the catalog, send a Markdown summary.
 
-You can compose registries with `withViews()` and pass the result to chat: to `[views]` for json-render, or to `a2uiRenderer({ catalog })` for A2UI.
+**Version check.** For A2UI 1.0 in chat, these examples use the **0.5.0-rc.6** prerelease. Stable **0.4.0** supports Basic 1.0 in standalone views through the [`/v1` imports](/docs/shared/a2ui/reference/sdk-0-4-0). Its chat renderer uses earlier A2UI formats.
 
-This matters because the registry is the allowlist. If the agent emits a component name that is not registered, the renderer should fall back instead of executing unknown UI.
-
-## State And Validation
-
-json-render can use a `StateStore`, computed functions, and handlers:
-
-```html
-<render-spec
-  [spec]="spec"
-  [registry]="registry"
-  [store]="store"
-  [functions]="functions"
-  [handlers]="handlers"
-/>
-```
-
-That is application-owned state. You can validate the spec before rendering, restrict component names, and decide which handlers exist.
-
-A2UI carries a surface data model in protocol messages. Components use literals, `@path` bindings and `@call` expressions. Apply `@checks` to each field or button that requires validation.
-
-Validation in A2UI is part of the component/action protocol. It is not the same as validating a json-render spec before mount. Treat it as user-interaction validation, not as a substitute for protocol validation at the boundary.
-
-## Actions And Handlers
-
-json-render actions are local render events. A rendered component calls `emit()`, and `RenderElementComponent` invokes the matching handler from the element's `on[event]` bindings.
-
-A2UI event actions produce a 1.0 `A2uiActionMessage`. The action identifies the surface, source component, timestamp, event name and current context. Use `event.userMessage` for the transcript label. When both the host and the surface opt into model sharing, the second argument to `send` includes `a2uiRendererDataModel`.
-
-In chat, standard A2UI action messages are routed back through the agent as structured user input. Local handlers still exist for client-side behavior, but executable behavior is explicit: only registered handlers run.
-
-This matters because rendering JSON should not mean executing arbitrary model instructions. The model can request an action by name. Your registry and handlers decide what that name can do.
-
-## Fallbacks
-
-`@threadplane/angular/render` has a default fallback for registered views that are not ready and supports per-view fallback entries.
-
-A2UI leaves pending children out of the layout until they arrive. Set `renderFallbacks: true` to allow inert placeholders for unknown types and cycles.
-
-Fallbacks are not decoration. They are the safety behavior for streaming UI. Use them when a component needs required data that may arrive after structure.
-
-## Choosing
-
-Use json-render when you want a fixed, application-owned spec.
-
-Use A2UI when you want an agent-owned surface that changes over time and sends structured actions back.
-
-Use markdown when the best UI is text.
-
-A good rule: if you can validate the whole UI before showing it, start with json-render. If the UI is a live conversation artifact with partial data, actions, and updates, use A2UI.
+Try the [json-render quickstart](/docs/angular/render/getting-started/quickstart) to register your own view or the [A2UI quickstart](/docs/angular/a2ui/getting-started/quickstart) to send a form action. For a longer comparison, see [how to choose between json-render and A2UI](/blog/json-render-vs-a2ui-choosing).

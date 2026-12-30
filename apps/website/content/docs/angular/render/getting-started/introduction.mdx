@@ -1,126 +1,113 @@
 ---
-description: What @threadplane/angular/render is, how it relates to @json-render/core, and the rendering pipeline that turns a JSON spec into a live Angular component tree.
+title: Introduction
+description: Render a JSON itinerary with your own Angular components. Follow the spec from an agent through the Threadplane registry to a live view.
 ---
 
-# Generative UI in Angular
+# Vercel json-render in Angular
 
-Try the [json-render component gallery](/docs/galleries/json-render) to compare native Angular and React views and inspect the JSON behind them.
+Your trip planner picks the next stop. Your app already has a component for it. Switch from **Garden** to **Books** and watch what changes when the planner sends a different `name`.
 
-`@threadplane/angular/render` is the Angular rendering engine for [json-render](https://github.com/vercel-labs/json-render) specs. It takes a declarative JSON specification and renders it into a live Angular component tree -- with reactive state, event handling, and conditional rendering built in.
+<ChatGuideDemo>
 
-## How it fits
+<div data-view="garden">
 
-<RenderHowItFits />
-
-## Why @threadplane/angular/render?
-
-Building dynamic UIs from server-driven specs shows up everywhere -- AI apps, form builders, CMS-powered frontends. `@threadplane/angular/render` bridges `@json-render/core` (a framework-agnostic spec evaluation engine) and Angular's component model.
-
-You do not write imperative rendering logic. You describe your UI as a JSON spec and let the library handle the rest:
-
-```typescript
-const spec: Spec = {
-  root: 'greeting',
-  elements: {
-    greeting: {
-      type: 'Text',
-      props: { label: { $state: '/message' } },
-    },
-  },
-  state: { message: 'Hello, world!' },
-};
+```json {5,7} title="morning.json"
+{
+  "root": "morning",
+  "elements": {
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    }
+  }
+}
 ```
 
-```html
-<render-spec [spec]="spec" [registry]="registry" />
+The agent supplies the time and place. Your component chooses the illustration and layout.
+
+</div>
+
+<div data-view="books">
+
+```json {5,7} title="morning.json"
+{
+  "root": "morning",
+  "elements": {
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "9:00 AM"
+      }
+    }
+  }
+}
 ```
 
-The library resolves `Text` from your component registry, evaluates the `$state` expression against the state store, and renders your `TextComponent` with `label` set to `"Hello, world!"`. When the state changes, the component updates on its own via Angular Signals.
+The place changed. The app still renders `Stop` at 9:00 AM.
 
-## How It Relates to @json-render/core
+</div>
 
-`@json-render/core` provides the spec format and the evaluation engine -- it resolves prop expressions (`$state`, `$item`, `$index`, `$bindState`, `$computed`), evaluates visibility conditions, and resolves bindings. It is framework-agnostic and has no Angular dependency.
+</ChatGuideDemo>
 
-`@threadplane/angular/render` is the Angular adapter layer. It provides:
+## How does the JSON become a component?
 
-- **Component registry** -- maps spec element types (like `"Text"` or `"Card"`) to Angular component classes
-- **Signal-based state store** -- an Angular Signals-backed implementation of the `StateStore` interface from `@json-render/core`
-- **Recursive rendering** -- each element mounts via `NgComponentOutlet` and receives `childKeys` plus the full `spec`, so your component renders its own children with `<render-element>`
-- **Dependency injection integration** -- `provideRender()` for global config, `RENDER_CONTEXT` for child components, and `REPEAT_SCOPE` for repeat iterations
+1. **Find the first element.** `root` points to `morning` in the `elements` map.
+2. **Look up the type.** The [registry](/docs/angular/render/guides/registry) maps `Stop` to a Angular component in your app.
+3. **Pass in the data.** Threadplane binds `time` and `name` to the inputs on that component.
 
-## Key Concepts
+<RenderHowItFits framework="angular" />
 
-### Specs
+[Vercel json-render](https://github.com/vercel-labs/json-render) defines the spec format. `@json-render/core` evaluates expressions. `@threadplane/angular/render` mounts your components and connects them to state and actions.
 
-A **spec** is a JSON object that describes a UI tree. It has three parts:
+## Where does my code go?
 
-- `root` -- the key of the root element
-- `elements` -- a flat map of element keys to `UIElement` definitions
-- `state` -- (optional) initial state for the state store
+Start with the stop. The preview adds artwork and styles. This version renders the same two values as text.
 
-### Registry
+```ts {11-12,14} title="stop.ts"
+import { Component, input } from '@angular/core';
+import { defineAngularRegistry } from '@threadplane/angular/render';
 
-A **registry** maps element type names to Angular component classes. You define one with `defineAngularRegistry()`:
-
-```typescript
-const registry = defineAngularRegistry({
-  Text: TextComponent,
-  Card: CardComponent,
-  Button: ButtonComponent,
-});
+@Component({
+  template: `<article>
+    <time>{{ time() }}</time>
+    <strong>{{ name() }}</strong>
+  </article>`,
+})
+export class Stop {
+  readonly time = input.required<string>();
+  readonly name = input.required<string>();
+}
+export const registry = defineAngularRegistry({ Stop });
 ```
 
-`defineAngularRegistry()` is the canonical constructor for driving `<render-spec>` directly. When you wire components into `@threadplane/angular/chat` instead, you will see `views()` -- a chat-facing helper that produces a `ViewRegistry` chat converts to this same registry internally. Reach for `defineAngularRegistry()` here; reach for `views()` when feeding a chat catalog.
+Import `RenderSpecComponent` and pass the JSON object and registry to `<render-spec>`.
 
-### State Store
+```html title="trip.html"
+<render-spec [spec]="morning" [registry]="registry" />
+```
 
-The **state store** holds the reactive state that drives your UI. Values are accessed via JSON Pointer paths (like `/user/name`). The library provides `signalStateStore()`, which uses Angular Signals internally so that state changes trigger change detection automatically.
+## What should the agent control?
 
-### Component Input Contract
+Give the agent a small catalog of types, props and actions. Validate incoming values, child references and allowed actions before rendering. Keep authorization on the server when an action changes saved data.
 
-Every component rendered by the library receives a standard set of inputs defined by the `AngularComponentInputs` interface:
+| What changes | What to send |
+| --- | --- |
+| Another stop at noon | A [child key and element](/docs/angular/render/guides/element-rendering) |
+| A new arrival time | A [state update](/docs/angular/render/guides/state-store) for a bound prop |
+| The number of stops | An array for a [repeat loop](/docs/angular/render/guides/repeat-loops) |
+| A traveler saves a stop | An [event binding](/docs/angular/render/guides/events) to a handler your app provides |
 
-- `emit` -- a function to dispatch events
-- `bindings` -- a map of two-way binding paths
-- `loading` -- whether the spec is currently streaming
-- `childKeys` -- keys for recursive child rendering
-- `spec` -- the full spec (for child resolution)
-- Plus any resolved props from the element definition
-
-### Events and Handlers
-
-Elements can define event handlers via the `on` property. When a component calls `emit('submit')`, the library looks up the corresponding action and dispatches it to a registered handler function.
-
-## Architecture Overview
-
-The rendering pipeline works as follows:
-
-1. `RenderSpecComponent` receives a spec, registry, and store. It resolves defaults from `RENDER_CONFIG` (provided by `provideRender()`) and provides a `RENDER_CONTEXT` to its children.
-2. `RenderElementComponent` receives an element key and the spec. For each element, it:
-   - Looks up the `UIElement` definition from `spec.elements`
-   - Resolves the Angular component class from the registry
-   - Evaluates the `visible` condition
-   - Resolves prop expressions and bindings using `@json-render/core`
-   - Renders the component via `NgComponentOutlet` with the resolved inputs
-3. For elements with `repeat`, the library iterates over the state array and creates a child `Injector` with a `RepeatScope` for each item. The `visible` condition is evaluated once per item, in that item's scope, so an `$item` or `$index` condition hides individual rows.
-4. Children are not rendered automatically -- a component that wants them must mount `<render-element>` for each key in `childKeys`.
-
-## Next Steps
+You can build the whole trip locally before connecting an agent. Explore the [component gallery](/docs/galleries/json-render) to see more specs in both frameworks.
 
 <CardGroup cols={2}>
-  <Card title="Installation" href="/docs/angular/render/getting-started/installation">
-    Install the package and configure your Angular application
+  <Card title="Build the itinerary" href="/docs/angular/render/getting-started/quickstart">
+    Render a day and add a second stop.
   </Card>
-  <Card title="Quick Start" href="/docs/angular/render/getting-started/quickstart">
-    Render your first spec in 5 minutes
-  </Card>
-  <Card title="Registry Guide" href="/docs/angular/render/guides/registry">
-    Learn how to create and configure component registries
-  </Card>
-  <Card title="API Reference" href="/docs/angular/render/guides/element-rendering">
-    Full RenderSpecComponent API reference
-  </Card>
-  <Card title="Lifecycle Signals" href="/docs/angular/render/guides/lifecycle">
-    Subscribe to per-context lifecycle signals via RENDER_LIFECYCLE
+  <Card title="json-render or A2UI?" href="/docs/angular/render/concepts/json-render-vs-a2ui">
+    Compare the same stop in two wire formats.
   </Card>
 </CardGroup>

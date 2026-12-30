@@ -55,6 +55,7 @@ export function ChatGuideDemo({
             : 'chat-overview chat-guide-demo'
         }
         data-guide={guide.slug}
+        data-group={guide.group}
         aria-label={
           decision
             ? 'Choose a forecast'
@@ -91,8 +92,17 @@ export function ChatGuideDemo({
             <button
               type="button"
               data-mdx-chrome
-              aria-label={replay ? 'Replay conversation' : 'Reset conversation'}
-              onClick={() => reset((n) => n + 1)}
+              aria-label={
+                guide.group === 'render'
+                  ? 'Reset example'
+                  : replay
+                  ? 'Replay conversation'
+                  : 'Reset conversation'
+              }
+              onClick={() => {
+                if (guide.group === 'render') select(guide.options[0][0]);
+                reset((n) => n + 1);
+              }}
             >
               <RotateCcw size={16} aria-hidden="true" />
               <span>{replay ? 'Replay' : 'Reset'}</span>

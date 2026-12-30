@@ -1,62 +1,117 @@
 ---
-title: "json-render vs A2UI"
-description: "Compare two ways to describe a Portland itinerary and decide who should manage the layout, edits and actions."
+title: json-render vs A2UI
+description: Compare a native React itinerary component with an A2UI 1.0 surface. Follow a change of time from the agent to the screen.
 ---
 
 # Should I use json-render or A2UI?
 
-For me, the first question is what the agent sends.
-Let's use the same stop on a weekend trip to Portland and look at the two messages.
+Switch between **json-render** and **A2UI**. Both show the same stop. Which message lets your React component decide how to display the time?
 
-## What does a json-render spec look like?
+<ChatGuideDemo>
 
-~~~json
+<div data-view="spec">
+
+```json {5,7-8} title="json-render · One stop"
 {
-  "root": "trip",
+  "root": "morning",
   "elements": {
-    "trip": { "type": "Card", "props": { "title": "Portland" }, "children": ["stop"] },
-    "stop": { "type": "Stop", "props": { "name": { "$state": "/morning" } } }
-  },
-  "state": { "morning": "Portland Japanese Garden" }
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    }
+  }
 }
-~~~
+```
 
-You register `Card` and `Stop` and pass this object to `RenderSpec`.
-Want to change the stop?
-If you've supplied a [store](/docs/react/render/guides/state-store) with the trip data, write a new value to `/morning`.
-Your application decides how to translate a later response into that write.
+Your app registers a `Stop` component. It gets the name and time separately, so you can change the layout without changing the agent.
 
-I like this approach for a tool result.
-I can check the entire spec before rendering it, and I can reuse components I've already written.
+</div>
 
-## What does A2UI send?
+<div data-view="surface">
 
-A2UI 1.0 gives the itinerary an ID and defines messages for changing it.
-Each line below is a separate JSON object.
+```json {4,8-9} title="A2UI 1.0 · One surface"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "trip",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "components": [
+      {
+        "id": "root",
+        "component": "Text",
+        "text": "9:00 AM · Portland Japanese Garden"
+      }
+    ]
+  }
+}
+```
 
-~~~jsonl
-{"version":"1.0","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}
-{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","stop"]},{"id":"city","component":"Text","text":"## Portland"},{"id":"stop","component":"Text","text":{"@path":"/morning"}}]}}
-{"version":"1.0","updateDataModel":{"surfaceId":"trip","path":"/morning","value":"Portland Japanese Garden"}}
-~~~
+The agent puts the time and name in one `Text` component. Any client that supports the Basic 1.0 catalog can show this stop.
 
-The agent can send another `updateDataModel` with **Powell's City of Books** at the same path.
-The heading stays in place and the stop changes.
-You and the agent have to agree on a catalog and keep track of which surface an update belongs to.
+</div>
+
+</ChatGuideDemo>
+
+## Move the visit to 10 AM
+
+Both formats support live updates. The difference is who decides how to apply the change.
+
+### json-render
+
+Replace the literal time in `morning.props` with a reference to your [state store](/docs/react/render/guides/state-store).
+
+```json {3} title="morning.props"
+{
+  "name": "Portland Japanese Garden",
+  "time": { "$state": "/visitTime" }
+}
+```
+
+Call `createRenderState({ visitTime: '9:00 AM' })` once and pass the result to the `store` prop on `RenderSpec`. A `state` prop gives views read-only data.
+When the traveler reschedules, call `store.set('/visitTime', '10:00 AM')`. Every view reading that path updates. Your app decides which agent responses can write to the store.
+
+### A2UI
+
+To replace the entire label, send an `updateComponents` message for `trip` with the same component ID, `root`. For frequent edits, bind the label to the surface data model instead.
+
+1. In `createSurface`, add `"dataModel": { "visit": "9:00 AM · Portland Japanese Garden" }` alongside `components`.
+2. Replace the literal `text` value with `{ "@path": "/visit" }`.
+3. Send this second message to the same runtime.
+
+```json {4-6} title="Update the visit"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "trip",
+    "path": "/visit",
+    "value": "10:00 AM · Portland Japanese Garden"
+  }
+}
+```
+
+The runtime uses `surfaceId` to find the trip. The binding updates `Text` without resending the component. A second itinerary with its own surface ID keeps its original time.
 
 ## Who handles the edits?
 
-| Question | json-render | A2UI |
+| Task | json-render | A2UI |
 | --- | --- | --- |
-| Who builds the tree? | `RenderSpec` looks up element types in your registry. | `A2uiSurface` turns components into a render tree using the selected catalog. |
-| Where does an edit go? | A view calls `set` on a supplied or seeded store. A `state` prop is read-only. | A bound input writes to the surface's data model. A later update can replace that path. |
-| What happens on a click? | A view calls `emit` and your named handler runs. | A button delivers an action message to `onAction` or calls a local function. |
-| What if data is missing? | A registered view can show a placeholder until its props resolve. | The basic catalog also waits for bound values, with an exception for an input's own `value`. |
+| Choose the available views | Register the React components your app supports. | Agree on a catalog. Use Basic for common controls or publish a custom catalog for a shared `Stop`. |
+| Handle **Save trip** | The view calls `emit`. Its `on` binding selects a handler in your app. | A button can send an action with the surface ID, source component, event name and current context. |
+| Validate a change | Check the spec and props before rendering. Check the arguments before running a handler. | Validate each incoming message. Apply `@checks` to fields and the submit button. Validate the action again on the server. |
+| Wait for missing data | Use a fallback while a required prop is unresolved. | A child can arrive after its parent. The renderer leaves pending children out of the layout. |
 
 ## How does chat tell the difference?
 
-With [generative UI](/docs/react/chat/guides/generative-ui) configured, an assistant message beginning with `{` can use your `registry`.
-A message beginning with `---a2ui_JSON---` goes to `renderA2ui`, which receives the lines after the marker.
-Ordinary prose stays in Markdown.
+In [generative UI in chat](/docs/react/chat/guides/generative-ui), put both renderers in the same `generativeUi` object.
 
-Try the [React Render quickstart](/docs/react/render/getting-started/quickstart) for a single layout or the [A2UI quickstart](/docs/react/a2ui/getting-started/quickstart) for an editable surface.
+- A leading `{` selects json-render. The [registry](/docs/react/render/guides/registry) maps `Stop` to your React component. You can reuse it with `RenderSpec` outside chat.
+- The marker `---a2ui_JSON---` selects [A2UI](/docs/react/chat/a2ui/overview). Pass the content from `renderA2ui` to `A2uiMessageSurfaces`. Use `onAction` to submit a form action to your session.
+
+The previews show formatted JSON. In chat, send each [A2UI message](/docs/react/a2ui/guides/message-protocol) on one line after the marker. If the client does not support the catalog, send a Markdown summary.
+
+**Version check.** For A2UI 1.0 in chat, these examples use the **0.5.0-rc.6** prerelease. Stable **0.4.0** supports Basic 1.0 in standalone views through the [`/v1` imports](/docs/shared/a2ui/reference/sdk-0-4-0). Its chat renderer uses earlier A2UI formats.
+
+Try the [json-render quickstart](/docs/react/render/getting-started/quickstart) to register your own view or the [A2UI quickstart](/docs/react/a2ui/getting-started/quickstart) to send a form action. For a longer comparison, see [how to choose between json-render and A2UI](/blog/json-render-vs-a2ui-choosing).

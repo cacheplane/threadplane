@@ -45,6 +45,92 @@ const componentGroups = {
 
 const guides = {
   ...componentGroups,
+  render: {
+    introduction: {
+      label: 'Stop name',
+      options: [
+        ['garden', 'Garden'],
+        ['books', 'Books'],
+      ],
+    },
+    quickstart: {
+      label: 'Itinerary',
+      options: [
+        ['one', 'One stop'],
+        ['both', 'Two stops'],
+      ],
+    },
+    installation: {
+      label: 'Heading',
+      options: [
+        ['portland', 'Portland'],
+        ['seattle', 'Seattle'],
+      ],
+    },
+    registry: {
+      label: 'Stop component',
+      options: [
+        ['card', 'Card'],
+        ['compact', 'Compact'],
+      ],
+    },
+    'element-rendering': {
+      label: 'Child keys',
+      options: [
+        ['morning', 'One stop'],
+        ['both', 'Two stops'],
+      ],
+    },
+    specs: {
+      label: 'Spec snapshot',
+      options: [
+        ['first', 'First part'],
+        ['complete', 'Complete'],
+      ],
+    },
+    'repeat-loops': {
+      label: 'Repeat items',
+      options: [
+        ['two', 'Two stops'],
+        ['three', 'Three stops'],
+      ],
+    },
+    'computed-functions': {
+      label: 'Ticket total',
+      options: [
+        ['one', 'One guest'],
+        ['three', 'Three guests'],
+      ],
+    },
+    'state-store': {
+      label: 'Store value',
+      options: [
+        ['garden', 'Garden'],
+        ['books', 'Books'],
+      ],
+    },
+    events: {
+      label: 'Stop action',
+      options: [
+        ['save', 'Save'],
+        ['remove', 'Remove'],
+      ],
+    },
+    lifecycle: {
+      label: 'Element lifecycle',
+      options: [
+        ['show', 'Show'],
+        ['hide', 'Hide'],
+      ],
+    },
+    'json-render-vs-a2ui': {
+      label: 'Renderer',
+      options: [
+        ['spec', 'json-render'],
+        ['surface', 'A2UI'],
+      ],
+    },
+  },
   migrations: {
     upgrading: {
       label: 'Session adapter',
@@ -154,6 +240,17 @@ export interface ChatGuide {
 const byPath = new Map<string, ChatGuide>();
 for (const group of Object.keys(guides) as ChatGuide['group'][]) {
   for (const [slug, config] of Object.entries(guides[group])) {
+    if (group === 'render') {
+      const section = ['introduction', 'quickstart', 'installation'].includes(
+        slug
+      )
+        ? 'getting-started'
+        : slug === 'json-render-vs-a2ui'
+        ? 'concepts'
+        : 'guides';
+      byPath.set(`render/${section}/${slug}`, { group, slug, ...config });
+      continue;
+    }
     const section =
       group in componentGroups
         ? 'components'

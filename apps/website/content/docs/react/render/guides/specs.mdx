@@ -1,111 +1,178 @@
 ---
-title: "Specs & Elements"
-description: "Read a flat element map, follow child IDs and inspect a partially received JSON spec as it renders in React."
+title: Specs & Elements
+description: Follow the child keys of a partially received json-render spec, bind values to state and validate a stream before handing it to React.
 ---
 
 # How does a spec describe a React component tree?
 
-A spec has a `root` and a map of `elements`.
-Let's look at how a flat map describes a nested itinerary.
+Compare **First part** and **Complete**. Both list two stops for Saturday. Find the missing entry that keeps the bookstore out of the first render.
 
-~~~tsx
-import { RenderSpec, type ReactRenderRegistry, type RenderSpecData } from '@threadplane/react/render';
+<ChatGuideDemo>
 
-const spec: RenderSpecData = {
-  root: 'day',
-  elements: {
-    day: { type: 'List', props: {}, children: ['morning', 'lunch'] },
-    lunch: { type: 'Stop', props: { name: 'Food carts' } },
-    morning: { type: 'Stop', props: { name: 'Portland Japanese Garden' } },
-  },
-};
+<div data-view="first">
 
-const registry: ReactRenderRegistry = {
-  List: ({ children }) => <ol>{children}</ol>,
-  Stop: ({ props }) => <li>{String(props['name'])}</li>,
-};
-
-export function Saturday() {
-  return <RenderSpec spec={spec} registry={registry} />;
+```json {7} title="saturday.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
+    },
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    }
+  }
 }
-~~~
+```
 
-Did you notice that lunch is defined first in the map?
-You'll still visit the garden first.
-`children` determines the order, and both IDs resolve to the same `Stop` component.
+The day lists two keys. Only `morning` has a definition so far.
+
+</div>
+
+<div data-view="complete">
+
+```json {16-22} title="saturday.json"
+{
+  "root": "trip",
+  "elements": {
+    "trip": {
+      "type": "Day",
+      "props": { "title": "Saturday in Portland" },
+      "children": ["morning", "noon"]
+    },
+    "morning": {
+      "type": "Stop",
+      "props": {
+        "name": "Portland Japanese Garden",
+        "time": "9:00 AM"
+      }
+    },
+    "noon": {
+      "type": "Stop",
+      "props": {
+        "name": "Powell’s Books",
+        "time": "12:00 PM"
+      }
+    }
+  }
+}
+```
+
+Once `elements.noon` arrives, the bookstore appears. The parent already knows where to put it.
+
+</div>
+
+</ChatGuideDemo>
+
+A spec describes the tree with two lookups. Follow `root` to `elements.trip`, then look up `Day` in the [registry](/docs/react/render/guides/registry). The keys `morning` and `noon` identify different stops even though both use the same `Stop` view. The order in `children` determines which one appears first.
 
 ## What can an element contain?
 
-| Property | Purpose |
+| Field | What it controls |
 | --- | --- |
-| `type` | Look up a component in the [registry](/docs/react/render/guides/registry). |
-| `props` | Supply literal data or expressions such as `{ $state: '/city' }`. Use `{}` for a container without props. |
-| `children` | List the element IDs to render inside the parent. |
-| `slots` | Group child IDs by name. The view receives each group as React nodes. |
-| `visible` | Test a [condition](/docs/react/render/guides/element-rendering) before rendering. |
-| `repeat` | Render the children for each [item in a collection](/docs/react/render/guides/repeat-loops). |
-| `on` | Map a view event to one or more [actions](/docs/react/render/guides/events). |
+| `type` | Which registered view can render the element. |
+| `props` | The values the view receives. Use `{}` for a container without props. |
+| `children` | The ordered keys to [render inside the parent](/docs/react/render/guides/element-rendering). |
+| `visible` | Whether to mount the element and its descendants. |
+| `repeat` | Render the children once per [array item](/docs/react/render/guides/repeat-loops). |
+| `on` | Which [actions](/docs/react/render/guides/events) to run when the view fires an event. |
 
-The optional top-level `state` supplies [initial values](/docs/react/render/guides/state-store).
-Keep executable code in your React application.
+Use `RenderSpecData` from `@threadplane/react/render` for the spec and `RenderElementData` for one entry.
+
+The optional top-level `state` supplies initial values. Passing `state` or `store` directly to `RenderSpec` overrides that seed. Once the renderer has created its own store, a new spec leaves that store intact. Use a [store you control](/docs/react/render/guides/state-store) to change the data as the traveler edits the trip.
+
+## Prop expressions
+
+Keep the name literal and let the traveler edit just the time. Change the morning element to this definition and seed the store with `{ "arrival": "9:00 AM" }`.
+
+```json {5} title="morning.json"
+{
+  "type": "Stop",
+  "props": {
+    "name": "Portland Japanese Garden",
+    "time": { "$bindState": "/arrival" }
+  }
+}
+```
+
+The view gets `9:00 AM` and the path `/arrival` in `bindings` under `time`. Use the view’s `set` callback with that path to save an edit. For a read-only display, use `$state` instead.
+
+| Expression | What the view gets |
+| --- | --- |
+| `{ "$state": "/arrival" }` | The current value at the JSON Pointer. |
+| `{ "$item": "name" }` | The name on a repeated item. Use `$bindItem` to get the path too. |
+| `{ "$index": true }` | The zero-based position in the array. |
+| `{ "$template": "Arrive at ${/arrival}" }` | The string `Arrive at 9:00 AM`. |
+| `{ "$cond": { "$state": "/saved" }, "$then": "Saved", "$else": "Save" }` | The label selected by the condition. |
+| `{ "$computed": "formatTime", "args": { "at": { "$state": "/arrival" } } }` | The return value of a [registered function](/docs/react/render/guides/computed-functions) called with the resolved time. |
+
+## Conditional rendering
+
+Use `$cond` to change a value inside a view. To hide the entire stop, set `visible` on the element. For example, only show the bookstore if the traveler has opted in and has at least 30 minutes free.
+
+```json {4-9} title="noon.json"
+{
+  "type": "Stop",
+  "props": { "name": "Powell’s Books", "time": "12:00 PM" },
+  "visible": {
+    "$and": [
+      { "$state": "/includeBooks" },
+      { "$state": "/minutesFree", "gte": 30 }
+    ]
+  }
+}
+```
+
+Without a comparison the condition tests truthiness. Use one of `eq`, `neq`, `gt`, `gte`, `lt` or `lte`, and add `"not": true` to invert the test. An array requires every condition to pass. Nest `$and` and `$or` to combine groups. Omit `visible` to show the element by default.
 
 ## Where do named slots render?
 
-Add `slots: { header: ['title'] }` alongside `children: ['morning', 'lunch']` and define `title` in the same element map.
-Your registered view chooses where to place each group.
-
-~~~tsx
-import type { RenderViewProps } from '@threadplane/react/render';
-
-export function List({ children, slots }: RenderViewProps) {
-  return <section>{slots?.['header']}<ol>{children}</ol></section>;
-}
-~~~
-
-On a repeating container, named groups repeat in the same item scopes as the default children.
+On stable **0.4.0**, use a prop for the title and put `{children}` where the stops belong. If you need a custom heading, **0.5.0-rc.6** adds named slots. Define a `title` element and give `Day` the field `slots: { header: ['title'] }` alongside `children`. In the view, place `{slots?.['header']}` above the list. Each named group receives React nodes and shares the same repeat scope as the default children.
 
 ## What happens if only part of the spec has arrived?
 
+Open **Run**, choose **Nested Layout** and press **Play**. Pause when **Section One** appears. Drag **Playback position** forward until the second card has its text. Choose **Finish** to see the whole tree. Try **Heading + Text** or **Card + Badge** for a shorter stream.
+
 <DocsDemoVideo demo="ui" frontend="react" />
 
-Choose **Run**, pick **Heading + Text**, **Card + Badge** or **Nested Layout**, and press **Play**.
-You'll see the JSON received so far beside the rendered components.
-Choose **Pause**, drag **Playback position** in either direction, then choose **Finish**.
-Play again to start at the beginning, or **Reset** to clear the display.
+The example streams local JSON. `Heading` and `Card` render their children. `Text` and `Badge` end the branch.
+
+The parent passes the current snapshot and the playback status to `RenderSpec`. A missing key produces no view. A registered view with an unresolved prop can show a [pending placeholder](/docs/react/render/guides/registry#choose-a-fallback).
+
+## Why copy the parser's output?
+
+The parser keeps adding data to the same object. Passing that object through would let later chunks change a snapshot React is already using. The example copies and freezes the part it can display.
+
+It validates each complete sample before playback. During playback it only admits the four known types with literal string props and drops child references until the corresponding entries exist. Once a sample is complete, a dangling reference is an error. Those checks belong to the example. Define your own accepted types, props and size limits for [live replies](/docs/react/chat/guides/streaming).
+
+Seek backwards to see the earlier snapshot again. The player rebuilds it from the start of the string up to the selected character. Pausing, resetting, switching samples or leaving the page cancels pending callbacks.
+
+<ExampleCode file="cockpit/render/spec-rendering/react/src/playback.ts" />
+
+<details className="chat-starter">
+<summary>Inspect the sample specs, parser and React views</summary>
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/specs.ts" />
-
-The example registers four views.
-`Heading` and `Card` place their children in the layout.
-`Text` and `Badge` are leaves.
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/views.tsx" />
 
 <ExampleCode file="cockpit/render/spec-rendering/react/src/app.tsx" />
 
-## Why copy the parser's output?
-
-The parser is still adding data.
-The example validates each complete sample up front, then copies and freezes the part it can display at each step.
-It waits for complete type names and only allows the four known types and literal string props.
-
 <ExampleCode file="cockpit/render/spec-rendering/react/src/projection.ts" />
 
-Moving the slider rebuilds the parser from the selected portion of the string.
-Pause, Reset, changing samples and leaving the page cancel pending callbacks.
-Playback completes when the final parsed value matches the original sample.
-
-<ExampleCode file="cockpit/render/spec-rendering/react/src/playback.ts" />
-
-If you're receiving live messages, see [streaming generated UI in chat](/docs/react/chat/guides/streaming).
-
-## What's next?
+</details>
 
 <CardGroup cols={2}>
-  <Card title="Register a view" href="/docs/react/render/guides/registry">
-    Choose the React component for each type of element.
+  <Card title="Choose a view" href="/docs/react/render/guides/registry">
+    Render the same stop as a card or a row.
   </Card>
-  <Card title="Keep form state" href="/docs/react/render/guides/state-store">
-    Read and update the same value in two components.
+  <Card title="Render children" href="/docs/react/render/guides/element-rendering">
+    Follow a child key from the day to the stop.
   </Card>
 </CardGroup>

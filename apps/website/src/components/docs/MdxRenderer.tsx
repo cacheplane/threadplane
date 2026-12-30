@@ -214,7 +214,8 @@ export function MdxRenderer({
         ...(docsPath?.endsWith('/chat/getting-started/installation')
           ? { ChatInstall, InstallChatPreview, QuickstartRecording }
           : {}),
-        ...(docsPath?.endsWith('/chat/getting-started/changelog')
+        ...(docsPath?.endsWith('/chat/getting-started/changelog') ||
+        docsPath?.endsWith('/render/guides/answer-ui')
           ? { ChatReleaseDemo }
           : {}),
         ...(docsPath?.endsWith('/chat/getting-started/try-without-a-backend')
