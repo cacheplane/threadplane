@@ -10,7 +10,7 @@
   padding: 8px;
   gap: 8px;
 }
-.chat-overview fieldset {
+.chat-overview .qs-bar > fieldset {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -19,7 +19,7 @@
   padding: 0;
   border: none;
 }
-.chat-overview fieldset label {
+.chat-overview .qs-bar > fieldset label {
   position: relative;
   display: flex;
   align-items: center;
@@ -31,7 +31,7 @@
   cursor: pointer;
   color: #43516a;
 }
-.chat-overview fieldset input {
+.chat-overview .qs-bar > fieldset input {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -40,14 +40,14 @@
   opacity: 0;
   cursor: pointer;
 }
-.chat-overview fieldset label:hover {
+.chat-overview .qs-bar > fieldset label:hover {
   background: #e7ebf2;
 }
-.chat-overview fieldset label:has(:checked) {
+.chat-overview .qs-bar > fieldset label:has(:checked) {
   background: #ffbf31;
   color: #15253e;
 }
-.chat-overview fieldset label:has(:focus-visible) {
+.chat-overview .qs-bar > fieldset label:has(:focus-visible) {
   outline: 2px solid #345f9d;
   outline-offset: 2px;
 }
@@ -302,10 +302,10 @@
   .chat-overview .qs-bar button span {
     display: none;
   }
-  .chat-overview fieldset {
+  .chat-overview .qs-bar > fieldset {
     flex: 1;
   }
-  .chat-overview fieldset label {
+  .chat-overview .qs-bar > fieldset label {
     flex: 1 1 auto;
     padding-inline: 8px;
     text-align: center;
@@ -313,10 +313,10 @@
   }
 }
 @container quickstart (width < 360px) {
-  .chat-overview fieldset label {
+  .chat-overview .qs-bar > fieldset label {
     padding-inline: 4px;
   }
-  .chat-local fieldset label {
+  .chat-local .qs-bar > fieldset label {
     padding-inline: 8px;
   }
   [data-quickstart='chat'] [data-mdx='callout-action'] {

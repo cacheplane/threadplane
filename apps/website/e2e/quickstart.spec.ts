@@ -39,6 +39,83 @@ test('Run keeps the quickstart open and switches the streaming app with the fram
   await expect(page.getByRole('heading', { level: 1 })).toContainText('React');
 });
 
+test('React render props change tool activity without replacing the answer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto('/docs/react/chat/guides/render-props');
+  const demo = page.getByRole('figure', { name: 'React render props' });
+  const mode = (name: string) => demo.getByRole('radio', { name });
+  const code = demo.locator('pre:visible');
+  const chat = demo.locator('tp-quickstart-chat');
+  const group = chat.locator('.tp-tool-activity-group');
+  const forecast = chat.locator('.trip-forecast');
+  const answer = chat.getByText(/Bring a light jacket/);
+  await expect(mode('Tool result')).toBeChecked();
+  await expect(code).toContainText('renderToolResult');
+  await expect(group).toContainText('Used 2 tools');
+  await expect(forecast).toContainText('64°F');
+  await forecast.getByRole('button', { name: 'Show Celsius' }).click();
+  await expect(forecast).toContainText('18°C');
+  await expect(answer).toBeVisible();
+
+  await mode('Tool call').check();
+  await expect(code).toContainText('renderToolCall');
+  await expect(group).toContainText('Used 1 tool');
+  await expect(forecast).toBeVisible();
+
+  await mode('Activity').check();
+  await expect(code).toContainText('renderMessageActivity');
+  await expect(group).toHaveCount(0);
+  await expect(forecast).toHaveCount(0);
+  await expect(answer).toBeVisible();
+
+  await mode('Default').check();
+  await expect(group).toContainText('Used 2 tools');
+  await expect(forecast).toHaveCount(0);
+  await expect(answer).toBeVisible();
+
+  await mode('Tool result').check();
+  await demo.getByRole('button', { name: 'Replay conversation' }).click();
+  await expect(answer).toHaveCount(0);
+  await forecast.getByRole('button', { name: 'Show Celsius' }).click();
+  await expect(chat.getByText(/morning walk in Portland/)).toBeVisible();
+  await expect(forecast).toContainText('18°C');
+  for (const filename of ['weather.ts', 'forecast.css']) {
+    await expectDownload(
+      page,
+      page.getByRole('link', { name: 'Download ' + filename }),
+      filename
+    );
+  }
+});
+
+test('React render props resume a forecast and open Run on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 840 });
+  await page.goto('/docs/react/chat/guides/render-props');
+  const choice = page.getByRole('figure', { name: 'Choose a forecast' });
+  const chat = choice.locator('tp-quickstart-chat');
+  const bend = chat.getByRole('button', { name: 'Bend' });
+  await expect(chat.getByRole('button', { name: 'Portland' })).toBeVisible();
+  await bend.click();
+  await expect(chat.getByText('Checking the forecast…')).toBeVisible();
+  await expect(chat.locator('.trip-forecast')).toContainText('55°F');
+  await expect(chat).toContainText('Bend');
+  await choice.getByRole('button', { name: 'Reset conversation' }).click();
+  await expect(bend).toBeEnabled();
+
+  await selectWorkspaceMode(page, 'Run');
+  const panel = page.getByRole('region', { name: 'Run workspace panel' });
+  const demo = panel.getByRole('figure', { name: 'React render props' });
+  await expect(demo.locator('.trip-forecast')).toBeVisible();
+  await expect(demo.locator('pre:visible')).toHaveCount(0);
+  await demo.getByRole('radio', { name: 'Activity' }).check();
+  await expect(demo.locator('.trip-forecast')).toHaveCount(0);
+  await expect(demo.getByText(/Bring a light jacket/)).toBeVisible();
+});
+
 for (const framework of ['angular', 'react'] as const) {
   test(`${framework} chat overview keeps the conversation visible when switching views`, async ({
     page,
@@ -74,6 +151,84 @@ for (const framework of ['angular', 'react'] as const) {
     await expect(chat).toContainText('a short walk from Powell’s.');
     await demo.getByRole('radio', { name: 'Transcript' }).press('ArrowLeft');
     await expect(chat).toContainText('Portland · 4 messages');
+  });
+
+  test(`${framework} chat layout modes preserve a streaming reply on mobile`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 840 });
+    await page.goto(`/docs/${framework}/chat/guides/layout-modes`);
+    const demo = page.locator('.chat-layout-demo');
+    const trip = demo.frameLocator('iframe');
+    const code = demo.locator('pre');
+    const angular = framework === 'angular';
+    const layout = (name: string) => demo.getByRole('radio', { name });
+    await expect(layout('Sidebar')).toBeChecked();
+    await expect(code).toContainText(
+      angular ? '<chat-sidebar' : '<ChatSidebar'
+    );
+    await expect(trip.getByText('Saturday in Portland')).toBeVisible();
+    const bar = demo.locator('.qs-bar');
+    expect(
+      await bar.evaluate((el) => el.scrollWidth - el.clientWidth)
+    ).toBeLessThanOrEqual(1);
+
+    await layout('Embedded').check();
+    await expect(code).toContainText(angular ? '<chat [agent]' : '<Chat />');
+    const input = trip.locator('textarea');
+    await input.fill('Where should we eat?');
+    await input.press('Enter');
+    await expect(trip.getByText(/Midtown Beer Garden/)).toBeVisible();
+    await layout('Popup').check();
+    await expect(code).toContainText(angular ? '<chat-popup' : '<ChatPopup');
+    await expect(trip.getByText('Saturday in Portland')).toBeVisible();
+    await expect(trip.getByText(/walk there from the bookstore/)).toBeVisible();
+
+    await layout('Sidenav').check();
+    await expect(code).toContainText(
+      angular ? '<chat-sidenav' : '<ChatSidenav'
+    );
+    await trip.getByRole('button', { name: 'Trips', exact: true }).click();
+    await trip.getByRole('button', { name: 'Oregon coast' }).click();
+    await expect(trip.getByText(/Haystack Rock/)).toBeVisible();
+
+    await selectWorkspaceMode(page, 'Run');
+    const panel = page.getByRole('region', { name: 'Run workspace panel' });
+    await expect(panel.locator('iframe')).toHaveAttribute(
+      'data-framework',
+      framework
+    );
+    await panel.getByRole('radio', { name: 'Embedded' }).check();
+    await expect(
+      panel.frameLocator('iframe').locator('textarea')
+    ).toBeVisible();
+  });
+
+  test(`${framework} chat layout modes keep drafts on close and show the selected itinerary`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 960 });
+    await page.goto(`/docs/${framework}/chat/guides/layout-modes`);
+    const demo = page.locator('.chat-layout-demo');
+    const trip = demo.frameLocator('iframe');
+    const input = trip.locator('textarea');
+    await input.fill('Where should we eat?');
+    await input.press('Escape');
+    await trip.getByRole('button', { name: /^(Open chat|Chat)$/ }).click();
+    await expect(input).toHaveValue('Where should we eat?');
+
+    await demo.getByRole('radio', { name: 'Sidebar' }).press('ArrowRight');
+    await trip.getByRole('button', { name: 'Oregon coast' }).click();
+    await expect(trip.getByText(/Haystack Rock/)).toBeVisible();
+    await demo.getByRole('radio', { name: 'Sidebar' }).check();
+    await expect(
+      trip.getByRole('heading', { name: 'Sunday at the coast' })
+    ).toBeVisible();
+    await expect(input).toHaveValue('');
+    await demo.getByRole('button', { name: 'Reset conversations' }).click();
+    await expect(
+      trip.getByRole('heading', { name: 'Saturday in Portland' })
+    ).toBeVisible();
   });
 
   test(`${framework} chat changelog runs a new answer and waits on saved history`, async ({

@@ -1,67 +1,188 @@
 ---
 title: Layout modes
-description: Choose inline chat, a popup, a sidebar or a navigation drawer and preserve a React conversation while the layout changes.
+description: Try four React chat layouts with one session. Open a popup, push the itinerary aside with a sidebar and switch saved trips in the sidenav.
 ---
 
-# Where should the conversation go?
+# React chat layouts
 
-Start with [Chat](/docs/react/chat/components/chat) in a page with a constrained height.
-Now imagine you'd like to read a trip itinerary and ask a question without navigating away.
+Start in **Sidebar**. On a phone, tap **Chat** first. Ask **Where should we eat?** Switch to **Popup** while the scripted answer streams.
+
+<ChatLayoutDemo framework="react">
+
+<div data-layout="embedded">
+
+Use [Chat](/docs/react/chat/components/chat) on a dedicated chat page. Set the height on its parent so the messages scroll and the input stays put.
+
+```tsx {5-7} title="TripChat.tsx"
+import { Chat } from '@threadplane/react/chat';
+
+export function TripChat() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <Chat />
+    </main>
+  );
+}
+```
+
+</div>
+
+<div data-layout="popup">
+
+[ChatPopup](/docs/react/chat/components/chat-popup) floats over the itinerary. Press Escape inside the panel to return focus to the launcher.
+
+```tsx {8-12} title="TripChat.tsx"
+import { useState, type PropsWithChildren } from 'react';
+import { Chat, ChatPopup } from '@threadplane/react/chat';
+
+export function TripChat({ children }: PropsWithChildren) {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      {children}
+      <ChatPopup title="Trip planner"
+        open={open} onOpenChange={setOpen}>
+        <Chat />
+      </ChatPopup>
+    </>
+  );
+}
+```
+
+</div>
+
+<div data-layout="sidebar">
+
+Pass the itinerary to [ChatSidebar](/docs/react/chat/components/chat-sidebar) as `pageContent`. With `pushContent`, the page makes room for chat on wide screens. Close the panel to get that space back.
+
+```tsx {7-11} title="TripChat.tsx"
+import { useState, type PropsWithChildren } from 'react';
+import { Chat, ChatSidebar } from '@threadplane/react/chat';
+
+export function TripChat({ children }: PropsWithChildren) {
+  const [open, setOpen] = useState(true);
+  return (
+    <ChatSidebar title="Trip planner"
+      open={open} onOpenChange={setOpen}
+      pageContent={children} pushContent>
+      <Chat />
+    </ChatSidebar>
+  );
+}
+```
+
+</div>
+
+<div data-layout="sidenav">
+
+Select **Oregon coast**, then **Portland weekend**. On a phone, open **Trips** first. On desktop, give [ChatSidenav](/docs/react/chat/components/chat-sidenav) its own column so the conversation fills the rest of the page.
+
+```tsx {18-23} title="TripChat.tsx"
+import { useState } from 'react';
+import { Chat, ChatSidenav, ChatSidenavSections } from '@threadplane/react/chat';
+
+type Props = {
+  trips: { id: string; title: string }[];
+  active: string | null;
+  select: (id: string | null) => void;
+};
+
+export function TripChat({ trips, active, select }: Props) {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'expanded' | 'collapsed'>('expanded');
+  return (
+    <div style={{
+      display: 'grid', height: '100dvh',
+      gridTemplateColumns: 'auto minmax(0, 1fr)',
+    }}>
+      <ChatSidenav mode={mode} onModeChange={setMode}
+        open={open} onOpenChange={setOpen}>
+        <ChatSidenavSections threads={trips} activeThreadId={active}
+          onThreadSelect={select} onNewChat={() => select(null)} />
+      </ChatSidenav>
+      <Chat />
+    </div>
+  );
+}
+```
+
+</div>
+
+</ChatLayoutDemo>
 
 ## Which layout fits?
 
-| I'd like to… | Use |
-| --- | --- |
-| Show a floating conversation | [ChatPopup](/docs/react/chat/components/chat-popup) |
-| Keep the itinerary beside a full-height conversation | [ChatSidebar](/docs/react/chat/components/chat-sidebar) |
-| Browse saved trips beside the transcript | [ChatSidenav](/docs/react/chat/components/chat-sidenav) |
+| Layout | When to use it | On a phone |
+| --- | --- | --- |
+| [<LayoutPreview layout="chat" /> Embedded](/docs/react/chat/components/chat) | Plan the trip in chat. | Fill the available height. |
+| [<LayoutPreview layout="chat-popup" /> Popup](/docs/react/chat/components/chat-popup) | Ask a question over a map. | Open chat full screen. |
+| [<LayoutPreview layout="chat-sidebar" /> Sidebar](/docs/react/chat/components/chat-sidebar) | Read the itinerary while you ask. | Show chat over the page. |
+| [<LayoutPreview layout="chat-sidenav" /> Sidenav](/docs/react/chat/components/chat-sidenav) | Pick up a saved trip. | Open the trip list in a drawer. |
 
-You can pass the same session to the `Chat` inside each layout.
-Keep the provider above the layout if the session should outlive the panel.
-Hiding a popup or sidebar preserves its children.
-Switching component types can remount the composer, so [lift the draft state up](/docs/react/chat/components/chat-input) if it has to survive that switch.
+At 640px and below, the popup and sidebar fill the screen. The app sets the sidenav breakpoint. In **Run**, select **Sidenav** and narrow the window to try the [drawer and scrim](/docs/react/chat/components/chat-sidenav). Use a single column in drawer mode.
 
-## Can I build my own window?
+<ChatGuideFigure example="layouts" />
 
-Let's add a launcher that toggles a section on the page.
+## Use it in your app
 
-~~~tsx
+Save the layout above as `src/TripChat.tsx`. In the [React quickstart](/docs/react/chat/getting-started/quickstart#connect-the-chat), import `{ TripChat }` from `'./TripChat'` in `App.tsx`. Keep the stylesheet and `createTripSession`. For the popup or sidebar, return the itinerary inside `TripChat`.
+
+```jsx title="App.tsx · return value"
+<AgentProvider createSession={createTripSession}>
+  <TripChat>
+    <main>
+      <h1>Saturday in Portland</h1>
+      <p>10:00 · Powell’s Books</p>
+    </main>
+  </TripChat>
+</AgentProvider>
+```
+
+For the same split as the preview, set `--tplane-chat-sidebar-width-drawer: min(50vw, 500px)` on `:root` in your global stylesheet.
+
+## What stays when I switch?
+
+**Close the panel.** Type a question, close chat and reopen it. The input stays mounted, so your draft is still there.
+
+**Change the layout.** The new `Chat` reads the same session from `AgentProvider`. A reply in progress keeps streaming. To keep a draft across remounts, control `value` and `onValueChange` on [ChatInput](/docs/react/chat/components/chat-input).
+
+**Switch trips.** Pass your saved threads to `trips`. Use the same state for `active` and the provider’s `threadId`. Pass its setter to `select` and `onThreadId`. The preview keys `Chat` by trip ID to start with an empty input when you switch trips. With LangGraph, set `autoLoad: true` in `createSession` to [load the selected trip’s history](/docs/react/chat/guides/thread-routing).
+
+<details className="chat-starter">
+<summary id="can-i-build-my-own-window">Can I build my own window?</summary>
+
+Use `ChatWindow` for an inline panel with your own header and footer. The launcher keeps focus when you toggle it.
+
+```tsx title="TripWindow.tsx"
 import { useId, useState } from 'react';
-import type { AgentSession } from '@threadplane/core';
 import { Chat, ChatWindow, LauncherButton } from '@threadplane/react/chat';
-import '@threadplane/react/chat/styles.css';
 
-export function TripWindow({ session }: { session: AgentSession }) {
+export function TripWindow() {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (
     <>
-      <LauncherButton label="Toggle trip chat" expanded={open} controls={id}
-        onClick={() => setOpen(!open)} />
+      <LauncherButton label="Toggle trip chat" expanded={open}
+        controls={id} onClick={() => setOpen(!open)} />
       <section id={id} hidden={!open} style={{ height: '70dvh' }}>
         <ChatWindow header={<h2>Portland</h2>} footer={<small>Check opening hours.</small>}>
-          <Chat session={session} />
+          <Chat />
         </ChatWindow>
       </section>
     </>
   );
 }
-~~~
+```
 
-`ChatWindow` lays out a header, a flexible body and a footer.
-The launcher keeps focus when you toggle it.
-If you need Escape handling, focus return and mobile viewport sizing for a floating dialog, I'd use `ChatPopup` to avoid implementing those details yourself.
+</details>
 
-Try closing your layout with an unsent draft.
-Check it again on a narrow screen with the software keyboard open.
-
-## What's next?
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Manage a draft" href="/docs/react/chat/components/chat-input">
-    Decide when to clear the text the traveler entered.
+  <Card title="Thread routing" href="/docs/react/chat/guides/thread-routing">
+    List saved trips and give each conversation its own URL.
   </Card>
-  <Card title="Style the conversation" href="/docs/react/chat/guides/theming">
-    Try the same chat in a light and a dark theme.
+  <Card title="Theming" href="/docs/react/chat/guides/theming">
+    Match the chat panel to your app.
   </Card>
 </CardGroup>

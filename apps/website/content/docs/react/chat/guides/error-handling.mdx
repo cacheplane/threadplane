@@ -1,47 +1,130 @@
 ---
 title: Error handling
-description: Decide when a React chat should check the status of a run, retry a failed request or wait for a decision.
+description: Recover a dropped connection in React chat. Try a status check, retry a request that never left the browser and handle an unconfirmed booking.
 ---
 
-# Can I send that question again?
+# Error handling in React chat
 
-Let's say your connection drops just after you ask an agent to reserve a hotel room.
-Before sending the request again, you'll want to know if the first reservation went through.
+The connection dropped while you were booking a room. Choose **Check status** to find out whether the hotel received your request.
 
-## Goals
+<ChatGuideDemo>
 
-1. Distinguish a settled command from a successful reply.
-2. Check an uncertain request without repeating it.
-3. Offer Retry when the session supports it.
+<div data-view="check">
 
-## How did the attempt end?
+```ts {14,17-18} title="booking.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
 
-A fulfilled `session.submit` returns a `CompleteOutcome`.
-A rejected promise goes through your error handler instead.
-For a message that's finished streaming, you can also read `message.delivery.outcome`.
+export const createSession = async () =>
+  createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Book a room in Porto.' },
+    ],
+    status: 'error',
+    error: {
+      kind: 'interrupted',
+      message: 'Connection lost.',
+      detail: 'The hotel may have received your booking.',
+      recovery: 'check',
+      retryable: false,
+    },
+    onCheckStatus(fake) {
+      fake.setError(undefined);
+      fake.push({
+        role: 'assistant',
+        content: 'Already booked. Confirmation P417.',
+      });
+    },
+  }).session;
+```
 
-| Outcome | What happened? |
-| --- | --- |
-| `success` | The attempt completed successfully. Check saved history separately if your app requires it. |
-| `error` | The attempt failed. Read the classified error. |
-| `aborted` | The attempt was cancelled. Partial text can remain. |
-| `interrupted` | Delivery ended unexpectedly. Check the backend before resending. |
-| `paused` | The session's waiting for input. Check for [interrupts](/docs/react/chat/components/chat-interrupt-panel). |
+The hotel returns confirmation **P417**. The traveler gets the existing reservation without booking another room.
+
+</div>
+
+<div data-view="retry">
+
+```ts {13-14,16} title="booking.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
+
+export const createSession = async () =>
+  createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Book a room in Porto.' },
+    ],
+    status: 'error',
+    error: {
+      kind: 'connection',
+      message: 'Booking request never sent.',
+      recovery: 'retry',
+      retryable: true,
+    },
+    onRetry(fake) {
+      fake.push({
+        role: 'assistant',
+        content: 'Room booked. Confirmation P417.',
+      });
+    },
+  }).session;
+```
+
+Choose **Retry response**. The session retries the failed operation. Your question appears just once.
+
+</div>
+
+<div data-view="none">
+
+```ts {13-15} title="booking.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
+
+export const createSession = async () =>
+  createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Book a room in Porto.' },
+    ],
+    status: 'error',
+    error: {
+      kind: 'interrupted',
+      message: 'Booking unconfirmed.',
+      detail: 'Call the hotel before you book again.',
+      recovery: 'none',
+      retryable: false,
+    },
+  }).session;
+```
+
+The hotel has no status endpoint. Use `detail` to tell the traveler how to verify the reservation.
+
+</div>
+
+</ChatGuideDemo>
 
 ## When should I retry?
 
-[Chat](/docs/react/chat/components/chat) forwards a supported `session.checkStatus` when the error asks for a check.
-That reads the status without replaying the request.
-If the check finds that the message never reached the thread, the error becomes retryable.
-If a check is not available, wait until you can confirm what happened.
+Each example starts with a [local session](/docs/react/chat/getting-started/try-without-a-backend). The adapter decides which recovery to offer. A dropped connection or a 500 response alone cannot tell you if the hotel received the booking.
 
-When the error is retryable, `Chat` shows **Retry response** and calls `session.retry()`.
-The session knows which failed request to repeat, including a resume that did not contain a message.
-It sends again only what the backend shows never ran, and it reads the thread once more before resending a message.
+| What the adapter knows | Recovery | Chat action |
+| --- | --- | --- |
+| The server may have accepted the request and can look it up. | `check` | **Check status** calls `checkStatus()`. |
+| The request never left the browser. | `retry` | **Retry response** calls `retry()` when `retryable` is true. |
+| There is no way to verify the result. | `none` | Show the message and detail. |
 
-Pass `onRetry` to handle the retry yourself, for example to report a rejection.
+If the check is inconclusive, keep the error visible. Offer a retry only when the server confirms it is safe. Calling `submit` again adds a second user message and can repeat work the server already did.
 
-~~~tsx
+### What about server errors?
+
+- **LangGraph** can retry a server error while creating the thread because the run has yet to start. A server error starting the run or arriving on the stream calls for `recovery: 'check'`.
+- **AG-UI** can retry when the backend ends the run with `RUN_ERROR`. An HTTP server error alone leaves recovery at `none`.
+
+## Show the error
+
+Save one of the examples above as `src/booking.ts`. In the [React quickstart](/docs/react/chat/getting-started/quickstart#connect-the-chat), import `createSession` from `'./booking'` in `App.tsx`. Replace `createSession={createTripSession}` with `createSession={createSession}`. [Chat](/docs/react/chat/components/chat) reads the error and wires [ChatError](/docs/react/chat/components/chat-error) to the session.
+
+To handle a rejected retry yourself, pass `onRetry`. Chat checks that the displayed error is still current before invoking the callback.
+
+```tsx {9-11} title="src/TripChat.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { Chat } from '@threadplane/react/chat';
 
@@ -54,24 +137,52 @@ export function TripChat({ session, report }: {
     : undefined;
   return <Chat session={session} onRetry={retry} />;
 }
-~~~
+```
 
-`Chat` checks that the error is still current before invoking the callback.
-Keep provider diagnostics and credentials out of the alert.
+## How did the attempt end?
 
-## Conclusion
+A fulfilled `session.submit()` returns a `CompleteOutcome`. Handle a rejected promise separately. For a finished reply, read `message.delivery.outcome` after checking `message.delivery.phase === 'complete'`.
 
-A failed read, a failed send and an unconfirmed booking need different recovery steps.
-Try [ChatError](/docs/react/chat/components/chat-error) to see which button appears.
-In the [messages demo](/docs/react/chat/concepts/message-model), uncertain work requires **New conversation** and resetting won't repeat the previous question.
+| Outcome | What to do |
+| --- | --- |
+| `success` | Show the answer. Use a booking confirmation to verify the reservation. |
+| `error` | Read `useAgent().error` for the classified failure. |
+| `interrupted` | Keep partial text and check the recovery action before resending. |
+| `aborted` | Keep any partial text. Pressing Stop is a cancellation. |
+| `paused` | Check for [interrupts](/docs/react/chat/components/chat-interrupt-panel) that need an answer. |
 
-## What's next?
+## Classifying errors in a custom backend
+
+LangGraph and AG-UI classify their own failures. In a [custom adapter](/docs/react/chat/guides/writing-an-adapter), choose the kind, message and recovery before you publish the snapshot with `status: 'error'`.
+
+```ts title="booking-error.ts"
+import { projectAgentError, projectErrorDiagnostic }
+  from '@threadplane/core';
+
+export function bookingFailure(cause: unknown) {
+  return {
+    status: 'error' as const,
+    error: projectAgentError({
+      kind: 'interrupted',
+      message: 'Booking unconfirmed.',
+      detail: 'Call the hotel before you book again.',
+      recovery: 'none',
+      retryable: false,
+    }),
+    errorDiagnostic: projectErrorDiagnostic(cause),
+  };
+}
+```
+
+`projectAgentError` copies the display fields. Use `auth` for access failures, `connection` for transport failures, `server` for backend errors and `interrupted` when a stream ends without a final result. A user stopping a run normally returns the session to `idle` without an error.
+
+Keep `errorDiagnostic` out of the alert. It can contain stack traces, nested causes and private request data.
 
 <CardGroup cols={2}>
   <Card title="Reconnect to a run" href="/docs/react/langgraph/guides/durable-execution">
     Find out what happened while you were offline.
   </Card>
-  <Card title="Test the conversation" href="/docs/react/ag-ui/guides/testing">
-    Send a predictable sequence of events without calling a model.
+  <Card title="Test a failed request" href="/docs/react/ag-ui/guides/testing">
+    Choose the order of events without calling a model.
   </Card>
 </CardGroup>

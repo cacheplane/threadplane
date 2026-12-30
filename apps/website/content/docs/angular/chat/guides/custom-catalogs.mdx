@@ -1,126 +1,173 @@
 ---
-title: Custom Catalogs
-description: Compose custom component catalogs for generative UI using ViewRegistry composition.
+title: Custom A2UI catalogs
+description: Replace Text in the Angular A2UI catalog and keep the built-in slider connected to the surface model.
 ---
 
-# Custom Catalogs
+# Custom A2UI catalogs in Angular
 
-Both json-render specs and A2UI surfaces render through a `ViewRegistry`. Compose catalogs using `views`, `withViews`, and `withoutViews` from `@threadplane/angular/chat`. Pass a json-render catalog to `<chat>` through `[views]`. Pass an A2UI catalog through `[a2ui]`, as `a2uiRenderer({ catalog })` from `@threadplane/angular/a2ui`.
+Drag **Seats** to 6. Switch to **Basic**, then drag it to 6 again. Compare the two versions of **Party of 6**.
 
-## Using the Built-In A2UI Catalog
+<ChatGuideDemo>
 
-`a2uiRenderer()` uses `a2uiBasicCatalog()` when you pass no catalog:
+<div data-view="custom">
 
-```typescript
-import { a2uiRenderer } from '@threadplane/angular/a2ui';
-
-protected readonly a2ui = a2uiRenderer();
-```
-
-```html
-<chat [agent]="agentRef" [a2ui]="a2ui" />
-```
-
-## Adding Custom Components
-
-```typescript
-import { withViews } from '@threadplane/angular/chat';
-import { a2uiBasicCatalog, a2uiRenderer } from '@threadplane/angular/a2ui';
-
-const catalog = withViews(a2uiBasicCatalog(), {
-  Chart: MyChartComponent,
-  DataGrid: MyDataGridComponent,
-});
-
-// in the component class
-protected readonly a2ui = a2uiRenderer({ catalog });
-```
-
-```html
-<chat [agent]="agentRef" [a2ui]="a2ui" />
-```
-
-If the page also renders json-render specs with the same components, bind the catalog to `[views]` as well: `<chat [agent]="agentRef" [views]="catalog" [a2ui]="a2ui" />`.
-
-## Overriding Built-In Components
-
-```typescript
+```ts {13-17} title="trip-catalog.ts"
+import { Component, input } from '@angular/core';
 import { views } from '@threadplane/angular/chat';
-import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
+import { a2uiBasicCatalog, a2uiRenderer }
+  from '@threadplane/angular/a2ui';
+
+@Component({
+  template: `<strong class="trip-party">{{ text() }}</strong>`,
+})
+class Party {
+  readonly text = input('');
+}
 
 const catalog = views({
   ...a2uiBasicCatalog(),
-  Button: MyBrandedButtonComponent,
+  Text: Party,
 });
+export const renderer = a2uiRenderer({ catalog });
 ```
 
-## Removing Components
+Put `Text` after the spread so it replaces the default. The Basic catalog still supplies `Column` and `Slider`.
 
-```typescript
-import { withoutViews } from '@threadplane/angular/chat';
-import { a2uiBasicCatalog } from '@threadplane/angular/a2ui';
+</div>
 
-const catalog = withoutViews(a2uiBasicCatalog(), 'Modal', 'Video');
+<div data-view="basic">
+
+```ts title="trip-catalog.ts"
+import { a2uiRenderer }
+  from '@threadplane/angular/a2ui';
+
+export const renderer = a2uiRenderer();
 ```
 
-## Custom-Only (No A2UI)
+Each preview starts with three seats. Here the default `Text` component renders the same label.
 
-```typescript
-import { views } from '@threadplane/angular/chat';
+</div>
 
-const catalog = views({
-  Chart: MyChartComponent,
-  Table: MyTableComponent,
-});
-```
+</ChatGuideDemo>
 
-```html
-<chat [agent]="agentRef" [views]="catalog" />
-```
+For A2UI 1.0 in chat, [install matching `0.5.0-rc.6` packages](/docs/angular/a2ui/getting-started/quickstart), including your session adapter. The stable `0.4.0` chat renderer expects the older protocol.
 
-## No Generative UI
+## Connect the catalog to chat
 
-If you do not provide `views`, json-render specs do not render. If you do not provide `a2ui`, A2UI content shows as its source text.
+Save either version of `trip-catalog.ts` beside your chat component. Keep the agent provider from the [quickstart](/docs/angular/chat/getting-started/quickstart) and bind the renderer to `[a2ui]`.
 
-```html
-<chat [agent]="agentRef" />
-```
-
-## Writing a Custom Component
-
-Custom components receive the standard `AngularComponentInputs`:
-
-```typescript
-import { Component, input } from '@angular/core';
-import type { AngularComponentInputs } from '@threadplane/angular/render';
+```ts {4,8,12} title="trip-chat.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { renderer } from './trip-catalog';
 
 @Component({
-  selector: 'my-chart',
-  standalone: true,
-  template: `<canvas #chart></canvas>`,
+  imports: [ChatComponent],
+  template: `<chat [agent]="agent" [a2ui]="renderer" />`,
 })
-export class MyChartComponent {
-  readonly data = input<number[]>([]);
-  readonly title = input<string>('');
-  readonly childKeys = input<string[]>([]);
-  readonly spec = input.required<AngularComponentInputs['spec']>();
-  readonly emit = input<(event: string) => void>(() => {});
-  readonly loading = input<boolean>();
+export class TripChat {
+  readonly agent = injectAgent();
+  readonly renderer = renderer;
 }
 ```
 
-The component receives resolved props as inputs. `childKeys` and `spec` enable recursive child rendering, and `emit` triggers event handlers defined in the spec's `on` bindings. `Spec` is not exported on its own — type the input via `AngularComponentInputs['spec']` (or implement `AngularComponentInputs` directly).
+## Follow the value
 
-## What's Next
+Both previews use the same assistant message. Each line after the A2UI marker is one JSON object.
 
-<CardGroup cols={3}>
+```ts title="seats.ts"
+import { basicCatalogId } from '@threadplane/a2ui';
+
+const surfaceId = 'trip';
+const components = [
+  { id: 'root', component: 'Column', children: ['size', 'seats'] },
+  {
+    id: 'size', component: 'Text',
+    text: { '@call': 'formatString', args: { value: 'Party of ${/seats}' } },
+  },
+  {
+    id: 'seats', component: 'Slider', label: 'Seats',
+    min: 2, max: 8, steps: 6, value: { '@path': '/seats' },
+  },
+];
+
+const frames = [
+  { createSurface: { surfaceId, catalogId: basicCatalogId } },
+  { updateDataModel: { surfaceId, path: '/seats', value: 3 } },
+  { updateComponents: { surfaceId, components } },
+];
+
+export const seats = [
+  '---a2ui_JSON---',
+  ...frames.map(frame => JSON.stringify({ version: '1.0', ...frame })),
+].join('\n');
+```
+
+To test [without a backend](/docs/angular/chat/getting-started/try-without-a-backend), import `seats` from `'./seats'` and set `session.messages` in `provideFakeAgent` to `[{ role: 'assistant', content: seats }]`.
+
+| When | What changes |
+| --- | --- |
+| The surface opens | `updateDataModel` sets `/seats` to `3`. |
+| You drag the slider | `Slider` writes a number to its `@path`. |
+| The value reaches 6 | `formatString` reads `/seats`. Your component receives the string `Party of 6`. |
+
+The edit stays in the surface model. To send the choice to the agent, [add a button action](/docs/angular/chat/a2ui/overview) that reads `/seats` when the traveler confirms.
+
+## Style the replacement
+
+Add the rule to your global stylesheet so it reaches the `Party` component inside the surface.
+
+```css title="src/styles.css"
+.trip-party {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  gap: 12px;
+  border: 1px solid #15253e;
+  padding: clamp(12px, 4cqi, 20px);
+  border-radius: 14px;
+  background: #15253e;
+  color: #fff;
+  font: 700 24px/1.2 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-party::before {
+  content: '';
+  width: 5px;
+  align-self: stretch;
+  border-radius: 3px;
+  background: #ffbf31;
+}
+```
+
+The override applies to every A2UI `Text` in this catalog. If other surfaces use `Text` for headings or captions, give the seat picker its own catalog. Regular Markdown still uses the chat renderer.
+
+## Compose a registry
+
+Start with `const base = a2uiBasicCatalog()`. Import `views`, `withViews` and `withoutViews` from `@threadplane/angular/chat`. Each returns a new registry.
+
+| Goal | Expression |
+| --- | --- |
+| Replace an existing component | `views({ ...base, Text: Party })` |
+| Add a missing component, keeping existing names | `withViews(base, { Party })` |
+| Omit a view in this app | `withoutViews(base, 'Video')` |
+| Start with only your components | `views({ Party })` |
+
+A view registry decides how Angular draws an accepted node. Adding a view named `Party` does not add a new component type to the A2UI Basic protocol. Register the matching catalog with the runtime before sending a new type. Removing a view only affects display. Validate allowed types on the server too.
+
+For a [json-render spec](/docs/angular/render/guides/specs), pass the registry directly to `[views]`. Name each signal input after a prop. Container components can take `childKeys` and `spec` to render children. Use `AngularComponentInputs['spec']` from `@threadplane/angular/render` for the spec type. Bind `[handlers]` for [actions](/docs/angular/render/guides/events).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="A2UI catalogs" href="/docs/angular/chat/a2ui/catalog">
+    Register a second catalog and override a Foundation component.
+  </Card>
   <Card title="Generative UI" href="/docs/angular/chat/guides/generative-ui">
-    Wire `[views]`, `[store]`, and `[handlers]` on `<chat>`.
-  </Card>
-  <Card title="Render specs" href="/docs/angular/render/guides/specs">
-    The JSON spec shape catalogs render against.
-  </Card>
-  <Card title="A2UI overview" href="/docs/angular/chat/a2ui/overview">
-    Agent-driven surfaces and the basic catalog.
+    Compare a surface with a json-render spec and an inline calculator.
   </Card>
 </CardGroup>

@@ -69,14 +69,20 @@ test('native Chat Threads keeps canonical Docs, Code and Run aligned', async ({
       exact: true,
     })
   ).toBeVisible();
-  await expect(
-    page.locator(
-      '[data-example-file="cockpit/chat/threads/react/src/application.ts"]'
-    )
-  ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('react-chat-threads-docs-desktop.png'),
   });
+  const source = page.locator(
+    '[data-example-file="cockpit/chat/threads/react/src/application.ts"]'
+  );
+  const summary = page.getByText('How the demo restores each draft', {
+    exact: true,
+  });
+  await expect(source).toBeHidden();
+  await summary.click();
+  await expect(source).toBeVisible();
+  await summary.click();
+  await expect(source).toBeHidden();
   await documentationModes(page)
     .getByRole('button', { name: 'Code', exact: true })
     .click();

@@ -1,60 +1,72 @@
 ---
-description: How chat renders assistant markdown — the streaming node renderer, the renderMarkdown() helper, the 26-node registry, and per-instance node overrides.
+description: Render tables, lists and named code blocks in Angular chat. Stream a reply into a custom row and replace a single Markdown view.
 ---
 
-# Markdown Rendering
+# Render Markdown in Angular
 
-AI messages in `@threadplane/angular/chat` can render full markdown -- headings, code blocks, tables, lists, blockquotes, math, HTML nodes, and inline formatting. Use `<chat-streaming-md>` for the live node-based renderer. Use `renderMarkdown()` only when you need a small sanitized-HTML helper in a custom template.
+`<chat>` renders Markdown in assistant messages by default. Choose **Code** and send **Show me that route again.** Watch for the filename, then the Copy button as the code block closes.
 
-Math renders through KaTeX when your application turns it on with `provideChatMath(() => import('katex'))` from `@threadplane/angular/chat/math` and includes `katex/dist/katex.min.css`. Without it, math shows as its raw `$…$` source.
+<ChatGuideDemo>
 
-## How It Works
+<div data-view="table">
 
-The markdown pipeline has two stages:
+~~~md title="reply.md"
+**From the airport**
 
-1. **Streaming renderer**: `<chat-streaming-md>` parses markdown into node keys and renders those keys through `cacheplaneMarkdownViews`.
-2. **Sanitized HTML helper**: `renderMarkdown()` converts markdown text to sanitized HTML using the required `marked` peer dependency. If `marked` cannot be loaded at runtime, it falls back to escaped plain text with `<br>` newline conversion.
+| Ride | Time | Fare |
+| :--- | ---: | ---: |
+| MAX | 40 min | $3 |
+| Cab | 20 min | $45 |
 
-## The renderMarkdown() Function
+Take **MAX** if you have time.
+~~~
 
-```typescript
-import { renderMarkdown } from '@threadplane/angular/chat';
-import { DomSanitizer } from '@angular/platform-browser';
+The trailing colons right-align the numbers in the Time and Fare columns.
 
-// In a component:
-private sanitizer = inject(DomSanitizer);
+</div>
 
-renderMd(content: string): SafeHtml {
-  return renderMarkdown(content, this.sanitizer);
-}
+<div data-view="code">
+
+~~~md title="reply.md"
+Use the airport code as the key.
+
+```ts title="route.ts"
+export const PDX = {
+  line: 'Red',
+  stop: 'Pioneer Square',
+};
 ```
+~~~
 
-**Signature:**
+The opening fence sets the language to TypeScript and names the file `route.ts`.
 
-```typescript
-function renderMarkdown(content: string, sanitizer: DomSanitizer): SafeHtml
-```
+</div>
 
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| `content` | `string` | Raw markdown text to render |
-| `sanitizer` | `DomSanitizer` | Angular's DOM sanitizer for XSS protection |
+<div data-view="list">
 
-**Returns:** `SafeHtml` -- sanitized HTML that can be bound via `[innerHTML]`.
+~~~md title="reply.md"
+**A morning on foot**
 
-**Behavior:**
-- Parses markdown to HTML with `marked`, sanitizes it through Angular's `SecurityContext.HTML`, then marks the result as trusted.
-- If the dynamic `marked` import fails at runtime, escapes HTML entities (`&`, `<`, `>`) and converts newlines to `<br>` tags as a defensive fallback.
+1. Pick up coffee.
+2. Walk to **Powell’s**.
+   - Start in the Rose Room.
+   - Look for local authors.
+3. Head to the food carts.
+~~~
 
-<Callout type="info" title="Dynamic import">
-The `marked` library is loaded via a dynamic `import('marked')` at module initialization time. This means it does not block initial bundle loading and resolves before the first render in most cases.
-</Callout>
+Indent the two bullets under the second stop to keep the route numbered.
 
-## Using Markdown in Custom Components
+</div>
 
-For custom message templates, prefer `<chat-streaming-md>` so you get the same node registry, math, citation, table, and code-block behavior as the built-in chat components:
+</ChatGuideDemo>
 
-```typescript
+## Render a custom message
+
+Use `<chat-streaming-md>` inside a message template to keep the built-in Markdown views. Pass the text so far and the message delivery state to `markdownDocument`.
+
+```typescript title="src/app/chat-view.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
 import {
   ChatStreamingMdComponent,
   ChatMessageListComponent,
@@ -77,72 +89,23 @@ import {
   `,
 })
 export class ChatViewComponent {
-  // chatRef = injectAgent(); // with provideAgent({ createSession }) in the component's providers
+  readonly chatRef = injectAgent();
 
   documentFor(message: Message): StreamingMarkdownDocument {
-    const content = typeof message.content === 'string'
-      ? message.content
-      : message.content
-          .filter((block) => block.type === 'text')
-          .map((block) => block.text)
-          .join('');
-    return markdownDocument(content, message.delivery);
+    return markdownDocument(message.content, message.delivery);
   }
 }
 ```
 
-If you only need sanitized HTML, call `renderMarkdown()` directly and provide your own styling for the host element:
+Each document carries a `generation`, a `phase` and the accumulated `content`. Append text during `streaming`. Mark the same generation `complete` once. A retry or replacement gets a new generation.
 
-```typescript
-import { Component, inject } from '@angular/core';
-import { DomSanitizer } from '@angular/platform-browser';
-import { renderMarkdown } from '@threadplane/angular/chat';
+## Replace one Markdown view
 
-@Component({
-  selector: 'app-markdown-html',
-  template: `<div class="markdown-body" [innerHTML]="renderMd(content)" />`,
-})
-export class MarkdownHtmlComponent {
-  private sanitizer = inject(DomSanitizer);
-  content = '';
-  renderMd(content: string | unknown) {
-    if (typeof content !== 'string') return '';
-    return renderMarkdown(content, this.sanitizer);
-  }
-}
-```
+The built-in table writes its rows and cells directly. To change its structure, replace `table`. For a fenced code sample, replace `code-block`. This example swaps the code view on one message.
 
-## Streaming Markdown with chat-streaming-md
-
-`<chat-streaming-md>` is the component that renders AI message content token-by-token using the node-based rendering pipeline. It requires one atomic `[document]` input with this shape:
-
-```typescript
-interface StreamingMarkdownDocument {
-  generation: string;
-  phase: 'streaming' | 'complete';
-  content: string;
-}
-```
-
-Use the exported `markdownDocument(content, delivery)` helper to derive it from message content and the session-owned `Message.delivery`. Within one generation, streaming content must be append-only. Complete the same generation once, then leave its content unchanged. A retry or replacement starts a new generation. The component uses those guarantees to preserve parser and rendered-node identity while chunks arrive.
-
-It resolves each markdown node type against `MARKDOWN_VIEW_REGISTRY` — a chat-internal DI token exported from `@threadplane/angular/chat` and consumed by the markdown node components.
-
-Every `<chat-streaming-md>` instance provides the resolved registry on its own
-component injector, so the markdown node components below it read one value.
-Resolution runs most-specific-first:
-
-1. The `[viewRegistry]` input on that `<chat-streaming-md>`.
-2. A `MARKDOWN_VIEW_REGISTRY` provider on an ancestor injector -- your
-   application root or a route.
-3. `cacheplaneMarkdownViews`, the full 26-node registry.
-
-## Overriding Markdown Components
-
-Pass a `ViewRegistry` directly to a `<chat-streaming-md>` via its `[viewRegistry]` input:
-
-```typescript
-import { Component } from '@angular/core';
+```typescript title="src/app/snippet.ts"
+import { Component, input } from '@angular/core';
+import type { MarkdownCodeBlockNode } from '@cacheplane/partial-markdown';
 import {
   ChatStreamingMdComponent,
   cacheplaneMarkdownViews,
@@ -150,79 +113,71 @@ import {
   staticDelivery,
 } from '@threadplane/angular/chat';
 import { overrideViews } from '@threadplane/angular/render';
-import { MyCodeBlockComponent } from './my-code-block.component';
 
 @Component({
-  selector: 'app-custom-chat',
-  standalone: true,
+  selector: 'app-code',
+  template: `<pre><code>{{ node().text }}</code></pre>`,
+})
+export class CodeBlock {
+  readonly node = input.required<MarkdownCodeBlockNode>();
+}
+
+@Component({
+  selector: 'app-snippet',
   imports: [ChatStreamingMdComponent],
   template: `
-    <chat-streaming-md [document]="document" [viewRegistry]="myRegistry" />
+    <chat-streaming-md [document]="document" [viewRegistry]="registry" />
   `,
 })
-export class CustomChatComponent {
-  document = markdownDocument(
-    '# Custom renderer\n\nThis document is already complete.',
-    staticDelivery('custom-preview'),
+export class Snippet {
+  readonly document = markdownDocument(
+    '~~~ts\nconst line = "Red";\n~~~',
+    staticDelivery('route'),
   );
-  myRegistry = overrideViews(cacheplaneMarkdownViews, {
-    'code-block': MyCodeBlockComponent,
+  readonly registry = overrideViews(cacheplaneMarkdownViews, {
+    'code-block': CodeBlock,
   });
 }
 ```
 
-`overrideViews(base, overrides)` replaces every key listed in `overrides` and preserves all other entries from `base`. Import it from `@threadplane/angular/render` (chat does not re-export it).
-
-<Callout type="info" title="overrideViews vs withViews">
-Use `overrideViews` when replacing an existing node type. Use `withViews` when adding a brand-new node type that `cacheplaneMarkdownViews` does not yet cover — `withViews` is additive-only and the base registry wins on conflicts. See the [render views API](/docs/api/angular/render/views) for full signatures.
-</Callout>
+`overrideViews` replaces matching keys. Use [`withViews`](/docs/api/angular/render/views) to add keys while preserving existing ones.
 
 ### App-wide override
 
-Provide `MARKDOWN_VIEW_REGISTRY` once and every markdown surface below that
-injector picks it up, including the `<chat-streaming-md>` that `<chat>` mounts
-for assistant messages. `<chat>` forwards nothing, and needs to forward nothing.
+Provide `MARKDOWN_VIEW_REGISTRY` on a route or at the application root. The nearest provider supplies the defaults for chat. An explicit `[viewRegistry]` still wins.
 
-```typescript
-// app.config.ts
+```typescript title="src/app/markdown.config.ts"
 import { ApplicationConfig } from '@angular/core';
 import {
   MARKDOWN_VIEW_REGISTRY,
   cacheplaneMarkdownViews,
 } from '@threadplane/angular/chat';
 import { overrideViews } from '@threadplane/angular/render';
-import { MyCodeBlockComponent } from './my-code-block.component';
+import { CodeBlock } from './snippet';
 
-export const appConfig: ApplicationConfig = {
+export const markdownConfig: ApplicationConfig = {
   providers: [
     {
       provide: MARKDOWN_VIEW_REGISTRY,
       useValue: overrideViews(cacheplaneMarkdownViews, {
-        'code-block': MyCodeBlockComponent,
+        'code-block': CodeBlock,
       }),
     },
   ],
 };
 ```
 
-The same provider works in a route's `providers` array when only one section of
-the application should render markdown differently. A `[viewRegistry]` input on
-an individual `<chat-streaming-md>` still wins over both, so a single surface can
-opt out of the application-wide choice.
+## Keep the filename and Copy button
 
-## Copy a code block
+The default view reads `title="route.ts"` after the language on the opening fence. In a replacement, use `codeBlockTitle(node.meta)` from `@threadplane/content/markdown` to read the filename. It becomes available when the closing quote arrives.
 
-Every finished code block has a Copy button in its top-right corner. It appears on hover and keyboard focus, and stays visible on touch screens. It writes the block's source text to the clipboard and reads "Copied" for two seconds. While the block is still streaming, the button is absent.
-
-## Show a code block's title
-
-A fence can name its file after the language: ```` ```ts title="src/app.ts" ```` heads the block with `src/app.ts`, above the code, in the row that holds the Copy button. Single quotes work too. Any other text after the language, such as `{1,3}` or `showLineNumbers`, is not shown; a replacement `'code-block'` view can read it from `node.meta`. The title appears as soon as its closing quote arrives, never half-typed. To draw the same title in a replacement, call `codeBlockTitle(node.meta)` from `@threadplane/content/markdown`.
+Render `<chat-md-code-copy>` only when `node.status` is `'complete'`. Tab to **Copy** and press Enter. The button reads **Copied** for two seconds.
 
 ## Highlight code with Shiki
 
-The library does not bundle a highlighter. Replace the `'code-block'` view with one that highlights once the fence closes, and keep the Copy button with `<chat-md-code-copy>`:
+Install `shiki` in your app. This view keeps the plain text visible until the highlighter finishes. If the language is unknown, the code stays readable.
 
-```typescript
+```typescript title="src/app/shiki-code-block.ts"
 import { Component, ChangeDetectionStrategy, effect, inject, input, signal } from '@angular/core';
 import { DomSanitizer, type SafeHtml } from '@angular/platform-browser';
 import { codeToHtml } from 'shiki';
@@ -255,11 +210,11 @@ export class ShikiCodeBlockComponent {
   constructor() {
     effect((onCleanup) => {
       const node = this.node();
+      this.html.set(null);
       if (node.status !== 'complete') return;
       let live = true;
       onCleanup(() => (live = false));
       codeToHtml(node.text, { lang: node.language || 'text', theme: 'github-light' }).then(
-        // Shiki escapes the code it highlights, so its output is safe to trust.
         (out) => live && this.html.set(this.sanitizer.bypassSecurityTrustHtml(out)),
         () => undefined, // An unknown language keeps the plain block.
       );
@@ -268,15 +223,11 @@ export class ShikiCodeBlockComponent {
 }
 ```
 
-Register it with `overrideViews(cacheplaneMarkdownViews, { 'code-block': ShikiCodeBlockComponent })`, on one surface or app-wide as shown above. Insert only markup your highlighter produced.
+Use `ShikiCodeBlockComponent` in place of `CodeBlock` in the registry above. Pass only the highlighter output to `bypassSecurityTrustHtml`.
 
-## Node-Type Reference
+## Node-type reference
 
-`cacheplaneMarkdownViews` covers every node type emitted by `@cacheplane/partial-markdown`. Use these keys when calling `overrideViews` or `withViews`.
-
-<Callout type="warning" title="Use 'code-block', not 'code'">
-The most common mistake is providing `'code'` as an override key — it does not match anything in the registry. The correct key for fenced code blocks is `'code-block'`.
-</Callout>
+`cacheplaneMarkdownViews` supplies the default registry. The built-in table handles its own cells. The row and cell keys are available for custom renderers.
 
 | Key | Description |
 |-----|-------------|
@@ -307,20 +258,39 @@ The most common mistake is providing `'code'` as an override key — it does not
 | `'table-row'` | Table row (`<tr>`) |
 | `'table-cell'` | Table header or data cell (`<th>` / `<td>`) |
 
-<Callout type="info" title="Table row and cell overrides">
-The built-in `'table'` renderer emits native `<tr>`, `<th>`, and `<td>` elements directly so streamed rows stay attached to the same browser table. Override the `'table'` key when you need to change the built-in table structure. The `'table-row'` and `'table-cell'` keys remain available for custom renderers or direct row/cell rendering, but the default table renderer does not dispatch its child rows through those registry entries.
-</Callout>
+## Render math
 
-## Theming Markdown Components
+Install `katex`, include `katex/dist/katex.min.css` in your global styles and add `provideChatMath(() => import('katex'))` from `@threadplane/angular/chat/math` to your providers. Without a renderer, the expression stays visible as `$…$`.
 
-All built-in markdown view components consume the same `--tplane-chat-*` and `--a2ui-*` CSS custom properties as the rest of the chat UI. No extra tokens are needed — changing the active theme automatically re-styles markdown output. See the [chat theming guide](/docs/angular/chat/guides/theming) for the full token reference.
+## Render sanitized HTML
 
-## Defensive Plain-Text Fallback
+For a standalone HTML fragment, `renderMarkdown` returns a `SafeHtml` value for `[innerHTML]`. It starts loading `marked` on the first call. Until that import resolves, it escapes the text and preserves line breaks. Call it again after loading to get formatted HTML.
 
-`marked` is a required peer dependency for supported `@threadplane/angular/chat` installs:
+```typescript title="src/app/markdown-html.ts"
+import { Component, inject, input } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
+import { renderMarkdown } from '@threadplane/angular/chat';
 
-```bash
-npm install marked
+@Component({
+  selector: 'app-markdown-html',
+  template: `<div [innerHTML]="render(content())"></div>`,
+})
+export class MarkdownHtml {
+  readonly content = input.required<string>();
+  private readonly sanitizer = inject(DomSanitizer);
+  render(source: string) {
+    return renderMarkdown(source, this.sanitizer);
+  }
+}
 ```
 
-If the dynamic `import('marked')` still fails at runtime, `renderMarkdown()` falls back to escaped plain text with line breaks preserved. Treat that fallback as a resilience path, not as the recommended installation mode; the built-in chat experience expects `marked` to be present for rich markdown.
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Theming" href="/docs/angular/chat/guides/theming">
+    Set the text, link and surface colors.
+  </Card>
+  <Card title="Streaming" href="/docs/angular/chat/guides/streaming">
+    Step through an answer one chunk at a time.
+  </Card>
+</CardGroup>

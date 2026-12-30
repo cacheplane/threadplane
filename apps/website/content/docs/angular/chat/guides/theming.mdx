@@ -1,66 +1,169 @@
 ---
-description: How the theming example swaps --tplane-chat-* custom properties at runtime, where the token defaults come from, and how to override them in your app.
+description: Switch palettes in a live Angular chat, scope the colors to one conversation and map your design tokens to the chat components.
 ---
 
-# Theming
+# Theme an Angular chat
 
-Angular components use `--tplane-chat-*` custom properties. The [React theming guide](/docs/react/chat/guides/theming) shows how to share colors and override them in one chat.
+Type **Where is the platform?** Switch to **Dark** before you send it. Your draft stays put.
 
-`@threadplane/angular/chat` styles every component with CSS custom properties. Colors, radii, fonts, spacing, and z-index layers all come from variables prefixed with `--tplane-chat-`, so matching an existing design system is a matter of setting those variables rather than writing component styles. The running example puts a theme picker beside a live conversation, so every token this page names is one click away from changing in front of you.
+<ChatGuideDemo>
 
-## What the demo does
+<div data-view="light">
 
-The Run tab shows a conversation on the left and a Theme Picker panel on the right. The panel lists four presets — Dark, Light, Ocean, and Forest — above the eight CSS variables those presets set, and the agent behind the conversation is an aviation assistant whose mock dataset covers ten United States airports and four airlines.
+```css title="src/styles.css"
+.trip-chat[data-palette="light"] {
+  --tplane-chat-bg: #ffffff;
+  --tplane-chat-surface: #ffffff;
+  --tplane-chat-surface-alt: #f4f6f9;
+  --tplane-chat-text: #15253e;
+  --tplane-chat-text-muted: #536479;
+  --tplane-chat-separator: #cdd5df;
+  --tplane-chat-primary: #15253e;
+  --tplane-chat-on-primary: #ffffff;
+  --tplane-chat-focus-ring: #3466a1;
+  --ds-text-primary: var(--tplane-chat-text);
+}
+```
 
-Ask it something like which airlines fly out of SFO, then click through the presets while the answer is on screen. The message bubbles, the input pill, and the panel itself all change together, because the panel is styled from the same variables as the chat components.
+The user bubble pairs `primary` with `on-primary`. The composer uses `surface` and `separator`.
 
-## How it is built
+</div>
 
-Three files carry the example: the graph that answers the question, the provider that points Angular at it, and the component that owns the presets and applies them.
+<div data-view="dark">
 
-### The conversation graph
+```css title="src/styles.css"
+.trip-chat[data-palette="dark"] {
+  --tplane-chat-bg: #101827;
+  --tplane-chat-surface: #1c283c;
+  --tplane-chat-surface-alt: #25334a;
+  --tplane-chat-text: #f3f7ff;
+  --tplane-chat-text-muted: #bdcbe0;
+  --tplane-chat-separator: #495971;
+  --tplane-chat-primary: #b3d7ff;
+  --tplane-chat-on-primary: #102440;
+  --tplane-chat-focus-ring: #99ccff;
+  --ds-text-primary: var(--tplane-chat-text);
+}
+```
 
-The backend is deliberately plain, because the subject of the example is the frontend. `generate` reads the capability's prompt file, prepends it as a system message, and awaits the model; `generate_title` runs after it and writes a short thread title back through the LangGraph SDK.
+Send the question. Switch to **Ocean** while the scripted answer streams.
 
-<ExampleCode file="graph.py" region="theming-graph" title="graph.py — the conversation graph" />
+</div>
 
-The compiled graph is exported as `graph`, which is the symbol `langgraph.json` points at.
+<div data-view="ocean">
 
-### The application configuration
+```css title="src/styles.css"
+.trip-chat[data-palette="ocean"] {
+  --tplane-chat-bg: #edf9f7;
+  --tplane-chat-surface: #ffffff;
+  --tplane-chat-surface-alt: #d7f0ed;
+  --tplane-chat-text: #0d343a;
+  --tplane-chat-text-muted: #3c6269;
+  --tplane-chat-separator: #94c8c3;
+  --tplane-chat-primary: #006461;
+  --tplane-chat-on-primary: #ffffff;
+  --tplane-chat-focus-ring: #00746f;
+  --ds-text-primary: var(--tplane-chat-text);
+}
+```
 
-`provideAgent()` from `@threadplane/angular` provides the agent for the whole application, and it is the only provider the chat components require. Its `createSession` factory returns a LangGraph session for the thread the agent asks for. This example resolves its connection details at runtime from the host that serves the demo, which is why the config is itself a factory that reads them rather than hard-coding them. There is no theme provider at all: theming is CSS, not configuration.
+Tab to the input. The focus ring uses the same palette as the conversation.
+
+</div>
+
+</ChatGuideDemo>
+
+## Style one conversation
+
+Copy the CSS for each palette above into `src/styles.css`. Bind `data-palette` to your theme selection. The variables cascade to the messages and composer inside this section.
+
+```typescript {9-11} title="src/app/trip-chat.ts"
+import { Component, input } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-trip-chat',
+  imports: [ChatComponent],
+  template: `
+    <section class="trip-chat" [attr.data-palette]="palette()">
+      <chat [agent]="agent" />
+    </section>
+  `,
+})
+export class TripChat {
+  readonly agent = injectAgent();
+  readonly palette = input<'light' | 'dark' | 'ocean'>('light');
+}
+```
+
+## Light and dark mode
+
+The built-in palette follows `prefers-color-scheme`. Set `data-theme` or `data-threadplane-chat-theme` on a wrapper to choose a palette explicitly.
+
+```html title="trip-chat.html"
+<section data-threadplane-chat-theme="dark">
+  <chat [agent]="agent" />
+</section>
+```
+
+## Switch themes during a reply
+
+Open **Run** and ask **Compare a 2h nonstop and a 3h 20m connection.** Choose **Theme** and switch between Dark, Light, Ocean and Forest as the reply streams. Type a follow-up and change the palette again. Your draft stays in the composer.
+
+<ChatGuideFigure example="palette" />
+
+`setTheme` writes each token to `document.documentElement`, so the picker and the conversation change together. To limit the change to one chat, write them onto its wrapper instead.
+
+<ExampleCode file="theming.component.ts" region="apply-theme" title="theming.component.ts · setTheme" />
+
+<details className="chat-starter">
+<summary>See the four presets and the picker</summary>
+
+<ExampleCode file="theming.component.ts" region="theme-presets" title="theming.component.ts · presets" />
+<ExampleCode file="theming.component.ts" region="theme-picker" title="theming.component.ts · picker" />
+
+</details>
+
+<details className="chat-starter">
+<summary>Connect the aviation assistant</summary>
+
+`provideAgent` creates the LangGraph session. Switching palettes leaves that session open.
 
 <ExampleCode file="app.config.ts" />
+<ExampleCode file="graph.py" region="theming-graph" title="graph.py" />
 
-Your own application does not need the factory: pass `apiUrl` and `assistantId` directly, where `assistantId` is the graph name declared in `langgraph.json`, which is `c-theming` for this example.
+</details>
 
-### The theme presets
+## Bridging your design system
 
-A preset is nothing more than a map of custom property names to values. These four override eight of the color tokens and leave every other token at its default, which is the normal shape of a theme: change what the brand cares about, inherit the rest.
+Map your design tokens where you set the palette. [React chat](/docs/react/chat/guides/theming) also reads `--tplane-chat-*` variables.
 
-<ExampleCode file="theming.component.ts" region="theme-presets" title="theming.component.ts — the four presets" />
+```css title="src/styles.css"
+:root {
+  --ds-canvas: #ffffff;
+  --ds-surface: #f8fafc;
+  --ds-border: #e2e8f0;
+  --ds-text-primary: #0f172a;
+  --ds-text-muted: #64748b;
+  --ds-accent: #2563eb;
+  --ds-font-sans: Inter, system-ui, sans-serif;
 
-### The chat surface and the picker
-
-`<chat>` is bound to the agent and projected into the layout's main slot. The sidebar beside it renders one button per preset and marks the active one, and the component's own styles read `--tplane-chat-surface-alt`, `--tplane-chat-separator`, `--tplane-chat-primary`, and `--tplane-chat-on-primary`, which is why the buttons restyle themselves along with the conversation.
-
-<ExampleCode file="theming.component.ts" region="theme-picker" title="theming.component.ts — the layout and the picker" />
-
-### Applying a preset
-
-`setTheme` writes each entry of the preset onto `document.documentElement` as an inline style. Inline styles beat every stylesheet rule, so a preset applied this way overrides both the library defaults and anything set in your own global CSS.
-
-<ExampleCode file="theming.component.ts" region="apply-theme" title="theming.component.ts — applying a preset at runtime" />
-
-<Callout type="info" title="Runtime switching is optional">
-Setting the properties in a static stylesheet is enough for a fixed theme. The example writes them from TypeScript only because the picker changes them after load.
-</Callout>
+  --tplane-chat-bg: var(--ds-canvas);
+  --tplane-chat-surface: var(--ds-surface);
+  --tplane-chat-surface-alt: var(--ds-surface);
+  --tplane-chat-separator: var(--ds-border);
+  --tplane-chat-text: var(--ds-text-primary);
+  --tplane-chat-text-muted: var(--ds-text-muted);
+  --tplane-chat-primary: var(--ds-accent);
+  --tplane-chat-on-primary: #fff;
+  --tplane-chat-font-family: var(--ds-font-sans);
+}
+```
 
 ## Where the token defaults come from
 
-You do not import a stylesheet to get the defaults. The stylesheet is appended when the chat styles module first evaluates: a single `<style id="tplane-chat-root-tokens">` element goes onto `<head>` with every default token declared on `:root`, and the injection is idempotent and skipped during server-side rendering. The top-level compositions repeat the call from their constructors as a fallback for bundlers that strip the module side effect.
-
-That block is wrapped in `@layer tplane-chat`. Unlayered CSS beats layered CSS in the cascade, so a plain `:root { --tplane-chat-primary: … }` rule in your own stylesheet wins over the library defaults no matter which file the browser loads first, and no matter how specific the library rule is.
+Chat adds the default tokens to `:root` inside `@layer tplane-chat` in the browser. An unlayered rule in your stylesheet overrides those defaults. Set it on `:root` for all conversations or on a wrapper for just one.
 
 ## Token reference
 
@@ -79,16 +182,16 @@ That block is wrapped in `@layer tplane-chat`. Unlayered CSS beats layered CSS i
 | `--tplane-chat-muted` | `rgb(200, 200, 200)` | `rgb(60, 60, 60)` | Quiet borders, such as suggestion chips |
 | `--tplane-chat-error-bg` | `#fef2f2` | `rgb(45, 21, 21)` | Error background |
 | `--tplane-chat-error-border` | `#fecaca` | `#dc2626` | Error border |
-| `--tplane-chat-error-text` | `#b91c1c` | `#fca5a5` | Error text; the light value meets 4.5:1 on the error background |
+| `--tplane-chat-error-text` | `#b91c1c` | `#fca5a5` | Error text |
 | `--tplane-chat-destructive` | `#dc2626` | `#ef4444` | Destructive confirm button |
 | `--tplane-chat-on-destructive` | `#ffffff` | `rgb(28, 28, 28)` | Text on a destructive button |
 | `--tplane-chat-warning-bg` | `#fffbeb` | `rgb(45, 35, 21)` | Warning background |
 | `--tplane-chat-warning-text` | `#b45309` | `#fbbf24` | Warning text |
-| `--tplane-chat-warning-border` | `#fde68a` | `#92400e` | Warning border; declared for the upcoming status panels, no component reads it yet |
+| `--tplane-chat-warning-border` | `#fde68a` | `#92400e` | Warning border |
 | `--tplane-chat-success` | `#16a34a` | `#4ade80` | Success icons and indicators |
-| `--tplane-chat-success-bg` | `#f0fdf4` | `rgb(20, 45, 28)` | Success background; declared for the upcoming status panels, no component reads it yet |
-| `--tplane-chat-success-border` | `#bbf7d0` | `#166534` | Success border; declared for the upcoming status panels, no component reads it yet |
-| `--tplane-chat-success-text` | `#15803d` | `#4ade80` | Small success text, such as the `complete` status pill; darker than `--tplane-chat-success` so it meets 4.5:1 contrast |
+| `--tplane-chat-success-bg` | `#f0fdf4` | `rgb(20, 45, 28)` | Success background |
+| `--tplane-chat-success-border` | `#bbf7d0` | `#166534` | Success border |
+| `--tplane-chat-success-text` | `#15803d` | `#4ade80` | Small success text, such as the `complete` status pill |
 
 ### Focus, elevation, scrim and motion
 
@@ -98,7 +201,7 @@ That block is wrapped in `@layer tplane-chat`. Unlayered CSS beats layered CSS i
 | `--tplane-chat-elevation-float` | `0 1px 2px rgb(0 0 0 / .04), 0 6px 16px rgb(0 0 0 / .08)` | `0 1px 2px rgb(0 0 0 / .4), 0 8px 24px rgb(0 0 0 / .5)` | Shadow for floating UI only: dialogs, the approval card, the popup window and launcher, the sidenav drawer, the sidebar panel, menus, the select dropdown, the history palette, the citation preview, the scroll-to-bottom button and the debug dock |
 | `--tplane-chat-scrim` | `rgb(0 0 0 / .32)` | `rgb(0 0 0 / .6)` | Backdrop behind dialogs, the history palette and the sidenav drawer |
 
-`--tplane-chat-shadow-sm`, `--tplane-chat-shadow-md` and `--tplane-chat-shadow-lg` remain declared as aliases of `--tplane-chat-elevation-float` in both themes, so consumer CSS that reads them keeps resolving. Chat components read `--tplane-chat-elevation-float`, not these names. To change component shadows, override `--tplane-chat-elevation-float`; it changes every floating surface at once.
+Set `--tplane-chat-elevation-float` to change the shadow on every floating surface. The older `--tplane-chat-shadow-sm`, `--tplane-chat-shadow-md` and `--tplane-chat-shadow-lg` tokens still resolve to that value.
 
 | Token | Default | Purpose |
 |---|---|---|
@@ -113,7 +216,7 @@ Under `prefers-reduced-motion: reduce` the library shortens animations and trans
 | Token | Default | Purpose |
 |---|---|---|
 | `--tplane-chat-radius-bubble` | `15px` | User message bubble and suggestion chips |
-| `--tplane-chat-radius-input` | `20px` | Declared for consumers; no chat component reads it today |
+| `--tplane-chat-radius-input` | `20px` | Declared for consumers |
 | `--tplane-chat-radius-card` | `8px` | Tool call cards, citations, generative UI surfaces |
 | `--tplane-chat-radius-button` | `8px` | Buttons in panels and lists |
 | `--tplane-chat-radius-sm` | `4px` | Inline code, source icons, task-list checkboxes |
@@ -138,76 +241,13 @@ Under `prefers-reduced-motion: reduce` the library shortens animations and trans
 | `--tplane-chat-line-height` | `1.6` | Assistant text |
 | `--tplane-chat-line-height-tight` | `1.5` | User bubble |
 
-Three further families are declared alongside these and follow the same override rule: `--tplane-chat-citation-*` for citation markers and the sources panel, `--tplane-chat-z-*` for the named layers (overlay content, drawer, modal, menu, confirm dialog, sidenav, overlay container, A2UI modal and the debug pill and panel, each with a scrim token where it has a backdrop), and `--a2ui-*` for generative UI surfaces rendered inside the conversation. Four ready-made presets ship as `@threadplane/angular/chat/themes/{default,material}-{light,dark}.css` and set only `--a2ui-*` values; see [the A2UI overview](/docs/angular/chat/a2ui/overview) for what those surfaces render.
+Use `--tplane-chat-citation-*` for citations and the sources panel. The `--tplane-chat-z-*` tokens control stacking for overlays, drawers, menus, dialogs and their scrims.
 
-## Light and dark mode
-
-Tokens hold their light values by default. Dark values are applied under `@media (prefers-color-scheme: dark)`, and two attribute pairs override that preference:
-
-- `[data-theme="dark"]` or `[data-threadplane-chat-theme="dark"]` forces the dark values.
-- `[data-theme="light"]` or `[data-threadplane-chat-theme="light"]` forces the light values.
-
-Both attribute rules are declared after the media query, so an explicit attribute always wins over the system preference. Set the attribute on `<html>`, on `<body>`, or on any element that wraps the chat components — custom properties inherit, so everything below the attribute picks up the palette.
-
-```html
-<html data-theme="dark">
-```
-
-## Overriding tokens in your own application
-
-Set the variables you care about on `:root` in a global stylesheet. Unlayered rules beat the library defaults, so no `!important` and no import order juggling are needed.
-
-```css
-/* src/styles.css */
-:root {
-  --tplane-chat-primary: #2563eb;
-  --tplane-chat-on-primary: #ffffff;
-  --tplane-chat-radius-bubble: 12px;
-  --tplane-chat-max-width: 56rem;
-}
-```
-
-Scope the same declarations to a wrapper element when only part of the application should use the palette, and the components inside that wrapper inherit it.
-
-```css
-.marketing-chat {
-  --tplane-chat-primary: #0abde3;
-  --tplane-chat-on-primary: #07111f;
-}
-```
-
-## Bridging your design system
-
-If your application already has design tokens, keep those as the source of truth and map them into the chat variables. This gives you one stable control surface without coupling chat internals to your own namespace, and it is exactly what the example applications do in their shared layout stylesheet.
-
-```css
-:root {
-  /* Application-owned design tokens */
-  --ds-canvas: #ffffff;
-  --ds-surface: #f8fafc;
-  --ds-border: #e2e8f0;
-  --ds-text-primary: #0f172a;
-  --ds-text-muted: #64748b;
-  --ds-accent: #2563eb;
-  --ds-font-sans: Inter, system-ui, sans-serif;
-
-  /* Chat-owned public API */
-  --tplane-chat-bg: var(--ds-canvas);
-  --tplane-chat-surface: var(--ds-surface);
-  --tplane-chat-surface-alt: var(--ds-surface);
-  --tplane-chat-separator: var(--ds-border);
-  --tplane-chat-text: var(--ds-text-primary);
-  --tplane-chat-text-muted: var(--ds-text-muted);
-  --tplane-chat-primary: var(--ds-accent);
-  --tplane-chat-font-family: var(--ds-font-sans);
-}
-```
-
-The chat names describe component semantics, such as `primary`, `surface-alt`, `separator`, and `radius-bubble`, while your own tokens stay product-wide and evolve independently.
+Generative UI surfaces read `--a2ui-*` tokens. The four presets at `@threadplane/angular/chat/themes/{default,material}-{light,dark}.css` set only those tokens. See the [A2UI overview](/docs/angular/chat/a2ui/overview).
 
 ## Migrating from `--chat-*` tokens
 
-Custom properties written against the earlier `--chat-*` names are inert. Rename them:
+Replace any remaining `--chat-*` names in your stylesheet.
 
 | Old token | New token |
 |---|---|
@@ -225,23 +265,13 @@ Custom properties written against the earlier `--chat-*` names are inert. Rename
 | `--chat-warning-text` | `--tplane-chat-warning-text` |
 | `--chat-success` | `--tplane-chat-success` |
 
-<Callout type="warning" title="There are no style constants to import">
-`@threadplane/angular/chat` exports no theme or markdown style strings. `CHAT_THEME_STYLES` does not exist, and `CHAT_MARKDOWN_STYLES` is an internal constant that is deliberately not part of the public API. Theming is done through the custom properties above; custom markdown rendering uses `<chat-streaming-md>` or your own host styles around the exported `renderMarkdown()`.
-</Callout>
-
-## What's Next
+## What’s next?
 
 <CardGroup cols={2}>
-  <Card title="Chat" href="/docs/angular/chat/components/chat">
-    The composition the example mounts, and the slots it projects.
+  <Card title="Markdown rendering" href="/docs/angular/chat/guides/markdown">
+    Customize the code blocks and tables in an answer.
   </Card>
-  <Card title="ChatInputComponent" href="/docs/angular/chat/components/chat-input">
-    The input pill, and the exact variables it reads.
-  </Card>
-  <Card title="Layout modes" href="/docs/angular/chat/guides/layout-modes">
-    Inline, popup, and sidebar surfaces for the same conversation.
-  </Card>
-  <Card title="A2UI" href="/docs/angular/chat/a2ui/overview">
-    Generative UI surfaces rendered inside the conversation, and the `--a2ui-*` tokens that theme them.
+  <Card title="Chat input" href="/docs/angular/chat/components/chat-input">
+    See which tokens control the composer.
   </Card>
 </CardGroup>

@@ -1,198 +1,188 @@
 ---
-description: The structured AgentError on the agent error signal — its failure kinds, the retryable and recovery fields, the chat-error UI, and classifying failures.
+title: Error handling
+description: Recover a dropped connection in Angular chat. Try a status check, retry a request that never left the browser and handle an unconfirmed booking.
 ---
 
-# Error Handling
+# Error handling in Angular chat
 
-When a run fails, the agent's `error` signal holds a structured `AgentError` instead of a bare `Error`. It carries a machine-readable failure `kind`, a display `message`, a `retryable` flag, and an optional HTTP `status` — so you can render cause-specific copy and decide whether to offer a retry. A description of what was thrown is published beside it, on `errorDiagnostic`, for logs and telemetry. An `interrupted` error carries two more fields, `recovery` and `detail`, which say which action the session can justify offering.
+The connection dropped while you were booking a room. Choose **Check status** to find out whether the hotel received your request.
 
-<Callout type="info" title="Zero-config by default">
-  `<chat>` already renders the built-in `<chat-error>` primitive, which shows legible per-kind copy and the one action the error supports — a **Retry response** button, a **Check status** button, or neither. You only need this guide when you want custom error UI.
-</Callout>
+<ChatGuideDemo>
 
-## The `AgentError` shape
+<div data-view="check">
 
-`agent.error()` returns an `AgentError | undefined`. `AgentError` is a plain, frozen object from `@threadplane/core`, re-exported by `@threadplane/angular/chat`. It is not an `Error` instance, so read `.message` and do not test it with `instanceof Error`:
+```ts {14,17-18} title="booking.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
 
-```typescript
-import type { AgentError, AgentErrorKind, AgentRecovery } from '@threadplane/angular/chat';
-
-interface AgentError {
-  readonly kind: AgentErrorKind;   // 'connection' | 'auth' | 'server' | 'interrupted' | 'aborted'
-  readonly message: string;        // display text
-  readonly retryable: boolean;     // could retrying the same request plausibly succeed?
-  readonly status?: number;        // HTTP status, when the failure came from a response
-  readonly recovery?: AgentRecovery; // 'retry' | 'check' | 'none'
-  readonly detail?: string;        // a second sentence to show under the message
-}
+export const createSession = async () =>
+  createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Book a room in Porto.' },
+    ],
+    status: 'error',
+    error: {
+      kind: 'interrupted',
+      message: 'Connection lost.',
+      detail: 'The hotel may have received your booking.',
+      recovery: 'check',
+      retryable: false,
+    },
+    onCheckStatus(fake) {
+      fake.setError(undefined);
+      fake.push({
+        role: 'assistant',
+        content: 'Already booked. Confirmation P417.',
+      });
+    },
+  }).session;
 ```
 
-`agent.status()` is `'error'` exactly while `agent.error()` holds a value. The thrown value itself is never kept in the snapshot. `agent.errorDiagnostic()` describes it as plain data (`name`, `message`, `stack`, `code`, `status`, further `data`, and a nested `cause`) when the session read one; it is for logs and debug views, never for display.
+The hotel returns confirmation **P417**. The traveler gets the existing reservation without booking another room.
 
-### Failure kinds
+</div>
 
-| `kind` | Cause | `retryable` |
-|---|---|---|
-| `connection` | Offline / DNS / connection refused / `fetch` failed | when `recovery` is `retry` |
-| `auth` | `401` / `403` — credentials or API key are wrong | `false` |
-| `server` | The backend answered with an error: a `5xx`, a non-auth `4xx` like `400`/`404`/`429`, or a failure it reported on the stream | varies |
-| `interrupted` | The stream closed mid-response after a run had started | only when `recovery` is `retry` |
-| `aborted` | A request the caller cancelled. Pressing stop settles the run with the `'aborted'` outcome and leaves `error()` empty | `false` |
+<div data-view="retry">
 
-The `retryable` flag is the value to branch on for UI. An HTTP status alone never makes an error retryable: a `5xx` means the backend received the request, and it may already have done the work. A `server` error is retryable only when the session knows that sending again cannot repeat anything. On AG-UI, that is a run the backend ended with its own `RUN_ERROR` event. On LangGraph, that is a failure creating the thread, before any run started. Any other `server` error is not retryable. On LangGraph it reports `recovery: 'check'` instead, so `<chat-error>` offers **Check status**; on AG-UI it reports `recovery: 'none'`. `auth` and `aborted` errors are never retryable. A `connection` error is retryable when the session can prove the request never reached the server, and it then reports `recovery: 'retry'`; when it cannot prove that, sending again could repeat work, so the error is not retryable. An `interrupted` error is retryable only when its `recovery` is `retry`, because replaying a request the server may already have received could duplicate a tool call or a booking.
+```ts {13-14,16} title="booking.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
 
-## Recovering from an interruption
-
-A stream that closes without terminal evidence settles as `interrupted` rather than as a completed turn. Partial content and approval state are preserved in every case; what differs is the action the session can prove is safe, which it reports on `recovery`.
-
-| `recovery` | The session knows | `retryable` | What to render |
-|---|---|---|---|
-| `retry` | The request was never dispatched, so re-running it cannot duplicate server-side work | `true` | A **Retry response** button calling `agent.retry?.()` |
-| `check` | The outcome is uncertain, and the backend supports a read-only status check | `false` | A **Check status** button calling `agent.checkStatus?.()` |
-| `none` | The outcome is uncertain and nothing can verify it | `false` | The `detail` sentence, and no action |
-
-`detail` is set whenever `recovery` is `check` or `none`, and reads as a continuation of `message`. Show both: it is the only thing left to say when the outcome cannot be confirmed, or when the agent exposes no `checkStatus` to offer.
-
-`checkStatus()` is the optional read-only reconciliation command of a session. It asks the backend what happened; it never resubmits the request and never appends a message. Its answer arrives on the signals rather than in the return value — a run the backend reports as finished clears `error` and returns `status` to idle, and any messages it committed appear on `messages`. An outcome that stays unknown leaves the error in place, so the control can be offered again. A session has the command only when its transport can answer, and `agent.checkStatus` is `undefined` otherwise, so feature-detect it before rendering the button.
-
-Connections that stay open but stop producing events are a different problem. They need timeout rules of your own; nothing here classifies them.
-
-## Reading the error
-
-```typescript
-const err = agent.error();          // AgentError | undefined
-if (err) {
-  console.warn(err.message);        // legible, per-kind copy
-  if (err.kind === 'auth') showApiKeyHelp();
-  if (err.recovery === 'check' && agent.checkStatus) showCheckStatusButton();
-  else if (err.retryable && agent.retry) showRetryButton();   // → agent.retry()
-}
+export const createSession = async () =>
+  createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Book a room in Porto.' },
+    ],
+    status: 'error',
+    error: {
+      kind: 'connection',
+      message: 'Booking request never sent.',
+      recovery: 'retry',
+      retryable: true,
+    },
+    onRetry(fake) {
+      fake.push({
+        role: 'assistant',
+        content: 'Room booked. Confirmation P417.',
+      });
+    },
+  }).session;
 ```
 
-`agent.retry()` sends the last failed submission again without appending a second user message, and resolves with the re-run's outcome. It resolves `'aborted'` without sending while a request runs or when nothing failed, and it rejects for an error whose `recovery` is not `'retry'`. `retry` is an optional command: `agent.retry` is `undefined` on a session that cannot retry.
+Choose **Retry response**. The session retries the failed operation. Your question appears just once.
 
-## The built-in error UI
+</div>
 
-`<chat>` auto-renders `<chat-error>`, which reads the agent's error and shows the message plus at most one action:
+<div data-view="none">
 
-```html
-<!-- Rendered automatically inside <chat>; use it standalone to place your own -->
-<chat-error [agent]="chatRef" />
+```ts {13-15} title="booking.ts"
+import { createFakeAgentSession }
+  from '@threadplane/core/testing';
+
+export const createSession = async () =>
+  createFakeAgentSession({
+    messages: [
+      { role: 'user', content: 'Book a room in Porto.' },
+    ],
+    status: 'error',
+    error: {
+      kind: 'interrupted',
+      message: 'Booking unconfirmed.',
+      detail: 'Call the hotel before you book again.',
+      recovery: 'none',
+      retryable: false,
+    },
+  }).session;
 ```
 
-It renders a **Check status** button when `recovery` is `check` and the bound agent exposes `checkStatus`, a **Retry response** button when the error is retryable and the agent exposes `retry`, and otherwise the message alone. Both buttons call the bound agent's command for you, and `detail` is rendered under the message whenever it is set. Set `[retryHidden]="true"` to hide the generic Retry when you offer a narrower retry elsewhere. For non-retryable failures (e.g. `auth`), no button is shown — retrying the same bad credential would just fail again.
+The hotel has no status endpoint. Use `detail` to tell the traveler how to verify the reservation.
 
-## Custom error UI
+</div>
 
-Read `agent.error()` directly to render your own surface. The session has already written `err.message` for the failure; override it by mapping `error.kind` to your own strings where you want different copy:
+</ChatGuideDemo>
 
-```typescript
+## When should I retry?
+
+Each example starts with a [local session](/docs/angular/chat/getting-started/try-without-a-backend). The adapter decides which recovery to offer. A dropped connection or a 500 response alone cannot tell you if the hotel received the booking.
+
+| What the adapter knows | Recovery | Chat action |
+| --- | --- | --- |
+| The server may have accepted the request and can look it up. | `check` | **Check status** calls `checkStatus()`. |
+| The request never left the browser. | `retry` | **Retry response** calls `retry()` when `retryable` is true. |
+| There is no way to verify the result. | `none` | Show the message and detail. |
+
+If the check is inconclusive, keep the error visible. Offer a retry only when the server confirms it is safe. Calling `submit` again adds a second user message and can repeat work the server already did.
+
+### What about server errors?
+
+- **LangGraph** can retry a server error while creating the thread because the run has yet to start. A server error starting the run or arriving on the stream calls for `recovery: 'check'`.
+- **AG-UI** can retry when the backend ends the run with `RUN_ERROR`. An HTTP server error alone leaves recovery at `none`.
+
+## Show the error
+
+Save one of the examples above as `src/app/booking.ts`. In the [Angular quickstart](/docs/angular/chat/getting-started/quickstart#connect-the-chat), import `createSession` from `'./booking'` in `app.ts`. Replace the LangGraph provider with `provideAgent({ createSession })`. [Chat](/docs/angular/chat/components/chat) renders `chat-error` automatically.
+
+When you assemble the UI from primitives, place `chat-error` next to the composer. It reads `agent.error()` and calls the matching command. Set `[retryHidden]="true"` if you already provide a more specific retry.
+
+```ts {7-8} title="booking-alert.component.ts"
 import { Component } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
-import type { AgentErrorKind } from '@threadplane/angular/chat';
-
-const COPY: Partial<Record<AgentErrorKind, string>> = {
-  auth: 'Your API key looks wrong — update it in Settings.',
-};
+import { ChatErrorComponent } from '@threadplane/angular/chat';
 
 @Component({
-  selector: 'app-chat',
-  template: `
-    @if (agent.error(); as err) {
-      <div role="alert" class="my-error">
-        <span>{{ COPY[err.kind] ?? err.message }}</span>
-        @if (err.detail) {
-          <span>{{ err.detail }}</span>
-        }
-        @if (err.recovery === 'check' && agent.checkStatus) {
-          <button (click)="agent.checkStatus()">Check status</button>
-        } @else if (err.retryable && agent.retry) {
-          <button (click)="agent.retry()">Try again</button>
-        }
-      </div>
-    }
-  `,
+  selector: 'app-booking-alert',
+  imports: [ChatErrorComponent],
+  template: `<chat-error [agent]="agent" />`,
 })
-export class AppChatComponent {
+export class BookingAlertComponent {
   readonly agent = injectAgent();
-  protected readonly COPY = COPY;
 }
 ```
 
-Leave `interrupted` out of your own table: the session has already set `err.message` and `err.detail` to the copy that matches the recovery it chose, and replacing them can promise an action the error does not support.
+## How did the attempt end?
 
-`extractErrorMessage(value)` is also exported for coercing any unknown error value into a readable string when you render an error outside `<chat-error>`.
+A fulfilled `agent.submit()` returns a `CompleteOutcome`. Handle a rejected promise separately. For a finished reply, read `message.delivery.outcome` after checking `message.delivery.phase === 'complete'`.
+
+| Outcome | What to do |
+| --- | --- |
+| `success` | Show the answer. Use a booking confirmation to verify the reservation. |
+| `error` | Read `agent.error()` for the classified failure. |
+| `interrupted` | Keep partial text and check the recovery action before resending. |
+| `aborted` | Keep any partial text. Pressing Stop is a cancellation. |
+| `paused` | Check for [interrupts](/docs/angular/chat/components/chat-interrupt-panel) that need an answer. |
 
 ## Classifying errors in a custom backend
 
-The LangGraph and AG-UI sessions classify raw failures themselves before they publish `error`. If you write a [custom session](/docs/angular/chat/guides/writing-an-adapter), classification is yours: decide the `kind`, the display `message` and whether a retry is safe, then publish the plain object in your snapshot with `status: 'error'`. `@threadplane/core` supplies two helpers for the rest:
+LangGraph and AG-UI classify their own failures. In a [custom adapter](/docs/angular/chat/guides/writing-an-adapter), choose the kind, message and recovery before you publish the snapshot with `status: 'error'`.
 
-```typescript
-import { projectAgentError, projectErrorDiagnostic } from '@threadplane/core';
+```ts title="booking-error.ts"
+import { projectAgentError, projectErrorDiagnostic }
+  from '@threadplane/core';
 
-try {
-  await runMyBackend();
-} catch (raw) {
-  publish({
-    status: 'error',
-    // Copies the display fields into a frozen object with no prototype or cause.
+export function bookingFailure(cause: unknown) {
+  return {
+    status: 'error' as const,
     error: projectAgentError({
-      kind: 'server',
-      message: 'The agent could not answer.',
+      kind: 'interrupted',
+      message: 'Booking unconfirmed.',
+      detail: 'Call the hotel before you book again.',
+      recovery: 'none',
       retryable: false,
     }),
-    // Describes any thrown value as plain data for logs and debug views.
-    errorDiagnostic: projectErrorDiagnostic(raw),
-  });
+    errorDiagnostic: projectErrorDiagnostic(cause),
+  };
 }
 ```
 
-`projectAgentError()` does not classify: it copies fields you have already chosen. A user-requested stop is not an error. Resolve the command with the `'aborted'` outcome and return `status` to idle rather than publishing one.
+`projectAgentError` copies the display fields. Use `auth` for access failures, `connection` for transport failures, `server` for backend errors and `interrupted` when a stream ends without a final result. A user stopping a run normally returns the session to `idle` without an error.
 
-## API reference
+Keep `errorDiagnostic` out of the alert. It can contain stack traces, nested causes and private request data.
 
-```typescript
-import {
-  type AgentError,
-  type AgentErrorDiagnostic,
-  type AgentErrorKind,
-  type AgentRecovery,
-  ChatErrorComponent,
-  extractErrorMessage,
-} from '@threadplane/angular/chat';
-import { projectAgentError, projectErrorDiagnostic } from '@threadplane/core';
-```
-
-| Export | Purpose |
-|---|---|
-| `AgentError` | Structured error object on `agent.error()` (`kind`, `message`, `retryable`, `status?`, `recovery?`, `detail?`) |
-| `AgentErrorDiagnostic` | Plain description of what was thrown, on `agent.errorDiagnostic()` |
-| `AgentErrorKind` | Union of the five failure classes |
-| `AgentRecovery` | Union of the three recovery actions: `retry`, `check`, `none` |
-| `projectAgentError(error)` | Copy an already classified failure into a frozen `AgentError` |
-| `projectErrorDiagnostic(raw)` | Describe any thrown value as an `AgentErrorDiagnostic` |
-| `ChatErrorComponent` | The `<chat-error>` primitive (message, optional detail, and at most one action) |
-| `extractErrorMessage(value)` | Coerce any error value into a readable string |
-
-## What's next
-
-<CardGroup cols={3}>
-  <Card
-    title="Writing an Adapter"
-    href="/docs/angular/chat/guides/writing-an-adapter"
-  >
-    Publish classified failures from a custom session.
+<CardGroup cols={2}>
+  <Card title="Reconnect to a run" href="/docs/angular/langgraph/guides/durable-execution">
+    Find out what happened while you were offline.
   </Card>
-  <Card
-    title="Lifecycle Signals"
-    href="/docs/angular/chat/guides/lifecycle"
-  >
-    Per-instance signals for debugging, loading, and error states.
-  </Card>
-  <Card
-    title="Theming"
-    href="/docs/angular/chat/guides/theming"
-  >
-    Style the error surface with chat theme variables.
+  <Card title="Test a failed request" href="/docs/angular/ag-ui/guides/testing">
+    Choose the order of events without calling a model.
   </Card>
 </CardGroup>

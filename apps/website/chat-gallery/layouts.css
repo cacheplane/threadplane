@@ -1,0 +1,164 @@
+:root {
+  color-scheme: light;
+  font: 16px/1.5 var(--ds-font-sans);
+  color: #15253e;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#app,
+.layout-threads,
+.tp-chat-sidebar-layout,
+.tp-chat-sidebar-layout__page,
+.layout-itinerary,
+.layout-conversation {
+  margin: 0;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+body {
+  overflow: hidden;
+}
+#app {
+  --tp-chat-color-scheme: light;
+  --tplane-chat-internal-scheme: light;
+  --tplane-chat-font-family: var(--ds-font-sans);
+  --tplane-chat-text: #15253e;
+  --tplane-chat-text-muted: #54627a;
+  --tplane-chat-primary: #15253e;
+  --tplane-chat-on-primary: white;
+  --tplane-chat-bg: white;
+  --tplane-chat-surface: white;
+  --tplane-chat-surface-alt: #f4f6fa;
+  --tplane-chat-separator: #dce2eb;
+  --tplane-chat-focus-ring: #345f9d;
+  --tplane-chat-edge-pad: clamp(12px, 4vw, 20px);
+  --tplane-chat-sidebar-width-drawer: min(50vw, 500px);
+  --tplane-chat-elevation-float: 0 8px 32px rgb(21 37 62 / 12%);
+}
+.layout-conversation {
+  display: flex;
+  flex-direction: column;
+}
+/* In a short Run panel, keep the thread launcher but give static title space to the reply. */
+@media (max-height: 300px) {
+  .layout-conversation
+    :is(.chat-window__header, .tp-chat__header):not(:has(button)) {
+    display: none;
+  }
+}
+.layout-threads {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+@media (max-width: 640px) {
+  .layout-threads {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .layout-threads .tp-chat-sidenav--drawer {
+    height: auto;
+  }
+  .tp-chat-sidenav__launcher {
+    margin: 4px 12px;
+  }
+}
+.layout-trips {
+  font: inherit;
+  font-weight: 600;
+  padding: 0 12px;
+  min-height: 44px;
+  color: inherit;
+  background: #f4f6fa;
+  border: 0;
+  border-radius: 12px;
+  margin-right: 12px;
+  cursor: pointer;
+}
+.layout-itinerary {
+  container-type: inline-size;
+  overflow-y: auto;
+  background: #f5f7fa;
+}
+.trip {
+  background: white;
+  min-height: 100%;
+}
+.trip svg {
+  display: block;
+  width: 100%;
+  height: clamp(128px, 38cqi, 212px);
+}
+.trip-stops {
+  padding: clamp(20px, 6cqi, 32px);
+}
+.trip h1 {
+  font-size: clamp(21px, 6cqi, 28px);
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  margin: 0 0 24px;
+}
+.trip ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.trip li {
+  display: grid;
+  grid-template-columns: 5ch 1fr;
+  gap: 32px;
+  position: relative;
+  font-weight: 600;
+  font-size: clamp(14px, 4cqi, 16px);
+}
+.trip time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  color: #54627a;
+}
+.trip li:not(:last-child) {
+  padding-bottom: 20px;
+}
+.trip li::before,
+.trip li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 0.75em;
+  left: calc(5ch + 16px);
+  background: #dce2eb;
+  width: 2px;
+  height: 100%;
+}
+.trip li::before {
+  z-index: 1;
+  width: 10px;
+  height: 10px;
+  transform: translate(-4px, -50%);
+  border-radius: 50%;
+  background: #ffbf31;
+}
+@container (min-width: 620px) {
+  .trip svg {
+    height: min(26cqi, 44vh);
+  }
+  .trip-stops {
+    padding-block: 24px;
+  }
+}
+@container (min-width: 1100px) {
+  .trip {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding-inline-end: 32px;
+  }
+  .trip svg {
+    grid-column: 2;
+    grid-row: 1;
+    height: auto;
+    border-radius: 16px;
+  }
+}

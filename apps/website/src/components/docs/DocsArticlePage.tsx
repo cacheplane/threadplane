@@ -123,15 +123,18 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
     dateModified: getDocLastModified(pathname)?.toISOString(),
   });
   const contentBundle = browserContentBundle(workspacePage.contentBundle);
+  const entryReading =
+    section === 'getting-started' ||
+    (library === 'chat' && section === 'guides');
   const docsSlot = (
     <div
       className={`docs-workspace-article${
-        section === 'getting-started' ? ' docs-entry-reading' : ''
+        entryReading ? ' docs-entry-reading' : ''
       }`}
       data-docs-section={section}
       data-docs-framework={scope}
       data-quickstart={
-        library === 'chat' && section === 'getting-started'
+        library === 'chat' && entryReading
           ? 'chat'
           : document.id === 'getting-started/quickstart' || undefined
       }

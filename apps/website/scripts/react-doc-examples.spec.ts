@@ -14,6 +14,7 @@ const repo = resolve(__dirname, '../../..');
 const docs = join(repo, 'apps/website/content/docs/react');
 const quickstart = join('getting-started', 'quickstart.mdx');
 const localChat = join('chat', 'getting-started', 'try-without-a-backend.mdx');
+const renderProps = join('chat', 'guides', 'render-props.mdx');
 
 it('compiles each React guide example independently against the public APIs', () => {
   const directory = mkdtempSync(join(repo, '.threadplane-react-doc-examples-'));
@@ -36,12 +37,41 @@ it('compiles each React guide example independently against the public APIs', ()
       const source = readFileSync(join(docs, page), 'utf8');
       const fences =
         /^(`{3}|~{3})(tsx?|typescript)\b([^\r\n]*)\r?\n([\s\S]*?)^\1\s*$/gm;
-      if (page === localChat) {
+      if (page === localChat || page === renderProps) {
         const blocks = [...source.matchAll(fences)];
         const examples = (name: string) =>
           blocks
             .filter((match) => match[3].includes(`title="src/${name}"`))
             .map((match) => match[4]);
+        if (page === renderProps) {
+          const variants = examples('TripChat.tsx');
+          const forecast = readFileSync(
+            join(repo, 'apps/website/chat-gallery/Forecast.tsx'),
+            'utf8'
+          );
+          const weather = readFileSync(
+            join(repo, 'apps/website/public/quickstart/weather.ts'),
+            'utf8'
+          );
+          expect(examples('Forecast.tsx')).toEqual([forecast]);
+          expect(variants).toHaveLength(4);
+          expect(examples('App.tsx')).toHaveLength(1);
+          expect(examples('city.tsx')).toHaveLength(1);
+          expect(blocks).toHaveLength(7);
+          for (const [i, variant] of variants.entries()) {
+            writeApp(
+              join(directory, `render-props-${i}`),
+              new Map([
+                ['App.tsx', examples('App.tsx')[0]],
+                ['TripChat.tsx', variant],
+                ['Forecast.tsx', forecast],
+                ['weather.ts', weather],
+                ['city.tsx', examples('city.tsx')[0]],
+              ])
+            );
+          }
+          continue;
+        }
         const scripts = examples('trip.ts');
         expect(scripts).toHaveLength(3);
         expect(examples('App.tsx')).toHaveLength(1);
@@ -82,9 +112,9 @@ it('compiles each React guide example independently against the public APIs', ()
         files.push(file);
       }
     }
-    // Starter, three adapters, client tool, tool card and three local replies.
+    // Starter, three adapters, client tool, tool card, three replies and four render prop variants.
     expect(files.filter((file) => basename(file) === 'App.tsx')).toHaveLength(
-      9
+      13
     );
     for (const name of ['react-a2ui.tsx', 'react-json-render.tsx']) {
       files.push(join(repo, 'apps/website/public/quickstart', name));

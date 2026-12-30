@@ -19,21 +19,37 @@ const layouts = [
   },
 ] as const;
 
-type Layout = (typeof layouts)[number]['slug'];
+type Layout = (typeof layouts)[number]['slug'] | 'chat-sidenav';
 
-function LayoutPreview({ layout }: { layout: Layout }) {
+export function LayoutPreview({ layout }: { layout: Layout }) {
   const embedded = layout === 'chat';
   const popup = layout === 'chat-popup';
   const gold = '#ffbf31';
 
   return (
-    <svg viewBox="0 0 192 124" fill="currentColor" aria-hidden="true">
+    <svg
+      className="chat-layout-icon"
+      viewBox="0 0 192 124"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <rect x="2" y="2" width="188" height="120" rx="8" fill="#fff" />
       <circle cx="12" cy="10" r="2" />
       <circle cx="19" cy="10" r="2" />
       <circle cx="26" cy="10" r="2" />
       {embedded ? (
         <path d="M2 18H190V114Q190 122 182 122H10Q2 122 2 114Z" fill={gold} />
+      ) : layout === 'chat-sidenav' ? (
+        <>
+          <path d="M2 18H62V122H10Q2 122 2 114Z" fill={gold} />
+          <path
+            d="M14 35h36M14 49h28M14 63h32"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+        </>
       ) : (
         <>
           <rect x="14" y="32" width="46" height="6" rx="3" />
@@ -61,6 +77,8 @@ function LayoutPreview({ layout }: { layout: Layout }) {
         transform={
           embedded
             ? 'translate(48 32) scale(1.5)'
+            : layout === 'chat-sidenav'
+            ? 'translate(78 32) scale(1.5)'
             : popup
             ? 'translate(107 36)'
             : 'translate(116 30)'
@@ -70,7 +88,12 @@ function LayoutPreview({ layout }: { layout: Layout }) {
         <rect y="17" width="48" height="3" rx="1.5" />
         <rect y="24" width="32" height="3" rx="1.5" />
         <g transform={`translate(0 ${layout === 'chat-sidebar' ? 66 : 36})`}>
-          <rect width="64" height="12" rx="6" fill="#fff" />
+          <rect
+            width="64"
+            height="12"
+            rx="6"
+            fill={layout === 'chat-sidenav' ? '#dee5ee' : '#fff'}
+          />
           <circle cx="58" cy="6" r="4" />
         </g>
       </g>

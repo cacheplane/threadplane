@@ -9,8 +9,9 @@ test('public React client tools aligns the canonical Chat guide, source, runtime
   await page.goto('/docs/react/chat/guides/client-tools');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(page.getByRole('heading', { name: 'Run a client tool in React', exact: true })).toBeVisible();
-  await expect(page.locator('[data-example-file="cockpit/langgraph/client-tools/react/src/tools.ts"]')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('react-client-tools-docs-desktop.png') });
+  await page.getByText('See the browser tool handlers', { exact: true }).click();
+  await expect(page.locator('[data-example-file="cockpit/langgraph/client-tools/react/src/tools.ts"]')).toBeVisible();
   await documentationModes(page).getByRole('button', { name: 'Code', exact: true }).click();
   await expect(page).toHaveURL(/\/docs\/react\//);
   await documentationModes(page).getByRole('button', { name: /^Run(?:,|$)/ }).click();

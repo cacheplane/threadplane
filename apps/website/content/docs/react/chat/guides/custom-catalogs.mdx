@@ -1,110 +1,204 @@
 ---
-title: Custom catalogs
-description: Combine React components into a Render registry and handle a selected stop on a Portland itinerary inside chat.
+title: Custom A2UI catalogs
+description: Replace Text in the React A2UI catalog, follow a slider edit through the surface model and handle a json-render action.
 ---
 
-# Add a custom catalog to React chat
+# Custom A2UI catalogs in React
 
-Let's turn an itinerary into a list of places you can select.
+Drag **Seats** to 6. Switch to **Basic**, then drag it to 6 again. Compare the two versions of **Party of 6**.
 
-## Goals
+<ChatGuideDemo>
 
-1. Combine shared views and trip-specific controls.
-2. Render a known spec in an assistant message.
-3. Handle an action and identify which message sent it.
+<div data-view="custom">
 
-## Which components can the agent use?
+```tsx {9-13,17} title="src/TripChat.tsx"
+import { Chat, type MessageGenerativeUi }
+  from '@threadplane/react/chat';
+import { a2uiBasicCatalog, A2uiMessageSurfaces }
+  from '@threadplane/react/a2ui';
+import type { ReactRenderRegistry }
+  from '@threadplane/react/render';
 
-We'll supply a `Stack` and a `StopButton`.
-The agent sends their names, props and event bindings.
-Our React code decides what they do.
-
-Replace `src/App.tsx` in the [local quickstart](/docs/react/getting-started/quickstart) with the following.
-
-~~~tsx
-import { createFakeAgentSession } from '@threadplane/core/testing';
-import { AgentProvider } from '@threadplane/react';
-import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
-import type { ReactRenderRegistry, RenderSpecData } from '@threadplane/react/render';
-import '@threadplane/react/chat/styles.css';
-
-const layout: ReactRenderRegistry = {
-  Stack: ({ children }) => <section>{children}</section>,
-};
-
-const trips: ReactRenderRegistry = {
-  StopButton: ({ props, emit }) => (
-    <button type="button" onClick={() => emit?.('press')}>
-      {String(props['label'] ?? 'Choose a stop')}
-    </button>
-  ),
-};
-
-const itinerary: RenderSpecData = {
-  root: 'day',
-  elements: {
-    day: { type: 'Stack', props: {}, children: ['books'] },
-    books: {
-      type: 'StopButton',
-      props: { label: 'Visit Powell’s Books' },
-      on: { press: { action: 'choose', params: { stop: 'books' } } },
-    },
-  },
+const catalog: ReactRenderRegistry = {
+  ...a2uiBasicCatalog(),
+  Text: ({ props }) =>
+    <strong className="trip-party">
+      {String(props['text'] ?? '')}
+    </strong>,
 };
 
 const ui: MessageGenerativeUi = {
-  registry: { ...layout, ...trips },
-  fallback: () => <p>This stop isn't available.</p>,
+  renderA2ui: content =>
+    <A2uiMessageSurfaces content={content} catalog={catalog} />,
+};
+
+export const TripChat = () => <Chat generativeUi={ui} />;
+```
+
+Put `Text` after the spread so it replaces the default. The Basic catalog still supplies `Column` and `Slider`.
+
+</div>
+
+<div data-view="basic">
+
+```tsx title="src/TripChat.tsx"
+import { Chat, type MessageGenerativeUi }
+  from '@threadplane/react/chat';
+import { A2uiMessageSurfaces }
+  from '@threadplane/react/a2ui';
+
+const ui: MessageGenerativeUi = {
+  renderA2ui: content =>
+    <A2uiMessageSurfaces content={content} />,
+};
+
+export const TripChat = () => <Chat generativeUi={ui} />;
+```
+
+Each preview starts with three seats. Here the default `Text` component renders the same label.
+
+</div>
+
+</ChatGuideDemo>
+
+For A2UI 1.0 in chat, [install matching `0.5.0-rc.6` packages](/docs/react/a2ui/getting-started/quickstart), including your session adapter. The stable `0.4.0` chat renderer expects the older protocol.
+
+Use either version of `TripChat` inside the `AgentProvider` from the [quickstart](/docs/react/chat/getting-started/quickstart). Import both stylesheets once.
+
+```tsx title="src/main.tsx"
+import '@threadplane/react/chat/styles.css';
+import '@threadplane/react/a2ui/styles.css';
+```
+
+## Follow the value
+
+Both previews use the same assistant message. Each line after the A2UI marker is one JSON object.
+
+```ts title="src/seats.ts"
+import { basicCatalogId } from '@threadplane/a2ui';
+
+const surfaceId = 'trip';
+const components = [
+  { id: 'root', component: 'Column', children: ['size', 'seats'] },
+  {
+    id: 'size', component: 'Text',
+    text: { '@call': 'formatString', args: { value: 'Party of ${/seats}' } },
+  },
+  {
+    id: 'seats', component: 'Slider', label: 'Seats',
+    min: 2, max: 8, steps: 6, value: { '@path': '/seats' },
+  },
+];
+
+const frames = [
+  { createSurface: { surfaceId, catalogId: basicCatalogId } },
+  { updateDataModel: { surfaceId, path: '/seats', value: 3 } },
+  { updateComponents: { surfaceId, components } },
+];
+
+export const seats = [
+  '---a2ui_JSON---',
+  ...frames.map(frame => JSON.stringify({ version: '1.0', ...frame })),
+].join('\n');
+```
+
+To test [without a backend](/docs/react/chat/getting-started/try-without-a-backend), import `seats` from `'./seats'` and set `messages` in `createFakeAgentSession` to `[{ role: 'assistant', content: seats }]`.
+
+| When | What changes |
+| --- | --- |
+| The surface opens | `updateDataModel` sets `/seats` to `3`. |
+| You drag the slider | `Slider` writes a number to its `@path`. |
+| The value reaches 6 | `formatString` reads `/seats`. Your component receives the string `Party of 6`. |
+
+The edit stays in the surface model. To send the choice to the agent, [add a button action](/docs/react/chat/a2ui/overview) that reads `/seats` when the traveler confirms.
+
+## Style the replacement
+
+Import the stylesheet once from `src/main.tsx`.
+
+```css title="src/styles.css"
+.trip-party {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  gap: 12px;
+  border: 1px solid #15253e;
+  padding: clamp(12px, 4cqi, 20px);
+  border-radius: 14px;
+  background: #15253e;
+  color: #fff;
+  font: 700 24px/1.2 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+
+.trip-party::before {
+  content: '';
+  width: 5px;
+  align-self: stretch;
+  border-radius: 3px;
+  background: #ffbf31;
+}
+```
+
+The override applies to every A2UI `Text` in this catalog. If other surfaces use `Text` for headings or captions, give the seat picker its own catalog. Regular Markdown still uses the chat renderer.
+
+## Add a new component type
+
+Adding `Party` to a React registry does not extend the A2UI Basic protocol. To introduce a new A2UI type, register a matching catalog with the runtime and supply its views in `catalogs`. The [catalog guide](/docs/react/chat/a2ui/catalog) shows how to scope a view to a catalog ID.
+
+If the agent sends a [json-render spec](/docs/react/render/guides/specs), you can name your own components directly. This spec calls an app handler when the traveler selects a stop.
+
+```json title="Assistant message"
+{
+  "root": "books",
+  "elements": {
+    "books": {
+      "type": "StopButton",
+      "props": { "label": "Visit Powell’s Books" },
+      "on": { "press": { "action": "choose", "params": { "stop": "books" } } }
+    }
+  }
+}
+```
+
+```tsx title="src/Stops.tsx"
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+
+const ui: MessageGenerativeUi = {
+  registry: {
+    StopButton: ({ props, emit }) => (
+      <button type="button" onClick={() => emit?.('press')}>
+        {String(props['label'] ?? 'Choose a stop')}
+      </button>
+    ),
+  },
+  fallback: () => <p>This stop is unavailable.</p>,
   handlers: {
     choose: params => params['stop'] === 'books' ? 'Bookstore selected' : 'Unknown stop',
   },
   onRenderEvent: ({ messageId, event }) => {
-    if (event.type === 'handler') {
-      console.log(messageId, event.action, event.params, event.result);
-    }
+    if (event.type === 'handler') console.log(messageId, event.action, event.result);
   },
 };
 
-async function createSession() {
-  return createFakeAgentSession({
-    onSubmit(_, fake) {
-      const reply = fake.stream();
-      reply.append(JSON.stringify(itinerary));
-      reply.complete();
-    },
-  }).session;
+export function Stops() {
+  return <Chat generativeUi={ui} />;
 }
+```
 
-export default function App() {
-  return (
-    <AgentProvider createSession={createSession}>
-      <Chat generativeUi={ui} />
-    </AgentProvider>
-  );
-}
-~~~
+Click **Visit Powell’s Books**. Look in the console for the message ID, `choose` and `Bookstore selected`. Change the type to `Map` to see the fallback. An unknown action has no handler and does nothing.
 
-Send **Show me Saturday's itinerary** and click **Visit Powell’s Books**.
-The `MessageRenderEvent` passed to `onRenderEvent` pairs each event with the message it came from.
-Look in the console for the message ID, `choose`, the resolved `{ stop: 'books' }` parameters and **Bookstore selected**.
-Send a second question.
-The same button now appears in another message with a different ID.
+The handler only returns a local selection. Check permissions on the server before making a reservation. Keep state local to each row unless edits should update earlier answers too.
 
-## What if a component or action is missing?
+## Next steps
 
-Change `StopButton` in the spec to `Map`.
-You should see the fallback.
-Change it back and remove the `choose` handler.
-An unknown action does nothing.
-Use distinct names when merging registries because a later property replaces an earlier one.
-
-A registry alone gives you a read-only transcript tree.
-Adding `handlers`, `store` or `onRenderEvent` enables interaction.
-Without a shared store each interactive spec keeps its own state for the life of the row.
-Only supply a common store if an edit in one message should affect the others.
-
-## Conclusion
-
-This example returns a local selection.
-For a real reservation, validate the requested stop, check permissions on the server and [ask for approval](/docs/react/chat/components/chat-interrupt-panel) before booking.
-See [Render events](/docs/react/render/guides/events) for state changes and results.
+<CardGroup cols={2}>
+  <Card title="A2UI catalogs" href="/docs/react/chat/a2ui/catalog">
+    Register a second catalog and override a Foundation component.
+  </Card>
+  <Card title="Render events" href="/docs/react/render/guides/events">
+    Follow a handler result back to the message that sent it.
+  </Card>
+</CardGroup>

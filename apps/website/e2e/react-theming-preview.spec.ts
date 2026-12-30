@@ -92,11 +92,13 @@ test.describe('native Theming Website', () => {
           exact: true,
         })
       ).toBeVisible();
+      await page.getByText('See the palettes and picker', { exact: true }).click();
       await expect(
         page.locator(
           '[data-example-file="cockpit/chat/theming/react/src/styles.css"]'
         )
       ).toBeVisible();
+      await page.getByText('See the palettes and picker', { exact: true }).click();
       await page.screenshot({
         path: info.outputPath('docs.png'),
         fullPage: true,

@@ -1,4 +1,4 @@
-import { copyFileSync } from 'node:fs';
+import { copyFileSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   bundleGallery,
@@ -15,6 +15,10 @@ for (const name of ['area', 'pancakes', 'growth']) {
   );
 }
 const outdir = resolve(dir, '../public/chat-gallery');
+await bundleGallery({
+  entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/layouts.js'),
+  outdir,
+});
 await bundleGallery({
   entry: resolve(root, 'tmp/website-chat-gallery/chat-gallery/quickstart.js'),
   outdir,
@@ -37,6 +41,14 @@ await bundleGallery({
 });
 
 copyCatalogStyles(outdir);
+writeFileSync(
+  resolve(outdir, 'guide.css'),
+  readdirSync(dir)
+    .filter((name) => /^guide-.*\.css$/.test(name))
+    .sort()
+    .map((name) => readFileSync(resolve(dir, name), 'utf8'))
+    .join('\n')
+);
 // Chat and debug also style React portals attached to the document.
 for (const library of ['chat', 'debug']) {
   copyReactStyles(
@@ -51,6 +63,8 @@ copyFileSync(
 );
 for (const file of [
   'index.html',
+  'layouts.html',
+  'layouts.css',
   'examples.css',
   'preview-state.css',
   'quickstart.css',

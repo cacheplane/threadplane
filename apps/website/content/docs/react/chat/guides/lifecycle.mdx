@@ -1,79 +1,125 @@
 ---
 title: Lifecycle
-description: Observe Chat submissions, switch threads during a pending request and know when to release a session or a subscription.
+description: Count submissions in React chat, display the last send time and decide when to reset the composer or release a session as you switch threads.
 ---
 
-# Who owns my React chat session?
+# React chat lifecycle
 
-Let's put a message count below the composer.
-What should happen to the count when you switch conversations?
+Send **Porto**. Switch to **Last sent**, then back to **Sent count**. The transcript has four messages. The counter shows one.
 
-## Goals
+<ChatGuideDemo>
 
-1. Read the chat's lifecycle from a child.
-2. Watch the same values from the parent.
-3. Decide when to reset the composer and release the session.
+<div data-view="count">
 
-## How many messages have I sent?
-
-~~~tsx
-import { useState } from 'react';
-import type { AgentSession } from '@threadplane/core';
-import { Chat, useChatLifecycle, type ChatLifecycle } from '@threadplane/react/chat';
+```tsx {5,9,15} title="src/TripChat.tsx"
+import { Chat, useChatLifecycle }
+  from '@threadplane/react/chat';
 
 function SentCount() {
   const chat = useChatLifecycle();
-  return <small>Sent from this composer: {chat?.messageCount ?? 0}</small>;
-}
-
-export function TripChat({ session }: { session: AgentSession }) {
-  const [chat, setChat] = useState<ChatLifecycle>();
   return (
-    <>
-      <Chat session={session} inputFooter={<SentCount />} onLifecycleChange={setChat} />
-      {chat?.inputSubmittedAt != null && (
-        <p>Last sent at {new Date(chat.inputSubmittedAt).toLocaleTimeString()}</p>
-      )}
-    </>
+    <span>
+      Sent from this chat{' '}
+      <strong>{chat?.messageCount ?? 0}</strong>
+    </span>
   );
 }
-~~~
 
-`useChatLifecycle` reads the nearest `Chat` and returns `null` outside it.
-The parent uses `onLifecycleChange` instead.
-`componentReady` becomes true after mount, which can be well before the backend's ready.
+export function TripChat() {
+  return <Chat header={<SentCount />} />;
+}
+```
 
-Send a message from the composer.
-`messageCount` increments and `inputSubmittedAt` records the local time in milliseconds.
-Restoring yesterday's conversation won't add to that count.
-`firstMessageSent` also becomes true when `Chat` observes a run started elsewhere and stays true for that mount.
-For backend timings, read the [LangGraph lifecycle](/docs/react/langgraph/guides/lifecycle).
+The counter starts at zero. Restored history and assistant replies do not count as sends.
+
+</div>
+
+<div data-view="time">
+
+```tsx {5,10-11} title="src/TripChat.tsx"
+import { Chat, useChatLifecycle }
+  from '@threadplane/react/chat';
+
+function LastSent() {
+  const at = useChatLifecycle()?.inputSubmittedAt;
+  return (
+    <span>
+      Last sent{' '}
+      <strong>
+        {at == null ? '—'
+          : new Date(at).toLocaleTimeString()}
+      </strong>
+    </span>
+  );
+}
+
+export function TripChat() {
+  return <Chat header={<LastSent />} />;
+}
+```
+
+Wait a few seconds and send a second stop. The timestamp records the local submit time, before the reply arrives.
+
+</div>
+
+</ChatGuideDemo>
+
+## What does Chat count?
+
+In the [React quickstart](/docs/react/chat/getting-started/quickstart#connect-the-chat), import `TripChat` from `'./TripChat'` and replace `<Chat />` with `<TripChat />` inside `AgentProvider`. `useChatLifecycle()` reads the nearest `Chat` from a header, welcome screen or composer slot. It returns `null` outside the chat.
+
+| Field | When it changes |
+| --- | --- |
+| `componentReady` | Becomes true after mount, even if the provider is still creating a session. |
+| `messageCount` | Increments when the composer submits, including attempts that later fail. |
+| `inputSubmittedAt` | Changes from `null` to the submit time in milliseconds since the Unix epoch. |
+| `firstMessageSent` | Becomes true on a submit or when Chat observes a running session. Stays true for that mount. |
+
+A call to `session.submit()` elsewhere in your app can start a run without changing the count. To count messages in saved history, read `useAgent().messages`. For backend timings, use the [LangGraph lifecycle](/docs/react/langgraph/guides/lifecycle).
+
+## Read the count from a parent
+
+Pass `onLifecycleChange` when the counter lives outside `Chat`. Keep the callback on the same chat as the composer you want to measure.
+
+```tsx {8,10} title="src/TripPage.tsx"
+import { useState } from 'react';
+import { Chat, type ChatLifecycle } from '@threadplane/react/chat';
+
+export function TripPage() {
+  const [chat, setChat] = useState<ChatLifecycle>();
+  return (
+    <main>
+      <p>Sent from this chat <strong>{chat?.messageCount ?? 0}</strong></p>
+      <section style={{ height: 480 }}>
+        <Chat onLifecycleChange={setChat} />
+      </section>
+    </main>
+  );
+}
+```
 
 ## What happens when I switch threads?
 
-[AgentProvider](/docs/react/chat/getting-started/quickstart) returns a stable object through `useAgentSession()`.
-It forwards calls to the current session.
+Replacing an explicit `session` prop resets the composer, count and timestamp. Changing an `AgentProvider` thread ID keeps the object returned by `useAgentSession()` stable, so the same chat can retain its draft and count.
 
-- Before the first factory resolves, you'll see an empty idle conversation.
-- Switch from A to B and then C while B's still loading. A stays visible until C resolves. The provider disposes B even if it resolves last.
-- A submission made while creation is pending waits for the new session. Stop goes straight to the current one.
-- If the factory rejects, the current session remains and waiting commands reject. Handle setup failures in your factory or surrounding UI so people know which thread they're seeing.
+To start with a clean composer on each selection, give `Chat` a `key` based on a stable conversation ID. Avoid changing that key when the server assigns a permanent ID to a new thread. A remount also discards any draft the user has started.
 
-Replacing an explicit `session` object resets the composer, count and time.
-Changing a provider's `threadId` keeps that stable object.
-If you need a clean draft per selection, key the chat by your conversation identity or [manage the draft yourself](/docs/react/chat/components/chat-input).
-Take care when the server assigns an ID to a new conversation.
-Changing the key then also discards anything you've already started typing.
+### Switch during a request
+
+Open Lisbon, then select Porto and Madrid before Porto loads. The provider keeps Lisbon visible until Madrid is ready and disposes the unused Porto session, even if it resolves last.
+
+- A new submission waits for the pending session. **Stop** goes straight to the current one.
+- If creation fails, the provider keeps the current session and rejects waiting commands. Report setup failures so the traveler knows which trip is still open.
 
 ## When should I dispose the session?
 
-A provider cleans up the sessions it creates.
-`useAgent(session)` releases its subscription, and `Chat` leaves an explicit session and any supplied `content` for you to dispose.
-If your app owns them, invalidate pending work, release listeners, dispose the projection and await `session.dispose()` when you retire the conversation.
-Check that late callbacks still belong to the active request before updating state.
+`AgentProvider` disposes sessions it creates. `useAgent(session)` releases its own subscription. When you pass a session or a `content` projection directly to `Chat`, your app owns it. Release listeners, dispose the projection and await `session.dispose()` when you retire that conversation.
 
-## Conclusion
-
-Hiding a [popup or sidebar](/docs/react/chat/guides/layout-modes) can keep the same conversation alive.
-Try closing one mid-reply and opening it again with an unsent draft.
-See [client boundaries](/docs/react/chat/guides/client-boundaries) for Strict Mode and server rendering.
+<CardGroup cols={2}>
+  <Card title="Client boundaries" href="/docs/react/chat/guides/client-boundaries">
+    Close chat and reopen it with the same session.
+  </Card>
+  <Card title="Manage a draft" href="/docs/react/chat/components/chat-input">
+    Decide where to keep unsent text.
+  </Card>
+</CardGroup>

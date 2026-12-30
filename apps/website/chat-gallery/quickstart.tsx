@@ -15,6 +15,13 @@ import {
 const AngularChat = lazy(() => import('./quickstart-angular'));
 const ReactChat = lazy(() => import('./quickstart-react'));
 const LocalChat = lazy(() => import('./local-chat'));
+const RenderPropsChat = lazy(() => import('./render-props'));
+const guidePreviews = {
+  presentation: lazy(() => import('./guide-presentation')),
+  rich: lazy(() => import('./guide-rich')),
+  session: lazy(() => import('./guide-session')),
+  thread: lazy(() => import('./guide-thread')),
+};
 
 // Only the fixed changelog example enables Answer UI. Let Chat decide whether
 // the block needs a Run button based on when it first sees the message.
@@ -62,6 +69,28 @@ function streamingReply(tokens: () => string[]): FakeAgentSessionInit {
 registerPreview(
   'tp-quickstart-chat',
   (host) => {
+    const { guide, group, variant } = host.dataset;
+    if (guide && group && variant) {
+      const Preview = guidePreviews[group as keyof typeof guidePreviews];
+      return (
+        <Suspense fallback={null}>
+          {group === 'props' ? (
+            <RenderPropsChat
+              view={variant}
+              replay={host.dataset.replay === 'true'}
+            />
+          ) : (
+            <Preview
+              guide={guide}
+              variant={variant}
+              framework={
+                host.dataset.framework === 'react' ? 'react' : 'angular'
+              }
+            />
+          )}
+        </Suspense>
+      );
+    }
     if (host.dataset.answer) {
       const saved = host.dataset.answer === 'saved';
       const session = saved ? savedReply : newReply;
@@ -69,7 +98,11 @@ registerPreview(
       return (
         <Suspense fallback={null}>
           {host.dataset.framework === 'angular' ? (
-            <AngularChat config={{ session }} onSession={onSession} renderAnswers />
+            <AngularChat
+              config={{ session }}
+              onSession={onSession}
+              renderAnswers
+            />
           ) : (
             <ReactChat config={session} onSession={onSession} renderAnswers />
           )}
@@ -110,5 +143,5 @@ registerPreview(
       </Suspense>
     );
   },
-  ['data-view']
+  ['data-view', 'data-variant']
 );

@@ -1,25 +1,71 @@
 ---
-title: Markdown
-description: Render streaming Markdown in React, customize links and code blocks and display the sources behind an answer.
+title: Markdown rendering
+description: Render tables, lists and named code blocks in React chat. Stream a reply into a custom row and replace a single Markdown view.
 ---
 
 # Render Markdown in React
 
-Let's take an answer that arrives a few words at a time and render it as a single document.
+`<Chat>` renders Markdown in assistant messages by default. Choose **Code** and send **Show me that route again.** Watch for the filename, then the Copy button as the code block closes.
 
-## Goals
+<ChatGuideDemo>
 
-1. Update a Markdown document as text arrives.
-2. Replace a node without losing the default link policy.
-3. Add citations to an answer.
+<div data-view="table">
 
-## Where does the document come from?
+~~~md title="reply.md"
+**From the airport**
 
-[Chat](/docs/react/chat/components/chat) prepares Markdown for each message.
-Pass `row.markdown` to `Markdown` in a custom row.
-For a document outside chat, you can create and observe one directly.
+| Ride | Time | Fare |
+| :--- | ---: | ---: |
+| MAX | 40 min | $3 |
+| Cab | 20 min | $45 |
 
-~~~tsx
+Take **MAX** if you have time.
+~~~
+
+The trailing colons right-align the numbers in the Time and Fare columns.
+
+</div>
+
+<div data-view="code">
+
+~~~md title="reply.md"
+Use the airport code as the key.
+
+```ts title="route.ts"
+export const PDX = {
+  line: 'Red',
+  stop: 'Pioneer Square',
+};
+```
+~~~
+
+The opening fence sets the language to TypeScript and names the file `route.ts`.
+
+</div>
+
+<div data-view="list">
+
+~~~md title="reply.md"
+**A morning on foot**
+
+1. Pick up coffee.
+2. Walk to **Powell’s**.
+   - Start in the Rose Room.
+   - Look for local authors.
+3. Head to the food carts.
+~~~
+
+Indent the two bullets under the second stop to keep the route numbered.
+
+</div>
+
+</ChatGuideDemo>
+
+## Render a custom message
+
+[Chat](/docs/react/chat/components/chat) prepares a Markdown snapshot for each message. In a custom row, pass `row.markdown` to `<Markdown snapshot={row.markdown} />`. To render the same answer elsewhere, create a document and subscribe with `useAgent`.
+
+```tsx title="src/Answer.tsx"
 import { createMarkdown, type Markdown as Document } from '@threadplane/content/markdown';
 import { useAgent } from '@threadplane/react';
 import { Markdown } from '@threadplane/react/markdown';
@@ -34,15 +80,15 @@ export function startTrip() {
 export function Answer({ document }: { document: Document }) {
   return <Markdown snapshot={useAgent(document)} />;
 }
-~~~
+```
 
-Call `startTrip` once for this answer, pass its document to `Answer` and call `finish` when the rest arrives.
-An update contains the whole source so far.
-Use a new generation to replace it and call `document.dispose()` when you're done with it.
+Call `startTrip()` once and pass its `document` to `Answer`. The first snapshot ends at `**Port`. Call `finish()` to supply the full text and close the bold span.
 
-## Can I replace just the links?
+Send the full source on each update. Start a new generation to replace the answer and call `document.dispose()` on teardown.
 
-~~~tsx
+## Replace the links
+
+```tsx title="src/TripChat.tsx"
 import type { AgentSession } from '@threadplane/core';
 import { Chat } from '@threadplane/react/chat';
 import { MarkdownComponentsProvider, type MarkdownComponents } from '@threadplane/react/markdown';
@@ -58,10 +104,10 @@ export function TripChat({ session }: { session: AgentSession }) {
     </MarkdownComponentsProvider>
   );
 }
-~~~
+```
 
-Use the supplied `url`, which is undefined for a blocked destination.
-Reading the raw node URL would bypass that check.
+Use the supplied `url`. If the destination is blocked, `url` is undefined and the link renders as plain text. Reading the raw node URL would bypass that check.
+
 The built-in image view falls back to alt text for missing, blocked or failed images.
 A new generation resets that failure state.
 Literal HTML stays text.
@@ -70,7 +116,7 @@ A node replacement also receives `node` and `defaultView`.
 Define the map outside render to avoid remounting nodes as tokens arrive.
 For one transcript, `markdownComponents` on `Chat` or `MessageList` overrides a provider by node type.
 
-## How do I show a filename and Copy button?
+## Highlight a code block
 
 Add `title="src/app.ts"` after the language on a fenced block.
 The filename appears once its closing quote arrives.
@@ -82,7 +128,7 @@ The button reads **Copied** for two seconds after a successful copy.
 For syntax highlighting, install `shiki` in your app.
 This replacement keeps the plain view until highlighting finishes.
 
-```tsx
+```tsx title="src/code-block.tsx"
 import { useEffect, useState } from 'react';
 import { codeToHtml } from 'shiki';
 import {
@@ -95,6 +141,7 @@ function ShikiCodeBlock({ node, defaultView }: MarkdownComponentProps<'code-bloc
   const done = node.status === 'complete';
   const [html, setHtml] = useState<string | null>(null);
   useEffect(() => {
+    setHtml(null);
     if (!done) return;
     let live = true;
     codeToHtml(node.text, { lang: node.language || 'text', theme: 'github-light' }).then(
@@ -122,9 +169,9 @@ Only insert HTML produced by the highlighter.
 The same applies to optional `math`, which receives LaTeX and a `display` flag and returns trusted renderer output.
 Without a renderer, or if it throws, you'll see the original delimiters.
 
-## Where do citations go?
+## Show sources below the answer
 
-~~~tsx
+```tsx title="src/Sources.tsx"
 import type { Citation } from '@threadplane/core';
 import type { MarkdownSnapshot } from '@threadplane/content/markdown';
 import { CitationCard, CitationPreview, Citations } from '@threadplane/react/chat';
@@ -146,7 +193,7 @@ export function WithSources({ snapshot, citations }: {
 export function Source({ citation }: { citation: Citation }) {
   return <CitationPreview citation={citation} />;
 }
-~~~
+```
 
 Use the same snapshot and source metadata in both places.
 A supplied citation wins an exact ID match, even if its URL's missing or blocked.
@@ -154,7 +201,13 @@ Duplicate supplied IDs throw.
 Unresolved markers stay literal.
 Open a citation with the keyboard and check that **Open source** appears only for a permitted destination.
 
-## Conclusion
+## What’s next?
 
-A streamed answer needs one document per generation.
-The [message model](/docs/react/chat/concepts/message-model) shows how to reuse that document and the [reasoning disclosure](/docs/react/chat/components/chat-reasoning) alongside it.
+<CardGroup cols={2}>
+  <Card title="Message model" href="/docs/react/chat/concepts/message-model">
+    Read Markdown, reasoning and delivery state from a row.
+  </Card>
+  <Card title="Streaming" href="/docs/react/chat/guides/streaming">
+    Step through an answer one chunk at a time.
+  </Card>
+</CardGroup>
