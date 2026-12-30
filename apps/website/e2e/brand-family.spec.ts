@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 // These checks exercise the actual cascade: workspace theme variables and
 // Tailwind layers can silently replace the site's type and navigation styles.

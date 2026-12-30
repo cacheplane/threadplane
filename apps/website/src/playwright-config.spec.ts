@@ -4,8 +4,55 @@ import { resolve } from 'node:path';
 import { getCockpitFrontends } from '@threadplane/cockpit-registry';
 import {
   createWebsitePlaywrightConfig,
+  createPrebuiltWebsitePlaywrightConfig,
   createPublicCopyPlaywrightConfig,
 } from '../playwright.config';
+
+it.each(['built', 'bfcache'] as const)('serves only the finished local Website for %s', (suite) => {
+  expect(() => createPrebuiltWebsitePlaywrightConfig(suite, {
+    BASE_URL: 'https://example.test',
+  })).toThrow(/BASE_URL/);
+  const config = createPrebuiltWebsitePlaywrightConfig(suite, {
+    WEBSITE_E2E_PORT: '9999',
+    PLAYWRIGHT_REUSE_EXISTING_SERVER: 'true',
+    VERCEL_AUTOMATION_BYPASS_SECRET: 'unused',
+    WEBSITE_METRICS_PHASE: suite,
+  });
+  expect(config.use).toEqual({ baseURL: 'http://127.0.0.1:4308', trace: 'off', video: 'off' });
+  expect(config.reporter).toContainEqual(['./e2e/reporters/website-cost.ts']);
+  const servers = Array.isArray(config.webServer) ? config.webServer : [];
+  expect(servers[0]).toMatchObject({
+    cwd: '../../dist/apps/website',
+    url: 'http://127.0.0.1:4308/',
+    reuseExistingServer: false,
+    env: { GROWTH_FORM_POLICY: 'growth_v1', NEXT_PUBLIC_COCKPIT_RUNTIME_BASE_URL: '' },
+  });
+  expect(servers[0]?.command).toContain('test -s .next/BUILD_ID && test -d content && exec npx next start');
+  expect(servers[0]?.command).not.toContain('build website');
+  if (suite === 'built') {
+    expect(config.workers).toBe(2);
+    expect(servers).toHaveLength(1);
+    expect(config.testMatch).toEqual([
+      '**/blog-*.spec.ts',
+      '**/docs-framework.spec.ts',
+      '**/home-{hero,capabilities,airport,architecture,no-runtime,editorial,stage,bundle}.spec.ts',
+    ]);
+    expect('blog.spec.ts layout').not.toMatch(config.grep as RegExp);
+    expect('blog-concepts.spec.ts no JS @built').toMatch(config.grep as RegExp);
+    expect('home-bundle.spec.ts fonts').toMatch(config.grep as RegExp);
+  } else {
+    expect(config.testMatch).toBe('**/custom-runtime-bfcache.spec.ts');
+    expect(servers.slice(1).map(server => server.url)).toEqual([
+      'http://localhost:4300', 'http://127.0.0.1:4399/health',
+    ]);
+    expect(servers[1]?.command).toContain('build cockpit-langgraph-streaming-angular --configuration=cockpit');
+    expect(config.projects?.[0]?.use?.launchOptions).toEqual({
+      channel: 'chromium',
+      ignoreDefaultArgs: ['--disable-back-forward-cache'],
+      args: ['--enable-features=BackForwardCache', expect.stringContaining('--host-resolver-rules=')],
+    });
+  }
+});
 
 it('runs the complete public copy spec against only a fresh production Website', () => {
   const config = createPublicCopyPlaywrightConfig({
@@ -233,6 +280,15 @@ describe('Website Playwright configuration', () => {
     expect(reactServers.find(server => server.url === 'http://127.0.0.1:4613/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-subagents --backend');
     expect(reactServers.find(server=>server.url==='http://127.0.0.1:4612/__ready')?.command).toBe('node scripts/react-cockpit/serve.mjs ag-ui-json-render --backend');
   });
+  it('never sends a website bypass header to the platform smoke iframe', () => {
+    const config = createWebsitePlaywrightConfig({
+      PRODUCTION_SMOKE: 'true',
+      BASE_URL: 'https://threadplane-123-cacheplane.vercel.app',
+      VERCEL_AUTOMATION_BYPASS_SECRET: 'test',
+    });
+    expect(config.use?.extraHTTPHeaders).toBeUndefined();
+  });
+
   it('sends the Vercel automation bypass only when CI supplies it', () => {
     const withoutSecret = createWebsitePlaywrightConfig({});
     expect(withoutSecret.use?.extraHTTPHeaders).toBeUndefined();
@@ -302,23 +358,19 @@ describe('Website Playwright configuration', () => {
     });
 
     expect(config.webServer).toBeUndefined();
-    // The smoke job hits the deployed site, so it runs every spec except the
-    // public-copy gate, which exists to check a locally built production
-    // server before the code is deployed at all, and the custom-target specs,
-    // which drive a fixture runtime this config did not start.
+    // Even a platform invocation without a CLI file filter stays bounded.
+    expect(config.testMatch).toBe('**/platform-production-smoke.spec.ts');
     expect(config.testIgnore).toEqual([
       '**/public-copy.spec.ts',
       '**/custom-runtime-targets.spec.ts',
       '**/custom-runtime-bfcache.spec.ts',
       '**/react-ag-ui-a2ui-preview.spec.ts',
+      '**/deployed-smoke.spec.ts',
     ]);
   });
 
   it('skips the fixture-driven specs when BASE_URL points at a deployed site', () => {
-    // The deploy job re-runs the ordinary suite against production with only
-    // BASE_URL set. No local server starts in that mode, so the custom-target
-    // specs would dial a fixture on 127.0.0.1:4399 that does not exist and fail
-    // every case with ECONNREFUSED — after the site was already promoted.
+    // Keep the legacy discovery comparison free of fixture-only tests.
     const config = createWebsitePlaywrightConfig({
       BASE_URL: 'https://threadplane.ai',
     });
@@ -333,6 +385,7 @@ describe('Website Playwright configuration', () => {
       '**/public-copy.spec.ts',
       '**/custom-runtime-targets.spec.ts',
       '**/react-ag-ui-a2ui-preview.spec.ts',
+      '**/deployed-smoke.spec.ts',
     ]);
   });
 
@@ -543,6 +596,7 @@ describe('Website Playwright configuration', () => {
       // against a prebuilt server and minutes against `next dev`. It belongs to
       // production mode, not the ordinary dev suite.
       '**/public-copy.spec.ts',
+      '**/deployed-smoke.spec.ts',
     ]);
     expect(config.use).toEqual(
       expect.objectContaining({ baseURL: 'http://127.0.0.1:4308' })

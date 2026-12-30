@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test('homepage uses the hero demo and five focused capabilities without a duplicate pinned stage', async ({
   page,

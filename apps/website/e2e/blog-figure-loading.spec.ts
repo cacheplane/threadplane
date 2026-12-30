@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 
 /**
  * A post downloads the code of the figures it renders and no others. Class
@@ -25,7 +25,7 @@ async function scriptBodies(page: Page, path: string): Promise<string[]> {
 
 const loads = (bodies: string[], marker: string) => bodies.some((body) => body.includes(marker));
 
-test.describe('blog figure code loading', () => {
+test.describe('blog figure code loading', { tag: '@built' }, () => {
   test.skip(
     !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
     'Chunk splitting is a property of production output.',

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 import { frameworkControl } from './fixtures/framework-controls';
 
 for (const route of [

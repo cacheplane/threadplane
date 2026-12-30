@@ -3,12 +3,14 @@ import {
   test as base,
   type Page,
   type Response,
-} from '@playwright/test';
+} from './fixtures/website-test';
 import {
   agUiGreeting,
   chatGreeting,
   installProductionReplay,
 } from './fixtures/production-replay';
+import { smokeDeployment } from '../deployed-smoke';
+import { forwardProtectedDocsRequest } from '../scripts/docs-protected-request';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateRuntimeParentOrigins } from '@threadplane/cockpit-runtime-bridge';
@@ -40,6 +42,20 @@ const AG_UI_DEMO_URL =
 
 const test = base.extend({
   context: async ({ context }, use) => {
+    // Only the immutable website needs bypass. Install below the replay
+    // handler so the browser never sends credentials on a redirect or iframe.
+    const secret = process.env['VERCEL_AUTOMATION_BYPASS_SECRET'];
+    if (secret && WEBSITE_URL !== 'https://threadplane.ai') {
+      const { website } = smokeDeployment({
+        WEBSITE_SMOKE_PHASE: 'immutable',
+        BASE_URL: WEBSITE_URL,
+        EXAMPLES_URL,
+        VERCEL_AUTOMATION_BYPASS_SECRET: secret,
+      });
+      await context.route(url => url.origin === website, route =>
+        forwardProtectedDocsRequest(route, secret)
+      );
+    }
     const blocked = await installProductionReplay(context, {
       website: new URL(WEBSITE_URL).origin,
       examples: new URL(EXAMPLES_URL).origin,
@@ -47,6 +63,7 @@ const test = base.extend({
       agUi: new URL(AG_UI_DEMO_URL).origin,
     });
     await use(context);
+    if (secret) await context.unrouteAll({ behavior: 'ignoreErrors' });
     expect(
       blocked,
       'Unexpected browser requests blocked by the smoke fixture'

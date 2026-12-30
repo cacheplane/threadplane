@@ -1,6 +1,6 @@
 import { documentationModes } from './fixtures/workspace-controls';
 import { writeFile } from 'node:fs/promises';
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext } from './fixtures/website-test';
 
 const origin = 'http://127.0.0.1:4641';
 // The preview's backend: aimock replays cockpit/runtimes/mastra/angular/e2e/fixtures into the

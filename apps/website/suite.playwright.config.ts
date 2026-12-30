@@ -4,7 +4,6 @@ import { createWebsitePlaywrightConfig } from './playwright.config';
 import { poolAngularServers } from './angular-startup';
 import { poolAgentServers } from './agents-startup';
 import {
-  deployedSurfaceSpecs,
   previewSpec,
   runtimeSpecs,
   suiteFrontends,
@@ -23,31 +22,6 @@ function assertFullSuiteMode(environment: Environment) {
     if (environment[key])
       throw new Error(`Website suite mode does not support ${key}`);
   }
-}
-
-/** Deployed checks keep browser coverage without building local runtimes. */
-export function createDeployedWebsitePlaywrightConfig(
-  environment: Environment = process.env
-) {
-  assertFullSuiteMode(environment);
-  const value = environment['BASE_URL'];
-  let url: URL;
-  try {
-    url = new URL(value ?? '');
-  } catch {
-    throw new Error('deployed-e2e requires an HTTPS BASE_URL origin');
-  }
-  if (
-    url.protocol !== 'https:' ||
-    url.username ||
-    url.password ||
-    url.pathname !== '/' ||
-    url.search ||
-    url.hash
-  ) {
-    throw new Error('deployed-e2e requires an HTTPS BASE_URL origin');
-  }
-  return createWebsitePlaywrightConfig(environment);
 }
 
 /** Retain server commands and policies while selecting only owned runtimes. */
@@ -90,6 +64,7 @@ export function createWebsiteSuitePlaywrightConfig(
   }
   return defineConfig({
     ...config,
+    grepInvert: environment['CI'] ? /@built\b/ : undefined,
     testMatch:
       suite === 'site'
         ? undefined
@@ -100,9 +75,6 @@ export function createWebsiteSuitePlaywrightConfig(
       ...(Array.isArray(config.testIgnore) ? config.testIgnore : []),
       ...(suite === 'site'
         ? ['**/react-*-preview.spec.ts', ...runtimeSpecs.map((file) => `**/${file}`)]
-        : []),
-      ...(['site', 'control-plane'].includes(suite) && environment['WEBSITE_E2E_DEPLOYED_OWNER'] === 'true'
-        ? deployedSurfaceSpecs.map(file => `**/${file}`)
         : []),
     ],
     webServer: startup ? poolAngularServers(selected, suite) : agentsStartup ? poolAgentServers(selected) : selected,

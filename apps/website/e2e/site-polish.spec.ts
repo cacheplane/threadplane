@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 test('stale newsletter policy keeps a usable refresh action on mobile', async ({
   page,

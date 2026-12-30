@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 import { INSTALL_COMMANDS } from '../src/lib/installation';
 
 test('mobile React entry keeps scoped search reachable', async ({ page }) => {

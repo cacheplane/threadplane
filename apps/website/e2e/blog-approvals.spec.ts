@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 // Batch 1 (Approvals): the three posts about asking a person before acting.
@@ -132,7 +132,7 @@ test.describe('approvals posts', () => {
 
   // Each post fetches its own figure chunk and no other. Class names are
   // string literals in each figure module, so they survive minification.
-  test.describe('figure code loading', () => {
+  test.describe('figure code loading', { tag: '@built' }, () => {
     test.skip(
       !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
       'Chunk splitting is a property of production output.',
@@ -164,7 +164,7 @@ test.describe('approvals posts', () => {
     }
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     test.skip(
       !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
       'The no-JavaScript rendering contract requires production output.',

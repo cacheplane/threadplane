@@ -3,7 +3,7 @@
 // come from scripts/react-cockpit/langgraph-proxy.mjs.
 import { documentationModes } from './fixtures/workspace-controls';
 import { frameworkControl, selectFramework } from './fixtures/framework-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test('public React selection keeps docs, code, runtime and history consistent', async ({
   page,

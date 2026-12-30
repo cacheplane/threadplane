@@ -4,7 +4,7 @@ import {
   type FrameLocator,
   type Page,
   type TestInfo,
-} from '@playwright/test';
+} from './fixtures/website-test';
 import { renderRuntimeBridgeFrame } from './fixtures/runtime-bridge-frame';
 
 const LANGGRAPH_PATH = '/docs/angular/langgraph/guides/streaming';

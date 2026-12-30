@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 for (const width of [320, 375, 768, 1440]) {
   test(`editorial pages remain readable at ${width}px`, async ({ page }) => {

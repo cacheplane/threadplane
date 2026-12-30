@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 
 async function holdWorkspaceScripts(page: Page) {
   let release!: () => void;

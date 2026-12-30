@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 for (const framework of ['react', 'angular'] as const) {
   for (const width of [1440, 390]) {

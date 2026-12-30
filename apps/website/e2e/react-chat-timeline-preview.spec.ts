@@ -1,7 +1,7 @@
 import { documentationModes } from './fixtures/workspace-controls';
 import { hydrated, previewChecks, runTitles } from './fixtures/react-preview';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
 const route = '/docs/angular/chat/components/chat-trace';
 const reactRoute = '/docs/react/chat/components/chat-trace';

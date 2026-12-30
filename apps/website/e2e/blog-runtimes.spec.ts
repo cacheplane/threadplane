@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 /*
@@ -61,7 +61,7 @@ test.describe('we measured the runtime swap', () => {
     await expect(fig.getByRole('status')).toContainText('Microsoft Agent Framework');
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     noJavaScript();
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
@@ -94,7 +94,7 @@ test.describe('what changes when the runtime changes', () => {
     await expect(fig.locator('.blog-rt-evidence code')).toContainText('command: { resume: decision }');
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     noJavaScript();
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
@@ -117,7 +117,7 @@ test.describe('why do agent UI libraries require a runtime', () => {
     await expect(fig.getByRole('region', { name: 'The session' })).toContainText('defaultHeaders');
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     noJavaScript();
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
@@ -148,7 +148,7 @@ async function scriptBodies(page: Page, path: string): Promise<string[]> {
   return Promise.all(bodies);
 }
 
-test.describe('runtime figure code loading', () => {
+test.describe('runtime figure code loading', { tag: '@built' }, () => {
   test.skip(
     !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
     'Chunk splitting is a property of production output.',

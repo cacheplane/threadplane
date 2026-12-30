@@ -2,9 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { getCockpitFrontends } from '@threadplane/cockpit-registry';
-import { deployedSurfaceSpecs, runtimeSpecs, websiteSuites, suiteFrontends, previewSpec } from '../e2e-suites';
+import { runtimeSpecs, websiteSuites, suiteFrontends, previewSpec } from '../e2e-suites';
 import {
-  createDeployedWebsitePlaywrightConfig,
   createWebsiteSuitePlaywrightConfig,
 } from '../suite.playwright.config';
 import { createWebsitePlaywrightConfig } from '../playwright.config';
@@ -29,6 +28,19 @@ it('assigns every React preview spec and registered frontend to exactly one grou
       .filter((f) => /^react-.*-preview\.spec\.ts$/.test(f))
       .sort()
   );
+});
+
+it.each(['e2e-built', 'e2e-bfcache', 'deployed-smoke'])('runs %s without cached passes or build prerequisites', (name) => {
+  expect(project.targets[name]).toMatchObject({
+    executor: '@nx/playwright:playwright',
+    cache: false,
+    dependsOn: [],
+    options: {
+      config: 'apps/website/' + name.replace(/^e2e-/, '') + '.playwright.config.ts',
+      skipInstall: true,
+    },
+  });
+  expect(project.targets['deployed-e2e']).toBeUndefined();
 });
 
 it('preserves all prerequisite proofs across the grouped targets', () => {
@@ -111,43 +123,12 @@ it('starts only each group’s runtimes while retaining the original server cont
   expect([...selectedUrls].sort()).toEqual(all.map((s) => s.url ?? '').sort());
 });
 
-describe('public surface ownership', () => {
-  it.each(['site', 'control-plane'] as const)('omits duplicate %s executions only with an explicit deployed owner', (suite) => {
-    const full = createWebsiteSuitePlaywrightConfig(suite, {});
-    const owned = createWebsiteSuitePlaywrightConfig(suite, {
-      WEBSITE_E2E_DEPLOYED_OWNER: 'true',
-    });
-    expect(owned.testIgnore).toEqual([
-      ...(full.testIgnore as string[]),
-      ...deployedSurfaceSpecs.map((file) => `**/${file}`),
-    ]);
-    for (const file of [
-      'custom-runtime-targets', 'workspace-shell', 'workspace-mode-history',
-      'workspace-run-announcement', 'home-stage', 'docs-deep-link', 'docs-shell',
-      'render-spec-docs-hydration',
-    ]) expect(deployedSurfaceSpecs).not.toContain(`${file}.spec.ts`);
-    expect(owned.webServer).toEqual(full.webServer);
-    expect(owned.projects).toEqual(full.projects);
-    expect(owned.retries).toEqual(full.retries);
-    expect(owned.testMatch).toEqual(full.testMatch);
-    for (const value of [undefined, '', 'false', 'true ']) {
-      expect(createWebsiteSuitePlaywrightConfig(suite, {
-        WEBSITE_E2E_DEPLOYED_OWNER: value,
-      })).toEqual(full);
-    }
-  });
-
-  it('keeps the other local groups and the deployed suite complete', () => {
-    for (const suite of websiteSuites.filter(s => s !== 'site' && s !== 'control-plane')) {
-      expect(createWebsiteSuitePlaywrightConfig(suite, {
-        WEBSITE_E2E_DEPLOYED_OWNER: 'true',
-      })).toEqual(createWebsiteSuitePlaywrightConfig(suite, {}));
-    }
-    const env = { BASE_URL: 'https://preview.example.test' };
-    expect(createDeployedWebsitePlaywrightConfig({
-      ...env, WEBSITE_E2E_DEPLOYED_OWNER: 'true',
-    })).toEqual(createDeployedWebsitePlaywrightConfig(env));
-  });
+it('keeps public surfaces local and reserves production-only cases for built CI', () => {
+  for (const suite of websiteSuites) {
+    const config = createWebsiteSuitePlaywrightConfig(suite, { CI: 'true' });
+    expect(config.testIgnore).toEqual(createWebsiteSuitePlaywrightConfig(suite, {}).testIgnore);
+    expect(config.grepInvert).toEqual(/@built\b/);
+  }
 });
 
 describe('bounded Angular startup', () => {
@@ -161,7 +142,7 @@ describe('bounded Angular startup', () => {
   });
 
   it('preserves every server contract and browser setting when pooling the nine Angular servers', () => {
-    const environment = { CI: 'true', WEBSITE_E2E_DEPLOYED_OWNER: 'true' };
+    const environment = { CI: 'true' };
     const original = createWebsiteSuitePlaywrightConfig('control-plane', environment);
     const pooled = createWebsiteSuitePlaywrightConfig('control-plane', {
       ...environment, WEBSITE_ANGULAR_STARTUP: '2',
@@ -216,10 +197,6 @@ describe('bounded Angular startup', () => {
     expect(() => createWebsiteSuitePlaywrightConfig('control-plane', {
       CI: 'true', WEBSITE_ANGULAR_STARTUP: '3',
     })).toThrow(/2/);
-    const deployed = { CI: 'true', BASE_URL: 'https://preview.example.test' };
-    expect(createDeployedWebsitePlaywrightConfig({
-      ...deployed, WEBSITE_ANGULAR_STARTUP: '2',
-    })).toEqual(createDeployedWebsitePlaywrightConfig(deployed));
   });
 });
 
@@ -239,7 +216,7 @@ describe('bounded Agents startup', () => {
   });
 
   it('preserves all five complete preview server commands, startup barriers and browser settings', () => {
-    const environment = { CI: 'true', WEBSITE_E2E_DEPLOYED_OWNER: 'true' };
+    const environment = { CI: 'true' };
     const original = createWebsiteSuitePlaywrightConfig('agents', environment);
     const pooled = createWebsiteSuitePlaywrightConfig('agents', {
       ...environment, WEBSITE_AGENTS_STARTUP: '2',
@@ -260,48 +237,17 @@ describe('bounded Agents startup', () => {
     expect({ ...pooled, webServer: undefined }).toEqual({ ...original, webServer: undefined });
   });
 
-  it('requires explicit CI concurrency two and leaves every other group and deployed mode unchanged', () => {
+  it('requires explicit CI concurrency two and leaves every other group unchanged', () => {
     expect(() => createWebsiteSuitePlaywrightConfig('agents', { WEBSITE_AGENTS_STARTUP: '2' })).toThrow(/CI/);
     expect(() => createWebsiteSuitePlaywrightConfig('agents', { CI: 'true', WEBSITE_AGENTS_STARTUP: '3' })).toThrow(/2/);
     for (const suite of websiteSuites.filter(s => s !== 'agents')) {
       const env = { CI: 'true', WEBSITE_ANGULAR_STARTUP: '2' };
       expect(createWebsiteSuitePlaywrightConfig(suite, { ...env, WEBSITE_AGENTS_STARTUP: '2' })).toEqual(createWebsiteSuitePlaywrightConfig(suite, env));
     }
-    const deployed = { CI: 'true', BASE_URL: 'https://preview.example.test' };
-    expect(createDeployedWebsitePlaywrightConfig({ ...deployed, WEBSITE_AGENTS_STARTUP: '2' })).toEqual(createDeployedWebsitePlaywrightConfig(deployed));
   });
 });
 
-describe('deployed suite', () => {
-  it('keeps the existing deployed selection, bypass setup and browser settings without local prerequisites', () => {
-    const env = {
-      BASE_URL: 'https://preview.example.test',
-      RUNTIME_BYPASS_ORIGIN: 'https://runtime.example.test',
-      VERCEL_EXAMPLES_AUTOMATION_BYPASS_SECRET: 'test-secret',
-      VERCEL_AUTOMATION_BYPASS_SECRET: 'test-secret',
-      CI: 'true',
-    };
-    expect(createDeployedWebsitePlaywrightConfig(env)).toEqual(
-      createWebsitePlaywrightConfig(env)
-    );
-    expect(project.targets['deployed-e2e']).toMatchObject({
-      cache: false,
-      dependsOn: [],
-      options: { skipInstall: true },
-    });
-  });
-  it.each([
-    undefined,
-    '',
-    'http://localhost:4308',
-    'https://user:password@example.test',
-    'https://example.test/path',
-    'https://example.test?query=1',
-  ])('rejects an absent or non-origin deployment URL: %s', (BASE_URL) => {
-    expect(() => createDeployedWebsitePlaywrightConfig({ BASE_URL })).toThrow(
-      /BASE_URL/
-    );
-  });
+describe('local suites', () => {
   it('rejects modes that silently narrow the suite', () => {
     for (const key of [
       'WEBSITE_E2E_MODE',
@@ -309,12 +255,6 @@ describe('deployed suite', () => {
       'CUSTOM_RUNTIME_BFCACHE',
       'WEBSITE_E2E_REACT_TOPIC',
     ]) {
-      expect(() =>
-        createDeployedWebsitePlaywrightConfig({
-          BASE_URL: 'https://example.test',
-          [key]: 'true',
-        })
-      ).toThrow(/mode/);
       expect(() =>
         createWebsiteSuitePlaywrightConfig('agents', { [key]: 'true' })
       ).toThrow(/mode/);

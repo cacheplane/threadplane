@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 /** Batch 4 (Concepts): the four concept posts and their figures. */
@@ -107,7 +107,7 @@ test.describe('concept posts', () => {
     await expect(fig.locator('.blog-observe-messages li').last()).toHaveText('Suggestion 2: Cannon Beach.');
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     test.skip(
       !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
       'The no-JavaScript rendering contract requires production output.',
@@ -128,7 +128,7 @@ test.describe('concept posts', () => {
   });
 });
 
-test.describe('concept posts load only their own figure code', () => {
+test.describe('concept posts load only their own figure code', { tag: '@built' }, () => {
   test.skip(
     !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
     'Chunk splitting is a property of production output.',

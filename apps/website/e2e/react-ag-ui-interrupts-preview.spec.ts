@@ -1,7 +1,7 @@
 import { expectSharedRuntime } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 // Pause and resume cases own one local fixture's request log and held response.
 test.describe.configure({mode:'default'});

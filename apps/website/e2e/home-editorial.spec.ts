@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { expectDownload } from './fixtures/download';
 
 for (const width of [1440, 1024, 768, 375]) {

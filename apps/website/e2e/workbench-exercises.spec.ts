@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 for (const framework of ['angular', 'react']) {
   test(`${framework} Workbench connects each exercise to its observed values`, async ({

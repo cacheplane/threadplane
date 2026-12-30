@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { galleryCatalogs, type GalleryLibrary } from '../src/lib/gallery-catalogs';
 import galleries from '../src/lib/docs-galleries.json';
 import { browseDocsTrigger } from './fixtures/workspace-controls';

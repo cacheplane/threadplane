@@ -1,7 +1,7 @@
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework } from './fixtures/framework-controls';
 import { writeFile } from 'node:fs/promises';
-import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+import { test, expect, type Page, type APIRequestContext } from './fixtures/website-test';
 const route = '/docs/angular/ag-ui/guides/client-tools';
 const reactRoute = '/docs/react/ag-ui/guides/client-tools';
 const origin = 'http://127.0.0.1:4640';

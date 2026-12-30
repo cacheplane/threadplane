@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 
 /** The LLA family header stays opaque white across routes and scrolling.
  * Keep the custom CTA distinction and scroll-invariance coverage. */

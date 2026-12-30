@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test('ownership explains licensing, hosting and support with working destinations', async ({
   page,

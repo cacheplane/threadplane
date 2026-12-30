@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 // Mirrored from apps/website/src/lib/growth/form-policy.ts, which is server-only

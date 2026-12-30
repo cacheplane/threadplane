@@ -1,6 +1,6 @@
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 import { expectFrameworkControl, selectFramework } from './fixtures/framework-controls';
-import { test, expect, type Page, type APIRequestContext } from '@playwright/test';
+import { test, expect, type Page, type APIRequestContext } from './fixtures/website-test';
 import { writeFile } from 'node:fs/promises';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
 

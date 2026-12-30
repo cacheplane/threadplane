@@ -1,7 +1,7 @@
 import { expectEmptySource } from './fixtures/example-inspector';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
 
 const route = '/docs/angular/render/guides/element-rendering';

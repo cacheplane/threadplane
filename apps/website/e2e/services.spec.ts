@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 test('current and bookmarked enterprise links open the scoping form', async ({ page }) => {
   await page.goto('/');

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 
 const route = '/docs/angular/ag-ui/guides/interrupts';

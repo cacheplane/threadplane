@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 test('both galleries use the WebM demo when H.264 is unavailable', async ({
   page,

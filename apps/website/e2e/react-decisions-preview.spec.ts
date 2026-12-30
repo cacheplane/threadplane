@@ -5,7 +5,7 @@
 // this spec keeps the docs page, sources and runtime aligned.
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 test('public React model decisions aligns the concept page, source, runtime and history', async ({ page }, testInfo) => {
   await page.goto('/docs/react/langgraph/concepts/model-decisions');

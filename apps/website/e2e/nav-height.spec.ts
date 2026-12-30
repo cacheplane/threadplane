@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 /** Fixed-header offsets must match the actual bar (64px, or 48px on docs

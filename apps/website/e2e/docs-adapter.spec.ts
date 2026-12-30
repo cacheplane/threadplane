@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 for (const width of [320, 1280]) {
   test(`adapter choice updates the install, factory and both starting points at ${width}px`, async ({

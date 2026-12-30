@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 const POST = '/blog/threadplane-0-4-0';
@@ -56,7 +56,7 @@ test.describe('0.4.0 release post', () => {
     await expect(angular.getByRole('button', { name: 'Approve' })).toBeVisible();
   });
 
-  test('the figures read correctly without JavaScript', async ({ browser }) => {
+  test('the figures read correctly without JavaScript', { tag: '@built' }, async ({ browser }) => {
     test.skip(
       !process.env['BASE_URL'] && process.env['WEBSITE_E2E_MODE'] !== 'production',
       'The no-JavaScript rendering contract requires production output.',

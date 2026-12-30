@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/website-test';
 
 test('Angular chat demo and local starter are usable from the landing page', async ({
   page,

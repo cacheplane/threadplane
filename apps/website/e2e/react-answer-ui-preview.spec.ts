@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 import { documentationModes } from './fixtures/workspace-controls';
 import { selectFramework } from './fixtures/framework-controls';
 

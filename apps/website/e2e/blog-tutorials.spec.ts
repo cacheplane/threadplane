@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/website-test';
 import { clippedFigures } from './clipped-figures';
 
 const STRANDS = '/blog/build-an-aws-strands-agent-ui-in-angular-with-ag-ui';
@@ -109,7 +109,7 @@ test.describe('tutorial posts', () => {
     ).toHaveText(['Juniper word memory']);
   });
 
-  test.describe('production output', () => {
+  test.describe('production output', { tag: '@built' }, () => {
     test.skip(
       !process.env['BASE_URL'] &&
         process.env['WEBSITE_E2E_MODE'] !== 'production',

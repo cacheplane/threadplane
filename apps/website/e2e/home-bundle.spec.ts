@@ -1,4 +1,4 @@
-import { test, expect, type APIRequestContext } from '@playwright/test';
+import { test, expect, type APIRequestContext } from './fixtures/website-test';
 
 /*
  * What the homepage downloads on a phone, before and while the hero poster —

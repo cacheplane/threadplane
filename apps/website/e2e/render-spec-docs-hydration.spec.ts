@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './fixtures/website-test';
 
 for (const frontend of ['angular', 'react'] as const) {
   test(`Render Spec ${frontend} Docs keeps highlighted source copyable through hydration and reload`, async ({

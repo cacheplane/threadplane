@@ -1,6 +1,6 @@
 import { documentationModes, openWorkspaceTool } from './fixtures/workspace-controls';
 import { selectFramework, expectFrameworkControl } from './fixtures/framework-controls';
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page } from './fixtures/website-test';
 import { fromPageOrReactPreview } from './fixtures/react-preview-requests';
 import { writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';

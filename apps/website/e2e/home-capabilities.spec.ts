@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from '@playwright/test';
+import { test, expect, type Locator } from './fixtures/website-test';
 
 for (const width of [1440, 1024, 768, 375]) {
   test(`capability cards keep a consistent grid at ${width}px`, async ({
