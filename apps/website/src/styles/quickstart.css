@@ -391,20 +391,47 @@
 .docs-workspace-article[data-quickstart] .docs-prose .qs-example pre.mdx-pre {
   font-size: 13px;
 }
-/* Wrapping is visual only. Copy preserves the original whitespace. */
-[data-quickstart] .docs-prose [data-rehype-pretty-code-figure] pre code {
+/* Wrap snippets. Full example files reserve one line height per source line
+ * until highlighting, so keep their original line breaks and scrolling. */
+[data-quickstart]
+  .docs-prose
+  [data-rehype-pretty-code-figure]
+  pre:not(.mdx-packed-example)
+  code {
   min-width: 0;
   width: 100%;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   content-visibility: visible;
 }
-[data-quickstart] .docs-prose [data-rehype-pretty-code-figure] [data-line] {
+[data-quickstart]
+  .docs-prose
+  [data-rehype-pretty-code-figure]
+  pre:not(.mdx-packed-example)
+  [data-line] {
   min-width: 0;
 }
-[data-quickstart] .docs-prose .mdx-pre:not([data-language='sh']) [data-line] {
+[data-quickstart]
+  .docs-prose
+  .mdx-pre:not([data-language='sh'], .mdx-packed-example)
+  [data-line] {
   padding-inline-start: calc(2ch + 4px);
   text-indent: -2ch;
+}
+[data-quickstart] .docs-prose .mdx-example-code {
+  position: relative;
+}
+[data-quickstart] .docs-prose .mdx-example-code .mdx-example-code-title {
+  min-height: 52px;
+  padding: 16px 60px 16px var(--qs-pad);
+}
+[data-quickstart]
+  .docs-prose
+  .mdx-example-code
+  [data-rehype-pretty-code-figure] {
+  position: static;
+  margin: 0;
+  border-radius: 0 0 16px 16px;
 }
 /* Keep a shell argument together when a hyphen would split its version. */
 [data-quickstart] .mdx-pre[data-language='sh'] [data-line] > span {

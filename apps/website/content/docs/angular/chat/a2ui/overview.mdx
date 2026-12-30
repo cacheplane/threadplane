@@ -1,54 +1,199 @@
 ---
-description: "Follow a flight search from LangGraph to a native Angular form using the A2UI 1.0 Basic catalog."
+description: Render an A2UI flight search in Angular chat, inspect the action and decide which events go back to the agent.
 ---
 
 # A2UI in Angular chat
 
-For native A2UI 1.0 in Chat, install the [0.5.0-rc.6 packages](/docs/angular/a2ui/getting-started/quickstart). Upgrade the session adapter and producer together. [Regenerate saved 0.9 and 0.9.1 surfaces](/docs/angular/a2ui/guides/message-protocol) to keep them interactive.
+Your agent describes a form in JSON. Chat renders it with Angular components. Clear **Nonstop only** and choose **Search flights** to see `"nonstop": false` in the action below the conversation.
 
-The flight demo lets you edit the route, date and passenger count before asking the agent to search. Choose a flight in the results to send its identifier back to the agent. The agent owns the booking state. The native Angular controls use the Threadplane theme.
+<ChatGuideDemo>
+
+<div data-view="chat">
+
+```ts {4-5,10,14} title="flight-chat.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { a2uiRenderer }
+  from '@threadplane/angular/chat/a2ui';
+
+@Component({
+  selector: 'app-flight-chat',
+  imports: [ChatComponent],
+  template: '<chat [agent]="agent" [a2ui]="renderer" />',
+})
+export class FlightChat {
+  readonly agent = injectAgent();
+  readonly renderer = a2uiRenderer();
+}
+```
+
+`[a2ui]` tells Chat how to render the form. By default, Chat submits the whole action to the agent. This preview uses `runtime.send` to show the name and context instead.
+
+</div>
+
+<div data-view="message">
+
+```ts {3,8,14,17-18,24} title="flight-reply.ts"
+import { basicCatalogId } from '@threadplane/a2ui';
+
+const nonstop = { '@path': '/nonstop' };
+const frame = {
+  version: '1.0',
+  createSurface: {
+    surfaceId: 'flights', catalogId: basicCatalogId,
+    dataModel: { nonstop: true },
+    components: [
+      { id: 'root', component: 'Card', child: 'filters' },
+      { id: 'filters', component: 'Column',
+        children: ['route', 'stops', 'search'] },
+      { id: 'route', component: 'Text', text: 'SFO → PDX' },
+      { id: 'stops', component: 'CheckBox', label: 'Nonstop only', value: nonstop },
+      { id: 'search', component: 'Button', child: 'label',
+        variant: 'primary', action: { event: {
+          name: 'searchFlights',
+          context: { from: 'SFO', to: 'PDX', nonstop },
+        } } },
+      { id: 'label', component: 'Text', text: 'Search flights' },
+    ],
+  },
+};
+export const reply = '---a2ui_JSON---\n' + JSON.stringify(frame);
+```
+
+Send `reply` as the assistant message. The marker goes on the first line, followed by one JSON object per line.
+
+</div>
+
+<div data-view="action">
+
+```json {7-10} title="searchFlights · after unchecking Nonstop only"
+{
+  "version": "1.0",
+  "action": {
+    "name": "searchFlights",
+    "surfaceId": "flights",
+    "sourceComponentId": "search",
+    "context": {
+      "from": "SFO",
+      "to": "PDX",
+      "nonstop": false
+    },
+    "timestamp": "2026-06-01T12:00:00.000Z"
+  }
+}
+```
+
+The checkbox writes to `/nonstop`. The button reads it when you click. Check **Nonstop only** and search again to see `true` in the next action.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Connect the renderer
 
-Starting with `0.5.0-rc.1`, import both functions from `@threadplane/angular/chat/a2ui` to load the renderer on the first interactive message. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`.
+Use [the 0.5.0-rc.6 prerelease](/docs/angular/a2ui/getting-started/quickstart) for A2UI 1.0 in Chat. Pin the session adapter to the same version and update the agent to emit 1.0. [Regenerate saved 0.9 and 0.9.1 messages](/docs/angular/a2ui/guides/message-protocol) to make them interactive.
 
-```ts
-import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
+In the [Angular quickstart](/docs/angular/chat/getting-started/quickstart), import `FlightChat` into `App` and replace `<app-chat-page />` with `<app-flight-chat />`. Your agent needs to return an assistant message like the one in **Message**.
 
-const renderer = a2uiRenderer();
-const capabilities = a2uiRendererCapabilities();
+For LangGraph, advertise the catalogs you can render when you create the session.
+
+```ts {2,7,8,12} title="flight-session.ts"
+import { provideAgent } from '@threadplane/angular';
+import { a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
+import { createSession } from '@threadplane/langgraph';
+
+export function provideFlights(apiUrl: string, assistantId: string) {
+  return provideAgent({
+    createSession: async context => createSession({
+      ...context,
+      apiUrl,
+      assistantId,
+      transcriptNodeNames: ['build_form', 'search_flights', 'confirm_booking'],
+      a2uiRendererCapabilities: a2uiRendererCapabilities(),
+    }),
+  });
+}
 ```
 
-Pass `capabilities` as `a2uiRendererCapabilities` in the LangGraph session options. Expose the renderer on your component and bind `<chat [agent]="agent" [a2ui]="renderer" />`. Without a renderer, chat displays the source as text. The default advertises only Basic. See [catalogs](/docs/angular/chat/a2ui/catalog) for experimental Foundation.
-
-Chat keeps the latest message while the renderer downloads. Ordinary text replies never start the download. To keep Basic out of the initial bundle, let the renderer supply the catalog. Importing `a2uiBasicCatalog()` or a standalone surface in your startup code can pull those dependencies back in.
-
-## Streaming and actions
-
-The classifier recognizes `---a2ui_JSON---` at the start of a message. Each complete JSON line carries a 1.0 operation. The renderer creates a store for that message, applies new lines as they arrive and reads the last line when streaming ends. A replacement source starts over. Malformed or unsupported input disables the message.
-
-<A2uiMessageFlow />
-
-A local edit changes the model. A button event resolves its context at activation and submits a structured action to the agent. Supply a custom `runtime.send` in the renderer options to own delivery. For updates across multiple messages, keep a [session store](/docs/angular/chat/a2ui/surface-store) in your application.
+Use `provideFlights(apiUrl, assistantId)` in place of the quickstart’s `provideAgent(...)`. The node names match the flight graph in **Code**. Use your own graph’s reply nodes. The default renderer advertises the [Basic catalog](/docs/angular/chat/a2ui/catalog).
 
 ### Handle an event locally
 
-Starting with `0.5.0-rc.3`, use `localEvents` to send specific event names to the chat’s `[handlers]` map. This lets a local preview run without sending a turn to the agent.
+To keep the flight preference in Angular, add `searchFlights` to `localEvents` and bind `[handlers]`. The handler receives the resolved context.
 
-On earlier candidates, a custom `runtime.send` can handle delivery for every event.
+```ts {9,10,16-18,21-23} title="local-flight-chat.component.ts"
+import { Component, signal } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
 
-```ts
-readonly renderer = a2uiRenderer({ localEvents: ['preview'] });
-readonly handlers = {
-  preview: (context: Record<string, unknown>) => this.showPreview(context),
-};
+@Component({
+  imports: [ChatComponent],
+  template: `
+    <chat [agent]="agent" [a2ui]="renderer"
+      [handlers]="handlers" />
+    <p>{{ nonstop() ? 'Nonstop flights' : 'All flights' }}</p>
+  `,
+})
+export class LocalFlightChat {
+  readonly agent = injectAgent();
+  readonly renderer = a2uiRenderer({
+    localEvents: ['searchFlights'],
+  });
+  readonly nonstop = signal(true);
+  readonly handlers = {
+    searchFlights: (context: Record<string, unknown>) => {
+      const value = context['nonstop'];
+      if (typeof value === 'boolean') this.nonstop.set(value);
+    },
+  };
+}
 ```
 
-Bind both `[a2ui]="renderer"` and `[handlers]="handlers"` on `<chat>`. The handler receives the resolved action context. Validate it before use. When the handler succeeds, `(renderEvent)` reports the result, message index and surface ID. A missing local handler leaves the event unsent. Other event names still go to the agent. A custom `runtime.send` takes precedence over both routes.
+Other events still go to the agent. A missing local handler leaves the event unsent. After a successful handler, `(renderEvent)` includes the result, message index and surface ID. If you supply `runtime.send`, it takes over delivery for every event.
 
-## Follow the example
+## What happens while the reply streams?
 
-Start with the component schema and envelope writer. The graph builds the form and routes the selected action. Inspect the application configuration to see how the renderer and agent connect.
+A surface is a group of components with its own data model. Chat keeps a store for each A2UI message. Each complete line can change what you see while the agent is still responding.
+
+<A2uiMessageFlow />
+
+| What arrives | What happens to your edit |
+| --- | --- |
+| An incomplete line | The reader waits for the newline or the end of the message. |
+| A new heading | The text changes. Your checkbox keeps its value. |
+| An update to `/nonstop` | The incoming value replaces your choice. |
+| A rewrite of a line the reader already applied | The reader starts over with a fresh store. |
+
+If a later **message** changes an earlier booking, use a [surface store](/docs/angular/chat/a2ui/surface-store) for the conversation.
+
+<details className="chat-starter">
+<summary>Why do I see text or an unavailable form?</summary>
+
+Without `[a2ui]`, Chat displays the source as text. Keep the marker at the start of the assistant message. A malformed or unsupported frame disables that message.
+
+Since `0.5.0-rc.1`, the `@threadplane/angular/chat/a2ui` entry point loads the renderer on the first interactive reply. Chat keeps the latest source while it loads. Importing a standalone surface or `a2uiBasicCatalog()` at startup can load the same code earlier. For server rendering or `0.5.0-rc.0`, use `@threadplane/angular/a2ui`. Local event routing requires `0.5.0-rc.3` or later.
+
+</details>
+
+## Follow a flight through LangGraph
+
+1. Open **Run** and request a flight from **SFO to SEA**. This example uses a sample schedule and makes no reservation.
+2. Change the date or passenger count and search. The graph reads `bookingSubmit` from the form.
+3. Select a flight. `flightSelect` carries its identifier back to the graph. Choose **Modify search** to edit the search again.
+
+<details className="chat-starter">
+<summary>Connect the Angular app to the flight graph</summary>
+
+<ExampleCode file="app.config.ts" title="app.config.ts" />
+
+<ExampleCode file="a2ui.component.ts" title="a2ui.component.ts" />
+
+</details>
+
+<details className="chat-starter">
+<summary>Build and serialize the form in Python</summary>
 
 <ExampleCode file="graph.py" region="component-schema" title="graph.py — the component schema" />
 
@@ -58,14 +203,26 @@ Start with the component schema and envelope writer. The graph builds the form a
 
 <ExampleCode file="graph.py" region="build-form-node" title="graph.py — the build_form node" />
 
+</details>
+
+<details className="chat-starter">
+<summary>Route each action to the next node</summary>
+
 <ExampleCode file="graph.py" region="route" title="graph.py — the route node" />
 
 <ExampleCode file="graph.py" region="graph-wiring" title="graph.py — graph wiring" />
 
-<ExampleCode file="app.config.ts" title="app.config.ts" />
+</details>
 
-<ExampleCode file="a2ui.component.ts" title="a2ui.component.ts" />
+Once your model writes the form, [test what it builds](/docs/angular/langgraph/guides/live-evaluation).
 
-For a smaller example, [build a form locally](/docs/angular/a2ui/getting-started/quickstart). For older producers, follow the [migration guide](/docs/angular/a2ui/guides/message-protocol).
+## What’s next?
 
-To check that your own agent publishes the form a user asked for, [evaluate a live run](/docs/angular/langgraph/guides/live-evaluation) from a test.
+<CardGroup cols={2}>
+  <Card title="Render a surface" href="/docs/angular/chat/a2ui/surface-component">
+    Move the form into a trip panel and save a read-only copy.
+  </Card>
+  <Card title="Customize the catalog" href="/docs/angular/chat/a2ui/catalog">
+    Replace the fare summary and keep the built-in controls.
+  </Card>
+</CardGroup>

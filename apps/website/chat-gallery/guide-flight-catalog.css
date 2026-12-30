@@ -1,0 +1,14 @@
+tp-quickstart-chat flight-preferences {
+  display: block;
+  height: 100%;
+}
+
+tp-quickstart-chat .native .fare-summary {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #15253e;
+  color: #fff;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}

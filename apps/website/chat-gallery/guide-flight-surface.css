@@ -1,0 +1,96 @@
+tp-quickstart-chat > .flight-booking.native {
+  --tp-a2ui-on-surface: #15253e;
+  --tp-a2ui-on-surface-variant: #384d68;
+  --tp-a2ui-primary: #15253e;
+  --tp-a2ui-on-primary: #fff;
+  --tp-a2ui-primary-hover: #294569;
+  --a2ui-button-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 12px;
+  padding: var(--tplane-chat-edge-pad);
+  box-sizing: border-box;
+  overflow-y: auto;
+  color-scheme: light;
+  background: #fff;
+  color: #15253e;
+  font: 500 14px/1.45 var(--tplane-chat-font-family);
+}
+
+.flight-booking .flight-ticket {
+  flex: none;
+  border: 1px solid #d3dce6;
+  border-radius: 15px;
+  overflow: hidden;
+}
+
+.flight-booking .flight-route {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px var(--tplane-chat-edge-pad);
+  background: #15253e;
+  color: #ffcf65;
+  font-weight: 700;
+}
+
+.flight-booking .flight-route strong {
+  color: #fff;
+  font-size: clamp(19px, 6cqi, 24px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.flight-booking .flight-controls {
+  display: grid;
+  gap: 16px;
+  padding: var(--tplane-chat-edge-pad);
+}
+
+.flight-booking .flight-controls > p {
+  display: grid;
+  align-content: center;
+  min-height: 94px;
+  margin: 0;
+  color: #536479;
+}
+
+.flight-booking .flight-controls button {
+  width: 100%;
+  min-height: 42px;
+  border-radius: 10px;
+}
+
+.flight-booking .flight-controls > button {
+  border: 0;
+  cursor: pointer;
+  background: #15253e;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+}
+
+.flight-booking .flight-controls > button:hover {
+  background: #294569;
+}
+
+.flight-booking .flight-controls > button:focus-visible {
+  outline: 2px solid var(--tplane-chat-focus-ring);
+  outline-offset: 2px;
+}
+
+.flight-booking output {
+  display: grid;
+  gap: 4px;
+  padding: 12px var(--tplane-chat-edge-pad);
+  background: #f4f6fa;
+  color: #15253e;
+  border-radius: 12px;
+  font: 500 13px/1.5 var(--font-mono, monospace);
+}
+
+.flight-booking output span {
+  color: #536479;
+  font: 600 13px/1.45 var(--tplane-chat-font-family);
+}

@@ -1,35 +1,116 @@
 ---
-title: "A2uiSurface"
-description: "Mount a live session by surface ID, receive actions and display read-only snapshots in React."
+title: A2uiSurface
+description: Render a booking form outside chat in React, inspect the action with the selected seats and show a read-only copy.
 ---
 
 # Render one surface in React
 
-Use `A2uiSurface` from `@threadplane/react/a2ui`. The session owner decides which agent receives each action. Keep the runtime alive across render passes.
+Use `A2uiSurface` to put a form beside the conversation. Choose how many seats you need on the flight to Portland, then press **Review seats**.
 
-```tsx
-import type { A2uiRuntime } from '@threadplane/a2ui';
+<ChatGuideDemo>
+
+<div data-view="live">
+
+```jsx {2-3} title="Booking.tsx"
+<A2uiSurface
+  runtime={runtime}
+  surfaceId="booking"
+/>
+```
+
+Moving the slider writes to `/seats`. The button sends the current count in `action.context.seats`.
+
+</div>
+
+<div data-view="snapshot">
+
+```jsx {2} title="Booking.tsx"
+<A2uiSurface
+  surface={snapshot}
+/>
+```
+
+Switch back to **Live** and move the slider. **Read-only** shows that count with both controls disabled.
+
+</div>
+
+</ChatGuideDemo>
+
+## Wire the slider to the button
+
+Install the [A2UI 1.0 prerelease packages](/docs/react/a2ui/getting-started/quickstart) together at `0.5.0-rc.6`. On `0.4.0`, standalone Basic 1.0 uses the [`/v1` imports](/docs/react/a2ui/guides/message-protocol).
+
+Bind the slider and the action to the same path. The runtime resolves `{ '@path': '/seats' }` when you press the button.
+
+```tsx {8,11,22,26} title="Booking.tsx"
+import { basicCatalogId, createA2uiRuntime, type A2uiRuntime } from '@threadplane/a2ui';
 import { A2uiSurface } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
+
+export function createBooking() {
+  const runtime = createA2uiRuntime({
+    send(frame) {
+      if ('action' in frame) console.log(frame.action);
+    },
+  });
+  const seats = { '@path': '/seats' };
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'booking',
+      catalogId: basicCatalogId,
+      dataModel: { seats: 2 },
+      components: [
+        { id: 'root', component: 'Column', children: ['seats', 'review'] },
+        {
+          id: 'seats', component: 'Slider', label: 'Seats',
+          value: seats, min: 1, max: 6, steps: 5,
+        },
+        {
+          id: 'review', component: 'Button', child: 'label', variant: 'primary',
+          action: { event: { name: 'reviewSeats', context: { seats } } },
+        },
+        { id: 'label', component: 'Text', text: 'Review seats' },
+      ],
+    },
+  });
+  return runtime;
+}
 
 export function Booking({ runtime }: { runtime: A2uiRuntime }) {
   return <A2uiSurface runtime={runtime} surfaceId="booking" />;
 }
 ```
 
-Import `@threadplane/react/a2ui/styles.css` once. The surface subscribes to the selected runtime. A root that has not arrived yet leaves the surface empty. Replacing or deleting the surface discards its view state.
+Call `createBooking()` once when the session starts and render `<Booking runtime={runtime} />` with the result. Keep that instance across renders and call `runtime.dispose()` when the session ends.
 
-## Select the right input
+Set **Seats** to **4** and choose **Review seats**. The console shows `reviewSeats` with `context.seats` set to `4`.
 
-| Source | React usage |
+## Choose the source
+
+| Source | React binding |
 | --- | --- |
-| Live runtime | `runtime={runtime} surfaceId="booking"` |
-| Live store | `surface={snapshot} surfaces={store}` |
-| Detached Basic snapshot | `surface={snapshot}` |
+| One live form | `runtime={runtime} surfaceId="booking"` |
+| A form in a [surface store](/docs/react/chat/a2ui/surface-store) | `surface={snapshot} surfaces={store}` |
+| A saved Basic form | `surface={snapshot}` |
 
-The runtime’s `send(frame, metadata)` callback receives outbound frames. With the live store form you can also use `onAction` and `onValidationError` to observe events. Choose a single path for submission so a user click reaches the agent once.
+The view stays empty until `booking` has a `root` component. Deleting the surface removes the view. Creating it again starts a new form.
 
-## History and lifecycle
+For a connected form, route `send(frame, metadata)` back to the agent that created it. The store binding also exposes `onAction` and `onValidationError` for this surface. Forward actions through one handler so a click submits once.
 
-Detached snapshots are read-only. For an archived Foundation surface, create an isolated runtime with `{ ...extension.runtime, readOnly: true }` and pass its registered `catalogs`. Never replay privileged operations into an active session. Call `runtime.dispose()` when the creating agent’s session ends.
+## Show an earlier answer
 
-See the [local form](/docs/react/a2ui/getting-started/quickstart) and [surface store](/docs/react/chat/a2ui/surface-store).
+Save the booking snapshot from `store.getSnapshot().surfaces` while the form is live. Pass just that snapshot to `surface` to keep the original count as the live booking changes.
+
+For a saved [Foundation surface](/docs/react/chat/a2ui/catalog), replay its frames in a separate runtime with `{ ...extension.runtime, readOnly: true }` and supply the registered `catalogs`. Keep replayed operations out of the live session.
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="Update a live booking" href="/docs/react/chat/a2ui/surface-store">
+    Change the gate while keeping the selected seats.
+  </Card>
+  <Card title="Render inside chat" href="/docs/react/chat/a2ui/overview">
+    Let Chat manage a form that belongs to a single reply.
+  </Card>
+</CardGroup>
