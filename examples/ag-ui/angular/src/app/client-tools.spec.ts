@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createSession } from '@threadplane/ag-ui';
 import { type } from '@threadplane/core';
-import { withRunState, type ItineraryState } from './client-tools';
+import { withPresentationMode, withRunState, type ItineraryState } from './client-tools';
 
 /** A session whose requests are captured instead of sent. */
 function capturingSession() {
@@ -16,6 +16,26 @@ function capturingSession() {
   });
   return { session, states };
 }
+
+describe('presentation on a fork', () => {
+  it('overrides the previous mode without sending controls or losing commands', async () => {
+    const requests: unknown[] = [];
+    let mode = 'answer-ui';
+    const send = withPresentationMode(() => ({ gen_ui_mode: mode }), async (_, init) => {
+      requests.push(JSON.parse(String(init?.body)));
+      return new Response();
+    });
+    const state = { gen_ui_mode: 'a2ui' };
+    const command = { resume: { ok: true } };
+    const request = { method: 'POST', body: JSON.stringify({ state, forwardedProps: { command } }) };
+    await send('/agent', request);
+    mode = 'markdown';
+    await send('/agent', request);
+    expect(requests).toEqual(['answer-ui', 'markdown'].map(gen_ui_mode => ({
+      state, forwardedProps: { command, gen_ui_mode },
+    })));
+  });
+});
 
 describe('withRunState', () => {
   it('sends the knobs as they are when each request is sent', async () => {

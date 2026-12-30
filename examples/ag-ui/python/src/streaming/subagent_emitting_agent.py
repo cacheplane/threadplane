@@ -156,6 +156,8 @@ class SubagentEmittingAgent(EditForkingAgent):
     FastAPI endpoint per request) reconstructs this subclass.
     """
 
+    allowed_ui_modes = ("a2ui", "json-render", "answer-ui", "markdown")
+
     async def run(self, *args: Any, **kwargs: Any) -> AsyncGenerator[BaseEvent, None]:
         state = _RunState()
         async for event in super().run(*args, **kwargs):

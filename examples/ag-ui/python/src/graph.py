@@ -3,6 +3,7 @@
 State the client may send via the LangGraph ``submit``'s ``state`` field:
 
   - ``model`` — OpenAI model name. Default: ``gpt-6.1-terra``.
+  - ``gen_ui_mode`` — a2ui (default), json-render, answer-ui or markdown.
   - ``reasoning_effort`` — 'none' | 'low' | 'medium' | 'high'.
                            Default: unset, so the model's own default
                            effort applies. Demos surface this as a palette
@@ -22,6 +23,8 @@ track-by-id stable.
 """
 import json
 import os
+from functools import cache
+from pathlib import Path
 from typing import Annotated, Literal, Optional
 from typing_extensions import TypedDict
 
@@ -44,6 +47,7 @@ from langgraph_sdk import get_client
 from langsmith import traceable
 
 from threadplane.middleware.langgraph import bind_client_tools, client_tool_names
+from threadplane.middleware import langgraph as middleware
 
 from src.streaming.a2ui_partial_handler import A2uiPartialHandler
 from src.streaming.subagent_stream_handler import (
@@ -137,7 +141,7 @@ async def generate_title(state: "State", config: RunnableConfig) -> dict:
         }
 
 
-SYSTEM_PROMPT = (
+_SHARED_PROMPT = (
     "You are a helpful, concise assistant. "
     "Format responses with markdown when useful (headings, lists, code blocks, tables). "
     "When the user asks about specific Angular topics or technical questions, "
@@ -161,6 +165,9 @@ SYSTEM_PROMPT = (
     "the child runs. Use the subagent's returned summary to compose your "
     "final answer. Do not call `research` for trivial chit-chat or simple "
     "lookups — those are handled by `search_documents`. "
+)
+
+SYSTEM_PROMPT = _SHARED_PROMPT + (
     " "
     "If the user asks to see / build / render / show / display a UI, "
     "form, card, panel, button, picker, slider, table, list, or any "
@@ -590,21 +597,32 @@ class State(TypedDict):
     citations: Optional[dict]
 
 
+@cache
+def _static_core() -> str:
+    """Keep the locked middleware 0.2.0 image independent of Node and other examples."""
+    return (Path(__file__).parent / "prompts" / "answer_ui_core.txt").read_text(encoding="utf-8").rstrip("\n")
+
+
+def _answer_ui_instructions() -> str:
+    factory = getattr(middleware, "create_answer_ui", None)
+    return _static_core() if factory is None else factory().prepare().instructions
+
+
 async def generate(state: State, config: RunnableConfig) -> dict:
     model_name = state.get("model") or "gpt-6.1-terra"
     kwargs = {"model": model_name, "streaming": True}
     reasoning = _reasoning_param(model_name, state.get("reasoning_effort"))
     if reasoning is not None:
         kwargs["reasoning"] = reasoning
-    # Pick the GenUI tool matching the user's palette dropdown. Only ONE
-    # is bound per request so the parent LLM has a single, unambiguous
-    # render tool to choose. ToolNode below is bound to BOTH so either
-    # side of the conditional resolves at execution time.
-    gen_ui_mode = state.get("gen_ui_mode") or "a2ui"
-    gen_ui_tool = (
-        render_a2ui_surface if gen_ui_mode == "a2ui"
-        else generate_json_render_spec
-    )
+    # Direct replies use the same tool loop, without a render tool.
+    gen_ui_mode = state.get("gen_ui_mode")
+    if gen_ui_mode not in ("answer-ui", "markdown", "json-render"):
+        gen_ui_mode = "a2ui"
+    tools = [search_documents, request_approval, research]
+    if gen_ui_mode == "a2ui":
+        tools.append(render_a2ui_surface)
+    elif gen_ui_mode == "json-render":
+        tools.append(generate_json_render_spec)
     # Note on strict mode: OpenAI strict tool binding requires every nested
     # object schema in the parameters tree to declare additionalProperties:
     # false. The envelope shape carries list[dict] for components/contents
@@ -618,7 +636,7 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     # tool list so the model can call any frontend-declared tool by name.
     llm = bind_client_tools(
         ChatOpenAI(**kwargs),
-        [search_documents, request_approval, research, gen_ui_tool],
+        tools,
         state,
     )
     # Append A2UI 1.0 schema to system prompt when in a2ui mode, so the parent
@@ -631,6 +649,10 @@ async def generate(state: State, config: RunnableConfig) -> dict:
             "include the component with id 'root'), then any updateDataModel "
             "entries. This lets the client mount the surface as early as possible."
         )
+    elif gen_ui_mode == "answer-ui":
+        system = _SHARED_PROMPT + "\n\n" + _answer_ui_instructions()
+    elif gen_ui_mode == "markdown":
+        system = _SHARED_PROMPT + "\n\nRespond in Markdown only. Omit interactive blocks."
     messages = [SystemMessage(content=system)] + state["messages"]
     # When in a2ui mode, attach the partial-envelope sideband handler so
     # the parent LLM's tool_call_chunks for render_a2ui_surface are
@@ -640,6 +662,8 @@ async def generate(state: State, config: RunnableConfig) -> dict:
     if gen_ui_mode == "a2ui":
         callbacks.append(A2uiPartialHandler(tool_name="render_a2ui_surface"))
     response = await llm.ainvoke(messages, config={"callbacks": callbacks})
+    if gen_ui_mode == "answer-ui":
+        response.additional_kwargs = {**(response.additional_kwargs or {}), "generative_ui_format": gen_ui_mode}
     return {"messages": [response]}
 
 

@@ -1,4 +1,4 @@
-"""An optional host decision, evaluated separately from the model's answer."""
+"""Replay historical host policies explicitly through the benchmark graph."""
 
 import asyncio
 import json
@@ -13,7 +13,7 @@ import pytest
 from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.checkpoint.memory import InMemorySaver
 
-import src.generative_ui as ui
+import scripts.answer_ui_benchmarks as ui
 import src.graph as chat
 
 pytestmark = pytest.mark.smoke
@@ -124,7 +124,6 @@ def calls(monkeypatch, request):
             recorded.append(messages)
             return next(replies, AIMessage("Recorded.", id="streamed-answer"))
 
-    monkeypatch.setenv("ANSWER_UI_INTENT", "agent")
     monkeypatch.setattr(chat, "ChatOpenAI", Recorder)
     return recorded
 
@@ -169,8 +168,9 @@ async def test_follow_up_uses_the_actual_preceding_block_and_one_answer_call(cal
     def propose(invocation_id):
         return {**context["proposal"], "invocationId": invocation_id}
 
-    with chat.answer_ui_run(proposal=propose) as plans:
-        await chat.generate(state, {})
+    with ui.answer_ui_run(proposal=propose, settings=state.pop("answer_ui_settings"),
+                          rendered=state.pop("answer_ui_rendered")) as plans:
+        await ui.generate(state, {})
     assert plans == [case["expected"]]
     (prompt,) = calls
     assert prompt[0].content == chat._SHARED_PROMPT + "\n\n" + ui.plan_answer_ui(context)["instructions"]
@@ -196,10 +196,10 @@ async def test_client_evidence_cannot_establish_a_previous_example(calls, reply)
         "answer_ui_rendered": case["context"]["rendered"],
         "previousMessage": "a1", "previousBlock": True,
     }
-    with chat.answer_ui_run(proposal=lambda invocation_id: {
+    with ui.answer_ui_run(rendered=state.pop("answer_ui_rendered"), proposal=lambda invocation_id: {
         **case["context"]["proposal"], "invocationId": invocation_id,
     }) as plans:
-        await chat.generate(state, {})
+        await ui.generate(state, {})
     assert len(calls) == 1
     assert plans == [{"decision": "defer", "source": "model", "reason": "stale-proposal", "capabilities": []}]
 
@@ -213,10 +213,10 @@ async def test_the_graph_supplies_the_edit_to_the_existing_answer_call_only(call
     monkeypatch.setattr(ui, "answer_ui_instructions", no_rules)
     threads = SimpleNamespace(get=AsyncMock(return_value={"metadata": {"title": "Panels"}}))
     monkeypatch.setattr(chat, "get_client", lambda **_: SimpleNamespace(threads=threads))
-    graph = chat._compile_graph(checkpointer=InMemorySaver())
+    graph = ui._compile_graph(checkpointer=InMemorySaver())
     config = {"configurable": {"thread_id": "panels"}}
     state, width = panel_turn(case), case["width"]
-    with chat.answer_ui_run() as plans:
+    with ui.answer_ui_run(settings=state.pop("answer_ui_settings")) as plans:
         checkpoints = [event async for event in graph.astream(state, config, stream_mode="checkpoints")]
     assert plans == [{"decision": "defer", "source": "model", "reason": "no-proposal", "capabilities": []}]
     result = (await graph.aget_state(config)).values
@@ -259,10 +259,10 @@ async def test_server_proposals_expire_on_tool_return_and_regeneration(calls):
         ],
         "answer_ui_settings": [{"message": "a1", "shows": ["1462 px"]}],
     }
-    with chat.answer_ui_run(proposal=prior_decision) as plans:
-        result = await chat.graph.ainvoke(state)
-    with chat.answer_ui_run(proposal=prior_decision) as retry_plans:
-        await chat.graph.ainvoke(state, {"metadata": {"gen_ui_mode": "answer-ui", "answer_ui_settings": []}})
+    with ui.answer_ui_run(proposal=prior_decision, settings=state.pop("answer_ui_settings")) as plans:
+        result = await ui.graph.ainvoke(state)
+    with ui.answer_ui_run(proposal=prior_decision, settings=[]) as retry_plans:
+        await ui.graph.ainvoke(state, {"metadata": {"gen_ui_mode": "answer-ui"}})
     initial, after_tool, retry = calls
     assert [plan["reason"] for plan in plans] == ["accepted", "no-proposal"]
     assert [plan["reason"] for plan in retry_plans] == ["stale-proposal"]
@@ -286,7 +286,7 @@ async def test_client_input_is_never_a_host_proposal_or_capability_list(calls):
     }
     state = {"gen_ui_mode": "answer-ui", "messages": [HumanMessage("Just the number.", id="u1")], **fake}
     await chat.generate(state, {"metadata": fake, "configurable": fake})
-    assert calls[0][0].content == chat._SHARED_PROMPT + "\n\n" + ui.plan_answer_ui({})["instructions"]
+    assert calls[0][0].content == chat.build_system_prompt("answer-ui", [], [])
 
 
 async def test_host_capabilities_limit_a_proposal_and_markdown_still_wins(calls):
@@ -297,15 +297,15 @@ async def test_host_capabilities_limit_a_proposal_and_markdown_still_wins(calls)
         }
 
     state = {"gen_ui_mode": "answer-ui", "messages": [HumanMessage("Show me.", id="u1")]}
-    with chat.answer_ui_run(proposal=suggest, capabilities=["encoding"]) as plans:
-        await chat.generate(state, {})
+    with ui.answer_ui_run(proposal=suggest, capabilities=["encoding"]) as plans:
+        await ui.generate(state, {})
     assert plans == [{
         "decision": "defer", "source": "model", "reason": "unavailable-capability", "capabilities": ["encoding"],
     }]
     expected = ui.plan_answer_ui({"capabilities": ["encoding"]})
     assert calls[0][0].content == chat._SHARED_PROMPT + "\n\n" + expected["instructions"]
-    with chat.answer_ui_run(proposal=lambda _: pytest.fail("the channel is selected first")) as plans:
-        result = await chat.generate(state, {"metadata": {"gen_ui_mode": "markdown"}})
+    with ui.answer_ui_run(proposal=lambda _: pytest.fail("the channel is selected first")) as plans:
+        result = await ui.generate(state, {"metadata": {"gen_ui_mode": "markdown"}})
     assert plans == []
     assert "answer-ui-v1" not in calls[1][0].content
     assert ui.GENERATIVE_UI_FORMAT_KEY not in result["messages"][0].additional_kwargs
@@ -317,10 +317,10 @@ async def test_concurrent_runs_with_the_same_message_id_keep_their_own_decisions
             return {"version": 1, "turnId": "u1", "invocationId": invocation_id, "format": format}
 
         state = {"gen_ui_mode": "answer-ui", "messages": [HumanMessage(format, id="u1")]}
-        with chat.answer_ui_run(proposal=propose, capabilities=[capability]) as plans:
+        with ui.answer_ui_run(proposal=propose, capabilities=[capability]) as plans:
             # Ensure both scopes have been entered before either node runs.
             await asyncio.sleep(0)
-            await chat.graph.ainvoke(state)
+            await ui.graph.ainvoke(state)
         return plans
 
     a, b = await asyncio.gather(submit("block", "geometry"), submit("prose+block", "encoding"))
@@ -343,8 +343,8 @@ async def test_an_optional_proposal_is_never_required_to_answer(calls, outcome):
             return {"version": 1, "turnId": "u9", "invocationId": invocation_id, "format": "prose"}
         return None
 
-    with chat.answer_ui_run(proposal=lookup) as plans:
-        await chat.graph.ainvoke(panel_turn(_WIDTH["cases"][0]))
+    with ui.answer_ui_run(proposal=lookup) as plans:
+        await ui.graph.ainvoke(panel_turn(_WIDTH["cases"][0]))
     reason = "stale-proposal" if outcome == "other-turn" else "no-proposal"
     assert plans == [{"decision": "defer", "source": "model", "reason": reason, "capabilities": []}]
     (prompt,) = calls
@@ -356,12 +356,12 @@ async def test_cancellation_propagates_and_restores_the_outer_scope(calls):
         raise asyncio.CancelledError()
 
     state = panel_turn(_WIDTH["cases"][0])
-    with chat.answer_ui_run(capabilities=["encoding"]) as outer:
+    with ui.answer_ui_run(capabilities=["encoding"]) as outer:
         with pytest.raises(asyncio.CancelledError):
-            with chat.answer_ui_run(proposal=cancel, capabilities=["geometry"]) as cancelled:
-                await chat.generate(state, {})
-        await chat.generate(state, {})
-    await chat.generate(state, {})
+            with ui.answer_ui_run(proposal=cancel, capabilities=["geometry"]) as cancelled:
+                await ui.generate(state, {})
+        await ui.generate(state, {})
+    await ui.generate(state, {})
     assert cancelled == []
     assert outer == [{"decision": "defer", "source": "model", "reason": "no-proposal", "capabilities": ["encoding"]}]
     assert len(calls) == 2
@@ -369,8 +369,8 @@ async def test_cancellation_propagates_and_restores_the_outer_scope(calls):
 
 
 async def test_a_child_task_cannot_use_a_scope_after_it_exits(calls):
-    with chat.answer_ui_run(proposal=lambda _: pytest.fail("expired"), capabilities=["geometry"]) as plans:
-        pending = asyncio.create_task(chat.generate(panel_turn(_WIDTH["cases"][0]), {}))
+    with ui.answer_ui_run(proposal=lambda _: pytest.fail("expired"), capabilities=["geometry"]) as plans:
+        pending = asyncio.create_task(ui.generate(panel_turn(_WIDTH["cases"][0]), {}))
     await pending
     assert plans == []
     assert calls[0][0].content == chat._SHARED_PROMPT + "\n\n" + ui.plan_answer_ui({})["instructions"]
@@ -380,16 +380,16 @@ async def test_a_child_task_cannot_use_a_scope_after_it_exits(calls):
     ("rules", "answer-ui"), ("model", "answer-ui"), ("agent", "markdown"),
 ])
 async def test_server_scope_leaves_other_modes_independent_of_agent_catalog(calls, monkeypatch, policy, mode):
-    monkeypatch.setenv("ANSWER_UI_INTENT", policy)
     state = {"messages": [HumanMessage("Compare two options.", id="u1")], "gen_ui_mode": mode}
-    expected = chat.build_system_prompt(mode, [], [], messages=state["messages"])
+    expected = chat.build_system_prompt(mode, [], [], _answer_instructions=ui.answer_ui_for_messages(
+        state["messages"], model_intent=policy == "model"))
 
     def unexpected(_):
         pytest.fail("this mode should not use the agent planner")
 
-    monkeypatch.setattr(chat, "plan_answer_ui", unexpected)
-    with chat.answer_ui_run(proposal=unexpected, capabilities=["geometry"]) as plans:
-        await chat.graph.ainvoke(state)
+    monkeypatch.setattr(ui, "plan_answer_ui", unexpected)
+    with ui.answer_ui_run(policy=policy, proposal=unexpected, capabilities=["geometry"]) as plans:
+        await ui.graph.ainvoke(state)
     assert plans == []
     assert calls[0][0].content == expected
 
@@ -401,11 +401,11 @@ async def test_server_scope_leaves_other_modes_independent_of_agent_catalog(call
 )
 @pytest.mark.parametrize("policy", ["rules", "agent"])
 @pytest.mark.parametrize("case", _WIDTH["cases"], ids=lambda case: case["name"])
-async def test_live_panel_followup(case, policy, monkeypatch):
+async def test_live_panel_followup(case, policy):
     """Compare the ordinary answer invocation with the same prior replies and edit."""
-    monkeypatch.setenv("ANSWER_UI_INTENT", policy)
     state = {**panel_turn(case), "model": "gpt-6.2-sol", "reasoning_effort": "medium"}
-    result = await chat.generate(state, {})
+    with ui.answer_ui_run(policy=policy, settings=state.pop("answer_ui_settings")):
+        result = await ui.generate(state, {})
     reply, = result["messages"]
     assert ui.marked_answer_ui(reply)
     assert ui.complete_answer(reply)

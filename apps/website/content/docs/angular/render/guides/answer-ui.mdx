@@ -80,20 +80,20 @@ Chat keeps the surrounding Markdown, message actions and block order. **Copy** c
 
 ### Tell the model how to write a block
 
-On your server, pass the user messages to `messageInstructions` in order, including the current question. Append the result to the system prompt for the request that streams the reply.
+On your server, append the block instructions to the system prompt for the model call that streams the reply. Keep the user's messages in their usual order.
 
 ```ts {6} title="Build the system prompt"
 import { messageInstructions } from '@threadplane/answer-ui/compiler';
 
-export function systemPrompt(questions: string[]) {
+export function systemPrompt() {
   return [
     'Explain the unit price before the calculator.',
-    messageInstructions(questions),
+    messageInstructions(),
   ].join('\n\n');
 }
 ```
 
-The compiler selects instructions locally. To let the answering model choose the format, pass `{ intent: 'agent' }` as the second argument. Both options use your existing model call. For Python and other servers, [generate the instructions at build time](#prompt-and-validate-on-the-server).
+This uses the same guidance on every turn and adds no model call. For Python and other servers, [generate the instructions at build time](#prompt-and-validate-on-the-server).
 
 ### Which blocks run by themselves?
 
@@ -166,6 +166,16 @@ export class ConversationComponent {
 ```
 
 Use the `/angular/chat` entry to keep the renderer out of the initial download. `<chat-popup>` and `<chat-sidebar>` accept the same `[answerUi]` input. For a custom `ChatAnswerUiRenderer` from `@threadplane/angular/chat`, supply a standalone component with `part`, `message`, `options` and `labels` inputs.
+
+### What happens to control values?
+
+In the `0.5.0-rc.6` example above, moving **Coffees** to 5 recalculates the total locally. If you ask “How much for a week?”, the model has no way to know you chose 5 unless you tell it. Rendering works with either the LangGraph SDK or AG-UI and requires no control receiver.
+
+**Preview for compatible builds.** A newer Chat, renderer and session adapter can share controls on the next explicit send, edit or regeneration. Keep the connection render-only until you have verified an application endpoint that removes `threadplane_answer_ui` before creating a run. With AG-UI, the endpoint removes it from `forwardedProps` before calling the bridge. The server must validate the active thread, history and exact completed source, then use accepted values only for the current model call. Keep them out of graph inputs, checkpoints, config, metadata and logs.
+
+Once you have verified that endpoint, set `answerUiControls: { version: 1, verified: true }` in its `createSession` options. If the app switches presentation modes, supply the current mode through `answerUiControls.mode` as well. Stock Chat defaults to sharing eligible controls on Answer UI turns. To keep the calculator interactive and its values local, pass `answerUi({ syncControls: false })` to Angular’s `[answerUi]` input on `<chat>`, `<chat-popup>` or `<chat-sidebar>`.
+
+Only numbers, toggles and fixed options with literal labels qualify. Blocks with text inputs or private tools stay local. An edit or regeneration uses only replies before the question being replaced. A manual `settings` store stays app-owned. Remove any submit wrapper that reads it before opting into `syncControls: true`. Never forward the manual snapshot, which can contain typed text and displayed results.
 
 ### Decide which blocks run
 
@@ -450,7 +460,7 @@ export function answerNode(model: Model) {
 
 Route the selected format to the matching node. The example uses `gen_ui_mode` and `gen_ui_formats` as application-defined state keys. Pass a model without tools to the answer node. It preserves the streamed message ID, keeps instructions out of saved history and rejects tool calls, empty text, a detected truncation or a missing usable ID.
 
-The example uses `messageInstructions()` for the same guidance on every turn. With a middleware version that supports a function, pass `messageInstructions` itself to select guidance from the last three user turns in order.
+Pass the string returned by `messageInstructions()` for fixed guidance. If the agent already has a planner or tool loop, keep its decisions in that loop and prepare the instructions before the ordinary answer call.
 
 ### Use Python middleware
 

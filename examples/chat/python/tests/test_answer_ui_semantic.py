@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 from langchain_core.messages import AIMessage, HumanMessage
 
-import src.generative_ui as ui
+import scripts.answer_ui_benchmarks as ui
 import src.graph as chat
 
 pytestmark = pytest.mark.smoke
@@ -87,7 +87,6 @@ def test_guidance_without_a_text_question_keeps_the_agent_plan(messages):
 
 
 async def test_rule_presentation_is_a_server_option_on_the_existing_answer_call(monkeypatch):
-    monkeypatch.setenv("ANSWER_UI_INTENT", "agent")
     model = Mock()
     model.bind_tools.return_value = model
     model.ainvoke = AsyncMock(return_value=AIMessage("Done"))
@@ -98,8 +97,8 @@ async def test_rule_presentation_is_a_server_option_on_the_existing_answer_call(
     def propose(invocation_id):
         return {**_PROPOSAL, "invocationId": invocation_id}
 
-    with chat.answer_ui_run(proposal=propose, rule_presentation=True) as plans:
-        await chat.generate(state, {})
+    with ui.answer_ui_run(proposal=propose, rule_presentation=True) as plans:
+        await ui.generate(state, {})
     assert model.ainvoke.await_count == 1
     assert plans[0]["ruleMode"] == "plain"
     assert plans[0]["semantic"] == _FACTS
@@ -107,7 +106,6 @@ async def test_rule_presentation_is_a_server_option_on_the_existing_answer_call(
 
 
 async def test_facts_expire_after_one_call_and_controls_stay_on_the_user_message(monkeypatch):
-    monkeypatch.setenv("ANSWER_UI_INTENT", "agent")
     model = Mock()
     model.bind_tools.return_value = model
     model.ainvoke = AsyncMock(return_value=AIMessage("Done"))
@@ -129,12 +127,13 @@ async def test_facts_expire_after_one_call_and_controls_stay_on_the_user_message
             proposal.update(_PROPOSAL, invocationId=invocation_id)
         return proposal
 
-    with chat.answer_ui_run(proposal=propose, capabilities=["direction", "encoding"]) as plans:
-        await chat.generate(state, {})
-        await chat.generate(state, {})
-    with chat.answer_ui_run(proposal=propose) as retry:
-        await chat.generate(state, {"metadata": fake, "configurable": fake})
-    await chat.generate(state, {"metadata": fake, "configurable": fake})
+    settings = state.pop("answer_ui_settings")
+    with ui.answer_ui_run(proposal=propose, settings=settings, capabilities=["direction", "encoding"]) as plans:
+        await ui.generate(state, {})
+        await ui.generate(state, {})
+    with ui.answer_ui_run(proposal=propose, settings=settings) as retry:
+        await ui.generate(state, {"metadata": fake, "configurable": fake})
+    await ui.generate(state, {"metadata": fake, "configurable": fake})
     assert plans[0] == {
         "decision": "defer", "source": "model", "reason": "accepted",
         "semantic": _FACTS, "capabilities": ["direction"],
@@ -142,7 +141,8 @@ async def test_facts_expire_after_one_call_and_controls_stay_on_the_user_message
     assert plans[1]["reason"] == "no-proposal" and "semantic" not in plans[1]
     assert retry[0]["reason"] == "stale-proposal" and "semantic" not in retry[0]
     assert model.ainvoke.await_count == 4
-    for call in model.ainvoke.await_args_list:
+    assert "private input" not in model.ainvoke.await_args_list[-1].args[0][-1].content
+    for call in model.ainvoke.await_args_list[:-1]:
         messages, = call.args
         assert "private input" not in messages[0].content
         assert "private input" in messages[-1].content

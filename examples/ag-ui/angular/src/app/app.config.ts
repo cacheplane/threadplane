@@ -18,6 +18,7 @@ import {
   ITINERARY_AGENT,
   ItineraryRunState,
   withRunState,
+  withPresentationMode,
   type ItineraryState,
 } from './client-tools';
 import { GoogleMapsLoader } from './google-maps-loader';
@@ -64,6 +65,7 @@ export const appConfig: ApplicationConfig = {
                 },
               },
               url: environment.agentUrl,
+              fetch: withPresentationMode(() => runState.read()),
               // The session names a new conversation's thread and reports
               // it, so agent.threadId() is set with no code here.
               threadId: context.threadId,

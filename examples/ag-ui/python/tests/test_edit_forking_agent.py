@@ -38,7 +38,8 @@ def _graph():
 
 
 async def _run(
-    agent: LangGraphAgent, run_id: str, messages: list[Any], **forwarded: Any
+    agent: LangGraphAgent, run_id: str, messages: list[Any], *,
+    state: dict | None = None, **forwarded: Any,
 ) -> None:
     run_input = RunAgentInput(
         thread_id=THREAD,
@@ -46,7 +47,7 @@ async def _run(
         messages=messages,
         tools=[],
         context=[],
-        state={},
+        state=state or {},
         forwarded_props=forwarded,
     )
     # The endpoint clones the agent for every request.
@@ -79,6 +80,98 @@ async def _two_turns(agent: LangGraphAgent) -> list[Any]:
     await _run(agent, "r1", [_user("u1", "first")])
     await _run(agent, "r2", [*await _wire(agent), _user("u2", "second")])
     return await _wire(agent)
+
+
+class _ModeState(MessagesState):
+    gen_ui_mode: str
+    threadplane_answer_ui: dict
+    tp_ref: str
+
+
+@pytest.mark.asyncio
+async def test_drops_nested_private_fields_before_the_bridge_even_without_a_receiver(monkeypatch):
+    # This standalone app still runs against the released middleware wheel.
+    private = {key: "synthetic-marker" for key in (
+        "threadplane_answer_ui", "threadplaneAnswerUi", "threadplane_answer_ui_ref",
+        "threadplaneAnswerUiRef", "tp_ref", "tpRef", "tp_mode", "tpMode",
+        "untrusted_controls", "untrustedControls", "answer_ui_settings", "answerUiSettings",
+        "answer_ui_rendered", "answerUiRendered",
+    )}
+    request = RunAgentInput(
+        thread_id=THREAD, run_id="private", messages=[_user("u1", "hi")],
+        tools=[], context=[],
+        state={**private, "app": [{"public": 1, **private}]},
+        forwarded_props={
+            **private,
+            "command": {"resume": False, **private},
+            "renderer": {"capabilities": [{"name": "public", **private}]},
+        },
+    )
+    seen = []
+
+    async def inspect(self, input):
+        seen.append(input)
+        yield None
+
+    monkeypatch.setattr(LangGraphAgent, "run", inspect)
+    agent = EditForkingAgent(name="chat", graph=_graph())
+    async for _ in agent.run(request):
+        pass
+
+    assert seen[0].state == {"app": [{"public": 1}]}
+    assert seen[0].forwarded_props == {
+        "command": {"resume": False},
+        "renderer": {"capabilities": [{"name": "public"}]},
+    }
+    assert request.state["app"][0]["tp_ref"] == "synthetic-marker"
+    assert request.forwarded_props["command"]["tp_ref"] == "synthetic-marker"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("agent_type,old,new", [
+    (EditForkingAgent, "answer-ui", "markdown"),
+    (EditForkingAgent, "markdown", "answer-ui"),
+    (SubagentEmittingAgent, "answer-ui", "markdown"),
+    (SubagentEmittingAgent, "markdown", "answer-ui"),
+    (SubagentEmittingAgent, "a2ui", "json-render"),
+    (SubagentEmittingAgent, "json-render", "a2ui"),
+])
+@pytest.mark.parametrize("field", ["state", "forwarded"])
+async def test_current_mode_survives_both_forks_without_controls(agent_type, old, new, field):
+    seen = []
+
+    def reply(state: _ModeState):
+        seen.append(state.get("gen_ui_mode"))
+        return {"messages": [AIMessage(content="ok")]}
+
+    graph = StateGraph(_ModeState)
+    graph.add_node("reply", reply)
+    graph.set_entry_point("reply")
+    graph.add_edge("reply", END)
+    agent = agent_type(name="chat", graph=graph.compile(checkpointer=MemorySaver()))
+
+    def preference(mode):
+        patch = {"gen_ui_mode": mode}
+        return {"state": patch} if field == "state" else patch
+
+    await _run(agent, "r1", [_user("u1", "first")], **preference(old))
+    kept = await _wire(agent)
+    second = [*kept, _user("u2", "second")]
+    await _run(agent, "r2", second, **preference(old))
+    await _run(agent, "regenerate", second, **preference(new))
+    await _run(agent, "edit", [*kept, _user("u3", "edited")], **preference(new))
+    assert seen == [old, old, new, new]
+
+    # A preference cannot introduce a mode outside the host's policy. The
+    # demo does not advertise a receiver, even to a misconfigured client.
+    await _run(agent, "disabled", [*await _wire(agent), _user("u4", "last")],
+               gen_ui_mode="unsupported", threadplane_answer_ui={"marker": 42},
+               state={"tp_ref": "forged"})
+    assert seen[-1] == ("markdown" if agent_type is EditForkingAgent else "a2ui")
+    config = {"configurable": {"thread_id": THREAD}}
+    async for snapshot in agent.graph.aget_state_history(config):
+        assert "threadplane_answer_ui" not in snapshot.values
+        assert "tp_ref" not in snapshot.values
 
 
 @pytest.mark.asyncio

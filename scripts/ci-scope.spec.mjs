@@ -370,6 +370,8 @@ describe('decisions compatibility gate', () => {
   for (const file of [
     'fixtures/decisions/systemone/decisions/placeholder.json',
     'fixtures/generative-ui/turns.json',
+    'examples/answer-ui-integration/probe.ts',
+    'examples/answer-ui-integration/native/server.py',
     'libs/answer-ui/src/runtime.ts',
     'packages/threadplane-middleware/uv.lock',
   ])

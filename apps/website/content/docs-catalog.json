@@ -2829,6 +2829,20 @@
     }
   },
   {
+    "id": "middleware/guides/answer-ui",
+    "title": "Answer UI in an Agent",
+    "library": "middleware",
+    "section": "guides",
+    "slug": "answer-ui",
+    "order": 113,
+    "variants": {
+      "shared": {
+        "source": "shared/middleware/guides/answer-ui.mdx",
+        "description": "Prepare interactive replies in a LangGraph tool loop or planner and keep control values local until the receiving deployment is verified."
+      }
+    }
+  },
+  {
     "id": "middleware/guides/model-decisions",
     "title": "Model Decisions",
     "library": "middleware",

@@ -42,6 +42,21 @@ export class ItineraryRunState {
   read: () => ItineraryState = () => ({});
 }
 
+/** Edits and regenerations have no state patch and can restore an older mode.
+ * Send the current presentation separately from the persisted itinerary. */
+export function withPresentationMode(
+  read: () => ItineraryState,
+  send: typeof fetch = globalThis.fetch.bind(globalThis),
+): typeof fetch {
+  return (input, init) => {
+    const mode = read().gen_ui_mode;
+    if (!mode || init?.method !== 'POST' || typeof init.body !== 'string') return send(input, init);
+    const body = JSON.parse(init.body);
+    body.forwardedProps = { ...body.forwardedProps, gen_ui_mode: mode };
+    return send(input, { ...init, body: JSON.stringify(body) });
+  };
+}
+
 /**
  * Returns `session` with the run state merged into the state patch of every
  * `submit` and `resume`, whoever calls them: the chat composition's composer,

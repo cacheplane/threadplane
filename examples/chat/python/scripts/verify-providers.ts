@@ -23,7 +23,6 @@ async function verify(provider: 'openai' | 'anthropic') {
     const env = launch.backendEnv(server, {
       PATH: process.env.PATH,
       HOME: process.env.HOME,
-      ANSWER_UI_INTENT: 'agent',
     });
     await promisify(execFile)(
       'uv',
@@ -44,7 +43,7 @@ async function verify(provider: 'openai' | 'anthropic') {
     const response = await fetch(server.url + '/__aimock/journal');
     assert.equal(response.status, 200);
     const journal: JournalEntry[] = await response.json();
-    // Two turns with a control change, then one question with a local tool round trip.
+    // Two turns with a typed distance, then one question with a local tool round trip.
     assert.equal(journal.length, 4);
     for (const { path, response } of journal) {
       if (provider === 'anthropic') assert.equal(path, '/v1/messages');
@@ -62,10 +61,9 @@ async function verify(provider: 'openai' | 'anthropic') {
     );
     const question = followUp.at(-1)!;
     assert.equal(question.role, 'user');
-    assert.match(
-      JSON.stringify(question.content),
-      /Trip distance \(miles\).*450/
-    );
+    const text = JSON.stringify(question.content);
+    assert.ok(text.includes('At 450 miles, what is the fuel cost?'));
+    assert.doesNotMatch(text, /Added by the app|messages_since_moved/);
     console.log(
       provider +
         ': Answer UI follow-up and tool round trip passed, 4 fixture requests.'

@@ -39,7 +39,13 @@ const stageDependency = (sourceRoot: string, alias: string): string => {
 
   const sourceDir = resolve(rootDir, sourceRoot);
   const stagedDir = resolve(stagedDependenciesDir, alias);
-  cpSync(sourceDir, stagedDir, { recursive: true });
+  const excluded = new Set(['.venv', '__pycache__'].map(dir => resolve(sourceDir, dir)));
+  if (sourceDir === resolve(rootDir, 'examples/chat/python')) {
+    // Historical selection policies and evaluation prompts stay local to the benchmark.
+    excluded.add(resolve(sourceDir, 'scripts'));
+    excluded.add(resolve(sourceDir, 'tests'));
+  }
+  cpSync(sourceDir, stagedDir, { recursive: true, filter: source => !excluded.has(source) });
 
   // Every dep ships a `src/` package and they must all merge as PEP 420
   // namespace portions on the deployment's sys.path. A single

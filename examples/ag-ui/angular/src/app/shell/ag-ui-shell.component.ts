@@ -132,6 +132,8 @@ export class AgUiShell {
   protected readonly genUiOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'a2ui', label: 'A2UI' },
     { value: 'json-render', label: 'json-render' },
+    { value: 'answer-ui', label: 'Answer UI' },
+    { value: 'markdown', label: 'Markdown' },
   ]);
   protected readonly themeOptions = signal<readonly { value: string; label: string }[]>([
     { value: 'default-dark', label: 'Default dark' },

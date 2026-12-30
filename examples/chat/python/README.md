@@ -19,9 +19,9 @@ npx nx run examples-chat-python:verify-providers
 ```
 
 The runner starts a local aimock server for each provider. The graph streams
-two calculators, receives a follow-up after a slider edit and answers a
+two calculators, receives a typed 450-mile follow-up and answers a
 separate question using document search. The test checks the stream, history,
-control value, tool results, citations and all four requests per provider.
+question text, tool results, citations and all four requests per provider.
 The replies come from [committed fixtures](../angular/e2e/fixtures). This
 checks the integration. It cannot measure a model's reasoning or availability.
 
@@ -86,79 +86,32 @@ saves the text it showed, without a mark. For that case a step of its own,
 `mark_question`, puts the same mark on the question before `generate` starts.
 An answer counts as marked when it is, or when its question is.
 
-By default, Answer UI uses rules to choose instructions for the latest question.
-Up to three recent user messages supply the topic, with at most the last
-8,192 characters of each used for matching. Selection happens before the
-app adds control settings. For follow-ups, the graph checks for a complete
-block in the preceding assistant reply. When the client reports enabled
-controls for that same Answer UI message, their kinds and a recent change
-can distinguish a question about a displayed value from a request to
-extend the example. The system instructions contain no control values,
-labels or text from the reply. The graph appends only fixed text from
-`src/prompts/answer_ui_message_instructions.json`. It reads the catalog
-once per process and needs no Node process for selection. If the catalog
-is missing or invalid, or the retained part of the latest question is
-blank, the graph uses the full `answer_ui_message_instructions.txt` file.
+## Answer UI preparation
 
-Set `ANSWER_UI_INTENT=agent` on the server to skip phrase matching and let
-the existing chat model choose the format while answering. This needs the
-current catalog. It uses the same tool bindings and stream and adds no
-classifier request. The older `model` setting retains some language rules.
-Unset the variable to return to the rules benchmark.
+The production graph has a tool loop and no planner. On each ordinary answer
+call it appends the neutral core from `create_answer_ui().prepare()` when the
+installed middleware exposes that factory. The current lockfile uses
+`threadplane-middleware` 0.2.0, so it uses a static copy of catalog v1's
+[core instructions](src/prompts/answer_ui_core.txt). An incompatible installed
+catalog raises an error. Markdown and other modes remain independent.
 
-If a trusted step already identifies what the user needs, pass a
-version 2 proposal for one answer invocation. For example, a planner
-can describe a request to debug two loops by comparing their iterations.
+The answer model chooses Markdown, a working block with prose or a standalone
+view. The graph performs no additional model call to select components.
+Questions, subjects and tool output never select specialist guidance.
+The graph has no control receiver. Slider changes stay on the device. Type
+a value into the conversation when the agent needs it. The graph ignores
+legacy settings in input or metadata, but that cannot keep submitted data
+out of an API's input checkpoints or logs. Do not send those fields.
 
-```python
-from src.graph import answer_ui_run, graph
+## Historical benchmarks
 
-def propose(invocation_id):
-    return {
-        "version": 2, "turnId": prior.turn_id, "invocationId": invocation_id,
-        "goals": ["debug", "compare"], "subjects": ["code"],
-        "interaction": "step", "constraints": ["brief"],
-    }
-
-with answer_ui_run(proposal=propose) as plans:
-    result = await graph.ainvoke(state)
-```
-
-Here `prior` belongs to this request. The server maps `code` to
-`execution`, intersects the result with any host limits and adds a
-short description of the user's needs. The answering model chooses
-how to present the result. Inspect `plans` for the facts, the offered
-groups and the deferred format decision. See the [shared contract](../../../libs/answer-ui/REFERENCE.md#pass-intent-to-the-answering-model)
-for the supported keys and the older version 1 format preference.
-
-If that same step observed a [follow-up about a previous example](../../../libs/answer-ui/REFERENCE.md#describe-a-follow-up-about-an-existing-example),
-return version 3 with the same four semantic fields plus `"previousMessage": prior.reply_id`
-and `"followUp": "inspect"` for a reading. Use `explain`, `modify` or `replace` for
-other relationships. The graph checks the preceding marked, complete reply on
-the active branch. It accepts a matching browser inventory separately and
-records only the enabled control kinds and edit flag in `plans`. The graph
-does not call a planner to obtain these facts.
-
-Keep the scope open throughout
-`graph.astream(...)` when streaming. The callback runs at most once.
-Later tool rounds can still use groups configured with
-`answer_ui_run(capabilities=[...])`. Inspect `plans` for decisions and
-fallback reasons. No proposal fields are taken from the client or saved
-to the conversation.
-
-For optional local presentation guidance, set `ANSWER_UI_INTENT=agent`
-and use `answer_ui_run(proposal=propose, rule_presentation=True)`.
-The server replaces the deferred format instruction with a conversation
-rule and keeps the selected component groups. An explicit version 1
-format still wins. This option runs no classifier or planner. The example
-graph can still call tools, generate a thread title or correct a failed block.
-
-The [trajectory tests](tests/test_answer_ui_agent.py) use the same
-control edits as Angular and React. Normal tests use a fake model.
-For eight paid requests using the selected provider, run
-`ANSWER_UI_LIVE_TRAJECTORIES=1 uv run pytest -q tests/test_answer_ui_agent.py -k live_panel_followup`
-from this directory. Each policy gets identical synthetic histories.
-The last question asks for a calculation absent from the display.
+[Benchmark policies](scripts/answer_ui_benchmarks.py) retain the reviewed
+rule, semantic and presentation experiments for replay. The benchmark graph
+injects these policies explicitly and reuses the ordinary generation node.
+Its [historical prompts](scripts/prompts) and synthetic setting fixtures are
+separate from the production graph. Setting `ANSWER_UI_INTENT` has no effect.
+The [trajectory tests](tests/test_answer_ui_agent.py) exercise the historical
+policies with a local fake model. Keep paid collection disabled.
 
 To compare policies on whole conversations, use the [question export](../../../libs/answer-ui/DEVELOPMENT.md#run-the-everyday-conversations).
 From this directory, validate a file first. Use absolute paths for the
@@ -242,7 +195,7 @@ Each requires Node 24 to validate the open question export. The replay
 collector uses a separate output directory and never advances the
 conversation with an experimental answer.
 
-Regenerate both committed files after the engine's language changes.
+To refresh both historical benchmark resources after reviewing a language change, run the following command. The production fallback stays pinned to the reviewed core.
 
 ```bash
 npx nx run examples-chat-python:answer-ui-instructions

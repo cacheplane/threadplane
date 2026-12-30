@@ -4,7 +4,6 @@ import argparse
 import asyncio
 import hashlib
 import json
-import os
 import subprocess
 import time
 from pathlib import Path
@@ -18,7 +17,7 @@ from scripts.answer_ui_eval import (
 )
 from scripts.answer_ui_plans import SemanticIntent, build_planner, semantic_search
 from scripts.answer_ui_recordings import JournalError, error_name, evidence, publish, recording_session, transcript
-from src.generative_ui import ANSWER_UI_CATALOG_PATH, answer_ui_rule, complete_answer
+from scripts.answer_ui_benchmarks import ANSWER_UI_CATALOG_PATH, answer_ui_rule, complete_answer
 
 EVAL = Path(__file__).resolve().parents[4] / "libs/answer-ui/eval"
 REPEATS = ("1", "2")
@@ -193,16 +192,8 @@ def main(argv=None):
             parser.error("Choose a new directory.")
         if not _check_budget(args, threads, "semantic", replays=2 * len(REPEATS)):
             return
-        previous = os.environ.get("ANSWER_UI_INTENT")
-        os.environ["ANSWER_UI_INTENT"] = "agent"
-        try:
-            with recording_session(args, threads):
-                results = asyncio.run(collect(threads, labels, presentation=args.presentation))
-        finally:
-            if previous is None:
-                del os.environ["ANSWER_UI_INTENT"]
-            else:
-                os.environ["ANSWER_UI_INTENT"] = previous
+        with recording_session(args, threads):
+            results = asyncio.run(collect(threads, labels, presentation=args.presentation))
         args.output.mkdir(mode=0o700)
         for key, run in results.items():
             publish(args.output / f"{key}.json", run)

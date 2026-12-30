@@ -1,0 +1,14 @@
+{
+  "name": "examples-answer-ui-integration",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "targets": {
+    "probe": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node --import tsx examples/answer-ui-integration/probe.ts"
+      }
+    }
+  }
+}

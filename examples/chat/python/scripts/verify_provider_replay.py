@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 
 from langchain_core.messages import AIMessageChunk, HumanMessage, ToolMessage
 
-from src.graph import answer_ui_run, graph
+from src.graph import graph
 from src.generative_ui import marked_answer_ui
 
 
@@ -23,29 +23,25 @@ async def replay():
     initial = HumanMessage("Give me two quick road trip calculators: fuel cost and drive time.")
     state = {"messages": [initial], "gen_ui_mode": "answer-ui"}
     streamed = []
-    with answer_ui_run() as plans:
-        async for kind, data in graph.astream(state, stream_mode=["messages", "values"]):
-            if kind == "messages" and isinstance(data[0], AIMessageChunk):
-                streamed.append(data[0].text)
-            if kind == "values":
-                history = data["messages"]
+    async for kind, data in graph.astream(state, stream_mode=["messages", "values"]):
+        if kind == "messages" and isinstance(data[0], AIMessageChunk):
+            streamed.append(data[0].text)
+        if kind == "values":
+            history = data["messages"]
     answer = history[-1]
-    assert len(plans) == 1 and marked_answer_ui(answer)
+    assert marked_answer_ui(answer)
     assert answer.text.count("```answer-ui-v1") == 2
     assert "".join(streamed) == answer.text
 
-    question = "At that distance, what is the fuel cost?"
-    with answer_ui_run() as plans:
-        result = await graph.ainvoke({
-            "messages": [*history, HumanMessage(question)],
-            "gen_ui_mode": "answer-ui",
-            "answer_ui_settings": [{
-                "message": answer.id,
-                "block": 0,
-                "controls": [{"label": "Trip distance (miles)", "value": 450}],
-            }],
-        })
-    assert len(plans) == 1 and result["messages"][-2].text == question
+    # This endpoint has no control receiver. Only an explicit user message
+    # supplies the distance and the same text must appear in history.
+    question = "At 450 miles, what is the fuel cost?"
+    result = await graph.ainvoke({
+        "messages": [*history, HumanMessage(question)],
+        "gen_ui_mode": "answer-ui",
+    })
+    assert result["messages"][-2].text == question
+    assert marked_answer_ui(result["messages"][-1])
     assert result["messages"][-1].text == "$60."
 
     result = await graph.ainvoke({

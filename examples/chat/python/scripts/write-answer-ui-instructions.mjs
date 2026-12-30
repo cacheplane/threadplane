@@ -1,6 +1,5 @@
 /**
- * Regenerate the full Answer UI instructions and the catalog of fragments
- * that the Python graph selects from on each turn.
+ * Regenerate the full instructions and routing catalog for historical benchmarks.
  *
  *   npx nx run examples-chat-python:answer-ui-instructions
  *
@@ -24,7 +23,7 @@ const outAt = own.indexOf('--out');
 const out = resolve(
   outAt >= 0 && own[outAt + 1]
     ? own[outAt + 1]
-    : resolve(repoRoot, 'examples/chat/python/src/prompts/answer_ui_message_instructions.txt')
+    : resolve(repoRoot, 'examples/chat/python/scripts/prompts/answer_ui_message_instructions.txt')
 );
 const command = given.length
   ? given

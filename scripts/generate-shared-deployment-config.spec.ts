@@ -1,6 +1,6 @@
 // scripts/generate-shared-deployment-config.spec.ts
 import { execFileSync } from 'child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { basename, dirname, resolve } from 'path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -52,6 +52,13 @@ describe('generate-shared-deployment-config', () => {
     expect(manifest.graphs).toHaveProperty('chat');
     expect(manifest.graphs.chat).toMatch(/examples-chat\/.+\.py:graph$/);
     expect(manifest.dependencies.some((d) => d.includes('examples-chat'))).toBe(true);
+  });
+
+  it('stages the chat runtime without the benchmark policies or prompts', () => {
+    const staged = resolve(root, 'deployments/shared-dev/deps/examples-chat');
+    expect(existsSync(resolve(staged, 'src/prompts/answer_ui_core.txt'))).toBe(true);
+    expect(existsSync(resolve(staged, 'scripts'))).toBe(false);
+    expect(existsSync(resolve(staged, 'tests'))).toBe(false);
   });
 
   it('excludes AG-UI capabilities (Railway-deployed; no langgraph.json)', () => {

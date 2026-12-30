@@ -14,7 +14,7 @@ import scripts.answer_ui_eval as runner
 from scripts.answer_ui_eval import main
 from scripts.answer_ui_plans import Presentation, planned_search, take_search_plan
 from scripts.answer_ui_recordings import transcript
-from src.generative_ui import ANSWER_UI_CATALOG_PATH
+from scripts.answer_ui_benchmarks import ANSWER_UI_CATALOG_PATH
 
 pytestmark = pytest.mark.smoke
 _THREAD = {"id": "one", "domain": "programming", "need": "private label", "turns": ["Find signals.", "Why?"]}
