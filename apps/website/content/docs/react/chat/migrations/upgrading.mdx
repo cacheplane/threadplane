@@ -1,74 +1,246 @@
 ---
-title: Upgrading
-description: Move a React app that imports Threadplane from a checkout to matching 0.4.0 packages and verify session cleanup.
+title: Upgrade an existing application
+description: Replace checkout imports with the React 0.4.0 packages. Check session cleanup and restore saved threads with LangGraph or AG-UI.
 ---
 
-# Upgrade a React app
+# Upgrade React chat
 
-## Test the 0.5.0 candidate from 0.4.0
+Move your app from a local checkout to **0.4.0** on npm. You can keep your existing session or let `AgentProvider` manage one per thread.
 
-Use `0.5.0-rc.6` for this test. Stable installs still use `0.4.0`.
+<div className="chat-channels">
+  <a href="#move-from-a-checkout-to-040">
+    <strong>0.4.0</strong> Stable
+    <span>Replace local imports</span>
+  </a>
+  <a href="#test-the-050-candidate-from-040">
+    <strong>0.5.0-rc.6</strong> Prerelease
+    <span>Test Answer UI and A2UI 1.0</span>
+  </a>
+</div>
 
-`Chat` now runs [Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) blocks in new assistant replies by default. To keep those fences as code, pass `generativeUi={{ answerUi: false }}`. An omitted or `undefined` setting enables the default renderer.
+In **Portland**, ask **What time does it leave?** Switch to **Seattle**, then back. Look for four messages in Portland and two in Seattle. The preview keeps both scripted trips in memory.
 
-If you tried an earlier candidate, rename `generativeUi.intelligentUi` to `generativeUi.answerUi`. Update your server to emit `answer-ui-v1` fences. Saved replies using `threadplane-ui-v1` still work and show a **Run** button. If your page sends a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+<ChatGuideDemo>
 
-If you construct `MessageRow` objects from `@threadplane/content/messages` by hand, add the required `presentation` field. Use `presentMessage` to compute it. `createMessageContent` supplies it automatically.
+<div data-view="langgraph">
 
-RC.6 includes `@cacheplane/partial-markdown` 0.6.2. It fixes a crash when the opening line of a Markdown code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). If you added an npm override for RC.3, remove `@cacheplane/partial-markdown` from `overrides` in your root `package.json` and run `npm install` after upgrading.
+```tsx {9,12-14,16,19} title="TripChat.tsx"
+import { AgentProvider } from '@threadplane/react';
+import { Chat, useThreadRouting }
+  from '@threadplane/react/chat';
+import { createSession } from '@threadplane/langgraph';
+import '@threadplane/react/chat/styles.css';
 
-Choose one exact candidate version and update all direct `@threadplane/*` dependencies together, including any adapters. Keep your existing session provider and CSS imports. The React package depends on `@json-render/core` 0.24.0. If your app imports that package directly, align its version and check the installed tree with `npm ls @json-render/core`.
+export function TripChat() {
+  const { threadId, setThreadId } =
+    useThreadRouting({ param: 'thread' });
+  return (
+    <AgentProvider
+      threadId={threadId}
+      onThreadId={setThreadId}
+      createSession={async context =>
+        createSession({
+          ...context,
+          apiUrl: 'http://localhost:2024',
+          assistantId: 'trip',
+          autoLoad: true,
+        })
+      }
+    >
+      <Chat />
+    </AgentProvider>
+  );
+}
+```
 
-For A2UI, migrate the producer to 1.0 before testing the new renderer. For a server-rendered app, open a conversation by URL, check the console for hydration errors, then send two messages and switch threads. Verify that each reply appears once in the right thread.
+Set `autoLoad: true` so LangGraph fetches history when the session opens. Use your graph’s URL and assistant ID.
+
+</div>
+
+<div data-view="ag-ui">
+
+```tsx {9,12-14,16,18-19} title="TripChat.tsx"
+import { AgentProvider } from '@threadplane/react';
+import { Chat, useThreadRouting }
+  from '@threadplane/react/chat';
+import { createSession, httpReplay } from '@threadplane/ag-ui';
+import '@threadplane/react/chat/styles.css';
+
+export function TripChat() {
+  const { threadId, setThreadId } =
+    useThreadRouting({ param: 'thread' });
+  return (
+    <AgentProvider
+      threadId={threadId}
+      onThreadId={setThreadId}
+      createSession={async context =>
+        createSession({
+          ...context,
+          url: '/api/agent',
+          replay: httpReplay({
+            url: id =>
+              '/api/threads/' + encodeURIComponent(id)
+              + '/events',
+          }),
+        })
+      }
+    >
+      <Chat />
+    </AgentProvider>
+  );
+}
+```
+
+Point `url` at your POST endpoint. The replay GET must return `{ events: [...] }` in the order your server sent them.
+
+</div>
+
+</ChatGuideDemo>
 
 ## Move from a checkout to 0.4.0
 
-If you've been importing React chat directly from a checkout, let's move those imports to the package entry points.
+Remove `file:` references to Threadplane packages from `package.json`. Check `compilerOptions.paths` in `tsconfig.json` and `resolve.alias` in your bundler. Leaving an alias in place can make the editor show types from your checkout while the browser runs the npm package.
 
-## Goals
+Use React and React DOM `^19.2.4`. Pin any other Threadplane client packages you import directly, including `@threadplane/a2ui`, to `0.4.0`. Pick one adapter.
 
-1. Use matching packages and check their peers.
-2. Decide who disposes the session.
-3. Test two sends and a thread change.
+<details className="chat-starter">
+<summary>Which adapter peers do I need?</summary>
 
-## Which imports change?
+- **LangGraph** requires `@langchain/core@^1.1.33` and `@langchain/langgraph-sdk@^1.7.4`.
+- **AG-UI** requires `@ag-ui/client@^1.0.4` and `rxjs@~7.8.0`.
 
-Follow [Installation](/docs/react/chat/getting-started/installation) to install the `0.4.0` packages from npm.
-Replace the `file:` references for React, core, content and any adapters together.
-Remove aliases that point to library source, then check the versions in your lockfile.
+</details>
 
-| If you use | Import from |
+```sh title="LangGraph"
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/langgraph@0.4.0
+```
+
+```sh title="AG-UI"
+npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0 @threadplane/ag-ui@0.4.0
+```
+
+Run `npm ls @threadplane/react @threadplane/core @threadplane/content`. Check your adapter in the lockfile too. Each should resolve to `0.4.0` from the registry.
+
+### Which imports change?
+
+```diff title="TripChat.tsx"
+- import { Chat } from '../../libs/react/src/chat';
++ import { Chat } from '@threadplane/react/chat';
++ import '@threadplane/react/chat/styles.css';
+```
+
+Import the chat stylesheet once. A checkout can include entry points that haven’t shipped in `0.4.0`. Remove imports of `@threadplane/react/chat/themes/threadplane.css` and `@threadplane/react/render/styles.css` if you picked them up from a newer example.
+
+| What you use | Where to import it |
 | --- | --- |
-| `AgentProvider`, `useAgent` and `useAgentSession` | `@threadplane/react` |
-| `Chat`, `MessageList` and `ChatInput` | `@threadplane/react/chat` |
+| `AgentProvider`, `useAgent`, `useAgentSession` | `@threadplane/react` |
+| `Chat`, `ChatInput`, `MessageList`, `useThreadRouting` | `@threadplane/react/chat` |
 | `createSession` | `@threadplane/langgraph` or `@threadplane/ag-ui` |
-| `createFakeAgentSession` | `@threadplane/core/testing` |
 | `Markdown` | `@threadplane/react/markdown` |
-| `ChatDebug` and `StateDiff` | `@threadplane/react/debug` |
+| `ChatDebug`, `StateDiff` | `@threadplane/react/debug` |
+| `createFakeAgentSession` | `@threadplane/core/testing` |
 
-Import `@threadplane/react/chat/styles.css` once.
-Add `@threadplane/react/debug/styles.css` where you load the debug panel.
+Load `@threadplane/react/debug/styles.css` with the debug panel. For A2UI 0.9 or 0.9.1, keep your existing renderer on `0.4.0`. The Foundation catalog requires the [prerelease](#test-the-050-candidate-from-040).
 
-## Do you render A2UI?
+## Who owns the session?
 
-If your agent still emits 0.9 or 0.9.1, upgrade the producer and React renderer together.
-The [A2UI migration guide](/docs/react/a2ui/guides/message-protocol) covers the session option rename, live surfaces, saved messages and a test for the action round trip.
+**Your app already creates it.** Keep passing it to `Chat`. A route change might unmount the chat while a sidebar still reads the same session. Dispose it once, after its last consumer closes.
 
-## Who cleans up?
+```tsx {5} title="Trip.tsx"
+import type { AgentSession } from '@threadplane/core';
+import { Chat } from '@threadplane/react/chat';
 
-If your app creates a session outside React, keep passing `session` to `Chat` and dispose it once the last view's done with it.
-If you move creation to [AgentProvider](/docs/react/chat/guides/lifecycle), return a fresh session from the async factory.
-Remove the old cleanup for that session.
-Release any subscriptions you set up yourself.
+export function Trip({ session }: { session: AgentSession }) {
+  return <Chat session={session} />;
+}
+```
 
-## How do I check the upgrade?
+**React creates it.** Use `AgentProvider` as shown above. Return a fresh session each time the factory runs. Remove your old `session.dispose()` cleanup for that session. The provider disposes replaced sessions, late arrivals and the active session on unmount.
 
-Run your type check, tests and production build with the package imports.
-Send a question, ask a follow-up and verify both use the same thread.
-Stop a longer reply and switch threads twice in quick succession.
-The last selection should win, even if the first request finishes later.
+If you subscribe to a session yourself, keep the unsubscribe callback. [Session lifecycle](/docs/react/chat/guides/lifecycle) walks through mounting and cleanup.
 
-## Conclusion
+## What happens when I switch threads?
 
-You can keep your existing session management while you change the imports.
-Before moving it into a provider, check how you want to handle an [unsent draft when changing threads](/docs/react/chat/guides/thread-routing).
+1. `useThreadRouting({ param: 'thread' })` reads the ID from the query string. Call `setThreadId(id)` from the [trip picker](/docs/react/chat/guides/thread-routing) and `setThreadId(null)` for a new one.
+2. `AgentProvider` calls your async factory. Pass `...context` to the adapter so it gets the selected ID and the `onThreadId` callback. When the adapter reports a new ID, the callback updates the URL.
+3. The current transcript stays visible until the next session resolves. Only the latest selection wins. A send waits for that session. Stop acts on the current run. If creation fails, the current session stays open and the waiting send rejects.
+
+### The URL changed, but the chat is empty
+
+**LangGraph** needs `autoLoad: true` to fetch history on creation. Check that your server can read the [saved thread](/docs/react/langgraph/guides/persistence) for this user.
+
+**AG-UI** needs [event replay or persistence](/docs/react/ag-ui/guides/deployment). The POST endpoint starts a run. The GET in the example reads stored events, including the snapshots that restore the user’s messages. A 404 or empty replay falls back to your persistence store or an empty chat.
+
+### My draft followed me to another thread
+
+The composer can stay mounted across a session change. Store drafts by thread ID and pass the selected value to a controlled [ChatInput](/docs/react/chat/components/chat-input). See [thread routing](/docs/react/chat/guides/thread-routing) for the working example.
+
+## Test the 0.5.0 candidate from 0.4.0
+
+Keep your session provider. Pin the Threadplane client packages you use, including your adapter, to `0.5.0-rc.6` in one install. React now depends on `@json-render/core@0.24.0`. Match that version if you import it directly. Check the result with `npm ls @json-render/core`.
+
+### Interactive answers
+
+`Chat` runs `answer-ui-v1` blocks in new assistant replies by default. Reopen a saved reply and choose **Run**. Earlier `threadplane-ui-v1` blocks in history still work. [Try both states](/docs/react/chat/getting-started/changelog#050-rc6).
+
+If you tried an earlier candidate, rename `generativeUi.intelligentUi` to `generativeUi.answerUi`. To keep showing the source as code, opt out explicitly.
+
+```diff title="TripChat.tsx"
+- <Chat />
++ <Chat generativeUi={{ answerUi: false }} />
+```
+
+For a custom content pipeline or a standalone `MessageList`, authorize blocks with [`createMessageContent({ answerUi })`](/docs/react/render/guides/answer-ui). If you build the rows yourself, project them again when `content.subscribe` fires so blocks appear once the renderer loads.
+
+If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+
+### A2UI 1.0
+
+Upgrade the producer and renderer together. Send `version: "1.0"` with the Basic catalog ID from `basicCatalogId`. Regenerate older surfaces from their source data or keep them as text.
+
+<div className="chat-upgrade-table">
+
+| In 0.4.0 | In RC.6 |
+| --- | --- |
+| `a2uiClientCapabilities` | `a2uiRendererCapabilities` |
+| `a2ui_client_capabilities` | `a2ui_renderer_capabilities` with `supportedCatalogIds` under `"1.0"` |
+| Legacy bindings, functions and checks | `@path`, `@call` and `@checks` |
+
+</div>
+
+Use a Text child for a button’s label. Set `action.event.userMessage` for the message that appears in the transcript. [Test the action round trip](/docs/react/a2ui/guides/message-protocol) with a new surface and a saved one.
+
+<details className="chat-starter">
+<summary>Custom message rows, saved events and Markdown overrides</summary>
+
+- If you build `MessageRow` by hand, add `presentation: presentMessage(message, markdown)`. Import `presentMessage` from `@threadplane/content/messages`. `createMessageContent` already supplies the field.
+- If you validate saved AG-UI records, allow an optional `replyOutcomes` field keyed by message ID. Older records can omit it.
+- If you use `useAgentDevtools`, pass `...context` through to the adapter to forward `developmentTools` and remove the deprecated hook.
+- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.6 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
+
+</details>
+
+### Server-rendered apps
+
+If you use React Server Components, put `'use client'` at the top of `TripChat.tsx`. Open a saved thread by URL. Check the browser console for hydration errors. Send two messages and switch threads. Each reply should appear once, in the conversation where you sent it.
+
+## Verify the user journey after upgrading
+
+Run your type check, tests and production build. Then try the same two trips against your server. Reload the page between trips to check that the server saved both conversations.
+
+<ChatGuideFigure example="upgrade" />
+
+- [ ] Send a question in Portland. Watch the first tokens arrive, then ask a follow-up. Both replies belong to the same thread.
+- [ ] Open Seattle. Switch twice quickly and check that the last selection wins.
+- [ ] Reload Portland by URL. The follow-up appears once, with no messages from Seattle.
+- [ ] Stop a long reply. Send another question and check that the composer works.
+- [ ] Try a tool or approval your app supports. Reopen the thread and check that the result appears without running the tool again.
+
+<CardGroup cols={2}>
+  <Card title="Test LangGraph" href="/docs/react/langgraph/guides/testing">
+    Script a run with a mock transport.
+  </Card>
+  <Card title="Test AG-UI" href="/docs/react/ag-ui/guides/testing">
+    Replay events with a fake agent.
+  </Card>
+</CardGroup>

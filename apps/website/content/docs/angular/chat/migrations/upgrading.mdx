@@ -1,345 +1,269 @@
 ---
-description: Upgrade Angular integrations deliberately, move to provideAgent({ createSession }), and review AG-UI, A2UI, and persisted client-tool changes.
+title: Upgrade an existing application
+description: Move Angular chat from 0.3.7 to 0.4.0. Replace the provider, update imports and verify saved threads with LangGraph or AG-UI.
 ---
 
-# Upgrade an integration
+# Upgrade Angular chat
 
-## Test the 0.5.0 candidate from 0.4.0
+Moving from 0.3.7 to **0.4.0**? Keep your `<chat>` template. Angular now provides the agent. LangGraph or AG-UI creates a session for each thread.
 
-Use `0.5.0-rc.6` for this test. Stable installs still use `0.4.0`.
+<div className="chat-channels">
+  <a href="#move-to-the-session-provider">
+    <strong>0.4.0</strong> Stable
+    <span>Replace the 0.3.7 provider</span>
+  </a>
+  <a href="#test-the-050-candidate-from-040">
+    <strong>0.5.0-rc.6</strong> Prerelease
+    <span>Test Answer UI and A2UI 1.0</span>
+  </a>
+</div>
 
-`<chat>` now runs [Answer UI](/docs/angular/render/guides/answer-ui#install-the-matching-packages) blocks in new assistant replies by default. To keep those fences as code, pass `[answerUi]="false"`. An omitted or `undefined` setting enables the default renderer.
+In **Portland**, ask **What time does it leave?** Switch to **Seattle**, then back. Look for four messages in Portland and two in Seattle. The preview keeps both scripted trips in memory.
 
-If you tried an earlier candidate, rename `[intelligentUi]` and `[intelligentUiLabels]` to `[answerUi]` and `[answerUiLabels]`. Update your server to emit `answer-ui-v1` fences. Saved replies using `threadplane-ui-v1` still work and show a **Run** button. If your page sends a Content Security Policy, [allow WebAssembly and the worker](/docs/angular/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+<ChatGuideDemo>
 
-If you construct `MessageRow` objects from `@threadplane/content/messages` by hand, add the required `presentation` field. Use `presentMessage` to compute it. `createMessageContent` supplies it automatically.
+<div data-view="langgraph">
 
-RC.6 includes `@cacheplane/partial-markdown` 0.6.2. It fixes a crash when the opening line of a Markdown code fence contains a Unicode line separator (`U+2028`) or paragraph separator (`U+2029`). If you added an npm override for RC.3, remove `@cacheplane/partial-markdown` from `overrides` in your root `package.json` and run `npm install` after upgrading.
+```ts {8-9,12-13,15} title="trip-agent.ts"
+import { signal } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { injectThreadRouting }
+  from '@threadplane/angular/chat';
+import { createSession } from '@threadplane/langgraph';
 
-Keep your session provider. Choose one exact candidate version and update every direct `@threadplane/*` dependency, including your adapter, in the same install. Angular now requires `@json-render/core@^0.24.0`. If your app pins 0.16, update it in that install too. An older pin can cause npm to report `ERESOLVE`. Keep peer checks enabled and verify the result with `npm ls @json-render/core`.
+export const tripAgent = provideAgent(() => {
+  const threadId = signal<string | null>(null);
+  injectThreadRouting({ threadId });
+  return {
+    threadId,
+    onThreadId: id => threadId.set(id),
+    createSession: async context =>
+      createSession({
+        ...context,
+        apiUrl: 'http://localhost:2024',
+        assistantId: 'trip',
+      }),
+  };
+});
+```
 
-If you use A2UI, upgrade the producer and renderer together. The [message protocol guide](/docs/angular/a2ui/guides/message-protocol) covers the switch to 1.0 and the Basic catalog.
+Angular calls `load()` when it opens a saved thread. Use your graph’s URL and assistant ID.
 
-For server-rendered apps, keep `provideClientHydration()` enabled. Earlier builds could report `NG0502` and leave the composer inactive when either `chatInputFooter` or `chatWelcomeSuggestions` was absent. With the fix, both slots remain optional. Remove any placeholder content or `ngSkipHydration` added solely for this issue. Reload a prerendered page directly, send a message from the welcome screen, then send another from the transcript. Check that both replies appear without hydration errors.
+</div>
 
-RC.3 fixes the `requestAnimationFrame is not defined` error that RC.2 could log when Chat started with saved messages. Load a conversation with history directly and check the server logs as well as the rendered transcript. RC.2 could return HTTP 200 even when the error occurred.
+<div data-view="ag-ui">
 
-## Upgrade to the stable release
+```ts {8-9,12-13,15,17-18} title="trip-agent.ts"
+import { signal } from '@angular/core';
+import { provideAgent } from '@threadplane/angular';
+import { injectThreadRouting }
+  from '@threadplane/angular/chat';
+import { createSession, httpReplay } from '@threadplane/ag-ui';
 
-This guide walks you through upgrading an Angular app from 0.3.7 to **0.4.0**. If you need to keep the current providers for now, use the [0.3.7 setup](/docs/angular/chat/getting-started/installation#stable-037). Check any backend protocol and persisted data changes separately.
+export const tripAgent = provideAgent(() => {
+  const threadId = signal<string | null>(null);
+  injectThreadRouting({ threadId });
+  return {
+    threadId,
+    onThreadId: id => threadId.set(id),
+    createSession: async context =>
+      createSession({
+        ...context,
+        url: '/api/agent',
+        replay: httpReplay({
+          url: id =>
+            '/api/threads/' + encodeURIComponent(id)
+            + '/events',
+        }),
+      }),
+  };
+});
+```
 
-## Identify the integration first
+Point `url` at your POST endpoint. The replay GET must return `{ events: [...] }` in the order your server sent them.
 
-| Application | Contract to check |
-|---|---|
-| Angular chat | `@threadplane/angular/chat` components, `@threadplane/angular`, `@threadplane/core`, and the chosen backend package with its declared peers. |
-| LangGraph backend | Graph state, checkpoint storage, and the SDK protocol consumed by the session. |
-| AG-UI backend | Event shapes, protocol peers, and that runtime's interrupt/replay conventions. |
-| React | The `@threadplane/react` binding over the same `@threadplane/core` sessions. |
+</div>
 
-Both frameworks use the same `AgentSession` contract. In Angular, call `injectAgent()` to read the snapshot fields as signals. In React, pass a session factory to [`AgentProvider`](/docs/react/getting-started/quickstart) and read the snapshot with `useAgent()`. If your application already owns the session, use `useAgent(session)`. The [conversation guide](/docs/angular/langgraph/concepts/conversation-turns) follows a turn through both frameworks.
+</ChatGuideDemo>
 
 ## Move to the session provider
 
-The Angular agent now runs on the framework-neutral `AgentSession` contract from `@threadplane/core`. `@threadplane/langgraph` and `@threadplane/ag-ui` no longer contain Angular code: each exports a `createSession()` factory, and one provider in `@threadplane/angular` turns any session into the injected `Agent`. There is no compatibility layer, so an application moves in one step. `<chat>` and the other components keep their selectors; what changes is where the agent comes from and the names of its members.
+Remove `@threadplane/chat` and `@threadplane/render` from `package.json`. Pin any direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to `0.4.0`. Install the Angular package and your adapter together.
 
-Work through the checklist in order. Each step compiles on its own once the imports in step 2 are in place.
+If you pin peers, check them before you install. Angular 20–22 needs `@json-render/core@^0.16.0` for this release. AG-UI needs `@ag-ui/client@^1.0.4`. LangGraph needs `@langchain/core@^1.1.33` and `@langchain/langgraph-sdk@^1.7.4`.
 
-### 1. Install the new packages
-
-Remove the old `@threadplane/chat` and `@threadplane/render` dependencies and replace the adapter in the same upgrade. Choose one command below. Update direct dependencies on `@threadplane/core`, `@threadplane/content`, `@threadplane/a2ui` and `@threadplane/telemetry` to 0.4.0 if present. The new AG-UI adapter no longer requires a direct dependency on `@ag-ui/core`.
-
-```bash
-# LangGraph
+```sh title="LangGraph"
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/langgraph@0.4.0
+```
 
-# AG-UI
+```sh title="AG-UI"
 npm install --save-exact @threadplane/angular@0.4.0 @threadplane/ag-ui@0.4.0
 ```
 
-Move the corresponding imports. Some optional components have their own entry points, listed below.
+Check [the package versions](/docs/angular/chat/getting-started/installation) in your lockfile. If you need to ship a fix before upgrading, keep the [0.3.7 setup](/docs/angular/chat/getting-started/installation#legacy-037) together.
 
-```diff
-- import { ChatComponent } from '@threadplane/chat';
-- import { provideViews } from '@threadplane/render';
-- import { injectAgent, provideFakeAgent } from '@threadplane/langgraph';
-+ import { ChatComponent } from '@threadplane/angular/chat';
-+ import { provideViews } from '@threadplane/angular/render';
-+ import { injectAgent } from '@threadplane/angular';
-+ import { provideFakeAgent } from '@threadplane/angular/testing';
+Move the component and view imports into the Angular package. Both adapters now use the same provider.
+
+```ts {1} title="app.ts"
+import { injectAgent, provideAgent } from '@threadplane/angular';
+import { ChatComponent } from '@threadplane/angular/chat';
+import { provideViews } from '@threadplane/angular/render';
 ```
 
-### 2. Replace the provider
+### Make the session factory async
 
-`provideAgent` and `injectAgent` come from `@threadplane/angular`. The backend options move into a `createSession` factory, which the agent calls once when it is built and again for each thread it opens.
+Move the backend options inside `createSession`. The factory you pass to `provideAgent` or `createAgent` must return a promise. The adapter itself still creates the session synchronously.
 
-Before, LangGraph:
-
-```ts
-import { provideAgent } from '@threadplane/langgraph';
-
-provideAgent({
-  apiUrl: 'http://localhost:2024',
-  assistantId: 'chat',
-  threadId: activeThreadId,
-  onThreadId: (id) => activeThreadId.set(id),
-});
+```diff title="LangGraph provider"
+  provideAgent({
+    threadId,
+    onThreadId: id => threadId.set(id),
+-   apiUrl: 'http://localhost:2024',
+-   assistantId: 'trip',
++   createSession: async context => {
++     const { createSession } = await import('@threadplane/langgraph');
++     return createSession({
++       ...context,
++       apiUrl: 'http://localhost:2024',
++       assistantId: 'trip',
++     });
++   },
+  })
 ```
 
-After:
+An `async` arrow with a static import works too. The dynamic import lets your bundler split out the adapter. Call `inject()` before the first `await`.
 
-```ts
-import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/langgraph';
+**Keep `...context`.** It passes the selected thread ID, the callback for new IDs, client options, error reporting and development telemetry to the adapter. Without the ID, selecting a saved trip can open an empty conversation.
 
-provideAgent({
-  // Agent options: the thread to follow, and the callback for a created thread.
-  threadId: activeThreadId,
-  onThreadId: (id) => activeThreadId.set(id),
-  // Session options: everything about the backend.
-  createSession: async (context) =>
-    createSession({
-      ...context,
-      apiUrl: 'http://localhost:2024',
-      assistantId: 'chat',
-    }),
-});
-```
+The examples use [Angular Router](/docs/angular/chat/guides/thread-routing) with `/` and `/:threadId`. Add `tripAgent` to `providers` on the parent above the router outlet. If you already track the active ID, keep your signal and skip `injectThreadRouting`. The child still calls `injectAgent()` and binds `<chat [agent]="agent" />`.
 
-Before, AG-UI:
+<details className="chat-starter">
+<summary>Typed agents, shared options and existing AG-UI clients</summary>
 
-```ts
-import { provideAgent } from '@threadplane/ag-ui';
+- Replace `LangGraphAgent` with `Agent<LangGraphSession>` and `AgUiAgent` with `Agent<Session>`. Import `Agent` from `@threadplane/angular` and the session type from your adapter.
+- Use `injectAgent<LangGraphSession>()` for LangGraph commands. For two agents in one injector, use `createAgentRef<LangGraphSession>('trip')` and pass the same ref to `provideAgent(ref, config)` and `injectAgent(ref)`.
+- Replace `LANGGRAPH_CLIENT_OPTIONS` with `provideAgentClientOptions(options)` from `@threadplane/angular`. The factory receives `context.clientOptions`.
+- Replace `toAgent(source)` with `createSession({ agent: source })` inside the AG-UI factory. Spread `...context` alongside `agent` and omit `url`.
 
-provideAgent({ url: 'http://localhost:8000/agent' });
-```
+</details>
 
-After:
+## Update the agent calls
 
-```ts
-import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
+Read the session snapshot through signals. Check optional commands before you show a control for them.
 
-provideAgent({
-  createSession: async (context) =>
-    createSession({
-      ...context,
-      url: 'http://localhost:8000/agent',
-    }),
-});
-```
+<div className="chat-upgrade-table">
 
-- [ ] Change every `injectAgent` import to `@threadplane/angular`.
-- [ ] Spread the provider context into the session options: `createSession({ ...context, ... })`. It carries the thread to open, the callback that reports a thread the session created, the app-wide client options, the operation-failure reporter and the development telemetry relay, each under the option name both backends accept. A factory that names fields instead drops the ones it leaves out; without the thread, a thread switch opens the wrong conversation.
-- [ ] A config that needs injected values becomes a factory: `provideAgent(() => ({ createSession: ... }))`. It runs once, in an injection context, and `createSession` itself may call `inject()` too, before its first `await`.
-- [ ] Replace `toAgent(source)` with `createSession({ agent: source })` inside the factory.
-- [ ] Replace `LANGGRAPH_CLIENT_OPTIONS` with `provideAgentClientOptions(options)` from `@threadplane/angular`, and read it in the factory as `context.clientOptions`.
-- [ ] Replace the `LangGraphAgent` and `AgUiAgent` types with `Agent<LangGraphSession>` and `Agent<Session>` (`Agent` from `@threadplane/angular`, the session types from the backend packages). For typed injection, use `createAgentRef<LangGraphSession>('name')`, `provideAgent(ref, config)` and `injectAgent(ref)`, or name the type at the call site: `injectAgent<LangGraphSession>()`.
-
-### 3. Rename the agent members
-
-The injected `Agent` is exactly the session's snapshot fields as signals plus the session's commands. The legacy names are gone.
-
-| Before | After |
-|---|---|
+| 0.3.7 | 0.4.0 |
+| --- | --- |
 | `agent.isLoading()` | `agent.status() === 'running'` |
-| `agent.interrupt()` | `agent.interrupts()?.[0]` |
-| `agent.submit({ message: 'Hi' })` | `agent.submit('Hi')`, or `agent.submit({ message: 'Hi', state })` to merge state first |
-| `agent.submit({ resume: value })` | `agent.resume([{ interruptId, status: 'resolved', value }])` |
-| `agent.regenerate(index)` | `agent.regenerate(agent.messages()[index].id)` |
-| `agent.reload()` | `agent.retry()` |
-| `agent.history()` | `agent.checkpoints()` |
-| `agent.subagents()` as a `Map` | `agent.subagents()` as a list, or `undefined` when the session reports none |
-| `agent.events$` | `agent.onCustomEvent(listener)`, or the retained `agent.customEvents()` |
-| `agent.isInputBlocked()` | `agent.inputBlocked()`, an object with a `reason` while input is refused |
+| `agent.isInputBlocked()` | `agent.inputBlocked() !== undefined`. Read `agent.inputBlocked()?.reason` to explain why. |
+| `agent.submit({ message: 'Hi' })` | `agent.submit('Hi')` |
+| `agent.interrupt()` | `agent.interrupts()?.[0]` for the first request |
+| `agent.submit({ resume: value })` | `agent.resume?.(responses)` with one response per interrupt |
+| `agent.regenerate(index)` | `agent.regenerate?.(assistantMessage.id)` |
+| `agent.reload()` | `agent.retry?.()` for a retryable failure |
+| `agent.history()` for checkpoint states | `agent.checkpoints()` with `historyState: true` |
+| `agent.subagents()` as a map | `agent.subagents() ?? []` as a list |
+| `agent.events$` | `agent.onCustomEvent(listener)` when available, or `agent.customEvents()` for retained events |
 | `agent.clientTools.pending()` | `agent.pendingClientTools()` |
 
-```ts
-// Before
-if (agent.isLoading()) return;
-const pending = agent.interrupt();
-if (pending) await agent.submit({ resume: { approved: true } });
+</div>
 
-// After
-if (agent.status() === 'running') return;
-const pending = agent.interrupts()?.[0];
-if (pending && agent.resume) {
-  await agent.resume([
-    { interruptId: pending.id, status: 'resolved', value: { approved: true } },
-  ]);
+To send state with a message, use `agent.submit({ message: 'Hi', state })`. LangGraph run options move under `run`, as in `agent.submit(text, { run: { multitaskStrategy: 'enqueue' } })`.
+
+### Resume an approval
+
+Call this handler when the user approves a single request. If the run paused for multiple decisions, collect a response for every pending ID before calling `resume`.
+
+```ts {4-6,8-12} title="approve.ts"
+import type { Agent } from '@threadplane/angular';
+
+export async function approve(agent: Agent) {
+  const pending = agent.interrupts();
+  if (!agent.resume || pending?.length !== 1) return;
+  const [request] = pending;
+  if (!request || agent.status() === 'running') return;
+  return agent.resume([{
+    interruptId: request.id,
+    status: 'resolved',
+    value: { approved: true },
+  }]);
 }
 ```
 
-- [ ] `submit`, `resume`, `retry` and `regenerate` now resolve with the run's outcome (`'success'`, `'error'`, `'aborted'`, `'interrupted'` or `'paused'`) instead of `void`.
-- [ ] `resume`, `retry`, `regenerate`, `runWithoutMessage`, `checkStatus` and `onCustomEvent` are optional. A command the session does not offer is `undefined`; check before you call it, and offer no control for it.
-- [ ] `interrupts()`, `subagents()`, `plan()`, `checkpoints()`, `inputBlocked()` and `pendingClientTools()` are `undefined` on a session that reports none.
-- [ ] `threadId()`, `isThreadLoading()`, `switchThread(id)`, `customEvents()` and `lifecycle` keep their names.
-- [ ] LangGraph per-run settings (`command`, `multitaskStrategy`, `interruptBefore`, `streamMode`, `checkpointId` and the rest) move under `options.run`: `agent.submit(text, { run: { multitaskStrategy: 'enqueue' } })`. A setting at the root of the options is not read.
+`submit`, `resume`, `retry` and `regenerate` resolve to `'success'`, `'error'`, `'aborted'`, `'interrupted'` or `'paused'`. Check the outcome before marking a task complete.
 
-### 4. Replace the thread adapter
+## Restore saved threads
 
-`LangGraphThreadsAdapter`, `LANGGRAPH_THREADS_CONFIG` and `LANGGRAPH_CLIENT` are removed. Provide a thread directory instead.
+Keep `threadId()` and `isThreadLoading()`. To switch trips, update the routed signal or call `switchThread(id)` if you manage the thread without a router.
 
-Before:
+While the next session opens, the current transcript stays visible. A send waits for the latest selection. Stop acts on the current run. If creation fails, the current session stays open and the waiting send rejects.
 
-```ts
-import { LANGGRAPH_THREADS_CONFIG, LangGraphThreadsAdapter } from '@threadplane/langgraph';
+### LangGraph
 
-providers: [
-  { provide: LANGGRAPH_THREADS_CONFIG, useValue: { apiUrl: 'http://localhost:2024' } },
-];
+Angular calls `load()` for a saved thread. You can leave `autoLoad` off. To bring back checkpoint history, subagent cards or raw messages, opt in on the session.
 
-readonly threads = inject(LangGraphThreadsAdapter);
-```
+| What your app uses | Add to `createSession` |
+| --- | --- |
+| Timeline, checkpoint state or version picker | `historyState: true` |
+| Child agents after a reload | `restoreSubagents: true` |
+| Raw messages, metadata and `Message.extra` | `rawMessages: true` |
+| The previous 16 ms notification interval | `throttle: 16` |
+| Only certain graph nodes in chat | `transcriptNodeNames` with your node names |
+| A tool other than `task` to launch child agents | `subagentToolNames` with your tool names |
 
-After:
+The session’s own transport defaults to `clientOptions.maxRetries: 0`. Set a higher value only if you want the SDK to retry requests.
 
-```ts
-import { injectThreadDirectory, provideThreadDirectory } from '@threadplane/angular';
+<details className="chat-starter">
+<summary>Replace LangGraphThreadsAdapter in a sidebar</summary>
+
+Remove `LANGGRAPH_THREADS_CONFIG` and `LANGGRAPH_CLIENT`. Add `tripDirectory` to `providers` alongside the agent.
+
+```ts {4-10} title="trip-directory.ts"
+import { provideThreadDirectory } from '@threadplane/angular';
 import { createLangGraphThreadDirectory } from '@threadplane/langgraph';
 
-providers: [
-  provideThreadDirectory({
-    createDirectory: (context) =>
-      createLangGraphThreadDirectory({ ...context, apiUrl: 'http://localhost:2024' }),
+export const tripDirectory = provideThreadDirectory({
+  createDirectory: context => createLangGraphThreadDirectory({
+    ...context,
+    apiUrl: 'http://localhost:2024',
+    projects: false,
   }),
-];
-
-readonly threads = injectThreadDirectory();
-```
-
-- [ ] The view keeps `threads()`, `archivedThreads()`, `projects()`, `status()`, `error()`, `refresh()`, `create()`, `getThread()` and the row commands, and adds `isLoading()`. `threads.directory` is still what `<chat-thread-sidebar [directory]>` takes.
-- [ ] Nothing is loaded until `refresh()` is called. `<chat-thread-sidebar>` calls it when it mounts.
-- [ ] `refreshOnRunEnd` and `refreshOnTransition` move to `@threadplane/angular`.
-- [ ] `getThread(id)` reads one thread from the backend, so it answers for any thread, listed or not, and resolves `null` for one that does not exist. Name the directory type, `injectThreadDirectory<LangGraphThreadDirectory>()`, to call the row commands without `?.`.
-- [ ] Projects are configured on the directory: `createLangGraphThreadDirectory({ projects: false })` turns them off.
-
-### 5. Update the testing imports
-
-| Before | After |
-|---|---|
-| `provideFakeAgent` from `@threadplane/langgraph` or `@threadplane/ag-ui` | `provideFakeAgent` from `@threadplane/angular/testing`, also re-exported by `@threadplane/angular/chat/testing` |
-| `mockLangGraphAgent()` | `mockAgent()` from `@threadplane/angular/chat` |
-| `runAgentConformance(label, () => agent)` | `runAgentConformance(label, () => session)`: the factory returns an `AgentSession` |
-| A hand-written fake `Agent` | `createFakeAgentSession()` from `@threadplane/core/testing`, or `mockAgent()` |
-
-- [ ] `mockAgent()` fields are written with `set`: `agent.status.set('running')` replaces a separate `isLoading` signal, and `agent.interrupts.set([{ id: 'i1', value }])` replaces `interrupt.set(...)`.
-- [ ] To script backend events through the real projection, pass `MockAgentTransport` as `createSession({ transport })` for LangGraph, or `new FakeAgent()` as `createSession({ agent })` for AG-UI.
-- [ ] `injectFakeAgentSession()` from `@threadplane/angular/testing` gives a spec the controls of the fake session behind `provideFakeAgent()`.
-
-### 6. Opt back in to what used to be default
-
-A LangGraph session makes no request and keeps no large data until asked. Add the option to `createSession()` for each behaviour your application relied on.
-
-| Option | What it restores |
-|---|---|
-| `throttle: 16` | Paces change notifications while a run streams. The legacy agent used 16 milliseconds; a session notifies on every change unless told otherwise. |
-| `historyState: true` | Keeps each checkpoint's state, so `checkpoints()`, `messageCheckpoints()` and `branchTree()` are published. Needed by the timeline, the timeline slider and the debug panel. |
-| `restoreSubagents: true` | Rebuilds child agents from the saved thread when history is loaded, so subagent cards come back after a reload. |
-| `rawMessages: true` | Publishes `langGraphMessages()`, `messageMetadata()` and `Message.extra`. |
-| `transcriptNodeNames` | Limits which root nodes' streamed messages enter the transcript. |
-| `subagentToolNames` | Names the tools that start a child agent; `['task']` when omitted. |
-| `autoLoad: true` | Reads history as soon as a session is created and publishes `loading()`. The Angular agent already calls `load()` for each thread it opens and reports it as `isThreadLoading()`, so most applications do not need this. |
-
-- [ ] `clientOptions.maxRetries` defaults to `0` on the session's own transport, and a non-zero value is an explicit choice to let the SDK retry requests.
-
-### 7. Set the AG-UI interrupt transport
-
-`interruptTransport` now defaults to `'protocol'`: a session answers only the protocol's own interrupt outcome. The legacy default was `'auto'`, which also answered a `CUSTOM on_interrupt` notice through `forwardedProps.command`.
-
-- [ ] If your backend pauses with a `CUSTOM on_interrupt` event, pass `interruptTransport: 'auto'` (or `'legacy-command'` or `'mastra-command'`) to `createSession()`. Without it the notice is shown and cannot be answered.
-
-```ts
-provideAgent({
-  createSession: async (context) =>
-    createSession({
-      ...context,
-      url: 'http://localhost:8000/agent',
-      interruptTransport: 'auto',
-    }),
 });
 ```
 
-### 8. Check the result
+In the view, call `injectThreadDirectory()` and bind `threads.directory` to the sidebar. Move the active ID into a shared `TripRoute` so the [connected sidebar](/docs/angular/chat/guides/thread-routing#connected-sidebar) and provider use the same signal.
 
-- [ ] Search the application for `@threadplane/langgraph` and `@threadplane/ag-ui` imports. Only `createSession`, session types, thread-directory factories, transports and testing fakes should remain.
-- [ ] Search for `isLoading()`, `interrupt()`, `history()`, `events$`, `submit({` and `regenerate(` on an agent.
-- [ ] Run the journey under [Verify the user journey after upgrading](#verify-the-user-journey-after-upgrading), including a thread switch and a reload of a saved thread.
+Omit `projects: false` if you use projects. The sidebar calls `refresh()` on mount. In a custom list, call it yourself and read `isLoading()`. `getThread(id)` queries the backend even for unlisted threads and returns `null` for a missing thread.
 
-## Move A2UI to its entry point
+Use `injectThreadDirectory<LangGraphThreadDirectory>()` for the typed row commands. Import `refreshOnRunEnd` and `refreshOnTransition` from `@threadplane/angular`.
 
-A2UI now has its own entry point, `@threadplane/angular/a2ui`, so an application that renders no A2UI bundles none of it.
+</details>
 
-1. Import every A2UI symbol from `@threadplane/angular/a2ui`: `a2uiBasicCatalog`, `A2uiSurfaceComponent`, `createA2uiSurfaceStore`, the catalog components and the A2UI types. Chat symbols stay on `@threadplane/angular/chat`.
-2. Give each `<chat>`, `<chat-popup>` or `<chat-sidebar>` that shows A2UI a renderer. `[views]` no longer turns A2UI on; it stays the json-render view registry.
+### AG-UI
 
-```ts
-import { a2uiRenderer } from '@threadplane/angular/a2ui';
+Remove the direct `@ag-ui/core` dependency if you only used it for the old adapter.
 
-protected readonly a2ui = a2uiRenderer();
-// <chat [agent]="agent" [a2ui]="a2ui" />
-```
-
-3. If your code read `a2uiSurfaces()` or `a2uiSurfaceStates()` from a `ContentClassifier`, read `a2uiSource()` and parse it with `createA2uiMessageParser()` from `@threadplane/a2ui`, or render it with `A2uiMessageSurfacesComponent`.
-
-## Make the session factory async
-
-The `createSession` factory given to `provideAgent()` or `createAgent()` from `@threadplane/angular` returns a Promise of the session. A factory that returns the session directly no longer type-checks.
-
-Before:
-
-```ts
-import { createSession } from '@threadplane/langgraph';
-
-provideAgent({
-  createSession: (context) =>
-    createSession({ ...context, apiUrl: 'http://localhost:2024', assistantId: 'chat' }),
-});
-```
-
-After, loading the backend package on demand:
-
-```ts
-provideAgent({
-  createSession: (context) =>
-    import('@threadplane/langgraph').then(({ createSession }) =>
-      createSession({ ...context, apiUrl: 'http://localhost:2024', assistantId: 'chat' })
-    ),
-});
-```
-
-- [ ] Return a Promise from every `createSession` factory. The dynamic `import()` form keeps the backend package out of the initial bundle. Adding `async` to the arrow function, with the static import kept, is the smallest change, but it does not shrink the bundle.
-- [ ] Call `inject()` before the first `await` in the factory. Only that part runs in the injection context.
-- [ ] Do not read session state before the first session resolves. Until then the agent shows an empty idle conversation, and commands such as `submit` wait for the session and then run on it.
-- [ ] Handle a rejected factory. The agent keeps its current session, and the commands that were waiting reject with the same error.
+- **Empty after a reload?** The run endpoint accepts a POST. To restore messages, [replay saved events or configure persistence](/docs/angular/ag-ui/guides/deployment). The GET in the example returns ordered events. Include user messages with IDs in `RUN_STARTED.input.messages` or a `MESSAGES_SNAPSHOT`.
+- **Can you see the approval but not answer it?** `interruptTransport` now defaults to `'protocol'`. If your server sends `CUSTOM on_interrupt`, set `interruptTransport: 'auto'` in `createSession` to enable the legacy command path. Use `'legacy-command'` or `'mastra-command'` for a server that expects that specific format.
 
 ## Move thread, citation and select imports
 
-The thread list, citations and the select menu now load on demand, from their own entry points. `<chat>` needs no change. Update an import only where your application uses one of these components or helpers directly.
+If you import these components directly, move them out of `@threadplane/angular/chat`. Keep `ChatComponent` and `CitationsResolverService` there.
 
-| Import | From |
+| Import from | Components and helpers |
 | --- | --- |
-| `ChatThreadListComponent`, `ChatProjectListComponent`, `ChatOverflowMenuComponent`, `ChatConfirmDialogComponent`, `ChatSidenavComponent`, `ChatSidenavScrimComponent`, `ChatThreadSidebarComponent`, `ChatThreadRowTemplateDirective` and their types | `@threadplane/angular/chat/threads` |
-| `ChatCitationsComponent`, `ChatCitationCardTemplateDirective`, `ChatCitationsCardComponent`, `ChatCitationPreviewComponent`, `MarkdownCitationReferenceComponent`, `deriveDomain()`, `citationSourceVisual()` and the other citation display helpers and types | `@threadplane/angular/chat/citations` |
-| `ChatSelectComponent`, `ChatSelectOption` | `@threadplane/angular/chat/select` |
-| `ChatOverlayOriginDirective`, `ChatConnectedOverlayDirective`, `ConnectedPosition`, `OverlayPositionResult` | `@threadplane/angular/chat/overlay` |
+| `@threadplane/angular/chat/threads` | `ChatThreadSidebarComponent`, `ChatThreadListComponent`, `ChatProjectListComponent` and `ChatThreadRowTemplateDirective` |
+| `@threadplane/angular/chat/threads` | `ChatSidenavComponent`, `ChatSidenavScrimComponent`, `ChatOverflowMenuComponent` and `ChatConfirmDialogComponent` |
+| `@threadplane/angular/chat/citations` | `ChatCitationsComponent`, `ChatCitationCardTemplateDirective`, `ChatCitationsCardComponent`, `ChatCitationPreviewComponent`, `MarkdownCitationReferenceComponent`, `deriveDomain` and `citationSourceVisual` |
+| `@threadplane/angular/chat/select` | `ChatSelectComponent` and `ChatSelectOption` |
+| `@threadplane/angular/chat/overlay` | `ChatOverlayOriginDirective`, `ChatConnectedOverlayDirective`, `ConnectedPosition` and `OverlayPositionResult` |
 
-```ts
-import { ChatComponent } from '@threadplane/angular/chat';
-import { ChatThreadSidebarComponent } from '@threadplane/angular/chat/threads';
-```
+### Turn math rendering back on
 
-- [ ] Search the application for each name in the table and import it from its new entry point. The TypeScript compiler reports each one that is still imported from `@threadplane/angular/chat`.
-- [ ] Keep `CitationsResolverService` on `@threadplane/angular/chat`.
+If equations appear as raw `$…$`, install `katex` and include `katex/dist/katex.min.css` in your global styles. Add the provider to your existing [Markdown](/docs/angular/chat/guides/markdown) setup.
 
-## Turn math rendering back on
-
-Chat no longer imports `katex`.
-Without a provider, math shows as its raw `$…$` source.
-Add `provideChatMath()` to the application providers, install `katex` in your application and include its stylesheet.
-
-```typescript
-// app.config.ts
+```ts {5} title="app.config.ts"
 import type { ApplicationConfig } from '@angular/core';
 import { provideChatMath } from '@threadplane/angular/chat/math';
 
@@ -348,50 +272,124 @@ export const appConfig: ApplicationConfig = {
 };
 ```
 
-- [ ] `katex` is in your own `dependencies`, and `katex/dist/katex.min.css` is in the application styles.
-- [ ] An application that never renders math needs no change, and it no longer downloads KaTeX.
+### Upgrade zod to 4.2 or later
 
-See [Markdown](/docs/angular/chat/guides/markdown) for the rendering pipeline.
+If you use Zod for client tools, run `npm install zod@^4.2.0`. Chat calls `toJSONSchema()` on the schema. Older versions fail when you register the tool. Zod is optional if your validator already supplies the schema.
 
-## Upgrade zod to 4.2 or later
+### Move A2UI to its entry point
 
-`@threadplane/angular` now peers on `zod ^4.2.0`. Chat no longer imports zod: a client tool's schema describes itself as JSON Schema through the `toJSONSchema()` method zod added in 4.2. That keeps zod out of the JavaScript an application loads up front, where one import used to bring in about 450 kB once a backend or the generative UI renderer also used zod.
+In `0.4.0`, import `a2uiRenderer` and the catalog from `@threadplane/angular/a2ui`. Create `readonly a2ui = a2uiRenderer()` in the component. Pass `[a2ui]="a2ui"` to `<chat>`, `<chat-popup>` or `<chat-sidebar>`. The `[views]` input registers json-render views.
 
-Upgrade with `npm install zod@^4.2.0`. Schemas written against `zod/v4` need no change. Schemas written against the zod 3 API imported from `zod` follow the zod 4 migration guide. The peer is optional, so an application that registers no client tools does not need zod installed at all.
+Keep your 0.9 or 0.9.1 messages for this step. The standalone `@threadplane/angular/a2ui/v1` entry point supports Basic 1.0 forms. Chat switches to 1.0 in the [prerelease](#test-the-050-candidate-from-040).
 
-A schema from zod 3.25, 4.0 or 4.1 passed to `tools()` throws an error that names the tool and says which validators work.
+If you read `a2uiSurfaces()` or `a2uiSurfaceStates()` from `ContentClassifier`, parse `a2uiSource()` with `createA2uiMessageParser()` from `@threadplane/a2ui` or render it with `A2uiMessageSurfacesComponent`.
 
-## Keep package peers aligned
+## Update your tests
 
-Read the installed package manifests and the [changelog](/docs/angular/chat/getting-started/changelog) before updating. The current Angular packages declare support for Angular 20, 21, and 22; select a supported major and compatible Node version for your application.
+| In your spec | Use in 0.4.0 |
+| --- | --- |
+| `provideFakeAgent` from the adapter | `provideFakeAgent` and `injectFakeAgentSession` from `@threadplane/angular/testing` |
+| `mockLangGraphAgent()` | `mockAgent()` from `@threadplane/angular/chat` |
+| A hand-written fake session | `createFakeAgentSession()` from `@threadplane/core/testing` |
+| `runAgentConformance` from `@threadplane/angular/chat/testing` | Return a session from the factory instead of an injected agent |
 
-The AG-UI package's move from the 0.0.x protocol packages to the 1.x line requires a compatible `@ag-ui/client` peer. The current package manifest requires `^1.0.4`. Client releases before 1.0.4 depend on zod 3, which puts a second copy of zod in an application that uses zod 4. Review [installation](/docs/angular/ag-ui/getting-started/installation) and [event mapping](/docs/angular/ag-ui/reference/event-mapping), then exercise an actual message, tool result, and approval if your backend supports them.
+With `mockAgent()`, set `agent.status.set('running')` and `agent.interrupts.set([{ id: 'i1', value }])`. To test how the adapters turn backend events into messages, supply a transport or a fake AG-UI client.
 
-## Upgrade A2UI producers and renderers together
+```ts {5} title="LangGraph · trip-session.ts"
+import { createSession, MockAgentTransport } from '@threadplane/langgraph';
 
-The 0.5.0 renderer accepts only `version: "1.0"`. Send the canonical Basic catalog ID from `basicCatalogId`. Move bindings to `@path`, functions to `@call`, validation to `@checks` and button display text to `event.userMessage`. Put theme overrides in host CSS. Update the state key to `a2ui_renderer_capabilities` with catalog IDs under `"1.0"`.
+export const createTripSession = () => createSession({
+  assistantId: 'trip',
+  transport: new MockAgentTransport(),
+});
+```
 
-Keep older generated history as plain text or regenerate it from the originating data. See the [wire migration guide](/docs/angular/a2ui/guides/message-protocol).
+```ts {4} title="AG-UI · trip-session.ts"
+import { createSession, FakeAgent } from '@threadplane/ag-ui';
 
-## Migrate persisted client-tool execution data deliberately
+export const createTripSession = () => createSession({
+  agent: new FakeAgent(),
+});
+```
 
-The invocation-ownership protocol in the source tree is **unreleased** and separate from the legacy Angular chat execution guard. Its factory names remain, but its store uses `acquire` and `settle` rather than the removed `claim`, `record`, and `lookup` port. Renaming methods alone does not migrate the contract.
+<details className="chat-starter">
+<summary>Does my PostgreSQL client-tool store need a migration?</summary>
 
-For an existing PostgreSQL integration adopting this source-tree protocol:
+Only if your server used the earlier `claim`, `record` and `lookup` store from source. The middleware now uses `acquire` and `settle` to track which invocation owns an execution. The Angular provider leaves your database untouched.
 
-1. Drain active executions and all writers, including custom SQL paths.
-2. Audit those custom writers before applying the explicit `THREADPLANE_CLIENT_TOOL_EXECUTIONS_MIGRATION`.
-3. Deploy the matching runtime and provider integration with the migrated schema.
-4. Resume work only after those parts agree on invocation identity and ownership tokens.
+1. Drain active executions and stop all writers, including custom SQL.
+2. Audit those writers and explicitly apply `THREADPLANE_CLIENT_TOOL_EXECUTIONS_MIGRATION`. Constructing the store never runs DDL.
+3. Deploy the matching runtime, store and provider. Resume writes once they agree on invocation IDs and ownership tokens.
 
-Construction performs no DDL. The migration preserves existing identity and historical data, but it does not certify historical results or reopen unknown executions. Missing ownership tokens become legacy-unknown. The required token column blocks the former factory's writes, while custom direct updates need their own audit.
+Remove the receipt helpers `extractClientToolResultMessages`, `filterDuplicateClientToolResultMessages`, `lookupClientToolExecutions` and `recordClientToolResults`. There are no aliases. A graph can fail before it consumes a stored result. Reconcile historical executions with missing tokens externally before retrying. See the [middleware migration](/docs/shared/middleware/getting-started/introduction#breaking-invocation-ownership-protocol-unreleased).
 
-The source tree also removes the receipt helpers `extractClientToolResultMessages`, `filterDuplicateClientToolResultMessages`, `lookupClientToolExecutions`, and `recordClientToolResults`, together with their helper-only types. Remove their receipt-ingestion/filtering code; there is no replacement receipt helper or compatibility alias. A stored tool result is not proof that a graph consumed it and does not guarantee exactly-once effects in an external service.
+</details>
 
-Use the [middleware migration details](/docs/shared/middleware/getting-started/introduction#breaking-invocation-ownership-protocol-unreleased) as the complete contract, including non-reusable results, conflicts, and external reconciliation.
+## Test the 0.5.0 candidate from 0.4.0
+
+Keep your session provider. Pin the Threadplane client packages you use, including your adapter, to `0.5.0-rc.6` in one install. Angular requires `@json-render/core@^0.24.0`. Update a direct 0.16 pin in the same install to avoid `ERESOLVE`. Check the result with `npm ls @json-render/core`.
+
+### Interactive answers
+
+`<chat>` runs `answer-ui-v1` blocks in new assistant replies by default. Reopen a saved reply and choose **Run**. Earlier `threadplane-ui-v1` blocks in history still work. [Try both states](/docs/angular/chat/getting-started/changelog#050-rc6).
+
+If you tried an earlier candidate, rename `[intelligentUi]` and `[intelligentUiLabels]` to `[answerUi]` and `[answerUiLabels]`. To keep showing the source as code, opt out explicitly.
+
+```diff title="trip-chat.html"
+- <chat [agent]="agent" />
++ <chat [agent]="agent" [answerUi]="false" />
+```
+
+If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/angular/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+
+### A2UI 1.0
+
+Upgrade the producer and renderer together. Send `version: "1.0"` with the Basic catalog ID from `basicCatalogId`. Regenerate older surfaces from their source data or keep them as text.
+
+<div className="chat-upgrade-table">
+
+| In 0.4.0 | In RC.6 |
+| --- | --- |
+| `a2uiClientCapabilities` | `a2uiRendererCapabilities` |
+| `a2ui_client_capabilities` | `a2ui_renderer_capabilities` with `supportedCatalogIds` under `"1.0"` |
+| Legacy bindings, functions and checks | `@path`, `@call` and `@checks` |
+
+</div>
+
+Use a Text child for a button’s label. Set `action.event.userMessage` for the message that appears in the transcript. [Test the action round trip](/docs/angular/a2ui/guides/message-protocol) with a new surface and a saved one.
+
+<details className="chat-starter">
+<summary>Custom message rows, saved events and Markdown overrides</summary>
+
+- If you build `MessageRow` by hand, add `presentation: presentMessage(message, markdown)`. Import `presentMessage` from `@threadplane/content/messages`. `createMessageContent` already supplies the field.
+- If you validate saved AG-UI records, allow an optional `replyOutcomes` field keyed by message ID. Older records can omit it.
+- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.6 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
+
+</details>
+
+### Server-rendered apps
+
+Keep `provideClientHydration()` enabled. Remove any placeholders or `ngSkipHydration` added for `NG0502` when `chatInputFooter` or `chatWelcomeSuggestions` was missing. Send once from the welcome screen and again from the transcript.
+
+Load a saved thread directly. Check the server logs for `requestAnimationFrame is not defined` even if the page returns HTTP 200. Earlier candidates could render the page and still log the error.
 
 ## Verify the user journey after upgrading
 
-Start with one conversation: submit a question, observe incremental text, stop active work, and inspect the resulting state. Then exercise the capabilities your application uses: tool results, approvals, generated UI, and reopening a saved thread. Check a restored conversation as well as a new one; migrations can affect old persisted data without affecting a fresh demo.
+Run your type check, tests and production build. Then try the same two trips against your server. Reload the page between trips to check that the server saved both conversations.
 
-The [testing guide](/docs/angular/langgraph/guides/testing), [AG-UI tests](/docs/angular/ag-ui/guides/testing), and the canonical examples provide narrower checks for each boundary. Keep release/version decisions separate from adopting the source changes described here.
+<ChatGuideFigure example="upgrade" />
+
+- [ ] Send a question in Portland. Watch the first tokens arrive, then ask a follow-up. Both replies belong to the same thread.
+- [ ] Open Seattle. Switch twice quickly and check that the last selection wins.
+- [ ] Reload Portland by URL. The follow-up appears once, with no messages from Seattle.
+- [ ] Stop a long reply. Send another question and check that the composer works.
+- [ ] Try a tool or approval your app supports. Reopen the thread and check that the result appears without running the tool again.
+
+<CardGroup cols={2}>
+  <Card title="Test LangGraph" href="/docs/angular/langgraph/guides/testing">
+    Script a run with a mock transport.
+  </Card>
+  <Card title="Test AG-UI" href="/docs/angular/ag-ui/guides/testing">
+    Replay events with a fake agent.
+  </Card>
+</CardGroup>

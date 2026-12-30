@@ -27,6 +27,52 @@ async function openExample(page: Page, framework: string, path: string) {
 
 test.describe('chat guides', () => {
   for (const framework of ['angular', 'react']) {
+    test(`${framework} chat upgrade restores each thread across adapter examples`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 375, height: 812 });
+      const { chat, choose, demo } = await openExample(
+        page,
+        framework,
+        'migrations/upgrading'
+      );
+      const status = chat.locator('output');
+      const input = chat.locator('textarea:visible');
+      await expect(demo.locator('pre')).toContainText('@threadplane/langgraph');
+      await expect(status).toContainText('threadId: portland');
+      await input.fill('What time does it leave?');
+      await input.press('Enter');
+      await expect(status).toContainText('4 messages');
+      await choose('AG-UI');
+      await expect(demo.locator('pre')).toContainText('httpReplay');
+      await expect(chat).toContainText('8:20 AM');
+
+      await chat.getByRole('button', { name: 'Seattle' }).click();
+      await expect(status).toContainText('threadId: seattle');
+      await expect(status).toContainText('2 messages');
+      await expect(chat).not.toContainText('8:20 AM');
+      await input.fill('What time does it leave?');
+      await input.press('Enter');
+      await expect(chat).toContainText('9:45 AM');
+      await chat.getByRole('button', { name: 'Portland' }).click();
+      const reply = chat.getByText('The train leaves at 8:20 AM.');
+      await expect(reply).toHaveCount(1);
+      await expect(chat).not.toContainText('9:45 AM');
+      await demo.getByRole('button', { name: 'Reset conversation' }).click();
+      await expect(status).toContainText('2 messages');
+      await expect(chat).not.toContainText('8:20 AM');
+
+      const task = page.getByRole('checkbox', { name: /Reload Portland/ });
+      await task.check();
+      await expect(task).toBeChecked();
+      await selectWorkspaceMode(page, 'Run');
+      const run = page.locator('.chat-local-run');
+      await expect(run.locator('textarea')).toBeVisible();
+      await expect(run.getByRole('radio')).toHaveCount(0);
+      await run.getByRole('button', { name: 'Seattle' }).click();
+      await expect(run).toContainText('Take the ferry from Bainbridge Island.');
+    });
+
     test(`${framework} suggestions fill a draft and send only the edited question`, async ({
       page,
     }) => {

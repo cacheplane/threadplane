@@ -45,6 +45,15 @@ const componentGroups = {
 
 const guides = {
   ...componentGroups,
+  migrations: {
+    upgrading: {
+      label: 'Session adapter',
+      options: [
+        ['langgraph', 'LangGraph'],
+        ['ag-ui', 'AG-UI'],
+      ],
+    },
+  },
   a2ui: {
     overview: {
       label: 'Flight search',
@@ -148,7 +157,7 @@ for (const group of Object.keys(guides) as ChatGuide['group'][]) {
     const section =
       group in componentGroups
         ? 'components'
-        : group === 'concepts' || group === 'a2ui'
+        : group === 'concepts' || group === 'a2ui' || group === 'migrations'
         ? group
         : 'guides';
     byPath.set(`chat/${section}/${slug}`, { group, slug, ...config });

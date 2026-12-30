@@ -129,7 +129,8 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       (section === 'guides' ||
         section === 'concepts' ||
         section === 'components' ||
-        section === 'a2ui'));
+        section === 'a2ui' ||
+        section === 'migrations'));
   const docsSlot = (
     <div
       className={`docs-workspace-article${

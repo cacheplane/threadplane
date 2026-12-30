@@ -1,0 +1,40 @@
+tp-quickstart-chat .guide-upgrade {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  height: 100%;
+  color: #15253e;
+  font: 500 14px/1.4 var(--font-sans, system-ui), sans-serif;
+}
+
+tp-quickstart-chat .guide-upgrade .guide-trip-list {
+  padding-block: 10px 0;
+}
+
+tp-quickstart-chat .guide-upgrade .guide-trip-list > button {
+  min-height: 44px;
+}
+
+tp-quickstart-chat .guide-upgrade > .native,
+tp-quickstart-chat guide-upgrade-chat {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+tp-quickstart-chat .guide-upgrade-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  width: 100%;
+  gap: 4px 8px;
+  color: #4f627a;
+  font: 500 13px/1.5 var(--tplane-chat-font-family);
+  font-variant-numeric: tabular-nums;
+}
+
+tp-quickstart-chat .guide-upgrade-summary code {
+  color: #235383;
+  font: 600 13px/1.5 var(--font-mono, monospace);
+}
