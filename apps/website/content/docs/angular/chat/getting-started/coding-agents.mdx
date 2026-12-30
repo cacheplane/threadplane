@@ -5,7 +5,7 @@ description: Give a coding agent a standalone Angular chat task. Try the result,
 
 # Add Angular chat with a coding agent
 
-Copy the **Build chat** prompt. Send two messages here, then try them in your app.
+Give your coding agent the **Build chat** prompt. Send two messages in the preview, then try them in your app.
 
 <ChatPrompts framework="angular">
 
@@ -18,11 +18,11 @@ Test two sends in one chat. Expect four messages in order. Run the project’s t
 ```
 
 ```text
-Test Stop in the Angular chat. Use injectFakeAgentSession() in the component’s injector to control the reply.
+Test Stop in the Angular chat. Call injectFakeAgentSession() in the component’s injection context, then read the signal to get the fake.
 
-Send “Plan a day in Portland”. Stream “Start at Powell’s Books.” Click Stop, then try to append “ Walk to the food carts.” after three seconds. Drive the stream directly to skip the wait.
+Push “Plan a day in Portland” as the user message. Stream “Start at Powell’s Books.” Click Stop, then try to append “ Walk to the food carts.” and complete the stream.
 
-Assert that only the first sentence remains and the session is idle. Send a follow-up and check it completes. Run the test.
+Assert that the session is idle, the reply ends at Powell’s Books and its outcome is aborted. Send a follow-up and check it completes. Run the test.
 ```
 
 ```text
@@ -71,13 +71,13 @@ The chat submits the question. The fake supplies the reply. If a question shows 
 
 ## Test the chat
 
-Use **Test Stop** and **Test errors** as follow-up prompts. Keep the delay and the connection error in your tests.
+Try each task in the preview, then copy the matching prompt. Keep the slow reply and connection error in the tests.
 
-| Prompt | What to check |
+| Prompt | What to check in the preview |
 | --- | --- |
-| **Build chat** | Send two questions. Count four messages, one reply per question. |
-| **Test Stop** | Stop after the first sentence. Three seconds later the reply still ends at Powell’s Books and the outcome is `aborted`. |
-| **Test errors** | Send one question. It stays visible with “The trip planner is offline.” The message count stays at one. |
+| **Build chat** | Send two questions. **Messages** reaches four, with one reply per question. |
+| **Test Stop** | Stop after the first sentence. **Outcome** reads `aborted`. The second sentence never appears. |
+| **Test errors** | Send one question. You see “The trip planner is offline.” **Messages** stays at one. |
 
 [See the Angular test](/docs/angular/chat/getting-started/try-without-a-backend#test-stop-without-waiting) to drive the stream directly with `TestBed`.
 

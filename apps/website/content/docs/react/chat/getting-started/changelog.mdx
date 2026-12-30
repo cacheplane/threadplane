@@ -24,7 +24,7 @@ description: Compare React chat in 0.4.0 and 0.5.0-rc.6. Try the same interactiv
 
 </div>
 
-In `0.4.0`, you see a code block. In RC.6, Chat runs `answer-ui-v1` blocks in new replies by default. Switch to **Saved thread** to see when Chat asks you to press **Run**.
+In `0.4.0`, Chat shows `answer-ui-v1` blocks as code. RC.6 runs them automatically in new replies. Switch to **Saved thread** and press **Run** to try the same block from history.
 
 <ChatReleaseDemo framework="react">
 
@@ -53,7 +53,9 @@ function Answer() {
 
 Move **Coffees** from 2 to 5. The total changes from $8 to $20 without another model call.
 
-To keep showing the source, pass `generativeUi={{ answerUi: false }}` to `<Chat>`. An omitted or `undefined` setting enables [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages), which is still experimental.
+[Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) is experimental. To get blocks from your model, add [`messageInstructions(questions)`](/docs/react/render/guides/answer-ui#prompt-and-validate-on-the-server) to the system prompt on your server.
+
+To keep blocks as code, pass `generativeUi={{ answerUi: false }}` to `<Chat>`. `undefined` now enables the renderer.
 
 <details className="chat-starter">
 <summary>What else changes in RC.6?</summary>
@@ -85,7 +87,7 @@ A2UI tabs retain keyboard focus when the active tab disappears. `useAgentDevtool
 
 ### 0.5.0-rc.2
 
-The json-render and A2UI entry points stay the same. Update the React binding, core, content and adapters together.
+RC.2 fixes Angular hydration and lazy loading. No React API changes.
 
 ### 0.5.0-rc.1
 
@@ -116,7 +118,7 @@ Chat renders [native A2UI 1.0](/docs/react/chat/a2ui/overview). Each frame must 
 | Reopen a thread and switch answers | Set up [thread routing](/docs/react/chat/guides/thread-routing) and [message versions](/docs/react/chat/guides/edit-and-versions). |
 | Inspect the session | Import [ChatDebug](/docs/react/chat/components/chat-debug) and its stylesheet separately. |
 
-If you were importing React from a checkout, [replace your local aliases](/docs/react/chat/migrations/upgrading#move-from-a-checkout-to-040).
+If you imported Threadplane from a checkout, [replace your local aliases](/docs/react/chat/migrations/upgrading#move-from-a-checkout-to-040).
 
 <details className="chat-starter">
 <summary>Check your installed versions</summary>

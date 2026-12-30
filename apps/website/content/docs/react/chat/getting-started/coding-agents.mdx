@@ -5,7 +5,7 @@ description: Give a coding agent a React chat task. Try the result, test Stop an
 
 # Add React chat with a coding agent
 
-Copy the **Build chat** prompt. Send two messages here, then try them in your app.
+Give your coding agent the **Build chat** prompt. Send two messages in the preview, then try them in your app.
 
 <ChatPrompts framework="react">
 
@@ -18,11 +18,11 @@ Reply locally with “Start at Powell’s Books. Walk to the food carts.” Test
 ```
 
 ```text
-Test Stop in the React chat. Use a fresh fake session and the test runner’s fake timers.
+Test Stop in the React chat. Pass AgentProvider a factory that creates a fresh fake session. Use fake timers.
 
-Send “Plan a day in Portland”. Stream “Start at Powell’s Books.” Click Stop, then try to append “ Walk to the food carts.” after three seconds. Advance the test clock to skip the wait.
+Send “Plan a day in Portland”. Stream “Start at Powell’s Books.” Schedule “ Walk to the food carts.” for three seconds later. Click Stop and advance the clock three seconds.
 
-Assert that only the first sentence remains and the session is idle. Send a follow-up and check it completes. Run the test.
+Assert that the session is idle, the reply ends at Powell’s Books and its outcome is aborted. Send a follow-up and advance the clock to check it completes. Run the test.
 ```
 
 ```text
@@ -72,13 +72,13 @@ Keep [Strict Mode](/docs/react/chat/guides/lifecycle) on. If a question shows up
 
 ## Test the chat
 
-Use **Test Stop** and **Test errors** as follow-up prompts. Keep the delay and the connection error in your tests.
+Try each task in the preview, then copy the matching prompt. Keep the slow reply and connection error in the tests.
 
-| Prompt | What to check |
+| Prompt | What to check in the preview |
 | --- | --- |
-| **Build chat** | Send two questions. Count four messages, one reply per question. |
-| **Test Stop** | Stop after the first sentence. Three seconds later the reply still ends at Powell’s Books and the outcome is `aborted`. |
-| **Test errors** | Send one question. It stays visible with “The trip planner is offline.” The message count stays at one. |
+| **Build chat** | Send two questions. **Messages** reaches four, with one reply per question. |
+| **Test Stop** | Stop after the first sentence. **Outcome** reads `aborted`. The second sentence never appears. |
+| **Test errors** | Send one question. You see “The trip planner is offline.” **Messages** stays at one. |
 
 [See the React test](/docs/react/chat/getting-started/try-without-a-backend#test-stop-without-waiting) to advance the clock with Vitest.
 

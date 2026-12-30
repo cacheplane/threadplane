@@ -71,7 +71,7 @@ export class TripChat {
 
 [ChatComponent](/docs/angular/chat/components/chat) gives you the message list, Markdown, a composer and a Stop button. The injected agent exposes the session’s messages as an Angular signal. The header and the read-only transcript both read `agent.messages()`.
 
-Press **Send** and `<chat>` calls `agent.submit()`. The count goes from two to four. Your question adds one message and the reply adds another. Each word updates the same reply. [Step through a reply in the Workbench](/docs/angular/getting-started/workbench#how-many-messages-are-there).
+When you ask about coffee, `<chat>` calls `agent.submit()`. Switch back to **Custom header**. Your question is message three. Each word of the reply updates message four. [Step through a reply in the Workbench](/docs/angular/getting-started/workbench#how-many-messages-are-there).
 
 ## Try it in your app
 
@@ -132,11 +132,13 @@ Keep the agent provider above the [layout](/docs/angular/chat/guides/layout-mode
 
 ## Render the tool result
 
-How does the agent know which café you saved in your itinerary? [Connect a model](/docs/angular/getting-started/quickstart#send-your-first-message-to-a-model) and give it the [`getCafe` client tool](/docs/angular/getting-started/quickstart#create-a-client-tool). Copy [`CafeCard`](/docs/angular/getting-started/quickstart#render-the-tool-result) into `src/app/cafe-card.ts` to show the name, address and price as soon as the tool returns.
+Show the café saved in your itinerary as soon as [`getCafe`](/docs/angular/getting-started/quickstart#create-a-client-tool) returns.
+
+Remove `provideFakeAgent` and its import from `app.ts`. Follow the [AG-UI walkthrough](/docs/angular/getting-started/quickstart#send-your-first-message-to-a-model) to connect a model and register the tool in `app.config.ts`. Copy [`CafeCard`](/docs/angular/getting-started/quickstart#render-the-tool-result) into `src/app/cafe-card.ts` and update `TripChat` to use it.
 
 <div className="qs-example">
 
-```ts {12,19} title="trip-chat.ts"
+```ts {12,19} title="src/app/trip-chat.ts"
 import { Component } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 import { ChatComponent, views } from '@threadplane/angular/chat';
@@ -162,7 +164,7 @@ export class TripChat {
 <img width="860" height="1400" src="/screenshots/quickstart/angular-tool.webp" alt="Angular chat showing Case Study Coffee, the $4 price and 802 SW 10th Ave above the assistant’s reply." />
 </div>
 
-`views` matches the tool name to `CafeCard`. The component reads `status` and the result fields through inputs. Try changing the price to `5` in the tool. Reload and ask about coffee again.
+`views` matches the tool name to `CafeCard`. The component reads `status` and the result fields through inputs. Change `price` to `5` in `cafe.ts`. Reload and ask **Where can I get coffee nearby? Use getCafe.** The card should show **$5**.
 
 ## Primitives
 

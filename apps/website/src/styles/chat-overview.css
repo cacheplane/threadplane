@@ -23,6 +23,8 @@
   position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 4px 16px;
   border-radius: 12px;
@@ -49,6 +51,12 @@
   outline: 2px solid #345f9d;
   outline-offset: 2px;
 }
+@media (forced-colors: active) {
+  :is(.chat-overview, .chat-install) label:has(:checked) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
 .chat-overview .qs-example {
   border: none;
   margin: 0;
@@ -56,7 +64,8 @@
   align-items: stretch;
 }
 .chat-overview .qs-preview {
-  flex-basis: 324px;
+  /* Keep the first question in view when the message count appears. */
+  flex-basis: 368px;
 }
 .chat-overview.chat-local .qs-preview {
   flex-basis: 392px;
@@ -250,8 +259,15 @@
 }
 .chat-starter summary {
   cursor: pointer;
+  list-style-position: outside;
+  margin-inline-start: 1em;
   padding-block: 16px;
   font-weight: 600;
+}
+.chat-starter summary:focus-visible {
+  outline: 2px solid #345f9d;
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 .chat-starter[open] {
   padding-bottom: var(--qs-pad);
@@ -274,9 +290,6 @@
   }
 }
 @container quickstart (width < 500px) {
-  .chat-overview .qs-preview {
-    flex-basis: 300px;
-  }
   .chat-overview .qs-bar {
     padding: 4px;
     gap: 0;
@@ -289,10 +302,14 @@
   .chat-overview .qs-bar button span {
     display: none;
   }
+  .chat-overview fieldset {
+    flex: 1;
+  }
   .chat-overview fieldset label {
+    flex: 1 1 auto;
     padding-inline: 8px;
     text-align: center;
-    line-height: 1.1;
+    line-height: 1.25;
   }
 }
 @container quickstart (width < 360px) {

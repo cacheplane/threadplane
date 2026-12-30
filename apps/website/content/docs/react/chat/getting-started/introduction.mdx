@@ -51,7 +51,7 @@ export function TripChat() {
 
 [Chat](/docs/react/chat/components/chat) gives you the message list, Markdown, a composer and a Stop button. The `AgentSession` holds the messages. Both the header and the read-only transcript subscribe to that session with `useAgent()`.
 
-Press **Send** and `Chat` calls `session.submit()`. The count goes from two to four. Your question adds one message and the reply adds another. Each word updates the same reply. [Step through a reply in the Workbench](/docs/react/getting-started/workbench#how-many-messages-are-there).
+When you ask about coffee, `Chat` calls `session.submit()`. Switch back to **Custom header**. Your question is message three. Each word of the reply updates message four. [Step through a reply in the Workbench](/docs/react/getting-started/workbench#how-many-messages-are-there).
 
 ## Try it in your app
 
@@ -107,7 +107,7 @@ export default function App() {
 }
 ```
 
-In a Vite app, clear the starter styles in `src/index.css` and run `npm run dev`. Open the URL it prints and ask about coffee. Try **Stop** before the reply finishes.
+In Vite, replace the starter styles in `src/index.css` with `body { margin: 0; }`. Run `npm run dev`, open the URL it prints and ask about coffee. Try **Stop** before the reply finishes.
 
 To try **Custom header**, copy the example above into `src/TripChat.tsx`. In `App.tsx`, replace the `Chat` import with `import { TripChat } from './TripChat';` and render `<TripChat />` inside `AgentProvider`.
 
@@ -129,11 +129,13 @@ Keep the session above the [layout](/docs/react/chat/guides/layout-modes) if the
 
 ## Render the tool result
 
-How does the agent know which café you saved in your itinerary? [Connect a model](/docs/react/getting-started/quickstart#send-your-first-message-to-a-model) and give it the [`getCafe` client tool](/docs/react/getting-started/quickstart#create-a-client-tool). Show the name, address and price as soon as the tool returns.
+Show the café saved in your itinerary as soon as [`getCafe`](/docs/react/getting-started/quickstart#create-a-client-tool) returns.
+
+Follow the [AG-UI walkthrough](/docs/react/getting-started/quickstart#send-your-first-message-to-a-model) to connect a model and register the tool in `src/session.ts`. In `src/App.tsx`, replace the local `createSession` function and the fake session import with `import { createSession } from './session';`.
 
 <div className="qs-example">
 
-```tsx {4-6,25-27} title="renderCafe.tsx"
+```tsx {4-6,25-27} title="src/renderCafe.tsx"
 import type { ChatProps } from '@threadplane/react/chat';
 
 type Renderer = ChatProps['renderToolCall'];
@@ -169,7 +171,9 @@ export const renderCafe: Renderer = (call) => {
 <img width="860" height="1016" src="/screenshots/quickstart/react-tool.webp" alt="React chat showing Case Study Coffee, the $4 price and 802 SW 10th Ave above the assistant’s reply." />
 </div>
 
-Import `renderCafe` and pass it to `<Chat renderToolCall={renderCafe} />`. Returning `undefined` keeps the [default tool row](/docs/react/chat/guides/render-props) for other calls. The [quickstart](/docs/react/getting-started/quickstart#render-the-tool-result) moves the markup into a reusable `CafeCard`.
+Import `renderCafe` in the component that renders `<Chat />` and pass it to `<Chat renderToolCall={renderCafe} />`. Reload and ask **Where can I get coffee nearby? Use getCafe.**
+
+Returning `undefined` keeps the [default tool row](/docs/react/chat/guides/render-props) for other calls. The [quickstart](/docs/react/getting-started/quickstart#render-the-tool-result) moves the markup into a reusable `CafeCard`.
 
 ## Primitives
 

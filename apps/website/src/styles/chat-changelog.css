@@ -51,7 +51,7 @@
   margin: 0;
   font-size: 14px;
 }
-.chat-release-demo .qs-preview {
+.chat-overview.chat-release-demo .qs-preview {
   flex-basis: 380px;
 }
 .chat-release-demo tp-quickstart-chat :is(chat-input, .tp-chat-input) {
@@ -65,7 +65,10 @@
   grid-template-columns: 168px minmax(0, 1fr);
   margin-block: var(--qs-gap);
 }
-.docs-workspace-article[data-quickstart] .docs-prose .chat-history > :is(h3, p) {
+.docs-workspace-article[data-quickstart]
+  .docs-prose
+  .chat-history
+  > :is(h3, p) {
   padding-block: 20px;
   border-top: 1px solid #e1e6ee;
   margin: 0;
@@ -79,6 +82,9 @@
   text-wrap: pretty;
 }
 @container quickstart (width < 680px) {
+  .chat-overview.chat-release-demo .qs-preview {
+    flex-basis: 408px;
+  }
   .chat-release-demo .qs-conversation {
     grid-row: 1;
   }

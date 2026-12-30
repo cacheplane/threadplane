@@ -62,9 +62,9 @@ export const tripAgent = provideFakeAgent({
 
 ## What did Stop change?
 
-**Stop** closes the stream and keeps the first sentence. The session goes back to `idle`. The reply’s **Outcome** is `aborted`.
+**Stop** closes the stream and keeps the first sentence. In the preview, **Status** returns to `idle` so you can send another message. **Outcome** shows `aborted` for the partial reply.
 
-Send another message and wait three seconds. This time `fake.stopCount` stays the same, so the handler appends the second sentence to the same reply. The session is `idle` again, but the reply’s outcome is `success`.
+Send another message and wait three seconds. This time `fake.stopCount` stays the same, so the handler adds the second sentence. Look for `idle` and `success`.
 
 ## Try it in your app
 
@@ -74,7 +74,7 @@ In a standalone Angular 20–22 app, install the [Angular package](/docs/angular
 npm install --save-exact @threadplane/angular@0.4.0
 ```
 
-Copy **Slow reply** above into `src/app/trip.ts`. Replace `src/app/app.ts`, keeping the selector and class name your app uses.
+Copy **Slow reply** into `src/app/trip.ts`. Set `body { margin: 0; }` in your global stylesheet so the chat fits the viewport. Replace `src/app/app.ts`, keeping your root selector and class name.
 
 ```ts {9,12,17} title="src/app/app.ts"
 import { Component } from '@angular/core';
@@ -101,14 +101,14 @@ Run `npx ng serve`. Open the URL it prints and send **Plan a day in Portland**. 
 
 ## Change the reply
 
-Choose **Instant** or **Error** in the preview. Each starts a fresh chat with a scripted reply. To try it locally, replace `src/app/trip.ts` with the selected code and reload.
+Choose **Instant** or **Error** in the preview and send the same question. Each option starts a fresh chat. To try it locally, replace `src/app/trip.ts` with the selected code.
 
-- **Instant** uses `delayMs: 0` to deliver both parts without timers. Look for two messages, one question and one answer.
-- **Error** calls `fake.setError`. The chat shows a [connection error](/docs/angular/chat/guides/error-handling) and keeps your question. There is no assistant message to mark complete.
+- **Instant** uses `delayMs: 0` to deliver both parts without timers. You get one question and one answer.
+- **Error** calls `fake.setError` before a reply starts. The chat shows a [connection error](/docs/angular/chat/guides/error-handling) and keeps your question. **Outcome** shows a dash because there is no reply.
 
 ## Test Stop without waiting
 
-Start a reply, click the real Stop button, then try to append the second sentence. The stream ignores anything you send after Stop.
+In an Angular app configured for Vitest, replace the starter test in `src/app/app.spec.ts`. Drive the stream directly to test what happens when text arrives after **Stop**.
 
 `App` provides the fake, so use the component’s injector to get it. `injectFakeAgentSession()` returns a signal. Call it to get the controls for the current session.
 
@@ -141,18 +141,20 @@ it('keeps the first sentence after Stop', async () => {
   fixture.detectChanges();
 
   expect(fake.stopCount).toBe(1);
+  expect(fake.session.getSnapshot()).toMatchObject({
+    status: 'idle',
+    messages: [{ role: 'user' }, { delivery: { outcome: 'aborted' } }],
+  });
   expect(host.textContent).toContain('Start at Powell’s Books.');
   expect(host.textContent).not.toContain('food carts');
 });
 ```
 
-Run `npx ng test --watch=false` in an Angular app configured for Vitest. If you kept a different class name, use it in the import and `createComponent`.
+If your root class has a different name, use it in the import and `createComponent`. Run `npx ng test --watch=false`.
 
 ## Connect your agent
 
-The fake keeps the conversation in memory. Reload the page to start with an empty chat.
-
-Replace `tripAgent` with `provideAgent({ createSession })` from `@threadplane/angular`. Keep `injectAgent()` and the `<chat>` template.
+The fake stores the chat in memory until you reload. To connect a server, replace `tripAgent` with `provideAgent({ createSession })` from `@threadplane/angular`. Keep `injectAgent()` and the `<chat>` template.
 
 <CardGroup cols={3}>
   <Card title="LangGraph" href="/docs/angular/chat/getting-started/quickstart">

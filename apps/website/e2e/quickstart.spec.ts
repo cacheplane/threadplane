@@ -40,6 +40,42 @@ test('Run keeps the quickstart open and switches the streaming app with the fram
 });
 
 for (const framework of ['angular', 'react'] as const) {
+  test(`${framework} chat overview keeps the conversation visible when switching views`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 840 });
+    await page.goto(`/docs/${framework}/chat/getting-started/introduction`);
+    const demo = page.getByRole('figure', {
+      name: 'One conversation in three views',
+    });
+    const chat = demo.locator('tp-quickstart-chat');
+    await expect(chat.locator('textarea')).toBeVisible();
+    const targets = await demo
+      .getByRole('radio')
+      .evaluateAll((options) =>
+        options.map((option) =>
+          Math.min(option.clientWidth, option.clientHeight)
+        )
+      );
+    expect(targets).toHaveLength(3);
+    expect(Math.min(...targets)).toBeGreaterThanOrEqual(44);
+
+    await demo
+      .getByRole('radio', { name: 'Chat', exact: true })
+      .press('ArrowRight');
+    await expect(chat).toContainText('Portland · 2 messages');
+    await expect(chat.getByText(QUESTION)).toBeInViewport({ ratio: 0.99 });
+    await chat.locator('textarea').fill('Where can I get coffee nearby?');
+    await chat.locator('textarea').press('Enter');
+    await demo
+      .getByRole('radio', { name: 'Custom header' })
+      .press('ArrowRight');
+    await expect(chat.locator('textarea')).toHaveCount(0);
+    await expect(chat).toContainText('a short walk from Powell’s.');
+    await demo.getByRole('radio', { name: 'Transcript' }).press('ArrowLeft');
+    await expect(chat).toContainText('Portland · 4 messages');
+  });
+
   test(`${framework} chat changelog runs a new answer and waits on saved history`, async ({
     page,
   }) => {
@@ -91,6 +127,18 @@ for (const framework of ['angular', 'react'] as const) {
       const packages = install.match(/@threadplane\/[a-z-]+/g);
       const copy = picker.getByRole('button', { name: 'Copy code' });
       await expect(copy).toHaveCount(2);
+      for (const button of await copy.all()) {
+        const offset = await button.evaluate((element) => {
+          const title = element.closest('figure')?.querySelector('figcaption');
+          if (!title) throw new Error('Missing command title');
+          const midline = (el: Element) => {
+            const { y, height } = el.getBoundingClientRect();
+            return y + height / 2;
+          };
+          return Math.abs(midline(element) - midline(title));
+        });
+        expect(offset).toBeLessThanOrEqual(1);
+      }
       await copy.first().click();
       await expect.poll(clipboard).toBe(install);
       await copy.last().click();
