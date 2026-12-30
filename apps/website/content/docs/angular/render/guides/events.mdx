@@ -1,59 +1,55 @@
 ---
 title: Events
-description: Connect a json-render button to Angular handlers, pass the current stop as a parameter and update the itinerary after a save succeeds.
+description: Route the same button event to two Angular handlers. Resolve parameters, handle errors and update state after an action.
 ---
 
 # Route a button press to a handler
 
-Click **Save stop**. Switch to **Remove** and click **Remove stop**. The preview reports the action and destination. Both buttons emit the same event, `press`.
+Click **Save draft**, then switch to **Publish** and click the button again. Both buttons emit `press`. The line below the card shows which local handler ran and the ID it received.
 
 <ChatGuideDemo>
 
 <div data-view="save">
 
-```ts {7,10-12} title="morning.ts"
-const name = 'Portland Japanese Garden';
-
-export const morning = {
-  type: 'Stop',
+```ts {5,9-10} title="draft.ts"
+export const draft = {
+  type: 'Draft',
   props: {
-    name, time: '9:00 AM',
-    label: 'Save stop',
+    title: 'Release notes',
+    label: 'Save draft',
   },
   on: {
     press: {
       action: 'save',
-      params: { name },
+      params: { id: 'note-42' },
     },
   },
 };
 ```
 
-The renderer looks up `on.press`, then calls `handlers.save` with the stop name. Look for **save · Portland Japanese Garden**.
+`on.press` routes the ID to `handlers.save`.
 
 </div>
 
-<div data-view="remove">
+<div data-view="publish">
 
-```ts {7,10-12} title="morning.ts"
-const name = 'Portland Japanese Garden';
-
-export const morning = {
-  type: 'Stop',
+```ts {5,9-10} title="draft.ts"
+export const draft = {
+  type: 'Draft',
   props: {
-    name, time: '9:00 AM',
-    label: 'Remove stop',
+    title: 'Release notes',
+    label: 'Publish',
   },
   on: {
     press: {
-      action: 'remove',
-      params: { name },
+      action: 'publish',
+      params: { id: 'note-42' },
     },
   },
 };
 ```
 
-Changing the label only changes the button text. Changing `action` routes the press to `handlers.remove`. The preview records the request locally and keeps the stop on screen.
+`handlers.publish` receives the same ID. This example only records the call.
 
 </div>
 
@@ -61,75 +57,80 @@ Changing the label only changes the button text. Changing `action` routes the pr
 
 ## How events work
 
-The registered `Stop` component receives an `emit` input. The first call in `emit()('press')` reads the input signal. The second calls the function it returned.
+1. `Draft` calls `emit()('press')`. The first call reads the input signal and the second invokes its value.
+2. The renderer looks up `on.press.action` and resolves `params`.
+3. The matching handler receives `{ id: 'note-42' }`. Your app decides what to do with it.
 
-```ts title="stop-actions.component.ts"
-import { Component, input, signal } from '@angular/core';
-import type { Spec } from '@json-render/core';
-import {
-  defineAngularRegistry, RenderSpecComponent,
-} from '@threadplane/angular/render';
-
-const name = 'Portland Japanese Garden';
-const spec: Spec = {
-  root: 'morning',
-  elements: {
-    morning: {
-      type: 'Stop',
-      props: { name, time: '9:00 AM', label: 'Save stop' },
-      on: { press: { action: 'save', params: { name } } },
-    },
-  },
-};
+```ts title="draft-view.ts"
+import { Component, input } from '@angular/core';
 
 @Component({
-  selector: 'app-stop',
   template: `
-    <p>{{ time() }} · {{ name() }}</p>
-    <button type="button" (click)="emit()('press')">{{ label() }}</button>
+    <div class="jr-draft">
+      <strong>{{ title() }}</strong>
+      <button type="button" (click)="emit()('press')">{{ label() }}</button>
+    </div>
   `,
 })
-class Stop {
-  readonly name = input('');
-  readonly time = input('');
+export class Draft {
+  readonly title = input('');
   readonly label = input('');
   readonly emit = input.required<(event: string) => void>();
 }
+```
 
-@Component({
-  selector: 'app-stop-actions',
-  imports: [RenderSpecComponent],
-  template: `
-    <render-spec [registry]="registry" [spec]="spec" [handlers]="handlers" />
-    <output>{{ last() }}</output>
-  `,
-})
-export class StopActionsComponent {
-  readonly spec = spec;
-  readonly registry = defineAngularRegistry({ Stop });
-  readonly last = signal('');
-  readonly handlers = {
-    save: (params: Record<string, unknown>) =>
-      this.last.set('save · ' + String(params['name'])),
-    remove: (params: Record<string, unknown>) =>
-      this.last.set('remove · ' + String(params['name'])),
+## Connect the handlers
+
+The map keys match `on.press.action`. Both handlers send a receipt to the same output.
+
+```ts {3-5} title="examples.ts"
+export function handlers(report: (message: string) => void) {
+  return {
+    save: ({ id }: Record<string, unknown>) => report('save · ' + String(id)),
+    publish: ({ id }: Record<string, unknown>) =>
+      report('publish · ' + String(id)),
   };
 }
 ```
 
-Swap the `morning` entry for the **Remove** version to exercise the second handler.
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/angular-examples.ts" download="angular-examples.ts">angular-examples.ts</a> beside `app.ts`.
+
+```ts {10-12} title="app.ts"
+import { Component, signal } from '@angular/core';
+import { RenderSpecComponent } from '@threadplane/angular/render';
+import { draft, handlers } from './examples';
+import { registry } from './angular-examples';
+
+@Component({
+  selector: 'app-root',
+  imports: [RenderSpecComponent],
+  template: `
+    <render-spec [spec]="spec" [registry]="registry"
+      [handlers]="actions" />
+    <output>{{ last() }}</output>
+  `,
+})
+export class App {
+  readonly spec = draft('save');
+  readonly registry = registry;
+  readonly last = signal('No action yet');
+  readonly actions = handlers(message => this.last.set(message));
+}
+```
+
+Change `draft('save')` to `draft('publish')`. If a press has no effect, compare the event name with the key in `on`, then check the action name against the handlers.
 
 <RenderEventFlow />
 
 ## Registering handlers
 
-`[handlers]` takes precedence over `provideRender({ handlers })` for the whole map. If a button does nothing, check that `on.press.action` names a function in the active map. A missing handler skips the action.
+`[handlers]` takes precedence over `provideRender({ handlers })` for the whole map. A missing handler skips the action.
 
 Handlers run in an Angular injection context. Call `inject` before the first `await`, then use that service inside your asynchronous work. Return the promise so the renderer can tell when the operation succeeds or fails.
 
 ## Resolved params
 
-If the destination can change, replace `params: { name }` with `params: { name: { $state: '/name' } }`. The renderer reads the [store](/docs/angular/render/guides/state-store) at dispatch time. In a [repeat](/docs/angular/render/guides/repeat-loops), `$item` and `$index` refer to the row that emitted the event.
+If the user can select another draft, set `params: { id: { $state: '/selectedId' } }`. The renderer reads the [store](/docs/angular/render/guides/state-store) at dispatch time. In a [repeat](/docs/angular/render/guides/repeat-loops), `$item` and `$index` refer to the row that emitted the event.
 
 To include data from the component, capture `readonly host = injectRenderHost()` in the view and call `this.host.emit('press', { source: 'editor' })`. A payload key overrides a parameter with the same name.
 
@@ -139,21 +140,21 @@ For a form submission, pass the DOM event with `this.host.emit('press', { event 
 
 ## Follow-ups
 
-This binding reads the latest name, asks before removing the stop and writes the outcome to the store.
+Ask before publishing the selected draft. Bind a status label to `/status` to show the outcome.
 
-```ts title="remove-stop.ts"
+```ts title="publish.ts"
 import type { ActionBinding } from '@json-render/core';
 
-export const removeStop: ActionBinding = {
-  action: 'remove',
-  params: { name: { $state: '/name' } },
-  confirm: { title: 'Remove stop', message: 'Remove this stop from the trip?' },
-  onSuccess: { set: { '/status': 'Removed' } },
+export const publishDraft: ActionBinding = {
+  action: 'publish',
+  params: { id: { $state: '/selectedId' } },
+  confirm: { title: 'Publish draft', message: 'Publish these notes?' },
+  onSuccess: { set: { '/status': 'Published' } },
   onError: { set: { '/status': '$error.message' } },
 };
 ```
 
-Use it as `on: { press: removeStop }` and bind a status label to `/status`. Return a promise from `remove` if the trip lives on a server. When it resolves, the status becomes **Removed**. If it rejects, the renderer substitutes the error message.
+Use `on: { press: publishDraft }`. If `publish` sends a request, return the promise. When it resolves, the status becomes **Published**. If it rejects, the renderer substitutes the error message.
 
 An array of `on.press` bindings starts the handlers in order without waiting for earlier promises. To run a second action only after the first succeeds, use `onSuccess: { action: 'refresh' }`.
 
@@ -161,7 +162,7 @@ An array of `on.press` bindings starts the handlers in order without waiting for
 | --- | --- |
 | `{ set: { '/status': 'Saved' } }` | Success or error. Requires a writable store. |
 | `{ action: 'refresh' }` | Success or error. Calls the named handler with an empty parameter object. |
-| `{ navigate: '/trips' }` | Success only. Accepts relative, HTTP and HTTPS URLs. |
+| `{ navigate: '/drafts' }` | Success only. Accepts relative, HTTP and HTTPS URLs. |
 
 The 0.5 prerelease with `@json-render/core` 0.24 also accepts ordered arrays in `onSuccess` and `onError`. Each step waits for the previous one. A failed success step skips the remaining success steps and starts `onError`. Both lists share a limit of 64 steps per binding.
 
@@ -174,13 +175,13 @@ Bind `(events)="record($event)"` on `<render-spec>`. Give `record` a `RenderEven
 | `handler` | `action`, resolved `params` and the returned `result`. A rejected promise reports `undefined` as its result. |
 | `stateChange` | The changed `path`, its `value` and the full `snapshot`. A store without `lastChange()` reports `/` and the snapshot as its value. |
 | `result` | The `elementKey` and `value` reported by `host.result(value)`. Reporting a result alone dispatches no action. |
-| `lifecycle` | The `scope` and `event`, plus the key and type for an element. [Track a stop as it mounts and leaves](/docs/angular/render/guides/lifecycle). |
+| `lifecycle` | The `scope` and `event`, plus the key and type for an element. [Track a metric as it mounts and leaves](/docs/angular/render/guides/lifecycle). |
 
 <CardGroup cols={2}>
   <Card title="Watch a view mount" href="/docs/angular/render/guides/lifecycle">
-    Track when a stop appears and disappears.
+    Follow the events for a latency metric.
   </Card>
-  <Card title="Update a stop" href="/docs/angular/render/guides/state-store">
-    Change a destination without replacing the spec.
+  <Card title="Edit a profile" href="/docs/angular/render/guides/state-store">
+    Bind an input and a label to one path.
   </Card>
 </CardGroup>

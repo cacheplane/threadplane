@@ -115,7 +115,7 @@ test('React Repeat Loops keeps local Docs, Code and Run aligned', async ({
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'react');
   await expect(
     page.getByRole('heading', {
-      name: 'How do I repeat a row for each stop?',
+      name: 'How do I repeat a row for each item?',
       exact: true,
     })
   ).toBeVisible();

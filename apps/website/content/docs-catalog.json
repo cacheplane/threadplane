@@ -586,14 +586,14 @@
     "variants": {
       "angular": {
         "source": "angular/render/getting-started/introduction.mdx",
-        "description": "Render a JSON itinerary with your own Angular components. Follow the spec from an agent through the Threadplane registry to a live view.",
+        "description": "Render an agent’s JSON with your own Angular components. Switch chart types and see how Threadplane uses your registry.",
         "apiEntrypointIds": [
           "angular/render"
         ]
       },
       "react": {
         "source": "react/render/getting-started/introduction.mdx",
-        "description": "Render a JSON itinerary with your own React components. Follow the spec from an agent through the Threadplane registry to a live view.",
+        "description": "Render an agent’s JSON with your own React components. Switch chart types and see how Threadplane uses your registry.",
         "apiEntrypointIds": [
           "react/render"
         ]
@@ -610,14 +610,14 @@
     "variants": {
       "angular": {
         "source": "angular/render/getting-started/quickstart.mdx",
-        "description": "Build a Portland itinerary from JSON with two Angular components. Add a stop, change the order and debug a missing row.",
+        "description": "Build an interactive json-render view in Angular. Register two components, render a list of stops and handle a selection in your app.",
         "apiEntrypointIds": [
           "angular/render"
         ]
       },
       "react": {
         "source": "react/render/getting-started/quickstart.mdx",
-        "description": "Build a Portland itinerary from JSON with two React components. Add a stop, change the order and debug a missing row.",
+        "description": "Build an interactive json-render view in React. Register two components, render a list of stops and handle a selection in your app.",
         "apiEntrypointIds": [
           "react/render"
         ]
@@ -634,7 +634,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/getting-started/installation.mdx",
-        "description": "Install Threadplane 0.4.0 for Angular, check the json-render core version and render a heading before connecting an agent.",
+        "description": "Install Threadplane for Angular, verify the json-render packages and render a stock indicator with one component.",
         "apiEntrypointIds": [
           "angular/render"
         ]
@@ -644,7 +644,55 @@
         "apiEntrypointIds": [
           "react/render"
         ],
-        "description": "Install Threadplane 0.4.0 for React, check the json-render core version and render a heading before connecting an agent."
+        "description": "Install Threadplane for React, verify the json-render packages and render a stock indicator with one component."
+      }
+    }
+  },
+  {
+    "id": "render/concepts/how-it-works",
+    "title": "How json-render works",
+    "library": "render",
+    "section": "concepts",
+    "slug": "how-it-works",
+    "order": 25,
+    "variants": {
+      "angular": {
+        "source": "angular/render/concepts/how-it-works.mdx",
+        "description": "Trace a JSON spec through the Angular registry and state store. Update a chart without asking the agent for a new layout.",
+        "apiEntrypointIds": [
+          "angular/render"
+        ]
+      },
+      "react": {
+        "source": "react/render/concepts/how-it-works.mdx",
+        "apiEntrypointIds": [
+          "react/render"
+        ],
+        "description": "Trace a JSON spec through the React registry and state store. Update a chart without asking the agent for a new layout."
+      }
+    }
+  },
+  {
+    "id": "render/concepts/json-render-vs-a2ui",
+    "title": "json-render vs A2UI",
+    "library": "render",
+    "section": "concepts",
+    "slug": "json-render-vs-a2ui",
+    "order": 25,
+    "variants": {
+      "angular": {
+        "source": "angular/render/concepts/json-render-vs-a2ui.mdx",
+        "description": "Compare a registered Angular component with an A2UI 1.0 slider. Edit the same value in both and see where each change goes.",
+        "apiEntrypointIds": [
+          "angular/render"
+        ]
+      },
+      "react": {
+        "source": "react/render/concepts/json-render-vs-a2ui.mdx",
+        "apiEntrypointIds": [
+          "react/render"
+        ],
+        "description": "Compare a registered React component with an A2UI 1.0 slider. Edit the same value in both and see where each change goes."
       }
     }
   },
@@ -658,7 +706,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/registry.mdx",
-        "description": "Register Angular views for a json-render type, switch layouts for the same spec and wait for required props before mounting a view.",
+        "description": "Map a json-render type to an Angular component, diagnose a missing view and wait for required props before rendering.",
         "lessonId": "render-registry-python",
         "apiEntrypointIds": [
           "angular/render"
@@ -666,7 +714,7 @@
       },
       "react": {
         "source": "react/render/guides/registry.mdx",
-        "description": "Map a json-render type to two React layouts and choose what to show for an unknown type or a missing prop.",
+        "description": "Map a json-render type to a React component, diagnose a missing view and wait for required props before rendering.",
         "lessonId": "render-registry-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -684,7 +732,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/element-rendering.mdx",
-        "description": "Mount a json-render spec in Angular, render child keys in order and let a traveler hide a stop with a store value.",
+        "description": "Render a deployment summary in Angular. Follow child keys, toggle visibility from state and diagnose a missing view.",
         "lessonId": "render-element-rendering-python",
         "apiEntrypointIds": [
           "angular/render"
@@ -692,7 +740,7 @@
       },
       "react": {
         "source": "react/render/guides/element-rendering.mdx",
-        "description": "Choose which child views to render, place them in a React layout and toggle a stop without rewriting the spec.",
+        "description": "Render a deployment summary in React. Follow child keys, toggle visibility from state and diagnose a missing view.",
         "lessonId": "render-element-rendering-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -710,7 +758,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/computed-functions.mdx",
-        "description": "Calculate ticket totals from a state path in Angular and handle incomplete arguments as a json-render spec streams in.",
+        "description": "Register a computation in Angular. See when arguments resolve, how to handle missing values and why zero deserves its own test.",
         "lessonId": "render-computed-functions-python",
         "apiEntrypointIds": [
           "angular/render"
@@ -718,7 +766,7 @@
       },
       "react": {
         "source": "react/render/guides/computed-functions.mdx",
-        "description": "Calculate ticket totals from a state path in React and handle incomplete arguments as a json-render spec streams in.",
+        "description": "Register a computation in React. See when arguments resolve, how to handle missing values and why zero deserves its own test.",
         "lessonId": "render-computed-functions-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -736,7 +784,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/state-store.mdx",
-        "description": "Change a stop in a json-render itinerary from Angular, write back from a bound input and update several paths in one notification.",
+        "description": "Read and write a shared state path in Angular. Bind two views to one name and observe a batch update.",
         "lessonId": "render-state-management-python",
         "apiEntrypointIds": [
           "angular/render"
@@ -744,7 +792,7 @@
       },
       "react": {
         "source": "react/render/guides/state-store.mdx",
-        "description": "Change a stop in a json-render itinerary from React, write back from a bound input and update several paths in one notification.",
+        "description": "Read and write a shared state path in React. Bind two views to one name and observe a batch update.",
         "lessonId": "render-state-management-python-react",
         "apiEntrypointIds": [
           "react/render",
@@ -763,7 +811,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/specs.mdx",
-        "description": "Read a json-render spec as it streams into Angular. Follow the root and child keys, bind a time to state and control when a stop appears.",
+        "description": "Follow a json-render spec from root to children in Angular. Inspect partial snapshots, bind props to state and decide when an element appears.",
         "lessonId": "render-spec-rendering-python",
         "apiEntrypointIds": [
           "angular/render"
@@ -771,7 +819,7 @@
       },
       "react": {
         "source": "react/render/guides/specs.mdx",
-        "description": "Follow the child keys of a partially received json-render spec, bind values to state and validate a stream before handing it to React.",
+        "description": "Follow a json-render spec from root to children in React. Inspect partial snapshots, bind props to state and decide when an element appears.",
         "lessonId": "render-spec-rendering-python-react",
         "apiEntrypointIds": [
           "react/render"
@@ -789,7 +837,7 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/repeat-loops.mdx",
-        "description": "Repeat an Angular view over an array, edit a stop through its binding and preserve store paths when you hide individual rows.",
+        "description": "Render a review queue from an array in Angular. Follow each row’s index, edit an item and keep the right data with each row.",
         "lessonId": "render-repeat-loops-python",
         "apiEntrypointIds": [
           "angular/render"
@@ -797,7 +845,7 @@
       },
       "react": {
         "source": "react/render/guides/repeat-loops.mdx",
-        "description": "Render a React row for every stop, write edits through item bindings and use stable keys to keep local state with each stop when the order changes.",
+        "description": "Render a review queue from an array in React. Follow each row’s index, edit an item and keep the right data with each row.",
         "lessonId": "render-repeat-loops-python-react",
         "apiEntrypointIds": [
           "react/render",
@@ -816,14 +864,14 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/events.mdx",
-        "description": "Connect a json-render button to Angular handlers, pass the current stop as a parameter and update the itinerary after a save succeeds.",
+        "description": "Route the same button event to two Angular handlers. Resolve parameters, handle errors and update state after an action.",
         "apiEntrypointIds": [
           "angular/render"
         ]
       },
       "react": {
         "source": "react/render/guides/events.mdx",
-        "description": "Connect a json-render button to React handlers, pass the current stop as a parameter and update the itinerary after a save succeeds.",
+        "description": "Route the same button event to two React handlers. Resolve parameters, handle errors and update state after an action.",
         "apiEntrypointIds": [
           "react/render"
         ]
@@ -840,14 +888,14 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/lifecycle.mdx",
-        "description": "Track one json-render element as it mounts and leaves an Angular page. Read mount counts and timestamps from RENDER_LIFECYCLE.",
+        "description": "Inspect Angular lifecycle events, distinguish a spec mount from an element mount and count mounts across updates.",
         "apiEntrypointIds": [
           "angular/render"
         ]
       },
       "react": {
         "source": "react/render/guides/lifecycle.mdx",
-        "description": "Track one json-render element as it mounts and leaves a React page. Count mounts with createRenderLifecycle and inspect missing views in RenderDevtools.",
+        "description": "Inspect React lifecycle events, distinguish a spec mount from an element mount and count mounts across updates.",
         "apiEntrypointIds": [
           "react/render"
         ]
@@ -864,37 +912,13 @@
     "variants": {
       "angular": {
         "source": "angular/render/guides/answer-ui.mdx",
-        "description": "Add an interactive calculator to an assistant reply in Angular. Test a saved thread, choose which blocks run and validate the answer on your server.",
+        "description": "Add an interactive calculator to Angular chat. Inspect a streamed answer, replay a saved thread and choose between an Answer UI block and a json-render spec.",
         "lessonId": "render-answer-ui-angular"
       },
       "react": {
         "source": "react/render/guides/answer-ui.mdx",
-        "description": "Add an interactive calculator to an assistant reply in React. Test a saved thread, choose which blocks run and validate the answer on your server.",
+        "description": "Add an interactive calculator to React chat. Inspect a streamed answer, replay a saved thread and choose between an Answer UI block and a json-render spec.",
         "lessonId": "render-answer-ui-react"
-      }
-    }
-  },
-  {
-    "id": "render/concepts/json-render-vs-a2ui",
-    "title": "JSON Render vs A2UI",
-    "library": "render",
-    "section": "concepts",
-    "slug": "json-render-vs-a2ui",
-    "order": 34,
-    "variants": {
-      "angular": {
-        "source": "angular/render/concepts/json-render-vs-a2ui.mdx",
-        "description": "Compare a native Angular itinerary component with an A2UI 1.0 surface. Follow a change of time from the agent to the screen.",
-        "apiEntrypointIds": [
-          "angular/render"
-        ]
-      },
-      "react": {
-        "source": "react/render/concepts/json-render-vs-a2ui.mdx",
-        "apiEntrypointIds": [
-          "react/render"
-        ],
-        "description": "Compare a native React itinerary component with an A2UI 1.0 surface. Follow a change of time from the agent to the screen."
       }
     }
   },

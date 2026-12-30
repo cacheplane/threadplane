@@ -1,78 +1,72 @@
 ---
 title: Repeat Loops
-description: Repeat an Angular view over an array, edit a stop through its binding and preserve store paths when you hide individual rows.
+description: Render a review queue from an array in Angular. Follow each row’s index, edit an item and keep the right data with each row.
 ---
 
-# Repeat a stop for each item
+# Repeat an Angular view for each item
 
-Switch from **Two stops** to **Three stops**. Check where the afternoon visit appears in the JSON. You can add it without giving `Day` another child key.
+Switch from **2 rows** to **3 rows**, then choose **Empty**. The panel keeps its title. One row definition handles every length.
 
 <ChatGuideDemo>
 
 <div data-view="two">
 
-```json {11,20-21} title="stops.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["stop"]
-    },
-    "stop": {
-      "type": "Stop",
-      "repeat": { "statePath": "/stops" },
-      "props": {
-        "name": { "$item": "name" },
-        "time": { "$item": "time" }
-      }
-    }
-  },
-  "state": {
-    "stops": [
-      { "name": "Portland Japanese Garden", "time": "9:00 AM" },
-      { "name": "Powell’s Books", "time": "12:00 PM" }
-    ]
-  }
-}
+```ts {3-6,11} title="reviews.ts"
+import { signalStateStore } from '@threadplane/angular/render';
+
+export const store = signalStateStore({ reviews: [
+  { name: 'Keyboard shortcuts', number: 184 },
+  { name: 'Search filters', number: 185 },
+] });
+
+export const row = {
+  type: 'Review',
+  props: { name: { $item: 'name' }, number: { $item: 'number' } },
+  repeat: { statePath: '/reviews' },
+};
 ```
 
-The garden and bookstore share the `stop` definition. Each row reads a different object from `/stops`.
+Angular mounts the `Review` element once for each item.
 
 </div>
 
 <div data-view="three">
 
-```json {22} title="stops.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["stop"]
-    },
-    "stop": {
-      "type": "Stop",
-      "repeat": { "statePath": "/stops" },
-      "props": {
-        "name": { "$item": "name" },
-        "time": { "$item": "time" }
-      }
-    }
-  },
-  "state": {
-    "stops": [
-      { "name": "Portland Japanese Garden", "time": "9:00 AM" },
-      { "name": "Powell’s Books", "time": "12:00 PM" },
-      { "name": "Lan Su Chinese Garden", "time": "3:00 PM" }
-    ]
-  }
-}
+```ts {3-7,12} title="reviews.ts"
+import { signalStateStore } from '@threadplane/angular/render';
+
+export const store = signalStateStore({ reviews: [
+  { name: 'Keyboard shortcuts', number: 184 },
+  { name: 'Search filters', number: 185 },
+  { name: 'Export history', number: 186 },
+] });
+
+export const row = {
+  type: 'Review',
+  props: { name: { $item: 'name' }, number: { $item: 'number' } },
+  repeat: { statePath: '/reviews' },
+};
 ```
 
-Lan Su Chinese Garden comes from `/stops/2`. The list still has one child key.
+The third row reads `/reviews/2/name`. There is still only one `row` key.
+
+</div>
+
+<div data-view="empty">
+
+```ts {3,8} title="reviews.ts"
+import { signalStateStore } from '@threadplane/angular/render';
+
+export const store = signalStateStore({ reviews: [] });
+
+export const row = {
+  type: 'Review',
+  props: { name: { $item: 'name' }, number: { $item: 'number' } },
+  repeat: { statePath: '/reviews' },
+};
+```
+
+An empty array produces no rows. The parent stays visible.
 
 </div>
 
@@ -80,91 +74,106 @@ Lan Su Chinese Garden comes from `/stops/2`. The list still has one child key.
 
 ## Declaring a repeat
 
-Put `repeat` on the Angular element you want to copy. Here `Day` renders once and places `stop` in its [child loop](/docs/angular/render/guides/element-rendering#rendering-children-recursively). The renderer reads `/stops` from the store and mounts `Stop` for each item. Putting `repeat` on `Day` would repeat the heading too.
+Put `repeat` on the `Review` element. `Panel` renders once and passes `row` to [the child loop](/docs/angular/render/guides/element-rendering#rendering-children-recursively). Repeating the panel would duplicate the heading. The parent references the row just once.
 
-A missing path, a value other than an array or an empty array produces no rows. If only the title appears, check `store.get('/stops')`. The previews start with separate seeds. To update an existing itinerary, write to its store.
-
-```ts {10-12} title="stops.ts"
-import { signalStateStore } from '@threadplane/angular/render'
-
-export const store = signalStateStore({
-  stops: [
-    { name: 'Portland Japanese Garden', time: '9:00 AM' },
-    { name: 'Powell’s Books', time: '12:00 PM' },
-  ],
-})
-
-export function addStop(name: string, time: string) {
-  const stops = store.get('/stops')
-  if (Array.isArray(stops)) store.set('/stops', [...stops, { name, time }])
+```json {4} title="queue.json"
+{
+  "type": "Panel",
+  "props": { "title": "Review queue" },
+  "children": ["row"]
 }
 ```
 
-Bind that store to `[store]` on `<render-spec>` and call `addStop('Lan Su Chinese Garden', '3:00 PM')`. The [signal store](/docs/angular/render/guides/state-store) ignores a write with the same array reference. Use a spread to append and `filter` to remove a stop.
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/angular-examples.ts" download="angular-examples.ts">angular-examples.ts</a> beside `app.ts`. The queue uses a single `row` key.
+
+```ts {10-12} title="app.ts"
+import { Component } from '@angular/core';
+import { RenderSpecComponent, signalStateStore } from '@threadplane/angular/render';
+import { queue, reviews } from './examples';
+import { registry } from './angular-examples';
+
+@Component({
+  selector: 'app-root',
+  imports: [RenderSpecComponent],
+  template: `
+    <render-spec [spec]="spec" [registry]="registry"
+      [store]="store" />
+    <button type="button" (click)="store.set('/reviews', reviews)">Add third row</button>
+  `,
+})
+export class App {
+  readonly spec = queue('angular');
+  readonly reviews = reviews;
+  readonly registry = registry;
+  readonly store = signalStateStore({ reviews: reviews.slice(0, 2) });
+}
+```
+
+Write a new array to `/reviews` to add, remove or reorder rows. The signal store ignores writes with the same array reference. A missing path, a non-array value or an empty list produces no rows.
 
 ## Item expressions
 
-For the bookstore, the renderer creates a scope with base path `/stops/1`. A child inside the stop inherits the same scope.
+The second review starts at `/reviews/1`. Its children inherit that scope.
 
-| Expression | Value in the bookstore row |
+| Expression | Value in the second row |
 | --- | --- |
-| `{ "$item": "name" }` | `Powell’s Books` |
-| `{ "$item": "" }` | The entire bookstore object |
+| `{ "$item": "name" }` | `Search filters` |
+| `{ "$item": "" }` | The whole review object |
 | `{ "$index": true }` | `1` |
-| `{ "$bindItem": "time" }` | `12:00 PM` and the path `/stops/1/time` in `bindings` for that prop |
-| `{ "$state": "/currency" }` | The value shared by all stops at `/currency` |
+| `{ "$bindItem": "name" }` | The name and its write path, `/reviews/1/name` |
+| `{ "$state": "/team" }` | A shared value outside the list |
 
 ### Item scope in Angular
 
-To edit the arrival, change `time` to `{ "$bindItem": "time" }` and register this view for `Stop`. The path already includes the array index. Inject `REPEAT_SCOPE` only if you also need the raw item, index or base path.
+To assign a reviewer, add `owner: ''` to each review and `owner: { $bindItem: 'owner' }` to the row props. Register `EditableReview` as `Review`. Inject `REPEAT_SCOPE` only when you need the item, index or base path.
 
-```ts {7,14-15,19-20} title="editable-stop.ts"
+```ts {7,14-15,19-20} title="editable-review.ts"
 import { Component, inject, input } from '@angular/core'
 import { injectRenderHost, REPEAT_SCOPE } from '@threadplane/angular/render'
 
 @Component({
   template: `
     <label>
-      Stop {{ (scope?.index ?? 0) + 1 }} · {{ name() }}
-      <input #field [value]="time()" (change)="save(field.value)" />
+      Review {{ (scope?.index ?? 0) + 1 }} · {{ name() }}
+      <input #field [value]="owner()" (change)="save(field.value)" />
     </label>`,
 })
-export class EditableStop {
+export class EditableReview {
   readonly name = input('')
-  readonly time = input('')
+  readonly owner = input('')
   readonly bindings = input<Record<string, string>>()
   readonly scope = inject(REPEAT_SCOPE, { optional: true })
   private readonly host = injectRenderHost()
 
-  save(time: string) {
-    const path = this.bindings()?.['time']
-    if (path) this.host.set(path, time)
+  save(owner: string) {
+    const path = this.bindings()?.['owner']
+    if (path) this.host.set(path, owner)
   }
 }
 ```
 
-An optional injection lets the same component render outside a repeat. In that case there is no scope. A `$bindState` expression can still supply an absolute path.
+Outside a repeat the optional scope is absent. The same field can still receive an absolute pointer through `$bindState`.
 
 ## Per-item readiness
 
-Add `"visible": { "$index": true, "gt": 0 }` to `stop`. The garden disappears. The bookstore becomes the first visible row but keeps index `1`, so its time still writes to `/stops/1/time`.
+Add `"visible": { "$index": true, "gt": 0 }` to `row`. The second review becomes the first visible row, but its owner still writes to `/reviews/1/owner`.
 
-If the bookstore has no time yet, its `$item` expression resolves to `undefined`. Only that row shows the [registry fallback](/docs/angular/render/guides/registry#fallbacks-and-schema-gating). The renderer checks each row against any synchronous schema. After the real view mounts, clearing a value does not restore the placeholder.
+If an owner is missing, only that row shows the [registry fallback](/docs/angular/render/guides/registry#fallbacks-and-schema-gating). A blank string counts as a value. Add a synchronous schema if the view needs a nonblank owner before its first mount.
 
-An event also uses the row where it fired. For a stop with a **Select** button, add this binding to `on` and call `host.emit('select')` or the `emit` input. The [handler](/docs/angular/render/guides/events) receives the bookstore name when you select the second row.
+For a **Select** button, add this binding to the row’s `on` map. Calling `host.emit('select')` on the second row sends `185` to the [handler](/docs/angular/render/guides/events).
 
 ```json {4} title="on.json"
 {
   "select": {
-    "action": "selectStop",
-    "params": { "name": { "$item": "name" } }
+    "action": "selectReview",
+    "params": { "number": { "$item": "number" } }
   }
 }
 ```
 
 ## Reactivity and identity
 
-Angular tracks repeated rows by position. Inserting a new stop at the front changes which stop occupies every later position. The optional `repeat.key` field has no effect in the Angular renderer. Keep a visited flag on each item in the store if it needs to move with the stop.
+Angular tracks repeated rows by position. Inserting a review at the front changes which item occupies each position. Angular ignores `repeat.key`. Keep changes that should follow a review on the item itself in the [store](/docs/angular/render/guides/state-store).
 
 ## Edit the list in the running example
 
@@ -174,6 +183,9 @@ Open **Run**, select **Simple List** under **Sample** and press **Finish**. Choo
 
 <ExampleCode file="repeat-loops.component.ts" region="list-state" title="repeat-loops.component.ts" />
 
+<details className="chat-starter">
+<summary>See how the controls share the store</summary>
+
 The page supplies the same store to the controls and the renderer. Its app config leaves the registry and store to the page.
 
 <ExampleCode file="app.config.ts" />
@@ -181,6 +193,8 @@ The page supplies the same store to the controls and the renderer. Its app confi
 <ExampleCode file="repeat-loops.component.ts" region="registry-and-store" title="repeat-loops.component.ts" />
 
 <ExampleCode file="repeat-loops.component.ts" region="render-surface" title="repeat-loops.component.ts" />
+
+</details>
 
 Try **Task List**. The two tasks have explicit keys, so changing `/items` has no effect.
 
@@ -193,10 +207,10 @@ The Python agent answers questions about repeats. Playback and list edits run lo
 <ExampleCode file="graph.py" />
 
 <CardGroup cols={2}>
-  <Card title="Save a stop" href="/docs/angular/render/guides/events">
-    Handle a button press and inspect its parameters.
+  <Card title="Handle a button press" href="/docs/angular/render/guides/events">
+    Inspect the parameters sent to a draft handler.
   </Card>
   <Card title="Calculate a total" href="/docs/angular/render/guides/computed-functions">
-    Recalculate admission when the guest count changes.
+    Calculate build minutes from a state path.
   </Card>
 </CardGroup>

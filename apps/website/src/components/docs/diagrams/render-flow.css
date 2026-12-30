@@ -1,0 +1,36 @@
+.render-flow {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  margin: 0 auto;
+  max-width: 340px;
+  color: #15253e;
+  text-align: center;
+  font: 600 13px/1.5 var(--font-mono, monospace);
+}
+.render-flow > div {
+  width: 100%;
+  padding: 12px;
+  background: white;
+  border: 1px solid #d5dfe8;
+  border-radius: 10px;
+  box-sizing: border-box;
+}
+.render-flow .render-flow-sources {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px;
+  text-align: right;
+}
+.render-flow span {
+  display: block;
+  color: #52627b;
+  font: 500 14px/1.5 var(--font-sans);
+}
+.render-flow-sources span {
+  text-align: left;
+}
+.render-flow .render-flow-runtime {
+  border-color: #f2ce75;
+  background: #fff3d5;
+}

@@ -1,0 +1,69 @@
+.flight-chart {
+  font: 500 15px/1.4 var(--font-sans, system-ui), sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #15253e;
+  container-type: inline-size;
+}
+.flight-chart > span {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.flight-chart .flight-count {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 14px;
+  color: #51647d;
+  margin: 3px 0 12px;
+}
+.flight-chart .flight-count strong {
+  color: #13253d;
+  font: 600 38px/1.2 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.045em;
+}
+.flight-chart .flight-plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: repeating-linear-gradient(
+      to top,
+      transparent 0 calc(28.57% - 1px),
+      #e5eaf1 calc(28.57% - 1px) 28.57%
+    )
+    center 0 / 100% 96.43% no-repeat;
+  fill: #197568;
+}
+.flight-chart .flight-plot polyline,
+.flight-chart .flight-plot circle {
+  fill: none;
+  stroke: #197568;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+.flight-chart .flight-plot circle {
+  fill: white;
+}
+.flight-chart .flight-plot polygon {
+  fill: #19756817;
+}
+.flight-chart .flight-plot :is(rect, circle):last-child {
+  fill: #ffbc31;
+}
+.flight-chart .flight-plot circle:last-child {
+  stroke: #855807;
+}
+.flight-chart .flight-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  color: #51647d;
+  font-size: clamp(11px, 4.5cqi, 13px);
+  margin-top: 5px;
+  text-align: center;
+}
+.flight-chart .flight-days b {
+  display: block;
+  font-size: 14px;
+  color: #15253e;
+  margin-top: 2px;
+  font-weight: 600;
+}

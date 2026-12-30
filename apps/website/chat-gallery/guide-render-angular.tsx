@@ -1,97 +1,40 @@
+import { createComponent, type ComponentRef } from '@angular/core';
 import {
-  Component,
-  createComponent,
-  input,
-  type ComponentRef,
-} from '@angular/core';
-import type { Spec } from '@json-render/core';
-import {
-  defineAngularRegistry,
-  RenderElementComponent,
   RenderSpecComponent,
   signalStateStore,
 } from '@threadplane/angular/render';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useApplication } from '../galleries/application';
+import { functions, handlers } from '../public/quickstart/render/examples';
+import { registry } from '../public/quickstart/render/angular-examples';
 import {
-  functions,
-  tripHandlers,
-  tripState,
+  guideState,
+  guideStatePaths,
   type ViewProps,
 } from './guide-render-data';
 
-@Component({
-  template: `<div class="render-stop">
-    <time>{{ time() }}</time
-    ><strong>{{ name() }}</strong> @if (label()) {
-    <button type="button" (click)="emit()('press')">{{ label() }}</button> }
-  </div>`,
-})
-class Stop {
-  readonly time = input.required<string>();
-  readonly name = input.required<string>();
-  readonly label = input<string>();
-  readonly emit = input.required<(event: string) => void>();
-}
-
-@Component({
-  template: `<div class="trip-line">
-    <time>{{ time() }}</time
-    >{{ name() }}
-  </div>`,
-})
-class CompactStop {
-  readonly time = input.required<string>();
-  readonly name = input.required<string>();
-}
-
-@Component({
-  imports: [RenderElementComponent],
-  template: `<div class="trip-day">
-    <h2>{{ title() }}</h2>
-    @for (key of childKeys(); track key) {
-    <render-element [elementKey]="key" [spec]="spec()" />
-    }
-  </div>`,
-})
-class Day {
-  readonly title = input.required<string>();
-  readonly childKeys = input.required<string[]>();
-  readonly spec = input.required<Spec>();
-}
-
-@Component({ template: '<h2>{{ title() }}</h2>' })
-class Heading {
-  readonly title = input.required<string>();
-}
-
-@Component({
-  template:
-    '<div class="trip-total">Admission<strong>{{ total() }}</strong></div>',
-})
-class Tickets {
-  readonly total = input.required<string>();
-}
-
-const registry = defineAngularRegistry({ Day, Stop, Heading, Tickets });
-const compact = defineAngularRegistry({ Stop: CompactStop });
-
-export default function AngularTrip({ spec, variant, report }: ViewProps) {
+export default function AngularGuide({
+  spec,
+  variant,
+  report,
+  onMount,
+}: ViewProps) {
   const app = useApplication();
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<ComponentRef<RenderSpecComponent>>(null);
-  const [store] = useState(() => signalStateStore(tripState(variant)));
+  const [store] = useState(() => signalStateStore(guideState(variant)));
   useLayoutEffect(() => {
     if (!app || !host.current) return;
     const ref = createComponent(RenderSpecComponent, {
       environmentInjector: app.injector,
     });
     ref.setInput('functions', functions);
-    ref.setInput('handlers', tripHandlers(report));
+    ref.setInput('handlers', handlers(report));
     ref.setInput('store', store);
     ref.instance.events.subscribe((event) => {
-      if (event.type === 'lifecycle' && event.elementKey === 'morning')
-        report('morning · ' + event.event);
+      if (event.type !== 'lifecycle') return;
+      if (event.event === 'mounted') onMount?.();
+      if (event.elementKey === 'latency') report('latency · ' + event.event);
     });
     host.current.appendChild(ref.location.nativeElement);
     app.attachView(ref.hostView);
@@ -101,16 +44,13 @@ export default function AngularTrip({ spec, variant, report }: ViewProps) {
       app.detachView(ref.hostView);
       ref.destroy();
     };
-  }, [app, report, store]);
+  }, [app, report, store, onMount]);
 
   useLayoutEffect(() => {
     const ref = view.current;
     if (!ref) return;
-    const values = tripState(variant);
-    store.set('/name', values.name);
-    store.set('/guests', values.guests);
-    if (spec?.state) store.set('/stops', spec.state['stops']);
-    ref.setInput('registry', variant === 'compact' ? compact : registry);
+    store.update(guideStatePaths(variant));
+    ref.setInput('registry', registry);
     ref.setInput('spec', spec);
     ref.changeDetectorRef.detectChanges();
   }, [app, spec, variant, store]);

@@ -1,0 +1,142 @@
+---
+title: How json-render works
+description: Trace a JSON spec through the Angular registry and state store. Update a chart without asking the agent for a new layout.
+---
+
+# How json-render works
+
+A **spec** describes what to render. A **registry** connects component names to your code. A **store** lets you update the data without asking the model for a new spec.
+
+The airport reports nine delays by 9 AM on Sunday. Switch to **Noon**. The last bar and the weekly total change. The spec stays the same.
+
+<ChatGuideDemo>
+
+<div data-view="morning">
+
+```ts {8,14} title="report.ts"
+export const spec = {
+  root: 'trend',
+  elements: {
+    trend: {
+      type: 'BarChart',
+      props: {
+        label: 'Delayed flights',
+        values: { $state: '/delays' },
+      },
+    },
+  },
+};
+
+export const delays = [8, 14, 10, 18, 12, 16, 9];
+```
+
+`$state` tells the renderer to read the seven counts from `/delays`.
+
+</div>
+
+<div data-view="noon">
+
+```ts {8,14} title="report.ts"
+export const spec = {
+  root: 'trend',
+  elements: {
+    trend: {
+      type: 'BarChart',
+      props: {
+        label: 'Delayed flights',
+        values: { $state: '/delays' },
+      },
+    },
+  },
+};
+
+export const delays = [8, 14, 10, 18, 12, 16, 21];
+```
+
+`store.set('/delays', delays)` updates the last bar. The weekly total rises to 99.
+
+</div>
+
+</ChatGuideDemo>
+
+## How does Threadplane know what to render?
+
+<RenderHowItFits framework="angular" />
+
+1. `root` is `"trend"`, so the renderer starts at `elements.trend`.
+2. The element’s `type` is `"BarChart"`. The renderer looks up `BarChart` in your registry.
+3. `label` is a string. The renderer passes it through. `values` is a binding, so it reads the array at `/delays` in the store.
+4. Angular sets the chart’s `label` and `values` inputs. The chart adds the seven counts to display the weekly total.
+
+The [element key](/docs/angular/render/guides/specs) identifies this instance. The [type](/docs/angular/render/guides/registry) selects the component. Two elements can use the same type and read different paths.
+
+## How do I connect the store?
+
+Copy the **9 AM** example into `report.ts`. Create the store once on the Angular component with `signalStateStore`. The button writes the noon counts to the same store.
+
+<details className="chat-starter">
+<summary>Get the chart files</summary>
+
+Use the preview’s <a href="/quickstart/angular-charts.ts" download="charts.ts">charts.ts</a> and <a href="/quickstart/flight-plot.ts" download="flight-plot.ts">flight-plot.ts</a> alongside `dashboard.ts`. Add the [chart styles](/quickstart/flight-chart.css) to `src/styles.css`.
+
+</details>
+
+```ts {11,17,20} title="dashboard.ts"
+import { Component } from '@angular/core';
+import {
+  defineAngularRegistry, RenderSpecComponent, signalStateStore,
+} from '@threadplane/angular/render';
+import { BarChart } from './charts';
+import { spec, delays } from './report';
+
+@Component({
+  selector: 'app-dashboard',
+  imports: [RenderSpecComponent],
+  template: `<render-spec [spec]="spec" [registry]="registry" [store]="store" />
+    <button type="button" (click)="refresh()">Apply noon report</button>`,
+})
+export class Dashboard {
+  readonly spec = spec;
+  readonly registry = defineAngularRegistry({ BarChart });
+  readonly store = signalStateStore({ delays });
+
+  refresh() {
+    this.store.set('/delays', [8, 14, 10, 18, 12, 16, 21]);
+  }
+}
+```
+
+`/delays` is a JSON Pointer. Writing a new array at that path updates the bound prop. If you put the array directly in the spec, a store write has no effect on it.
+
+## What happens when the agent sends a spec?
+
+Give the model the component names, props and data paths it can use. The model only needs to know where to find the counts. Your reporting service supplies them.
+
+```text title="Example prompt"
+Return a json-render spec with root "trend" and one element.
+Use the type "BarChart" and set its label prop to "Delayed flights".
+Bind the values prop to { "$state": "/delays" }.
+Return only the JSON object.
+```
+
+Check the response before mounting it. For this dashboard, verify that `root` identifies an element, its type is registered and its binding points to a path you allow. Check the incoming report separately. An array of seven zeros is a valid week with no delays. A missing report is a reason to show a loading state.
+
+In the [AG-UI dashboard](/docs/angular/ag-ui/guides/json-render), try asking for only cancelled flights. Watch the dashboard under the original message. The session receives new data, and the existing bindings read it.
+
+## Why is my chart out of date?
+
+| Symptom | What to check |
+| --- | --- |
+| No chart | Does `spec.elements[spec.root]` exist? Does its type match a registry key, including case? |
+| The chart disappears after a refresh | Check `store.get('/delays')`. The example requires seven nonnegative integers. |
+| New data, old bars | Look for a literal array in `props.values`. Check that you wrote to the same store you passed to the renderer. |
+| The count resets after an edit | Check whether the dashboard recreated its store or replaced it with a previous snapshot. |
+
+<CardGroup cols={2}>
+  <Card title="State store" href="/docs/angular/render/guides/state-store">
+    Bind nested values and observe a batch of updates.
+  </Card>
+  <Card title="Events and handlers" href="/docs/angular/render/guides/events">
+    Let a component send an action back to your app.
+  </Card>
+</CardGroup>

@@ -1,4 +1,19 @@
 /* Static teaching figures follow the shared LLA surface, type and accent tokens. */
+.tp-diagram-responsive {
+  container: diagram / inline-size;
+}
+.tp-diagram-narrow {
+  display: none;
+}
+@container diagram (width < 600px) {
+  .tp-diagram-responsive > .tp-diagram-svg {
+    display: none;
+  }
+  .tp-diagram-narrow {
+    display: block;
+  }
+}
+
 .tp-diagram-figure-title {
   display: none;
 }

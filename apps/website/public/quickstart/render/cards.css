@@ -1,0 +1,42 @@
+.report-card {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 12px;
+  padding: clamp(15px, 5cqi, 24px);
+  border-radius: 16px;
+  background: white;
+  border: 1px solid #d5dfe9;
+  box-shadow: 0 6px 16px -10px #162a4930;
+  color: #465970;
+  font: 500 15px/1.42 var(--tplane-chat-font-family, system-ui);
+}
+.report-card > strong {
+  color: #15253e;
+  font: 650 clamp(18px, 5.6cqi, 23px) / 1.22
+    var(--tplane-chat-font-family, system-ui);
+  letter-spacing: -0.03em;
+}
+.report-card .report-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 99px;
+  background: #e0f6ee;
+  color: #09604b;
+  padding: 5px 10px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.report-badge::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+[data-report='incident'] .report-badge {
+  background: #fff0ce;
+  color: #8b4b05;
+}

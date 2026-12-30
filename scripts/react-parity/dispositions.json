@@ -4156,6 +4156,16 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/angular/render/concepts/how-it-works.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Follow a chart spec through the Angular registry and update the chart from the state store."
+    },
+    {
       "id": "doc:apps/website/content/docs/angular/render/concepts/json-render-vs-a2ui.mdx",
       "taskIds": [
         "T34",
@@ -18543,6 +18553,16 @@
       "status": "planned"
     },
     {
+      "id": "doc:apps/website/content/docs/react/render/concepts/how-it-works.mdx",
+      "taskIds": [
+        "T34",
+        "T35"
+      ],
+      "treatment": "infrastructure",
+      "status": "complete",
+      "reason": "Follow a chart spec through the React registry and update the chart from the state store."
+    },
+    {
       "id": "doc:apps/website/content/docs/react/render/concepts/json-render-vs-a2ui.mdx",
       "taskIds": [
         "T34",
@@ -18550,7 +18570,7 @@
       ],
       "treatment": "infrastructure",
       "status": "complete",
-      "reason": "Compare two ways to describe a Portland itinerary and decide who should manage the layout, edits and actions."
+      "reason": "Compare a registered React volume control with an A2UI slider and trace edits through their bindings."
     },
     {
       "id": "doc:apps/website/content/docs/react/render/getting-started/installation.mdx",

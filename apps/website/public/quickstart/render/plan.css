@@ -1,0 +1,66 @@
+.day-plan {
+  max-width: 390px;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #d5dfe9;
+  border-radius: 16px;
+  color: #15253e;
+  background: white;
+  font: 500 15px/1.4 var(--font-sans, system-ui), sans-serif;
+  text-align: left;
+  box-shadow: 0 6px 16px -10px #162a4930;
+}
+.day-plan::before {
+  content: '';
+  display: block;
+  aspect-ratio: 420 / 138;
+  background: #ffcf80 var(--plan-art, url('/portland-garden.svg')) center /
+    cover;
+}
+tp-quickstart-chat[data-group='render'] .renderer-start .day-plan h2,
+.day-plan h2 {
+  color: inherit;
+  font: 600 21px/1.25 var(--font-sans, system-ui), sans-serif;
+  letter-spacing: -0.035em;
+  max-width: none;
+  margin: 0;
+  padding: 18px;
+}
+.day-plan button {
+  display: grid;
+  grid-template-columns: 66px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 15px;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid #dfe6ef;
+  color: inherit;
+  background: white;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.day-plan button::after {
+  content: '→';
+  color: #176759;
+}
+.day-plan button:hover {
+  background: #f0f7f6;
+}
+.day-plan button:focus-visible {
+  outline: 3px solid #196e60;
+  outline-offset: -3px;
+}
+.day-plan time {
+  font: 600 12px/1.5 ui-monospace, monospace;
+  color: #22685f;
+}
+.day-plan output {
+  display: block;
+  padding: 14px 16px;
+  background: #14253e;
+  color: white;
+  font-size: 14px;
+}

@@ -1,40 +1,23 @@
-import { lazy, useEffect, useState } from 'react';
-import { basicCatalogId } from '@threadplane/a2ui';
-import { createA2uiSurfaces } from '@threadplane/content/a2ui';
-import { A2uiSurface } from '@threadplane/react/a2ui';
+import { lazy } from 'react';
+import {
+  VolumeSpec,
+  VolumeSurface,
+} from '../public/quickstart/render/react-volume';
+import type { Selection } from './guide-render-data';
 
-const AngularSurface = lazy(async () => ({
-  default: (await import('./guide-flight-surface-angular')).AngularSurface,
-}));
+const AngularVolume = lazy(() => import('./guide-render-volume-angular'));
 
-export default function TripSurface({
-  framework,
-}: {
-  framework: 'angular' | 'react';
-}) {
-  const [store] = useState(() => {
-    const surface = createA2uiSurfaces();
-    surface.apply({
-      version: '1.0',
-      createSurface: {
-        surfaceId: 'trip',
-        catalogId: basicCatalogId,
-        components: [
-          {
-            id: 'root',
-            component: 'Text',
-            text: '9:00 AM · Portland Japanese Garden',
-          },
-        ],
-      },
-    });
-    return surface;
-  });
-  useEffect(() => () => store.dispose(), [store]);
-  const [surface] = store.getSnapshot().surfaces;
-  return framework === 'angular' ? (
-    <AngularSurface surface={surface} store={store} variant="live" />
-  ) : (
-    <A2uiSurface runtime={store.runtime} surfaceId="trip" />
+export default function Comparison({ framework, variant }: Selection) {
+  const Player = variant === 'spec' ? VolumeSpec : VolumeSurface;
+  return (
+    <div className={'native jr-example ' + framework}>
+      <div className="jr-card jr-volume" data-scene={variant}>
+        {framework === 'angular' ? (
+          <AngularVolume variant={variant} />
+        ) : (
+          <Player />
+        )}
+      </div>
+    </div>
   );
 }

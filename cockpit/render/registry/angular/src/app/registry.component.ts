@@ -149,7 +149,7 @@ class DemoCardComponent {
   template: `
     <example-split-layout example="render/registry"
       title="Component Registry"
-      description="Choose how the registry handles Badge elements. The native renderer can display a registered view, omit it, or use an authored fallback."
+      description="Choose a sample and follow each type from the JSON to its registered Angular component."
     >
       <label header class="ex-sample">
         Sample

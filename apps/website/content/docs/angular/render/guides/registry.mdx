@@ -1,56 +1,50 @@
 ---
 title: Component Registry
-description: Register Angular views for a json-render type, switch layouts for the same spec and wait for required props before mounting a view.
+description: Map a json-render type to an Angular component, diagnose a missing view and wait for required props before rendering.
 ---
 
 # Register an Angular component
 
-Show the same stop on a trip page and in a narrow sidebar. Switch from **Card** to **Compact**. Both layouts receive the same `name` and `time`.
+Your agent returns a pull request with a `Badge`. What happens if your app has no component for it? Switch between **Badge**, **Missing** and **Text**. The JSON stays the same.
 
 <ChatGuideDemo>
 
-<div data-view="card">
+<div data-view="registered">
 
-```ts {5-8,15} title="stop-card.ts"
-import { Component, input } from '@angular/core'
-import { defineAngularRegistry } from '@threadplane/angular/render'
+```ts {4} title="registry.ts"
+import { defineAngularRegistry } from '@threadplane/angular/render';
+import { Card, Text, Badge } from './angular-cards';
 
-@Component({
-  template: `<article>
-    <small>{{ time() }}</small>
-    <h3>{{ name() }}</h3>
-  </article>`,
-})
-class StopCard {
-  readonly name = input('')
-  readonly time = input('')
-}
-
-export const registry = defineAngularRegistry({ Stop: StopCard })
+export const registry = defineAngularRegistry({ Card, Text, Badge });
 ```
 
-The card gives the place its own heading. The preview adds the illustration in the view.
+The registry maps `Badge` to the component that draws the green pill.
 
 </div>
 
-<div data-view="compact">
+<div data-view="missing">
 
-```ts {5,12} title="stop-row.ts"
-import { Component, input } from '@angular/core'
-import { defineAngularRegistry } from '@threadplane/angular/render'
+```ts {4} title="registry.ts"
+import { defineAngularRegistry } from '@threadplane/angular/render';
+import { Card, Text } from './angular-cards';
 
-@Component({
-  template: `<p><strong>{{ time() }}</strong> {{ name() }}</p>`,
-})
-class StopRow {
-  readonly name = input('')
-  readonly time = input('')
-}
-
-export const registry = defineAngularRegistry({ Stop: StopRow })
+export const registry = defineAngularRegistry({ Card, Text });
 ```
 
-Register `StopRow` under the same key to put the time and place on one line.
+Without a match for `Badge`, the title and test results still render.
+
+</div>
+
+<div data-view="plain">
+
+```ts {4} title="registry.ts"
+import { defineAngularRegistry } from '@threadplane/angular/render';
+import { Card, Text, PlainBadge } from './angular-cards';
+
+export const registry = defineAngularRegistry({ Card, Text, Badge: PlainBadge });
+```
+
+Keep the key `Badge` and register `PlainBadge` under it. Other unknown types still render nothing.
 
 </div>
 
@@ -58,42 +52,61 @@ Register `StopRow` under the same key to put the time and place on one line.
 
 ## What an entry holds
 
-The renderer looks up `morning` in `elements`, then `Stop` in the registry. Only the second lookup depends on the layout.
+The card lists `status` as its second child. That key identifies one element. Its `type`, `Badge`, is the name to register.
 
-```json {5} title="morning.json"
+```json {7,13-16} title="review.json"
 {
-  "root": "morning",
+  "root": "review",
   "elements": {
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
+    "review": {
+      "type": "Card",
+      "props": { "title": "Keyboard shortcuts" },
+      "children": ["checks", "status"]
+    },
+    "checks": {
+      "type": "Text",
+      "props": { "content": "PR #184 · 12 checks passed" }
+    },
+    "status": {
+      "type": "Badge",
+      "props": { "label": "Ready for review" }
     }
   }
 }
 ```
 
-Use `registry.names()` to check the spelling and case. With the card registry, `registry.getEntry('Stop')?.component` is `StopCard`. A lookup for `'StopCard'` returns `undefined`. An unknown type leaves a gap in the tree, including any children that view would have rendered.
+Angular matches each resolved prop to a public input name. The JSON supplies `label`, so the component declares `label`.
+
+```ts {5} title="badge.ts"
+import { Component, input } from '@angular/core';
+
+@Component({ template: '<span class="report-badge">{{ label() }}</span>' })
+export class Badge {
+  readonly label = input('');
+}
+```
+
+Save <a href="/quickstart/render/cards.ts" download="cards.ts">cards.ts</a> and <a href="/quickstart/render/angular-cards.ts" download="angular-cards.ts">angular-cards.ts</a> next to `registry.ts` to use the example above. The second file includes all four components. Add [cards.css](/quickstart/render/cards.css) to your global styles for the same layout.
 
 ## Providing the registry
 
-Import `RenderSpecComponent` from `@threadplane/angular/render` in the parent. Bind one of the registries above to that instance.
+Import `RenderSpecComponent` from `@threadplane/angular/render` in the parent. Expose `review` and `registry` as fields on the component, then bind them in the template.
 
-```html {1} title="trip.html"
-<render-spec [spec]="trip" [registry]="registry" />
+```html title="review.html"
+<render-spec [spec]="review" [registry]="registry" />
 ```
+
+Use `registry.names()` to check spelling and case. In the **Text** example, `registry.getEntry('Badge')?.component` is `PlainBadge`. Looking up `'PlainBadge'` returns `undefined`.
 
 For an app-wide default, put `provideRender({ registry })` in your application providers. The [input takes precedence](/docs/angular/render/guides/element-rendering#resolution-order). It replaces the whole registry, so include every type that page needs.
 
 ### Composing view registries
 
-If [chat](/docs/angular/chat/guides/generative-ui) also renders these types, build a view map with `views({ Stop: StopCard })`. Pass the map to `provideViews(ui)` or bind it to `<chat [views]="ui" [agent]="agent" />`. To override a single entry for a sidebar, create `views({ ...ui, Stop: StopRow })`. Spread the map before the override so the row wins.
+If [chat](/docs/angular/chat/guides/generative-ui) also renders these types, build a view map with `views({ Card, Text, Badge })`. Pass the map to `provideViews(ui)` or bind it to `<chat [views]="ui" [agent]="agent" />`. To override a single entry for a sidebar, create `views({ ...ui, Badge: PlainBadge })`. Spread the map before the override so the text view wins.
 
 ## The component input contract
 
-Declare an `input()` for each prop you use. Angular filters the resolved values against the public input names of the component it mounts. A leaf like `StopRow` can ignore all five framework inputs.
+A leaf like `Badge` can ignore the framework inputs. Declare only the ones your component needs.
 
 | Input | When to use it |
 | --- | --- |
@@ -106,51 +119,50 @@ Keep those names out of your own props. The renderer supplies their values after
 
 ## Fallbacks and schema gating
 
-Try replacing the time with `{ "$state": "/arrival" }`. While the path is missing, `time` resolves to `undefined`. The registry shows `DefaultFallbackComponent` until the value arrives. Give the entry a custom `fallback` if you want a stop-specific placeholder.
+A missing registration skips the whole branch. If `Card` is absent, its children disappear too. A registered view can also be waiting for data.
 
-Omitting `time` from the incoming JSON altogether is a different case. There is no expression to resolve, so the component can mount with its default input. To wait for both fields, add a synchronous Standard Schema validator. This example uses Zod.
+| What arrives for `Badge` | What Angular displays |
+| --- | --- |
+| `label: { "$state": "/phase" }` with no value at `/phase` | `DefaultFallbackComponent` until the expression resolves. |
+| `props: {}` | The view with its default input. There is no expression to resolve. |
+| `label: ""` | The view with an empty label. |
 
-```ts {15-21} title="scheduled-stop.ts"
-import { Component, input } from '@angular/core'
-import { defineAngularRegistry } from '@threadplane/angular/render'
-import { z } from 'zod'
+To wait for a nonblank label in all three cases, give the entry a synchronous Standard Schema validator. This example uses Zod.
 
-@Component({ template: `<p>{{ time() }} {{ name() }}</p>` })
-class ScheduledStop {
-  readonly time = input('')
-  readonly name = input('')
-}
+```ts {13-15} title="review-status.ts"
+import { Component, input } from '@angular/core';
+import { defineAngularRegistry } from '@threadplane/angular/render';
+import { z } from 'zod';
 
-@Component({ template: '<p>Waiting for the schedule…</p>' })
-class PendingStop {}
+@Component({ template: '<span>{{ label() }}</span>' })
+class Badge { readonly label = input(''); }
+
+@Component({ template: '<span>Waiting for checks…</span>' })
+class PendingBadge {}
 
 export const registry = defineAngularRegistry({
-  Stop: {
-    component: ScheduledStop,
-    fallback: PendingStop,
-    schema: z.object({
-      name: z.string().trim().min(1),
-      time: z.string().trim().min(1),
-    }),
-    description: 'A scheduled visit with a name and arrival time.',
+  Badge: {
+    component: Badge,
+    fallback: PendingBadge,
+    schema: z.object({ label: z.string().trim().min(1) }),
   },
-})
+});
 ```
 
 A validator that returns a promise lets the view mount immediately once all supplied props are defined. Keep validation synchronous. After a successful mount, later edits can clear a value without bringing back the placeholder. [Repeated rows](/docs/angular/render/guides/repeat-loops) each wait for their own data.
 
 ## Two-way bindings
 
-To let a traveler confirm the stop, supply `{ "approved": { "$bindState": "/confirmed" } }` as props and seed `confirmed` with `false`. The view receives the boolean and a separate `bindings` map with `approved` pointing at `/confirmed`.
+To let a reviewer approve a change, supply `{ "approved": { "$bindState": "/confirmed" } }` as props and seed `confirmed` with `false`. The view receives the boolean and a separate `bindings` map with `approved` pointing at `/confirmed`.
 
 ### Talking back through the render host
 
-```ts {7-15} title="confirm-stop.ts"
+```ts {7-15} title="approve-change.ts"
 import { Component, input } from '@angular/core'
 import { injectRenderHost } from '@threadplane/angular/render'
 
-@Component({ template: `<button (click)="confirm()">Confirm stop</button>` })
-export class ConfirmStop {
+@Component({ template: `<button (click)="confirm()">Approve change</button>` })
+export class ApproveChange {
   readonly approved = input(false)
   readonly bindings = input<Record<string, string>>()
   private readonly host = injectRenderHost()
@@ -169,9 +181,12 @@ export class ConfirmStop {
 
 ## Trace a lookup in the running example
 
-Open **Run**, choose **Card Layout** under **Sample** and press **Finish**. Find `"type": "Badge"` in the JSON and **Nested** inside the rendered card. Switch to **Mixed Components** and finish again. Both sections use the same badge registration.
+Open **Run**, choose **Pull request** under **Sample** and press **Finish**. Find `"type": "Badge"` in the JSON and **Ready for review** inside the rendered card. Switch to **Mixed Components** and finish again. Both sections use the same badge registration.
 
 <ExampleCode file="registry.component.ts" region="registry" title="registry.component.ts" />
+
+<details className="chat-starter">
+<summary>Inspect the app config, parent template and views</summary>
 
 The example supplies the registry directly. The app config enables rendering and leaves the choice of views to the page.
 
@@ -189,11 +204,13 @@ Playback reads local JSON. The Python agent answers questions about registries s
 
 <ExampleCode file="graph.py" />
 
+</details>
+
 <CardGroup cols={2}>
   <Card title="Render children" href="/docs/angular/render/guides/element-rendering">
-    Follow a child key from the day to the stop.
+    Control where a container mounts its child views.
   </Card>
   <Card title="Stream a spec" href="/docs/angular/render/guides/specs">
-    Pause partway through a layout and inspect the tree.
+    Inspect an incident report as its child keys resolve.
   </Card>
 </CardGroup>

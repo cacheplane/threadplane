@@ -93,7 +93,7 @@
       "dependsOn": [{ "projects": ["angular", "react"], "target": "build" }],
       "inputs": [
         "{projectRoot}/chat-gallery/**/*",
-        "{projectRoot}/public/quickstart/weather.ts",
+        "{projectRoot}/public/quickstart/**/*.{ts,tsx}",
         "{projectRoot}/src/lib/quickstart-example.ts",
         "{projectRoot}/src/lib/quickstart-answer.ts",
         "{workspaceRoot}/libs/answer-ui/demo/answer-*.txt",

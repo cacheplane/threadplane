@@ -58,16 +58,40 @@
 .chat-guide-demo[data-guide='upgrading'] .qs-preview {
   flex-basis: 548px;
 }
+.docs-prose
+  .chat-guide-demo[data-group='render'][data-guide='registry']
+  .qs-preview {
+  flex-basis: 290px;
+}
 .docs-prose .chat-guide-demo[data-group='render'] .qs-preview {
   flex-basis: 350px;
 }
 .docs-prose
+  .chat-guide-demo[data-group='render'][data-guide='installation']
+  .qs-preview {
+  flex-basis: 160px;
+}
+.docs-prose
+  .chat-guide-demo[data-group='render'][data-guide='quickstart']
+  .qs-preview {
+  flex-basis: 410px;
+}
+.docs-prose
+  .chat-guide-demo[data-group='render'][data-guide='specs']
+  .qs-preview {
+  flex-basis: 406px;
+}
+.docs-prose
   .chat-guide-demo[data-group='render']:is(
+    [data-guide='element-rendering'],
+    [data-guide='json-render-vs-a2ui'],
     [data-guide='events'],
+    [data-guide='lifecycle'],
+    [data-guide='computed-functions'],
     [data-guide='repeat-loops']
   )
   .qs-preview {
-  flex-basis: 406px;
+  flex-basis: 292px;
 }
 .docs-prose
   .chat-guide-demo:is(

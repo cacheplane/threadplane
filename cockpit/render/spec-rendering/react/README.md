@@ -1,6 +1,6 @@
 # Native React Render Spec
 
-This local example streams three authored JSON samples through a partial parser
+This local example streams authored JSON samples through a partial parser
 and the installed `@threadplane/react/render` RenderSpec component. Four registered
 views display literal props and native children. No agent request or runtime
 configuration is needed.

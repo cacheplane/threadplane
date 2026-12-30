@@ -47,77 +47,88 @@ const guides = {
   ...componentGroups,
   render: {
     introduction: {
-      label: 'Stop name',
+      label: 'Chart type',
       options: [
-        ['garden', 'Garden'],
-        ['books', 'Books'],
+        ['bars', 'Bars'],
+        ['line', 'Line'],
+      ],
+    },
+    'how-it-works': {
+      label: 'Report time',
+      options: [
+        ['morning', '9 AM'],
+        ['noon', 'Noon'],
       ],
     },
     quickstart: {
       label: 'Itinerary',
       options: [
-        ['one', 'One stop'],
         ['both', 'Two stops'],
+        ['one', 'One stop'],
       ],
     },
     installation: {
-      label: 'Heading',
+      label: 'Availability',
       options: [
-        ['portland', 'Portland'],
-        ['seattle', 'Seattle'],
+        ['available', 'In stock'],
+        ['sold', 'Sold out'],
       ],
     },
     registry: {
-      label: 'Stop component',
+      label: 'Badge registration',
       options: [
-        ['card', 'Card'],
-        ['compact', 'Compact'],
+        ['registered', 'Badge'],
+        ['missing', 'Missing'],
+        ['plain', 'Text'],
       ],
     },
     'element-rendering': {
-      label: 'Child keys',
+      label: 'Deployment details',
       options: [
-        ['morning', 'One stop'],
-        ['both', 'Two stops'],
+        ['summary', 'Summary'],
+        ['detail', 'Details'],
       ],
     },
     specs: {
       label: 'Spec snapshot',
       options: [
-        ['first', 'First part'],
+        ['card', 'Card'],
+        ['status', 'Status'],
         ['complete', 'Complete'],
       ],
     },
     'repeat-loops': {
-      label: 'Repeat items',
+      label: 'Review queue',
       options: [
-        ['two', 'Two stops'],
-        ['three', 'Three stops'],
+        ['two', '2 rows'],
+        ['three', '3 rows'],
+        ['empty', 'Empty'],
       ],
     },
     'computed-functions': {
-      label: 'Ticket total',
+      label: 'Build count',
       options: [
-        ['one', 'One guest'],
-        ['three', 'Three guests'],
+        ['seven', '7 builds'],
+        ['twelve', '12 builds'],
+        ['zero', '0'],
       ],
     },
     'state-store': {
-      label: 'Store value',
+      label: 'Profile name',
       options: [
-        ['garden', 'Garden'],
-        ['books', 'Books'],
+        ['alice', 'Alice'],
+        ['sam', 'Sam'],
       ],
     },
     events: {
-      label: 'Stop action',
+      label: 'Draft action',
       options: [
         ['save', 'Save'],
-        ['remove', 'Remove'],
+        ['publish', 'Publish'],
       ],
     },
     lifecycle: {
-      label: 'Element lifecycle',
+      label: 'Metric visibility',
       options: [
         ['show', 'Show'],
         ['hide', 'Hide'],
@@ -245,7 +256,7 @@ for (const group of Object.keys(guides) as ChatGuide['group'][]) {
         slug
       )
         ? 'getting-started'
-        : slug === 'json-render-vs-a2ui'
+        : slug === 'json-render-vs-a2ui' || slug === 'how-it-works'
         ? 'concepts'
         : 'guides';
       byPath.set(`render/${section}/${slug}`, { group, slug, ...config });

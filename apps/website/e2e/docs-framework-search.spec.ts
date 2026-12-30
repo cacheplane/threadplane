@@ -127,7 +127,8 @@ test('new React onboarding and component guides appear in search and Markdown ex
     ['langgraph/concepts/conversation-turns', 'Follow a conversation in React'],
     ['chat/components/chat-popup', 'ChatPopup'],
     ['ag-ui/getting-started/quickstart', 'Connect React to an AG-UI endpoint'],
-    ['render/getting-started/quickstart', 'Render a weekend in Portland'],
+    ['render/getting-started/quickstart', 'Build your first interactive view in React'],
+    ['render/concepts/how-it-works', 'How json-render works'],
   ]) {
     const exported = await request.get(`/api/markdown/react/${id}`);
     expect(exported.ok(), id).toBe(true);

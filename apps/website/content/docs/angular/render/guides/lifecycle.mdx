@@ -1,53 +1,43 @@
 ---
 title: Lifecycle
-description: Track one json-render element as it mounts and leaves an Angular page. Read mount counts and timestamps from RENDER_LIFECYCLE.
+description: Inspect Angular lifecycle events, distinguish a spec mount from an element mount and count mounts across updates.
 ---
 
-# Track a stop as it mounts and leaves
+# Track an Angular view as it mounts and leaves
 
-Select **Hide**, then **Show**. Watch the event for `morning` change from `destroyed` to `mounted`. Keep the renderer on the page so it can report both events.
+Choose **Hide**, then **Show**. The renderer stays on the page while the latency metric leaves and returns. Watch the last event and the running mount count.
 
 <ChatGuideDemo>
 
 <div data-view="show">
 
-```ts {4,6-7} title="morning.ts"
-import type { Spec } from '@json-render/core';
-
-export const stop: Spec = {
-  root: 'morning',
+```ts {4-5,11} title="latency.ts"
+export const metric = {
+  root: 'latency',
   elements: {
-    morning: {
-      type: 'Stop',
-      props: {
-        name: 'Portland Japanese Garden',
-        time: '9:00 AM',
-      },
+    latency: {
+      type: 'Metric',
+      props: { label: 'p95 latency', value: '184 ms' },
     },
   },
 };
 
-export const current = stop;
+export const current = metric;
 ```
 
-The renderer mounts the element with key `morning` and type `Stop`. Filter by key if the itinerary has several stops.
+The element key in the `mounted` event is `latency`.
 
 </div>
 
 <div data-view="hide">
 
-```ts {16} title="morning.ts"
-import type { Spec } from '@json-render/core';
-
-export const stop: Spec = {
-  root: 'morning',
+```ts {4-5,11} title="latency.ts"
+export const metric = {
+  root: 'latency',
   elements: {
-    morning: {
-      type: 'Stop',
-      props: {
-        name: 'Portland Japanese Garden',
-        time: '9:00 AM',
-      },
+    latency: {
+      type: 'Metric',
+      props: { label: 'p95 latency', value: '184 ms' },
     },
   },
 };
@@ -55,17 +45,27 @@ export const stop: Spec = {
 export const current = null;
 ```
 
-Pass `null` as the spec to remove the stop. The Angular component listening for events stays mounted.
+Passing `null` removes the root element. The renderer reports `destroyed`.
 
 </div>
 
 </ChatGuideDemo>
 
+## What changes when the view disappears?
+
+| Input | Last event for `latency` | Total mounts |
+| --- | --- | --- |
+| Initial spec | `mounted` | 2 |
+| `null` | `destroyed` | 2 |
+| Same spec again | `mounted` | 3 |
+
+The count includes the renderer and its root element. It records every mount, so destroying a view never subtracts one. These counts assume one renderer in a fresh injector.
+
 ## Listen for one element
 
 Bind `(events)` on `<render-spec>`. The renderer reports its own mount with `scope: 'spec'`. Filter on `scope: 'element'` before updating the readout so the spec event cannot overwrite it.
 
-```ts title="stop-monitor.component.ts"
+```ts title="metric-monitor.component.ts"
 import { Component, input, signal } from '@angular/core';
 import {
   defineAngularRegistry, RenderSpecComponent, type RenderEvent,
@@ -73,29 +73,29 @@ import {
 import type { Spec } from '@json-render/core';
 
 export const spec: Spec = {
-  root: 'morning',
+  root: 'latency',
   elements: {
-    morning: {
-      type: 'Stop',
+    latency: {
+      type: 'Metric',
       props: {
-        name: 'Portland Japanese Garden',
-        time: '9:00 AM',
+        label: 'p95 latency',
+        value: '184 ms',
       },
     },
   },
 };
 
 @Component({
-  selector: 'app-stop',
-  template: `<p>{{ time() }} · {{ name() }}</p>`,
+  selector: 'app-metric',
+  template: `<p>{{ label() }} · {{ value() }}</p>`,
 })
-class Stop {
-  readonly name = input('');
-  readonly time = input('');
+class Metric {
+  readonly label = input('');
+  readonly value = input('');
 }
 
 @Component({
-  selector: 'app-stop-monitor',
+  selector: 'app-metric-monitor',
   imports: [RenderSpecComponent],
   template: `
     <button type="button" (click)="show.set(!show())">
@@ -106,15 +106,15 @@ class Stop {
     <output>{{ last() }}</output>
   `,
 })
-export class StopMonitorComponent {
+export class MetricMonitorComponent {
   readonly spec = spec;
-  readonly registry = defineAngularRegistry({ Stop });
+  readonly registry = defineAngularRegistry({ Metric });
   readonly show = signal(true);
   readonly last = signal('');
 
   record(event: RenderEvent) {
     if (event.type === 'lifecycle' && event.scope === 'element'
-        && event.elementKey === 'morning') {
+        && event.elementKey === 'latency') {
       this.last.set(event.elementKey + ' · ' + event.event);
     }
   }
@@ -146,9 +146,7 @@ export class MountCountComponent {
 
 Add `renderProviders` to `ApplicationConfig.providers` and render `<app-mount-count />` beside the monitor. Without a provider, injecting `RENDER_LIFECYCLE` throws.
 
-## How the signals are fed
-
-Start with the monitor as the only renderer in its injector. The count reaches **2** after the spec and the stop mount. **Hide** leaves the count at **2**. **Show** adds one element mount for a total of **3**.
+## Which signals can I read?
 
 | Signal | What it records |
 | --- | --- |
@@ -164,9 +162,9 @@ Every renderer using the same provider contributes to the same signals. The prov
 
 <CardGroup cols={2}>
   <Card title="Stream a spec" href="/docs/angular/render/guides/specs">
-    Pause partway through a layout and inspect the tree.
+    Follow an incident report as child keys resolve.
   </Card>
-  <Card title="Save a stop" href="/docs/angular/render/guides/events">
-    Handle a button press and inspect its parameters.
+  <Card title="Handle a button press" href="/docs/angular/render/guides/events">
+    Inspect the parameters sent to a draft handler.
   </Card>
 </CardGroup>

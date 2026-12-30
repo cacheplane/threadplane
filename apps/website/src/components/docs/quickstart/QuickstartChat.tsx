@@ -91,6 +91,29 @@ export function ConversationPreview({
         href="/chat-gallery/quickstart.css"
         precedence="library"
       />
+      {guide?.group === 'render' &&
+        (guide.slug === 'specs' || guide.slug === 'registry') && (
+          <link
+            rel="stylesheet"
+            href="/quickstart/render/cards.css"
+            precedence="library"
+          />
+        )}
+      {guide?.group === 'render' && guide.slug === 'quickstart' && (
+        <link
+          rel="stylesheet"
+          href="/quickstart/render/plan.css"
+          precedence="library"
+        />
+      )}
+      {guide?.group === 'render' &&
+        (guide.slug === 'introduction' || guide.slug === 'how-it-works') && (
+          <link
+            rel="stylesheet"
+            href="/quickstart/flight-chart.css"
+            precedence="library"
+          />
+        )}
       {guide?.group === 'props' && (
         <link
           rel="stylesheet"

@@ -57,6 +57,7 @@ test('renders every authored sample through the installed native registry', asyn
   for (const [label, heading] of [
     ['Heading + Text', 'Welcome to React Spec Rendering'],
     ['Card + Badge', 'Streaming Demo'],
+    ['Incident report', 'Checkout API'],
     ['Nested Layout', 'Multi-Level Nesting'],
   ]) {
     await page.getByRole('combobox').selectOption({ label });

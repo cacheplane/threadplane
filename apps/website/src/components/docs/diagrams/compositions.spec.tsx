@@ -47,10 +47,12 @@ describe('RenderHowItFits', () => {
     expect(titles).toContain('@threadplane/angular/render');
   });
 
-  it('breaks each edge around its pill so the line does not show through the label', () => {
-    const { container } = render(<RenderHowItFits />);
-    expect(container.querySelectorAll('.tp-diagram-pill')).toHaveLength(2);
-    expect(container.querySelectorAll('path.tp-diagram-edge')).toHaveLength(4);
+  it('traces the chart type and data path through the React renderer', () => {
+    const { container } = render(<RenderHowItFits framework="react" />);
+    const titles = Array.from(container.querySelectorAll('.tp-diagram-title')).map((t) => t.textContent);
+    expect(titles).toEqual(['BarChart', 'elements.trend', '/delays', '@threadplane/react/render', 'BarChart']);
+    expect(container.querySelector('.tp-diagram-pill')?.textContent).toBe('label + values');
+    expect(container.querySelectorAll('path.tp-diagram-edge[marker-end]')).toHaveLength(4);
   });
 });
 

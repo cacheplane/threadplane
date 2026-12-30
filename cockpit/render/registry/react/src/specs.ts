@@ -105,4 +105,35 @@ export const REGISTRY_SAMPLES: readonly {
       2
     ),
   },
+  {
+    label: 'Pull request',
+    json: JSON.stringify(
+      {
+        root: 'review',
+        elements: {
+          review: {
+            type: 'Card',
+            props: {
+              title: 'Keyboard shortcuts',
+            },
+            children: ['checks', 'status'],
+          },
+          checks: {
+            type: 'Text',
+            props: {
+              content: 'PR #184 · 12 checks passed',
+            },
+          },
+          status: {
+            type: 'Badge',
+            props: {
+              label: 'Ready for review',
+            },
+          },
+        },
+      },
+      null,
+      2
+    ),
+  },
 ];

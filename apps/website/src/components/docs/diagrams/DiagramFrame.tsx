@@ -28,6 +28,8 @@ interface DiagramFrameProps {
    * fit; pills abut their segments).
    */
   scale?: 'docs' | 'marketing' | 'compact';
+  /** Alternative layout when the full SVG would require horizontal scrolling. */
+  narrow?: ReactNode;
   children: ReactNode;
 }
 
@@ -45,6 +47,7 @@ export function DiagramFrame({
   caption,
   description,
   scale = 'docs',
+  narrow,
   children,
 }: DiagramFrameProps) {
   const diagram = (
@@ -81,7 +84,16 @@ export function DiagramFrame({
       </svg>
   );
   if (scale === 'docs') {
-    return <ExpandableDiagram label={label} title={title} caption={caption} description={description}>{diagram}</ExpandableDiagram>;
+    return (
+      <ExpandableDiagram label={label} title={title} caption={caption} description={description}>
+        {narrow ? (
+          <div className="tp-diagram-responsive">
+            {diagram}
+            <div className="tp-diagram-narrow">{narrow}</div>
+          </div>
+        ) : diagram}
+      </ExpandableDiagram>
+    );
   }
   return (
     <figure className="tp-diagram-figure" data-scale={scale}>

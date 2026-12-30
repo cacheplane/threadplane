@@ -15,6 +15,11 @@ const docs = join(repo, 'apps/website/content/docs/react');
 const quickstart = join('getting-started', 'quickstart.mdx');
 const localChat = join('chat', 'getting-started', 'try-without-a-backend.mdx');
 const renderProps = join('chat', 'guides', 'render-props.mdx');
+const renderAssets = new Map([
+  ['Review.tsx', ['cards.ts', 'react-cards.tsx']],
+  ['App.tsx', ['examples.ts', 'react-examples.tsx']],
+  ['VolumeComparison.tsx', ['volume.ts', 'react-volume.tsx']],
+]);
 
 it('compiles each React guide example independently against the public APIs', () => {
   const directory = mkdtempSync(join(repo, '.threadplane-react-doc-examples-'));
@@ -93,6 +98,62 @@ it('compiles each React guide example independently against the public APIs', ()
         const line = source.slice(0, match.index).split('\n').length + 1;
         const stem = join(directory, `${page.replaceAll(sep, '-')}-L${line}`);
         const title = match[3].match(/\btitle="([^"]+)"/)?.[1];
+        const assets = title && renderAssets.get(title);
+        if (page.startsWith('render' + sep) && title && assets) {
+          const sources = new Map([[title, match[4]]]);
+          for (const name of assets) {
+            sources.set(
+              name,
+              readFileSync(
+                join(repo, 'apps/website/public/quickstart/render', name),
+                'utf8'
+              )
+            );
+          }
+          writeApp(stem, sources);
+          continue;
+        }
+        if (page === join('render', quickstart) && title === 'src/App.tsx') {
+          const plans = [...source.matchAll(fences)].filter((block) =>
+            block[3].includes('title="plan.ts"')
+          );
+          expect(plans).toHaveLength(2);
+          for (const [index, plan] of plans.entries()) {
+            writeApp(
+              stem + '-' + index,
+              new Map([
+                ['plan.ts', plan[4]],
+                ['App.tsx', match[4]],
+              ])
+            );
+          }
+          continue;
+        }
+        if (
+          (page === join('render', 'getting-started', 'introduction.mdx') ||
+            page === join('render', 'concepts', 'how-it-works.mdx')) &&
+          title === 'Dashboard.tsx'
+        ) {
+          const asset = (name: string) =>
+            readFileSync(
+              join(repo, 'apps/website/public/quickstart', name),
+              'utf8'
+            );
+          const dashboard = new Map([
+            ['Dashboard.tsx', match[4]],
+            ['charts.tsx', asset('react-charts.tsx')],
+            ['flight-plot.ts', asset('flight-plot.ts')],
+          ]);
+          if (page === join('render', 'concepts', 'how-it-works.mdx')) {
+            const morning = [...source.matchAll(fences)].find((block) =>
+              block[3].includes('title="report.ts"')
+            );
+            if (!morning) throw new Error(`Missing report.ts in ${page}`);
+            dashboard.set('report.ts', morning[4]);
+          }
+          writeApp(stem, dashboard);
+          continue;
+        }
         if (page === quickstart && title) {
           // The last two sections show excerpts of downloadable apps.
           if (title === 'src/App.tsx · excerpt') continue;
@@ -112,9 +173,9 @@ it('compiles each React guide example independently against the public APIs', ()
         files.push(file);
       }
     }
-    // Starter, three adapters, client tool, tool card, three replies and four render prop variants.
+    // Starter, three adapters, client tool, tool card, three replies, four render prop variants, two plans and five render guides.
     expect(files.filter((file) => basename(file) === 'App.tsx')).toHaveLength(
-      13
+      20
     );
     for (const name of ['react-a2ui.tsx', 'react-json-render.tsx']) {
       files.push(join(repo, 'apps/website/public/quickstart', name));
