@@ -88,5 +88,36 @@ export const localSamples: readonly PlaybackSample[] = Object.freeze(
         2
       ),
     },
+    {
+      label: 'Incident report',
+      json: JSON.stringify(
+        {
+          root: 'incident',
+          elements: {
+            incident: {
+              type: 'Card',
+              props: {
+                title: 'Checkout API',
+              },
+              children: ['status', 'detail'],
+            },
+            status: {
+              type: 'Badge',
+              props: {
+                label: 'Investigating',
+              },
+            },
+            detail: {
+              type: 'Text',
+              props: {
+                content: 'p95 latency rose from 220 ms to 840 ms.',
+              },
+            },
+          },
+        },
+        null,
+        2
+      ),
+    },
   ].map((sample) => Object.freeze(sample))
 );

@@ -1,70 +1,80 @@
 ---
-title: Specs
-description: Read a json-render spec as it streams into Angular. Follow the root and child keys, bind a time to state and control when a stop appears.
+title: Specs & Elements
+description: Follow a json-render spec from root to children in Angular. Inspect partial snapshots, bind props to state and decide when an element appears.
 ---
 
 # Read a streaming spec in Angular
 
-Find the missing bookstore in **First part**, then switch to **Complete**. The day already lists both stops. Check which entry Angular still needs before it can show the second one.
+How much JSON do you need to show the first part of an answer? Step through **Card**, **Status** and **Complete** to see an incident report take shape.
 
 <ChatGuideDemo>
 
-<div data-view="first">
+<div data-view="card">
 
-```json {7} title="saturday.json"
+```json {7} title="incident.json"
 {
-  "root": "trip",
+  "root": "incident",
   "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
+    "incident": {
+      "type": "Card",
+      "props": { "title": "Checkout API" },
+      "children": ["status", "detail"]
     }
   }
 }
 ```
 
-The day lists two keys. Only `morning` has a definition so far.
+The card can render its title. Neither child has a definition yet.
+
+</div>
+
+<div data-view="status">
+
+```json {9-12} title="incident.json"
+{
+  "root": "incident",
+  "elements": {
+    "incident": {
+      "type": "Card",
+      "props": { "title": "Checkout API" },
+      "children": ["status", "detail"]
+    },
+    "status": {
+      "type": "Badge",
+      "props": { "label": "Investigating" }
+    }
+  }
+}
+```
+
+`elements.status` supplies the badge. The card still has the same two child keys.
 
 </div>
 
 <div data-view="complete">
 
-```json {16-22} title="saturday.json"
+```json {13-16} title="incident.json"
 {
-  "root": "trip",
+  "root": "incident",
   "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
+    "incident": {
+      "type": "Card",
+      "props": { "title": "Checkout API" },
+      "children": ["status", "detail"]
     },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
+    "status": {
+      "type": "Badge",
+      "props": { "label": "Investigating" }
     },
-    "noon": {
-      "type": "Stop",
-      "props": {
-        "name": "Powell’s Books",
-        "time": "12:00 PM"
-      }
+    "detail": {
+      "type": "Text",
+      "props": { "content": "p95 latency rose from 220 ms to 840 ms." }
     }
   }
 }
 ```
 
-Once `elements.noon` arrives, the bookstore appears. The parent already knows where to put it.
+`detail` fills the second position. Reverse the keys in `children` to put the text above the badge.
 
 </div>
 
@@ -72,7 +82,13 @@ Once `elements.noon` arrives, the bookstore appears. The parent already knows wh
 
 ## Spec format
 
-A spec describes the tree with two lookups. Follow `root` to `elements.trip`, then look up `Day` in the [registry](/docs/angular/render/guides/registry). The keys `morning` and `noon` identify different stops even though both use the same `Stop` view. The order in `children` determines which one appears first.
+Each snapshot is a complete JSON object. The renderer starts at `root` and follows keys through a flat map.
+
+1. `root: "incident"` points to `elements.incident`. An entry outside that tree stays off screen.
+2. `type: "Card"` selects the component in the [registry](/docs/angular/render/guides/registry). Its `title` comes from `props`.
+3. `children` sets the display order. A key can appear here before its definition arrives in `elements`.
+
+Two elements can share a type. To add another line to the report, give it a new key such as `impact`, set its type to `Text` and append `"impact"` to the card’s `children`.
 
 ## Element properties
 
@@ -87,73 +103,80 @@ A spec describes the tree with two lookups. Follow `root` to `elements.trip`, th
 
 `Spec` from `@json-render/core` also accepts `watch`. Angular 0.4.0 ignores it. Use an event binding or subscribe to the store for changes.
 
-The optional top-level `state` supplies initial values. Providing a store to `<render-spec>` overrides that seed. Once the renderer has created its own store, a new spec leaves that store intact. Use a [store you control](/docs/angular/render/guides/state-store) to change the data as the traveler edits the trip.
-
 ## Prop expressions
 
-Keep the name literal and let the traveler edit just the time. Change the morning element to this definition and seed the store with `{ "arrival": "9:00 AM" }`.
+What if the incident changes from **Investigating** to **Resolved**? Bind the label to state so your app can update it without sending another spec.
 
-```json {5} title="morning.json"
+```json {3,7} title="status.json"
 {
-  "type": "Stop",
-  "props": {
-    "name": "Portland Japanese Garden",
-    "time": { "$bindState": "/arrival" }
+  "root": "status",
+  "state": { "phase": "Investigating" },
+  "elements": {
+    "status": {
+      "type": "Badge",
+      "props": { "label": { "$state": "/phase" } }
+    }
   }
 }
 ```
 
-The view gets `9:00 AM` and the path `/arrival` in `bindings` under `time`. Call `injectRenderHost()` in the view and use the host to write edits. For a read-only display, use `$state` instead.
+`state` seeds the store on the first render. A store passed to `<render-spec>` overrides that seed. Once the renderer has created its own store, replacing the spec leaves the store intact. To change `/phase` after mount, [supply a store](/docs/angular/render/guides/state-store) and call `store.set('/phase', 'Resolved')`.
 
-| Expression | What the view gets |
+| Expression | What the component receives |
 | --- | --- |
-| `{ "$state": "/arrival" }` | The current value at the JSON Pointer. |
-| `{ "$item": "name" }` | The name on a repeated item. Use `$bindItem` to get the path too. |
-| `{ "$index": true }` | The zero-based position in the array. |
-| `{ "$template": "Arrive at ${/arrival}" }` | The string `Arrive at 9:00 AM`. |
-| `{ "$cond": { "$state": "/saved" }, "$then": "Saved", "$else": "Save" }` | The label selected by the condition. |
-| `{ "$computed": "formatTime", "args": { "at": { "$state": "/arrival" } } }` | The return value of a [registered function](/docs/angular/render/guides/computed-functions) called with the resolved time. |
+| `{ "$state": "/phase" }` | The current value at the JSON Pointer. |
+| `{ "$bindState": "/phase" }` | The value and a path in `bindings` for edits through `injectRenderHost()`. |
+| `{ "$item": "name" }` | The current item’s name. Use `$bindItem` for its path too. |
+| `{ "$index": true }` | The zero-based position in a repeated list. |
+| `{ "$template": "Status: ${/phase}" }` | The string `Status: Investigating`. |
+| `{ "$computed": "duration", "args": { "ms": { "$state": "/elapsed" } } }` | The return value of a [registered function](/docs/angular/render/guides/computed-functions). |
 
 ## Conditional rendering
 
-Use `$cond` to change a value inside a view. To hide the entire stop, set `visible` on the element. For example, only show the bookstore if the traveler has opted in and has at least 30 minutes free.
+Use `$cond` to choose a prop value. Use `visible` to decide whether to mount the entire element. This warning appears only when latency reaches 500 ms. Its message changes if the service starts dropping requests.
 
-```json {4-9} title="noon.json"
+```json {4-8,10} title="warning.json"
 {
-  "type": "Stop",
-  "props": { "name": "Powell’s Books", "time": "12:00 PM" },
-  "visible": {
-    "$and": [
-      { "$state": "/includeBooks" },
-      { "$state": "/minutesFree", "gte": 30 }
-    ]
-  }
+  "type": "Text",
+  "props": {
+    "content": {
+      "$cond": { "$state": "/droppingRequests" },
+      "$then": "Requests are failing.",
+      "$else": "Responses are slow."
+    }
+  },
+  "visible": { "$state": "/p95", "gte": 500 }
 }
 ```
+
+Try this element with `{ "p95": 840, "droppingRequests": false }` in `state`. You get **Responses are slow.** Set `p95` to `220` and the warning disappears.
 
 Without a comparison the condition tests truthiness. Use one of `eq`, `neq`, `gt`, `gte`, `lt` or `lte`, and add `"not": true` to invert the test. An array requires every condition to pass. Nest `$and` and `$or` to combine groups. Omit `visible` to show the element by default.
 
 ## Repeat loops
 
-When the number of stops changes, keep one child key and move the list into `state.stops`. Put `repeat: { statePath: '/stops' }` on the `Stop` element. Its `name` can now read `{ "$item": "name" }`. See [repeat loops](/docs/angular/render/guides/repeat-loops) for editable rows and per-item visibility.
+For a variable number of rows, keep the data in `state.services` and use `{ "$item": "name" }` for each service name. Put `repeat: { statePath: '/services' }` on the row you want to repeat. See [repeat loops](/docs/angular/render/guides/repeat-loops) for editable rows.
 
 ### Named slots
 
-In stable **0.4.0**, place a heading in `Day` using the `title` prop and render the stops through `childKeys`. With **0.5.0-rc.6** and `@json-render/core` 0.24, the heading can be a separate element. Add `slots: { header: ['title'] }` alongside `children` and define `elements.title`. Declare `slotKeys` as an `input<Record<string, string[]>>({})` and loop over `slotKeys()['header'] ?? []` in the header. Use the same `<render-element>` template as for the body.
+In stable **0.4.0**, place a heading in `Card` using the `title` prop and render the child views through `childKeys`. With **0.5.0-rc.6** and `@json-render/core` 0.24, the heading can be a separate element. Add `slots: { header: ['title'] }` alongside `children` and define `elements.title`. Declare `slotKeys` as an `input<Record<string, string[]>>({})` and loop over `slotKeys()['header'] ?? []` in the header. Use the same `<render-element>` template as for the body.
 
 ## A partial spec still renders
 
-Open **Run**, choose **Nested Layout** under **Sample** and press **Play**. Pause when **Section One** appears. Drag **Playback position** forward until the second card has its text, then press **Finish**. Try **Heading + Text** or **Card + Badge** for a shorter stream.
+Open **Run**, select **Incident report** under **Sample** and press **Play**. Pause when **Investigating** appears. Drag **Playback position** back to the title, then press **Finish** to see the latency change.
 
 <DocsDemoVideo demo="ui" frontend="angular" />
 
-The simulator feeds local JSON to an incremental parser. Pass the object it has assembled so far to `<render-spec>`. A missing key contributes no view. An existing element with a missing prop can still mount, so give its inputs defaults or [wait for required fields](/docs/angular/render/guides/registry#fallbacks-and-schema-gating).
+The simulator feeds local JSON to an incremental parser. Pass the object it has assembled so far to `<render-spec>`. A component can mount before all its props arrive. Give its inputs defaults or [wait for required fields](/docs/angular/render/guides/registry#fallbacks-and-schema-gating).
 
 <ExampleCode file="spec-rendering.component.ts" region="streaming-source" title="spec-rendering.component.ts" />
 
 The example enables rendering in the app config and registers four types on the page. They use literal props, so the example starts with an empty store.
 
 <ExampleCode file="app.config.ts" />
+
+<details className="chat-starter">
+<summary>Inspect the registry, child views and optional agent</summary>
 
 <ExampleCode file="spec-rendering.component.ts" region="registry-and-store" title="spec-rendering.component.ts" />
 
@@ -167,11 +190,13 @@ The Python agent answers questions about specs. Playback works without calling i
 
 <ExampleCode file="graph.py" />
 
+</details>
+
 <CardGroup cols={2}>
-  <Card title="Choose a view" href="/docs/angular/render/guides/registry">
-    Render the same stop as a card or a row.
+  <Card title="Component registry" href="/docs/angular/render/guides/registry">
+    See what happens when a badge has no matching view.
   </Card>
   <Card title="Render children" href="/docs/angular/render/guides/element-rendering">
-    Follow a child key from the day to the stop.
+    Place child views inside your own component.
   </Card>
 </CardGroup>

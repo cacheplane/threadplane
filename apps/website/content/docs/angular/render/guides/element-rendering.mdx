@@ -1,77 +1,45 @@
 ---
 title: Element Rendering
-description: Mount a json-render spec in Angular, render child keys in order and let a traveler hide a stop with a store value.
+description: Render a deployment summary in Angular. Follow child keys, toggle visibility from state and diagnose a missing view.
 ---
 
-# Element Rendering
+# Render children in Angular
 
-Switch from **One stop** to **Two stops**. Both versions include the bookstore in the JSON. Find the line that makes it appear under Saturday.
+A deployment always shows its status. Switch to **Details** to show the commit too. The list of child keys stays the same.
 
 <ChatGuideDemo>
 
-<div data-view="morning">
+<div data-view="summary">
 
-```json {7} title="day.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
-    },
-    "noon": {
-      "type": "Stop",
-      "props": {
-        "name": "Powell’s Books",
-        "time": "12:00 PM"
-      }
-    }
-  }
-}
+```ts {5,8} title="visibility.ts"
+import { signalStateStore } from '@threadplane/angular/render';
+
+export const commit = {
+  type: 'Line',
+  visible: { $state: '/showDetail' },
+  props: { text: 'a8f21c · Fix sign-in redirect' },
+};
+export const store = signalStateStore({ showDetail: false });
 ```
 
-The map includes `noon`, but the day only asks for `morning`.
+The parent still lists `commit`. Its `visible` condition is false.
 
 </div>
 
-<div data-view="both">
+<div data-view="detail">
 
-```json {7} title="day.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
-    },
-    "noon": {
-      "type": "Stop",
-      "props": {
-        "name": "Powell’s Books",
-        "time": "12:00 PM"
-      }
-    }
-  }
-}
+```ts {5,8} title="visibility.ts"
+import { signalStateStore } from '@threadplane/angular/render';
+
+export const commit = {
+  type: 'Line',
+  visible: { $state: '/showDetail' },
+  props: { text: 'a8f21c · Fix sign-in redirect' },
+};
+export const store = signalStateStore({ showDetail: true });
 ```
 
-Adding `noon` after `morning` puts the bookstore below the garden.
+The renderer mounts `commit` after `status`.
 
 </div>
 
@@ -79,83 +47,80 @@ Adding `noon` after `morning` puts the bookstore below the garden.
 
 ## Rendering children recursively
 
-`<render-spec>` starts with the element at `spec.root`. Here that is `trip`. The [registry](/docs/angular/render/guides/registry) maps its type to `Day`, which gets the full spec and the ordered keys in `childKeys`.
+The spec starts at `release`. The [registry](/docs/angular/render/guides/registry) maps its type to `Panel`. The parent decides where its children appear.
 
-Import `RenderElementComponent` in `Day`. Loop over the keys where the stops belong in the template. Each `<render-element>` looks up one key in the same spec.
+```json {7,16} title="deployment.json"
+{
+  "root": "release",
+  "elements": {
+    "release": {
+      "type": "Panel",
+      "props": { "title": "Deploy #482" },
+      "children": ["status", "commit"]
+    },
+    "status": {
+      "type": "Line",
+      "props": { "text": "Production · Live" }
+    },
+    "commit": {
+      "type": "Line",
+      "props": { "text": "a8f21c · Fix sign-in redirect" },
+      "visible": {
+        "$state": "/showDetail"
+      }
+    }
+  }
+}
+```
 
-```ts {9-10,15-16,28,32} title="itinerary.ts"
-import { Component, input } from '@angular/core'
-import type { Spec } from '@json-render/core'
-import { defineAngularRegistry, RenderElementComponent,
-  RenderSpecComponent } from '@threadplane/angular/render'
+Angular gives `Panel` the child keys and the complete spec. Import `RenderElementComponent` and loop over `childKeys()` where you want the children to appear.
+
+```ts {8-10} title="panel.ts"
+import { Component, input } from '@angular/core';
+import type { Spec } from '@json-render/core';
+import { RenderElementComponent } from '@threadplane/angular/render';
 
 @Component({
   imports: [RenderElementComponent],
-  template: `<h2>{{ title() }}</h2>
+  template: `<strong>{{ title() }}</strong>
     @for (key of childKeys(); track key) {
       <render-element [elementKey]="key" [spec]="spec()" />
     }`,
 })
-class Day {
-  readonly title = input('')
-  readonly childKeys = input<string[]>([])
-  readonly spec = input.required<Spec>()
-}
-
-@Component({ template: `<p>{{ time() }} {{ name() }}</p>` })
-class Stop {
-  readonly name = input('')
-  readonly time = input('')
-}
-
-@Component({
-  selector: 'app-itinerary',
-  imports: [RenderSpecComponent],
-  template: `<render-spec [spec]="trip()" [registry]="registry" />`,
-})
-export class Itinerary {
-  readonly trip = input.required<Spec>()
-  readonly registry = defineAngularRegistry({ Day, Stop })
+export class Panel {
+  readonly title = input('');
+  readonly childKeys = input<string[]>([]);
+  readonly spec = input.required<Spec>();
 }
 ```
-
-Pass either JSON object to `<app-itinerary [trip]="saturday" />`. Reverse the keys in `children` to put the bookstore first. Remove the loop and only the heading remains. `Stop` can stay a leaf because it only displays values.
 
 ## Driving visibility from the store
 
-Let a traveler hide the bookstore without editing the itinerary. Keep both keys in `children` and use this definition for `elements.noon`.
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/angular-examples.ts" download="angular-examples.ts">angular-examples.ts</a> beside `app.ts`. The spec lists `status` before `commit`.
 
-```json {4} title="noon.json"
-{
-  "type": "Stop",
-  "props": { "name": "Powell’s Books", "time": "12:00 PM" },
-  "visible": { "$state": "/showDetail" }
-}
-```
-
-Pass a [signal store](/docs/angular/render/guides/state-store) to the renderer and write to that same store from a checkbox. This wrapper takes the spec and registry as inputs.
-
-```ts {8-11,16} title="trip-preview.ts"
-import { Component, input } from '@angular/core'
-import type { Spec } from '@json-render/core'
-import { type AngularRegistry, RenderSpecComponent,
-  signalStateStore } from '@threadplane/angular/render'
+```ts {10-12} title="app.ts"
+import { Component } from '@angular/core';
+import { RenderSpecComponent, signalStateStore } from '@threadplane/angular/render';
+import { deployment } from './examples';
+import { registry } from './angular-examples';
 
 @Component({
+  selector: 'app-root',
   imports: [RenderSpecComponent],
-  template: `<label><input #detail type="checkbox"
-    [checked]="store.get('/showDetail') === true"
-    (change)="store.set('/showDetail', detail.checked)" /> Include bookstore</label>
-    <render-spec [spec]="trip()" [registry]="registry()" [store]="store" />`,
+  template: `
+    <render-spec [spec]="spec" [registry]="registry"
+      [store]="store" />
+    <button type="button" (click)="store.set('/showDetail', true)">Show details</button>
+  `,
 })
-export class TripPreview {
-  readonly trip = input.required<Spec>()
-  readonly registry = input.required<AngularRegistry>()
-  readonly store = signalStateStore({ showDetail: false })
+export class App {
+  readonly spec = deployment;
+  readonly registry = registry;
+  readonly store = signalStateStore({ showDetail: false });
 }
 ```
 
-Unchecking the box removes the whole conditional subtree. Keep any edits that should survive a second visit in the store. Local component state goes away with the view.
+Change the write to `false` to hide the commit. Hiding a subtree discards its local component state. Keep edits that need to survive in the [store](/docs/angular/render/guides/state-store).
 
 ## Resolution order
 
@@ -170,7 +135,7 @@ Unchecking the box removes the whole conditional subtree. Keep any edits that sh
 
 ### The internal store
 
-The internal store starts from the available `spec.state` or an empty object. Sending another spec to the same renderer does not seed that store again. When the traveler switches trips, supply the store for the selected trip or mount a fresh renderer.
+The internal store starts from the available `spec.state` or an empty object. Sending another spec to the same renderer does not seed that store again. To start over for a different deployment, supply a new store or mount a fresh renderer.
 
 ### The render context
 
@@ -183,6 +148,9 @@ Pass `[loading]` while streaming and listen on `(events)` for [lifecycle and int
 Open **Run**, choose **Visibility** under **Sample** and press **Finish**. Clear **Show Detail**. The first line stays in place and the conditional line disappears. Compare the unchanged JSON with the checkbox handler.
 
 <ExampleCode file="element-rendering.component.ts" region="visibility-toggle" title="element-rendering.component.ts" />
+
+<details className="chat-starter">
+<summary>Inspect the parent, registry and child loop</summary>
 
 The example registers `Heading`, `Card` and `Text` and starts with `showDetail` set to `true`. The config leaves those choices to the page.
 
@@ -198,11 +166,13 @@ Choose **Parent + Children** to follow two sibling keys. Then try **Deep Nesting
 
 <ExampleCode file="element-rendering.component.ts" region="child-recursion" title="element-rendering.component.ts" />
 
+</details>
+
 <CardGroup cols={2}>
-  <Card title="Update a stop" href="/docs/angular/render/guides/state-store">
-    Change a destination without replacing the spec.
+  <Card title="Edit a profile" href="/docs/angular/render/guides/state-store">
+    Bind an input and a label to one path.
   </Card>
   <Card title="Repeat a row" href="/docs/angular/render/guides/repeat-loops">
-    Build the itinerary from an array of stops.
+    Build a review queue from an array.
   </Card>
 </CardGroup>

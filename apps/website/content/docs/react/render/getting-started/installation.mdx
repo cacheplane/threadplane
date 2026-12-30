@@ -1,119 +1,133 @@
 ---
 title: Installation
-description: Install Threadplane 0.4.0 for React, check the json-render core version and render a heading before connecting an agent.
+description: Install Threadplane for React, verify the json-render packages and render a stock indicator with one component.
 ---
 
 # Install json-render for React
 
-Start with a TypeScript app using React and React DOM `^19.2.4`. Import `@threadplane/react/render` from the React package. You can render a spec locally without installing an agent adapter.
+The renderer ships with `@threadplane/react`. Import it from `@threadplane/react/render` in a TypeScript app with React and React DOM `^19.2.4`.
 
 ```sh title="Install · React"
 npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
 ```
 
-```sh title="Check the installed versions"
+The React package includes `@json-render/core`. If your code imports it directly, add `@json-render/core@0.16.0` to your dependencies too. You can render a spec without a backend or an agent adapter.
+
+## Which versions should I see?
+
+Run this from the directory that contains your app’s `package.json`.
+
+```sh title="Check installed versions"
 npm ls @threadplane/react @threadplane/core @threadplane/content @json-render/core
 ```
 
-Look for `0.4.0` on the Threadplane packages and `0.16.0` on `@json-render/core`. The React package includes that dependency. If you import its helpers directly, also run `npm install --save-exact @json-render/core@0.16.0`.
-
-<details className="chat-starter">
-<summary>Which versions go together?</summary>
-
 | Threadplane client packages | `@json-render/core` | Use for |
 | --- | --- | --- |
-| `0.4.0` | `0.16.0` | The stable renderer and this quickstart |
+| `0.4.0` | `0.16.0` | The renderer in this guide |
 | `0.5.0-rc.6` | `0.24.0` | The [Answer UI walkthrough](/docs/react/render/guides/answer-ui#install-the-matching-packages) |
 
-Keep `react` and `react-dom` on matching versions. The React package requires matching Threadplane core and content peers. The A2UI package is optional for this renderer.
+<details className="chat-starter">
+<summary>Check React peer dependencies</summary>
 
-If npm reports `ERESOLVE`, check for a direct pin from a different release. Update the client packages and core together, then check your lockfile.
+Keep `react` and `react-dom` on matching versions. `@threadplane/react` requires matching versions of `@threadplane/core` and `@threadplane/content`.
 
 </details>
 
-## Render a heading
+## How do I know the renderer is working?
 
-Select **Seattle**. The heading below comes from a single prop, `title`. The preview adds the artwork.
+Register one component and give it one Boolean prop. Switch to **Sold out** to see the change you will make locally.
 
 <ChatGuideDemo>
 
-<div data-view="portland">
+<div data-view="available">
 
-```json {5-6} title="heading.json"
+```json {6} title="stock.json"
 {
-  "root": "trip",
+  "root": "item",
   "elements": {
-    "trip": {
-      "type": "Heading",
-      "props": { "title": "Portland" }
+    "item": {
+      "type": "Stock",
+      "props": { "available": true }
     }
   }
 }
 ```
 
-`trip` identifies this heading. `Heading` is the key in the registry.
+`Stock` receives `true` and displays **In stock**.
 
 </div>
 
-<div data-view="seattle">
+<div data-view="sold">
 
-```json {5-6} title="heading.json"
+```json {6} title="stock.json"
 {
-  "root": "trip",
+  "root": "item",
   "elements": {
-    "trip": {
-      "type": "Heading",
-      "props": { "title": "Seattle" }
+    "item": {
+      "type": "Stock",
+      "props": { "available": false }
     }
   }
 }
 ```
 
-Change `title` to `Seattle`. The registry stays the same.
+Only `available` changed. The component chooses the text and color.
 
 </div>
 
 </ChatGuideDemo>
 
-In a Vite app, replace `src/App.tsx`.
+In a Vite app, replace `src/App.tsx` with <a href="/quickstart/render/react-stock.tsx" download="App.tsx">App.tsx</a>. The registry maps the type `Stock` to a React view. `RenderSpec` passes the value to that view in `props`.
 
-```tsx {6,11-14} title="src/App.tsx"
+```tsx {8-10,18,23} title="src/App.tsx"
 'use client';
 
-import { RenderSpec, type ReactRenderRegistry } from '@threadplane/react/render';
+import {
+  RenderSpec, type ReactRenderRegistry, type RenderSpecData,
+} from '@threadplane/react/render';
 
 const registry: ReactRenderRegistry = {
-  Heading: ({ props }) => <h2>{String(props['title'])}</h2>,
+  Stock: ({ props }) => (
+    <strong style={{ color: props['available'] ? '#11634e' : '#963c1e' }}>
+      {props['available'] ? 'In stock' : 'Sold out'}
+    </strong>
+  ),
 };
 
-export default function App() {
-  return (
-    <RenderSpec registry={registry} spec={{
-      root: 'trip',
-      elements: { trip: { type: 'Heading', props: { title: 'Portland' } } },
-    }} />
-  );
+const stock: RenderSpecData = {
+  root: 'item',
+  elements: {
+    item: { type: 'Stock', props: { available: true } },
+  },
+};
+
+export default function App({ spec = stock }: { spec?: RenderSpecData }) {
+  return <RenderSpec spec={spec} registry={registry} />;
 }
 ```
 
-Run `npm run dev`. Inspect the heading in your browser. You should see `<h2>Portland</h2>`. Edit the title in the spec and save. The same heading should now read **Seattle**.
+```sh title="Start Vite"
+npm run dev
+```
 
-## Why is the page blank?
+Look for **In stock**. Change `available: true` to `available: false` in `App.tsx` and save. If the text changes to **Sold out**, Threadplane found the registered component and passed it the new value.
 
-| Symptom | Check |
+## What if it fails?
+
+| Symptom | What to check |
 | --- | --- |
-| Cannot resolve the import | Run `npm ls @threadplane/react` from the app that builds the page. |
-| No heading in the DOM | Match `root` to `elements.trip` and `type` to the registry key `Heading`. Both are case-sensitive. |
-| Heading with no text | Read `title` from the view’s `props` object. |
-| Plain text instead of the illustrated card | The registered component owns its markup and styles. |
+| `ERESOLVE` during install | Compare the versions in `package.json` with the table above. Keep the Threadplane packages on the same release. |
+| Cannot resolve the import | Run `npm ls @threadplane/react` in the app directory. Install the package without the `/render` suffix. |
+| Blank page | Match `root` to `elements.item` and `type` to `Stock`. Both lookups are case-sensitive. |
+| Always shows **In stock** | Use the Boolean `false`. The string `"false"` is truthy in JavaScript. |
 
-In a React Server Components app, keep the registry and `RenderSpec` inside a client component. Pass the JSON across the boundary and register the functions on the client.
+Using React Server Components? Keep the registry and `RenderSpec` together in a client component. Pass the JSON across the server boundary and register the functions on the client.
 
 <CardGroup cols={2}>
-  <Card title="Build a day in Portland" href="/docs/react/render/getting-started/quickstart">
-    Nest two stops under the heading.
+  <Card title="Quickstart" href="/docs/react/render/getting-started/quickstart">
+    Render two components and handle a button press.
   </Card>
-  <Card title="Component registry" href="/docs/react/render/guides/registry">
-    See what happens when a type or prop is missing.
+  <Card title="How json-render works" href="/docs/react/render/concepts/how-it-works">
+    Follow a prop from the state store to a chart.
   </Card>
 </CardGroup>

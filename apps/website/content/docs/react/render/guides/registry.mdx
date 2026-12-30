@@ -1,57 +1,78 @@
 ---
 title: Component Registry
-description: Map a json-render type to two React layouts and choose what to show for an unknown type or a missing prop.
+description: Map a json-render type to a React component, diagnose a missing view and wait for required props before rendering.
 ---
 
 # How do I register a React component?
 
-Show the same stop on a trip page and in a sidebar. Switch from **Card** to **Compact** and watch what happens to the time and place when you change the component registered for `Stop`.
+Your agent returns a pull request with a `Badge`. What happens if your app has no component for it? Switch between **Badge**, **Missing** and **Text**. The JSON stays the same.
 
 <ChatGuideDemo>
 
-<div data-view="card">
+<div data-view="registered">
 
-```tsx {6-11,14} title="stop-card.tsx"
-import type {
-  ReactRenderRegistry, RenderViewProps,
-} from '@threadplane/react/render'
+```tsx {4} title="Review.tsx"
+import { RenderSpec } from '@threadplane/react/render';
+import { Card, Text, Badge } from './react-cards';
+import { review } from './cards';
+const registry = { Card, Text, Badge };
 
-function StopCard({ props }: RenderViewProps) {
+export function Review() {
   return (
-    <article>
-      <small>{String(props['time'] ?? '')}</small>
-      <h3>{String(props['name'] ?? '')}</h3>
-    </article>
-  )
+    <RenderSpec
+      spec={review}
+      registry={registry}
+    />
+  );
 }
-
-export const registry: ReactRenderRegistry = { Stop: StopCard }
 ```
 
-The card puts the time above the heading. The view also supplies the illustration in the preview.
+The registry maps `Badge` to the component that draws the green pill.
 
 </div>
 
-<div data-view="compact">
+<div data-view="missing">
 
-```tsx {7-10,14} title="stop-row.tsx"
-import type {
-  ReactRenderRegistry, RenderViewProps,
-} from '@threadplane/react/render'
+```tsx {4} title="Review.tsx"
+import { RenderSpec } from '@threadplane/react/render';
+import { Card, Text } from './react-cards';
+import { review } from './cards';
+const registry = { Card, Text };
 
-function StopRow({ props }: RenderViewProps) {
+export function Review() {
   return (
-    <p>
-      <strong>{String(props['time'] ?? '')}</strong>
-      {' '}{String(props['name'] ?? '')}
-    </p>
-  )
+    <RenderSpec
+      spec={review}
+      registry={registry}
+    />
+  );
 }
-
-export const registry: ReactRenderRegistry = { Stop: StopRow }
 ```
 
-The row fits both fields on one line. Keep the registry key `Stop` so saved trips can use either view.
+Without a match for `Badge`, the title and test results still render.
+
+</div>
+
+<div data-view="plain">
+
+```tsx {4,11} title="Review.tsx"
+import { RenderSpec } from '@threadplane/react/render';
+import { Card, Text, PlainBadge } from './react-cards';
+import { review } from './cards';
+const registry = { Card, Text };
+
+export function Review() {
+  return (
+    <RenderSpec
+      spec={review}
+      registry={registry}
+      fallback={PlainBadge}
+    />
+  );
+}
+```
+
+Pass `PlainBadge` as the tree’s fallback. It displays an unknown element only when it has a string `label`.
 
 </div>
 
@@ -59,24 +80,40 @@ The row fits both fields on one line. Keep the registry key `Stop` so saved trip
 
 ## What does my component receive?
 
-Pass either registry to `<RenderSpec spec={trip} registry={registry} />`. Both versions render this same JSON.
+The card lists `status` as its second child. That key identifies one element. Its `type`, `Badge`, is the name to register.
 
-```json {5} title="morning.json"
+```json {7,13-16} title="review.json"
 {
-  "root": "morning",
+  "root": "review",
   "elements": {
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
+    "review": {
+      "type": "Card",
+      "props": { "title": "Keyboard shortcuts" },
+      "children": ["checks", "status"]
+    },
+    "checks": {
+      "type": "Text",
+      "props": { "content": "PR #184 · 12 checks passed" }
+    },
+    "status": {
+      "type": "Badge",
+      "props": { "label": "Ready for review" }
     }
   }
 }
 ```
 
-`RenderSpec` looks up `morning` in `elements` and `Stop` in the registry. The view gets `elementKey="morning"`. Read `props['name']` and `props['time']` inside the view. React groups the resolved values under `props` alongside these other fields on `RenderViewProps`.
+`RenderSpec` passes `elementKey="status"` to the view. Read the resolved label from `props` on `RenderViewProps`.
+
+```tsx {4} title="badge.tsx"
+import type { RenderViewProps } from '@threadplane/react/render';
+
+export function Badge({ props }: RenderViewProps) {
+  return <span className="report-badge">{String(props['label'] ?? '')}</span>;
+}
+```
+
+Save <a href="/quickstart/render/cards.ts" download="cards.ts">cards.ts</a> and <a href="/quickstart/render/react-cards.tsx" download="react-cards.tsx">react-cards.tsx</a> next to `Review.tsx` to use the example above. The second file includes all four components. Add [cards.css](/quickstart/render/cards.css) to your global styles for the same layout.
 
 | Field | Use it to |
 | --- | --- |
@@ -87,51 +124,49 @@ Pass either registry to `<RenderSpec spec={trip} registry={registry} />`. Both v
 
 ## Do I need a predicate for every component?
 
-A plain component waits when a prop resolves to `undefined`. Try changing the time to `{ "$state": "/arrival" }` and leave `arrival` out of state. You’ll see `RenderPendingFallback` until the path resolves. An empty string counts as a value. A prop omitted entirely never enters the check.
+A component waits if a prop resolves to `undefined`. Try `label: { "$state": "/phase" }` without a value at `/phase`. You get `RenderPendingFallback` until the path resolves. An empty string counts as a value. A prop omitted entirely never enters the check.
 
-If you need a nonblank arrival time, give `Stop` a synchronous `isReady` predicate. The button below fills in the time.
+Use a synchronous `isReady` predicate when you need a nonblank label. Here the pending view stays in place until you press **Finish checks**.
 
-```tsx {10-12,24,33-34} title="schedule.tsx"
-'use client'
+```tsx {9-12,22,31-32} title="checks.tsx"
+'use client';
 
-import { useState } from 'react'
+import { useState } from 'react';
 import { RenderSpec, type ReactRenderRegistry,
-  type RenderSpecData } from '@threadplane/react/render'
+  type RenderSpecData } from '@threadplane/react/render';
 
 const registry: ReactRenderRegistry = {
-  Stop: {
+  Badge: {
     kind: 'readiness',
-    isReady: ({ time }) =>
-      typeof time === 'string' && time.trim().length > 0,
-    fallback: () => <p>Waiting for the schedule…</p>,
-    component: ({ props }) => (
-      <p>{String(props['time'])} {String(props['name'])}</p>
-    ),
+    isReady: ({ label }) =>
+      typeof label === 'string' && label.trim().length > 0,
+    fallback: () => <span>Waiting for checks…</span>,
+    component: ({ props }) => <span>{String(props['label'])}</span>,
   },
-}
+};
 
-const trip: RenderSpecData = {
-  root: 'morning',
+const status: RenderSpecData = {
+  root: 'checks',
   elements: {
-    morning: {
-      type: 'Stop',
-      props: { name: 'Portland Japanese Garden', time: { $state: '/arrival' } },
+    checks: {
+      type: 'Badge',
+      props: { label: { $state: '/phase' } },
     },
   },
-}
+};
 
-export function Schedule() {
-  const [arrival, setArrival] = useState('')
+export function Checks() {
+  const [phase, setPhase] = useState('');
   return (
     <>
-      <RenderSpec registry={registry} spec={trip} state={{ arrival }} />
-      <button onClick={() => setArrival('9:00 AM')}>Set arrival</button>
+      <RenderSpec registry={registry} spec={status} state={{ phase }} />
+      <button onClick={() => setPhase('Passed')}>Finish checks</button>
     </>
-  )
+  );
 }
 ```
 
-The predicate replaces the default check. Include every field you need before the first mount. Clearing a value later leaves the mounted component in place. Keep the component and predicate outside `Schedule` so their identities stay stable across renders. Each [repeated row](/docs/react/render/guides/repeat-loops) waits independently.
+The predicate replaces the default check. Include every field you need before the first mount. Clearing a value later leaves the mounted component in place. Keep the component and predicate outside `Checks` so their identities stay stable across renders. Each [repeated row](/docs/react/render/guides/repeat-loops) waits independently.
 
 ### Choose a fallback
 
@@ -147,15 +182,13 @@ A pending placeholder gets current props and metadata without children or intera
 
 ## What does a missing badge look like?
 
-Open **Run**, choose **Card Layout** and press **Finish**. Change **Badge display** from **Registered** to **Omitted** and then **Fallback**. The badge disappears, then its label returns as text. Try **Mixed Components** to see the same change in two cards.
+Open **Run**, choose **Pull request** and press **Finish**. Change **Badge display** from **Registered** to **Omitted** and then **Fallback**. The badge disappears, then its label returns as text. Try **Mixed Components** to see the same change in two cards.
 
 <ExampleCode file="cockpit/render/registry/react/src/views.tsx" />
 
 **Omitted** and **Fallback** both use the registry without `Badge`. Only the latter passes `FallbackBadge` to `RenderSpec`.
 
 The local parser still accepts `Badge` in all three modes. Compare the sample with the code that checks the four type names and literal props.
-
-The choice survives seeking, resetting and switching samples. Reload to restore **Registered**.
 
 <details className="chat-starter">
 <summary>See how the example switches registries during playback</summary>
@@ -172,9 +205,9 @@ The choice survives seeking, resetting and switching samples. Reload to restore 
 
 <CardGroup cols={2}>
   <Card title="Render children" href="/docs/react/render/guides/element-rendering">
-    Follow a child key from the day to the stop.
+    Control where a container mounts its child views.
   </Card>
   <Card title="Stream a spec" href="/docs/react/render/guides/specs">
-    Pause partway through a layout and inspect the tree.
+    Inspect an incident report as its child keys resolve.
   </Card>
 </CardGroup>

@@ -1,61 +1,70 @@
 ---
 title: Quick Start
-description: Build a Portland itinerary from JSON with two React components. Add a stop, change the order and debug a missing row.
+description: Build an interactive json-render view in React. Register two components, render a list of stops and handle a selection in your app.
 ---
 
-# Render a weekend in Portland
+# Build your first interactive view in React
 
-Start with a morning at the garden. Select **Two stops** to add a bookstore at noon. Only the JSON changes.
+An agent suggests two stops for Saturday. How do you turn its JSON into buttons and get the selection back into your app?
+
+Choose **Powell’s Books**. Watch the line below the buttons, then switch to **One stop** and see which keys changed.
 
 <ChatGuideDemo>
 
-<div data-view="one">
+<div data-view="both">
 
-```json {2,7,9-12} title="saturday.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": { "time": "9:00 AM", "name": "Portland Japanese Garden" }
-    }
-  }
+```ts {5,15,18} title="plan.ts"
+function stop(time: string, name: string) {
+  return {
+    type: 'Stop',
+    props: { time, name },
+    on: { press: { action: 'choose', params: { name } } },
+  };
 }
+
+export const plan = {
+  root: 'day',
+  elements: {
+    day: {
+      type: 'Day',
+      props: { title: 'Saturday in Portland' },
+      children: ['garden', 'books'],
+    },
+    garden: stop('9:00 AM', 'Japanese Garden'),
+    books: stop('12:00 PM', 'Powell’s Books'),
+  },
+};
 ```
 
-`Day` renders the heading. Its only child, `morning`, supplies the first row.
+Both buttons emit `press`. Each one supplies its own `name` to the same `choose` handler.
 
 </div>
 
-<div data-view="both">
+<div data-view="one">
 
-```json {7,13-16} title="saturday.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": { "time": "9:00 AM", "name": "Portland Japanese Garden" }
-    },
-    "noon": {
-      "type": "Stop",
-      "props": { "time": "12:00 PM", "name": "Powell’s Books" }
-    }
-  }
+```ts {15,17} title="plan.ts"
+function stop(time: string, name: string) {
+  return {
+    type: 'Stop',
+    props: { time, name },
+    on: { press: { action: 'choose', params: { name } } },
+  };
 }
+
+export const plan = {
+  root: 'day',
+  elements: {
+    day: {
+      type: 'Day',
+      props: { title: 'Saturday in Portland' },
+      children: ['garden'],
+    },
+    garden: stop('9:00 AM', 'Japanese Garden'),
+  },
+};
 ```
 
-`noon` points to another `Stop`. Both rows use the same registered component.
+`children` now points to just `garden`. The registry and handler stay the same.
 
 </div>
 
@@ -63,99 +72,124 @@ Start with a morning at the garden. Select **Two stops** to add a bookstore at n
 
 ## Install the renderer
 
-Use a TypeScript app with React and React DOM `^19.2.4`. The itinerary runs locally. [Check the package versions](/docs/react/render/getting-started/installation) if you already have Threadplane installed.
+Start in a Vite TypeScript project with React and React DOM `^19.2.4`. You can run the entire example locally without an API key.
 
 ```sh title="Install · React"
 npm install --save-exact @threadplane/react@0.4.0 @threadplane/core@0.4.0 @threadplane/content@0.4.0
 ```
 
-## Register Day and Stop
+Already using Threadplane? [Check the installed versions](/docs/react/render/getting-started/installation) before changing them.
 
-In a Vite app, replace `src/App.tsx`. `RenderSpec` resolves each child key and passes the result to `Day` as `children`. Place it after the heading.
+## What goes in the spec?
 
-```tsx {9,13,16-17,27,37} title="src/App.tsx"
+Save the **Two stops** example above as `src/plan.ts` or download <a href="/quickstart/render/plan.ts" download="plan.ts">plan.ts</a>. The `stop` function keeps the two entries short. Its return value is plain JSON.
+
+```json {4} title="The bookstore element"
+{
+  "type": "Stop",
+  "props": { "time": "12:00 PM", "name": "Powell’s Books" },
+  "on": { "press": { "action": "choose", "params": { "name": "Powell’s Books" } } }
+}
+```
+
+`props.name` is what the button displays. `params.name` is what your handler receives. Try changing just the parameter to a record ID when your app needs to look up a stop.
+
+## How do I render the children?
+
+Replace `src/App.tsx` with <a href="/quickstart/render/react-plan.tsx" download="App.tsx">App.tsx</a>. Register a view for each `type` in the spec. `RenderSpec` resolves the child keys in order and passes the resulting React elements to `Day` as `children`.
+
+`Stop` renders a button. Its `onClick` calls `emit?.('press')`, and Threadplane looks up `on.press` on that element.
+
+```tsx {15,19,27-29,34} title="src/App.tsx"
 'use client';
 
+import { useState } from 'react';
 import {
   RenderSpec,
   type ReactRenderRegistry,
   type RenderSpecData,
 } from '@threadplane/react/render';
+import { plan } from './plan';
 
 const registry: ReactRenderRegistry = {
   Day: ({ props, children }) => (
-    <article>
+    <>
       <h2>{String(props['title'])}</h2>
       {children}
+    </>
+  ),
+  Stop: ({ props, emit }) => (
+    <button type="button" onClick={() => emit?.('press')}>
+      <time>{String(props['time'])}</time> {String(props['name'])}
+    </button>
+  ),
+};
+
+export default function App({ spec = plan }: { spec?: RenderSpecData }) {
+  const [choice, setChoice] = useState('Choose a stop');
+  const handlers = {
+    choose: ({ name }: Record<string, unknown>) =>
+      setChoice('Selected · ' + String(name)),
+  };
+
+  return (
+    <article className="day-plan">
+      <RenderSpec spec={spec} registry={registry} handlers={handlers} />
+      <output>{choice}</output>
     </article>
-  ),
-  Stop: ({ props }) => (
-    <p><time>{String(props['time'])}</time> {String(props['name'])}</p>
-  ),
-};
-
-const trip: RenderSpecData = {
-  root: 'trip',
-  elements: {
-    trip: {
-      type: 'Day',
-      props: { title: 'Saturday in Portland' },
-      children: ['morning'],
-    },
-    morning: {
-      type: 'Stop',
-      props: { time: '9:00 AM', name: 'Portland Japanese Garden' },
-    },
-  },
-};
-
-export default function App() {
-  return <RenderSpec spec={trip} registry={registry} />;
+  );
 }
 ```
 
-Run `npm run dev`. Look for **Saturday in Portland** and a single 9:00 AM row. The example uses your app’s typography. The preview adds an illustration and card styles.
+The `choose` handler receives the resolved parameters and calls `setChoice`. React updates the `<output>` below the list.
 
-## Add the bookstore
+<details className="chat-starter">
+<summary>Use the preview’s styles and illustration</summary>
 
-Replace the value of `trip` with the JSON under **Two stops** above. The two edits go together.
+Add the [card styles](/quickstart/render/plan.css) to `src/index.css` and save the <a href="/quickstart/portland-garden.svg" download="portland-garden.svg">garden illustration</a> in `public/`. Remove the default Vite starter styles if they center the page or override the buttons. The components work without either file.
 
-```diff title="Itinerary changes"
-- children: ['morning'],
-+ children: ['morning', 'noon'],
+</details>
+
+## Run it locally
+
+```sh title="Start Vite"
+npm run dev
 ```
 
-```diff title="Inside elements, next to morning"
-+ noon: {
-+   type: 'Stop',
-+   props: { time: '12:00 PM', name: 'Powell’s Books' },
-+ },
+Choose **Japanese Garden**, then **Powell’s Books**. The output should read **Selected · Powell’s Books**. The selection lives in React state. Reloading clears it.
+
+Try reversing `children` to `['books', 'garden']` in `plan.ts`. The bookstore moves to the top even though its time is later. The [parent component](/docs/react/render/guides/element-rendering) follows the keys in the order you supply.
+
+## What changes when I connect an agent?
+
+Replace the local `plan` with a validated spec from the agent. Keep the components and handler in your app. Give the model the names and props it can use.
+
+```text title="Try this prompt"
+Return only a json-render spec for two stops in Portland.
+Use root "day" and an elements map. The Day element takes a
+title and an ordered list of child keys in children.
+Each child is a Stop with time and name in props.
+Bind on.press to the action "choose" with the stop name in params.name.
 ```
 
-Reverse the keys in `children`. The bookstore moves above the garden even though the times stay the same. Change the markup in `Stop` and both rows update.
+Check that every child exists, the props have the expected types and the only requested action is `choose`. For a complete agent integration, see the [AG-UI dashboard](/docs/react/ag-ui/guides/json-render).
 
-## Why is a row missing?
+## Why is a stop missing?
 
-| What you see | What to check |
+| Symptom | What to check |
 | --- | --- |
-| No heading | Does `root` point to `trip`? Is `Day` registered with the same capitalization? |
-| Only the heading | Did `Day` include `{children}` in its JSX? |
-| Only the garden | Check the spelling of `noon` in both `children` and `elements`. |
-| A missing name | Check that the spec sends `name` and the view reads `props['name']`. |
+| No heading | Does `root` match the key `day`? Is `Day` registered with a capital D? |
+| A heading without buttons | Does the `Day` view return `{children}` after the heading? |
+| One stop is missing | Does its key appear in both `children` and `elements`? |
+| A click does nothing | Check that the button emits `press` and `on.press.action` matches `handlers.choose`. |
 
-For a type you haven’t registered, pass a [fallback component](/docs/react/render/guides/registry) to `RenderSpec`. It receives the missing element’s key.
-
-## Try a streamed spec
-
-Explore the [json-render component gallery](/docs/galleries/json-render) for more layouts. Each view has a spec you can inspect.
-
-Open [Specs and elements](/docs/react/render/guides/specs) and choose **Run**. Pause the example before the last child arrives, then finish it. Compare the keys in the JSON with the views on screen.
+Explore the [json-render component gallery](/docs/galleries/json-render) to see more specs alongside the views they render.
 
 <CardGroup cols={2}>
-  <Card title="Repeat a stop" href="/docs/react/render/guides/repeat-loops">
-    Give the renderer an array of stops and one row template.
+  <Card title="How json-render works" href="/docs/react/render/concepts/how-it-works">
+    Update a chart without asking for a new spec.
   </Card>
-  <Card title="Save a stop" href="/docs/react/render/guides/events">
-    Connect a button to a handler in your application.
+  <Card title="Events and handlers" href="/docs/react/render/guides/events">
+    Pass parameters and handle an asynchronous action.
   </Card>
 </CardGroup>

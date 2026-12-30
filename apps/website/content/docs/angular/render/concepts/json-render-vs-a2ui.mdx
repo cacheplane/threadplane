@@ -1,121 +1,159 @@
 ---
 title: json-render vs A2UI
-description: Compare a native Angular itinerary component with an A2UI 1.0 surface. Follow a change of time from the agent to the screen.
+description: Compare a registered Angular component with an A2UI 1.0 slider. Edit the same value in both and see where each change goes.
 ---
 
 # json-render vs A2UI in Angular
 
-Switch between **json-render** and **A2UI**. Both show the same stop. Which message lets your Angular component decide how to display the time?
+Use **json-render** to let the agent pick a component you’ve registered. Use **A2UI** to send the same interface to clients that share a catalog.
+
+Drag **Volume**, then select **Set to 25**. Switch renderers and try it again. Each example starts at 60.
 
 <ChatGuideDemo>
 
 <div data-view="spec">
 
-```json {5,7-8} title="json-render · One stop"
+```json {5,7} title="volume.json"
 {
-  "root": "morning",
+  "root": "volume",
   "elements": {
-    "morning": {
-      "type": "Stop",
+    "volume": {
+      "type": "Volume",
       "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
+        "value": { "$bindState": "/volume" }
       }
     }
   }
 }
 ```
 
-Your app registers a `Stop` component. It gets the name and time separately, so you can change the layout without changing the agent.
+Your Angular component defines the label, range and step. `$bindState` gives it the current value and a path to write to.
 
 </div>
 
 <div data-view="surface">
 
-```json {4,8-9} title="A2UI 1.0 · One surface"
+```json {6,9,13} title="createSurface.json"
 {
   "version": "1.0",
   "createSurface": {
-    "surfaceId": "trip",
+    "surfaceId": "player",
     "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
-    "components": [
-      {
-        "id": "root",
-        "component": "Text",
-        "text": "9:00 AM · Portland Japanese Garden"
-      }
-    ]
+    "dataModel": { "volume": 60 },
+    "components": [{
+      "id": "root",
+      "component": "Slider",
+      "label": "Volume",
+      "max": 100,
+      "steps": 100,
+      "value": { "@path": "/volume" }
+    }]
   }
 }
 ```
 
-The agent puts the time and name in one `Text` component. Any client that supports the Basic 1.0 catalog can show this stop.
+The agent supplies the label, range and steps. The Basic catalog’s `Slider` reads and writes `/volume` on the `player` surface.
 
 </div>
 
 </ChatGuideDemo>
 
-## Move the visit to 10 AM
+## Which should I use?
 
-Both formats support live updates. The difference is who decides how to apply the change.
+| Your goal | Start with | What the agent needs to know |
+| --- | --- | --- |
+| Reuse your design system’s volume control | [json-render](/docs/angular/render/guides/registry) | The registered type and its props |
+| Send the same settings form to web and mobile | [A2UI](/docs/angular/a2ui/guides/message-protocol) | A catalog and protocol version both clients support |
+| Share the volume with an existing player in your app | [json-render](/docs/angular/render/guides/state-store) | The path your app exposes for volume |
+| Update one of several open forms | [A2UI](/docs/angular/a2ui/guides/data-model) | The surface ID and the path within that surface |
+
+Both can use your design system. With A2UI, you can [override the Basic slider](/docs/angular/chat/a2ui/catalog) and keep the same message. If you add a new component type, each client needs a catalog that includes it.
+
+## Who handles the edits?
 
 ### json-render
 
-Replace the literal time in `morning.props` with a reference to your [state store](/docs/angular/render/guides/state-store).
+Angular sets the `value` and `bindings` inputs. The component calls `injectRenderHost()` to write the number back to the store. You can reuse `Volume` with any numeric path.
 
-```json {3} title="morning.props"
-{
-  "name": "Portland Japanese Garden",
-  "time": { "$state": "/visitTime" }
+```ts {12-13,15-17} title="volume-control.ts"
+import { Component, input } from '@angular/core';
+import { defineAngularRegistry, injectRenderHost } from '@threadplane/angular/render';
+
+@Component({
+  template: `<label>Volume
+    <input #slider type="range" min="0" max="100" [value]="value()"
+      (input)="write(slider.valueAsNumber)" />
+  </label>`,
+})
+class Volume {
+  readonly value = input(0);
+  readonly bindings = input<Record<string, string>>({});
+  private readonly host = injectRenderHost();
+
+  write(value: number) {
+    const path = this.bindings()['value'];
+    if (path) this.host.set(path, value);
+  }
 }
+
+export const registry = defineAngularRegistry({ Volume });
 ```
 
-Create `signalStateStore({ visitTime: '9:00 AM' })` and pass the result to `[store]` on `<render-spec>`.
-When the traveler reschedules, call `store.set('/visitTime', '10:00 AM')`. Every view reading that path updates. Your app decides which agent responses can write to the store.
+Create `readonly store = signalStateStore({ volume: 60 })` on the parent component. Bind it to `[store]` on `<render-spec>`. The **Set to 25** button calls `store.set('/volume', 25)`. The slider and the readout both follow the new value.
 
 ### A2UI
 
-To replace the entire label, send an `updateComponents` message for `trip` with the same component ID, `root`. For frequent edits, bind the label to the surface data model instead.
+Bind the runtime to `<a2ui-surface [runtime]="runtime" surfaceId="player" />`. The catalog handles the input event. Read the new value from `runtime.model('player')?.['volume']`.
 
-1. In `createSurface`, add `"dataModel": { "visit": "9:00 AM · Portland Japanese Garden" }` alongside `components`.
-2. Replace the literal `text` value with `{ "@path": "/visit" }`.
-3. Send this second message to the same runtime.
+The **Set to 25** button calls `runtime.apply(quieter)` with the message below. An agent can send the same update without sending the slider again.
 
-```json {4-6} title="Update the visit"
+```json {4-6} title="updateDataModel.json"
 {
   "version": "1.0",
   "updateDataModel": {
-    "surfaceId": "trip",
-    "path": "/visit",
-    "value": "10:00 AM · Portland Japanese Garden"
+    "surfaceId": "player",
+    "path": "/volume",
+    "value": 25
   }
 }
 ```
 
-The runtime uses `surfaceId` to find the trip. The binding updates `Text` without resending the component. A second itinerary with its own surface ID keeps its original time.
+A second surface named `headphones` can also have a `/volume` path. This message only changes `player`.
 
-## Who handles the edits?
+## Run both examples in Angular
 
-| Task | json-render | A2UI |
-| --- | --- | --- |
-| Choose the available views | Register the Angular components your app supports. | Agree on a catalog. Use Basic for common controls or publish a custom catalog for a shared `Stop`. |
-| Handle **Save trip** | The view calls `emit`. Its `on` binding selects a handler in your app. | A button can send an action with the surface ID, source component, event name and current context. |
-| Validate a change | Check the spec and props before rendering. Check the arguments before running a handler. | Validate each incoming message. Apply `@checks` to fields and the submit button. Validate the action again on the server. |
-| Wait for missing data | Use a fallback while a required prop is unresolved. | A child can arrive after its parent. The renderer leaves pending children out of the layout. |
+Open **Run** to compare the controls without an agent. To use the same components in your app, [install the matching `0.5.0-rc.6` packages](/docs/angular/a2ui/getting-started/quickstart). The stable `0.4.0` packages use [different imports for standalone A2UI 1.0](/docs/shared/a2ui/reference/sdk-0-4-0).
+
+Save <a href="/quickstart/render/volume.ts" download="volume.ts">volume.ts</a> and <a href="/quickstart/render/angular-volume.ts" download="angular-volume.ts">angular-volume.ts</a> in the same directory. Import both controls into your standalone component.
+
+```ts title="app.ts"
+import { Component } from '@angular/core';
+import { VolumeSpec, VolumeSurface } from './angular-volume';
+
+@Component({
+  selector: 'app-root',
+  imports: [VolumeSpec, VolumeSurface],
+  template: `<app-volume-spec /><app-volume-surface />`,
+})
+export class App {}
+```
+
+Change `steps` in `volume.ts` from `100` to `20`. Press the right arrow once on each slider. A2UI divides the range into 20 intervals, so it jumps from 60 to 65. The json-render example moves to 61. To match the A2UI slider, add `step="5"` to the native input in `Volume`.
 
 ## How does chat tell the difference?
 
-For [generative UI in chat](/docs/angular/chat/guides/generative-ui), bind both renderers on the same component.
+Bind `[views]` and `[a2ui]` on the same `<chat>`. Use `views({ Volume })` for the chat view map.
 
-```html title="Conversation template"
-<chat [agent]="agent" [views]="registry" [a2ui]="renderer" />
-```
+- **json-render** starts with a JSON object. Chat looks for a root element with a type it can render.
+- **A2UI** starts with `---a2ui_JSON---`. Send one complete JSON message per line after the marker.
 
-- A leading `{` selects json-render. Use `views({ Stop: StopComponent })` for `[views]`. Outside chat, `<render-spec>` takes a [registry](/docs/angular/render/guides/registry) from `defineAngularRegistry()`. Convert an existing view map with `toRenderRegistry()`.
-- The marker `---a2ui_JSON---` selects [A2UI](/docs/angular/chat/a2ui/overview). Bind `a2uiRenderer()` to `[a2ui]` for the Basic catalog. Without that binding the message appears as source text.
+Dragging the slider only changes local state. To save a preference, add an explicit [json-render handler](/docs/angular/render/guides/events) or [A2UI action](/docs/angular/chat/a2ui/overview). Check the value and the user’s permissions on the server before saving.
 
-The previews show formatted JSON. In chat, send each [A2UI message](/docs/angular/a2ui/guides/message-protocol) on one line after the marker. If the client does not support the catalog, send a Markdown summary.
-
-**Version check.** For A2UI 1.0 in chat, these examples use the **0.5.0-rc.6** prerelease. Stable **0.4.0** supports Basic 1.0 in standalone views through the [`/v1` imports](/docs/shared/a2ui/reference/sdk-0-4-0). Its chat renderer uses earlier A2UI formats.
-
-Try the [json-render quickstart](/docs/angular/render/getting-started/quickstart) to register your own view or the [A2UI quickstart](/docs/angular/a2ui/getting-started/quickstart) to send a form action. For a longer comparison, see [how to choose between json-render and A2UI](/blog/json-render-vs-a2ui-choosing).
+<CardGroup cols={2}>
+  <Card title="Generative UI in chat" href="/docs/angular/chat/guides/generative-ui">
+    Connect both renderers to the same Angular conversation.
+  </Card>
+  <Card title="json-render or A2UI?" href="/blog/json-render-vs-a2ui-choosing">
+    Compare the messages behind a dashboard and a button press.
+  </Card>
+</CardGroup>

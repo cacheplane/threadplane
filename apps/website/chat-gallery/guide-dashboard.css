@@ -1,0 +1,21 @@
+tp-quickstart-chat > .native.flight-preview {
+  display: grid;
+  place-items: safe center;
+  background: #f4f7fa;
+  color: #15253e;
+  font: 500 15px/1.4 var(--tplane-chat-font-family);
+  font-variant-numeric: tabular-nums;
+  padding: clamp(10px, 4.5cqi, 28px);
+  overflow: auto;
+  box-sizing: border-box;
+  color-scheme: light;
+}
+.flight-preview .flight-paper {
+  box-sizing: border-box;
+  width: min(100%, 364px);
+  padding: clamp(12px, 5cqi, 24px);
+  border: 1px solid #d5dfe8;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px -10px #162a4930;
+}

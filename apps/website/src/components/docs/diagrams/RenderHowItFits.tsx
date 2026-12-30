@@ -2,6 +2,8 @@ import { DiagramFrame } from './DiagramFrame';
 import { DiagramNode } from './DiagramNode';
 import { DiagramEdge } from './DiagramEdge';
 import { DiagramPill } from './DiagramPill';
+import { ArrowDown } from 'lucide-react';
+import './render-flow.css';
 
 const SLUG = 'render-how-it-fits';
 
@@ -10,50 +12,97 @@ export function RenderHowItFits({
 }: {
   framework?: 'angular' | 'react';
 }) {
-  const name = framework === 'angular' ? 'Angular' : 'React';
+  const angular = framework === 'angular';
   const renderer = `@threadplane/${framework}/render`;
   return (
     <DiagramFrame
-      title={`From a JSON spec to your ${name} components`}
+      title="From a spec to a live chart"
       slug={SLUG}
-      viewWidth={640}
-      viewHeight={280}
-      label={`${renderer} turns a JSON spec into ${name} components.`}
-      description={`An agent or your app produces the spec. ${renderer} looks up each type in your registry and passes resolved values to your ${name} components. Events call the handlers you register.`}
+      viewWidth={600}
+      viewHeight={306}
+      narrow={
+        <div className="render-flow">
+          <div className="render-flow-sources">
+            <span>Spec</span>
+            <b>elements.trend</b>
+            <span>Registry</span>
+            <b>BarChart</b>
+            <span>Store</span>
+            <b>/delays</b>
+          </div>
+          <ArrowDown aria-hidden="true" size={18} />
+          <div className="render-flow-runtime">
+            {angular ? 'RenderSpecComponent' : 'RenderSpec'}
+          </div>
+          <ArrowDown aria-hidden="true" size={18} />
+          <div>
+            BarChart<span>label + values</span>
+          </div>
+        </div>
+      }
+      label={`${renderer} connects the trend element to the flight data.`}
+      description={`The spec selects the trend element. The registry supplies BarChart and the store supplies the seven daily counts at /delays. The renderer passes the resolved label and values to the ${
+        angular ? 'Angular' : 'React'
+      } chart.`}
     >
       <DiagramNode
-        x={170}
-        y={16}
-        w={300}
-        h={44}
-        title="Agent or application"
-        align="middle"
-        titleStyle="sans"
-        tone="dim"
+        x={14}
+        y={14}
+        w={180}
+        h={68}
+        eyebrow="Registry"
+        title="BarChart"
+        meta={angular ? 'Angular component' : 'React view'}
       />
-      <DiagramEdge d="M320 60 V70" slug={SLUG} />
-      <DiagramPill cx={320} cy={82} w={90} label="JSON spec" />
-      <DiagramEdge d="M320 94 V104" slug={SLUG} arrow />
       <DiagramNode
-        x={170}
-        y={108}
-        w={300}
+        x={210}
+        y={14}
+        w={180}
+        h={68}
+        eyebrow="Spec"
+        title="elements.trend"
+        meta='type: "BarChart"'
+        metaStyle="mono"
+      />
+      <DiagramNode
+        x={406}
+        y={14}
+        w={180}
+        h={68}
+        eyebrow="Store"
+        title="/delays"
+        meta="Seven daily counts"
+      />
+      <DiagramEdge d="M104 82 V154 H158" slug={SLUG} arrow />
+      <DiagramEdge d="M300 82 V118" slug={SLUG} arrow />
+      <DiagramEdge d="M496 82 V154 H442" slug={SLUG} arrow />
+      <DiagramNode
+        x={162}
+        y={122}
+        w={276}
         h={64}
         title={renderer}
-        meta="registry · state store · functions · handlers"
+        meta={angular ? 'RenderSpecComponent' : 'RenderSpec'}
+        metaStyle="mono"
         tone="accent"
-      />
-      <DiagramEdge d="M320 172 V182" slug={SLUG} />
-      <DiagramPill cx={320} cy={194} w={140} label="bindings + events" />
-      <DiagramEdge d="M320 206 V216" slug={SLUG} arrow />
-      <DiagramNode
-        x={170}
-        y={220}
-        w={300}
-        h={44}
-        title={`Your ${name} components`}
         align="middle"
-        titleStyle="sans"
+      />
+      <DiagramEdge d="M300 186 V204" slug={SLUG} />
+      <DiagramPill
+        cx={300}
+        cy={216}
+        w={144}
+        label="label + values"
+        tone="neutral"
+      />
+      <DiagramEdge d="M300 228 V242" slug={SLUG} arrow />
+      <DiagramNode
+        x={162}
+        y={246}
+        w={276}
+        h={46}
+        title="BarChart"
+        align="middle"
       />
     </DiagramFrame>
   );

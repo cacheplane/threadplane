@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { REGISTRY_SAMPLES } from '../src/specs';
 
-test('installed native registry registers, omits and falls back in all three samples without rewriting source', async ({
+test('installed native registry registers, omits and falls back in all samples without rewriting source', async ({
   page,
 }, testInfo) => {
   const writes: string[] = [],
@@ -23,6 +23,7 @@ test('installed native registry registers, omits and falls back in all three sam
   for (const [sample, count] of [
     ['Basic Types', 1],
     ['Card Layout', 1],
+    ['Pull request', 1],
     ['Mixed Components', 2],
   ] as const) {
     await page

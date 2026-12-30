@@ -1,77 +1,45 @@
 ---
 title: Element Rendering
-description: Choose which child views to render, place them in a React layout and toggle a stop without rewriting the spec.
+description: Render a deployment summary in React. Follow child keys, toggle visibility from state and diagnose a missing view.
 ---
 
 # How do I hide a child element?
 
-Compare **One stop** with **Two stops**. Both versions define the bookstore. Follow `children` to see why it stays hidden in the first itinerary.
+A deployment always shows its status. Switch to **Details** to show the commit too. The list of child keys stays the same.
 
 <ChatGuideDemo>
 
-<div data-view="morning">
+<div data-view="summary">
 
-```json {7} title="day.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
-    },
-    "noon": {
-      "type": "Stop",
-      "props": {
-        "name": "Powell’s Books",
-        "time": "12:00 PM"
-      }
-    }
-  }
-}
+```ts {5,8} title="visibility.ts"
+import { createRenderState } from '@threadplane/content/render-state';
+
+export const commit = {
+  type: 'Line',
+  visible: { $state: '/showDetail' },
+  props: { text: 'a8f21c · Fix sign-in redirect' },
+};
+export const store = createRenderState({ showDetail: false });
 ```
 
-The map includes `noon`, but the day only asks for `morning`.
+The parent still lists `commit`. Its `visible` condition is false.
 
 </div>
 
-<div data-view="both">
+<div data-view="detail">
 
-```json {7} title="day.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
-    },
-    "noon": {
-      "type": "Stop",
-      "props": {
-        "name": "Powell’s Books",
-        "time": "12:00 PM"
-      }
-    }
-  }
-}
+```ts {5,8} title="visibility.ts"
+import { createRenderState } from '@threadplane/content/render-state';
+
+export const commit = {
+  type: 'Line',
+  visible: { $state: '/showDetail' },
+  props: { text: 'a8f21c · Fix sign-in redirect' },
+};
+export const store = createRenderState({ showDetail: true });
 ```
 
-Adding `noon` after `morning` puts the bookstore below the garden.
+The renderer mounts `commit` after `status`.
 
 </div>
 
@@ -79,56 +47,77 @@ Adding `noon` after `morning` puts the bookstore below the garden.
 
 ## Who renders the children?
 
-`RenderSpec` starts at `trip` and looks up `Day` in the [registry](/docs/react/render/guides/registry). It creates React nodes in the order of the child keys. `Day` decides where to put `{children}` in the JSX. Leave it out and you’ll only see the heading.
+The spec starts at `release`. The [registry](/docs/react/render/guides/registry) maps its type to `Panel`. The parent decides where its children appear.
 
-For a traveler who wants to hide a stop temporarily, keep both child keys. Add `visible` to the bookstore and let a checkbox change the value it reads.
-
-```tsx {9,20,26,35-36,39} title="itinerary.tsx"
-'use client'
-
-import { useState } from 'react'
-import { RenderSpec, type ReactRenderRegistry,
-  type RenderSpecData } from '@threadplane/react/render'
-
-const registry: ReactRenderRegistry = {
-  Day: ({ props, children }) => (
-    <section><h2>{String(props['title'])}</h2>{children}</section>
-  ),
-  Stop: ({ props }) => (
-    <p>{String(props['time'])} {String(props['name'])}</p>
-  ),
-}
-
-const trip: RenderSpecData = {
-  root: 'trip',
-  elements: {
-    trip: { type: 'Day', props: { title: 'Saturday in Portland' },
-      children: ['morning', 'noon'] },
-    morning: { type: 'Stop',
-      props: { name: 'Portland Japanese Garden', time: '9:00 AM' } },
-    noon: {
-      type: 'Stop',
-      props: { name: 'Powell’s Books', time: '12:00 PM' },
-      visible: { $state: '/showDetail' },
+```json {7,16} title="deployment.json"
+{
+  "root": "release",
+  "elements": {
+    "release": {
+      "type": "Panel",
+      "props": { "title": "Deploy #482" },
+      "children": ["status", "commit"]
     },
-  },
-}
-
-export function Itinerary() {
-  const [showDetail, setShowDetail] = useState(false)
-  return (
-    <>
-      <label><input type="checkbox" checked={showDetail}
-        onChange={event => setShowDetail(event.currentTarget.checked)} />
-        Include bookstore
-      </label>
-      <RenderSpec spec={trip} registry={registry} state={{ showDetail }} />
-    </>
-  )
+    "status": {
+      "type": "Line",
+      "props": { "text": "Production · Live" }
+    },
+    "commit": {
+      "type": "Line",
+      "props": { "text": "a8f21c · Fix sign-in redirect" },
+      "visible": {
+        "$state": "/showDetail"
+      }
+    }
+  }
 }
 ```
 
-Check **Include bookstore**, then clear it. Hiding the stop unmounts it and discards any local React state. Keep edits in a [shared store](/docs/react/render/guides/state-store) if the traveler should see them again. The `state` prop here gives views read-only access to the checkbox value.
+`RenderSpec` builds React nodes in the order of the child keys. Leave `{children}` out of the view and only the title appears.
+
+```tsx {7} title="Panel.tsx"
+import type { RenderViewProps } from '@threadplane/react/render';
+
+export function Panel({ props, children }: RenderViewProps) {
+  return (
+    <section>
+      <strong>{String(props['title'])}</strong>
+      {children}
+    </section>
+  );
+}
+```
+
+## Driving visibility from the store
+
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/react-examples.tsx" download="react-examples.tsx">react-examples.tsx</a> beside `App.tsx`. The spec lists `status` before `commit`.
+
+```tsx {15-17} title="App.tsx"
+'use client';
+
+import { useState } from 'react';
+import { createRenderState } from '@threadplane/content/render-state';
+import { RenderSpec } from '@threadplane/react/render';
+import { deployment } from './examples';
+import { registry } from './react-examples';
+
+const spec = deployment;
+
+export default function App() {
+  const [store] = useState(() => createRenderState({ showDetail: false }));
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry}
+        store={store} />
+      <button type="button" onClick={() => store.set('/showDetail', true)}>
+        Show details
+      </button>
+    </>
+  );
+}
+```
+
+Change the write to `false` to hide the commit. Hiding a subtree discards its local component state. Keep edits that need to survive in the [store](/docs/react/render/guides/state-store).
 
 ## Diagnose a missing child
 
@@ -166,10 +155,10 @@ Try **Parent + Children** to follow two siblings, then **Deep Nesting** to find 
 </details>
 
 <CardGroup cols={2}>
-  <Card title="Update a stop" href="/docs/react/render/guides/state-store">
-    Change a destination without replacing the spec.
+  <Card title="Edit a profile" href="/docs/react/render/guides/state-store">
+    Bind an input and a label to one path.
   </Card>
   <Card title="Repeat a row" href="/docs/react/render/guides/repeat-loops">
-    Build the itinerary from an array of stops.
+    Build a review queue from an array.
   </Card>
 </CardGroup>

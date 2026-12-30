@@ -216,6 +216,23 @@ export const docsConfig: DocsLibrary[] = [
         ],
       },
       {
+        title: 'Concepts',
+        id: 'concepts',
+        color: 'red',
+        pages: [
+          {
+            title: 'How json-render works',
+            slug: 'how-it-works',
+            section: 'concepts',
+          },
+          {
+            title: 'json-render vs A2UI',
+            slug: 'json-render-vs-a2ui',
+            section: 'concepts',
+          },
+        ],
+      },
+      {
         title: 'Guides',
         id: 'guides',
         color: 'blue',
@@ -237,18 +254,6 @@ export const docsConfig: DocsLibrary[] = [
           { title: 'Events & Handlers', slug: 'events', section: 'guides' },
           { title: 'Lifecycle Signals', slug: 'lifecycle', section: 'guides' },
           { title: 'Answer UI', slug: 'answer-ui', section: 'guides' },
-        ],
-      },
-      {
-        title: 'Concepts',
-        id: 'concepts',
-        color: 'red',
-        pages: [
-          {
-            title: 'JSON Render vs A2UI',
-            slug: 'json-render-vs-a2ui',
-            section: 'concepts',
-          },
         ],
       },
     ],

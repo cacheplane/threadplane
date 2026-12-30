@@ -1,110 +1,120 @@
 ---
 title: Introduction
-description: Render a JSON itinerary with your own React components. Follow the spec from an agent through the Threadplane registry to a live view.
+description: Render an agent’s JSON with your own React components. Switch chart types and see how Threadplane uses your registry.
 ---
 
 # Vercel json-render in React
 
-Your trip planner picks the next stop. Your app already has a component for it. Switch from **Garden** to **Books** and watch what changes when the planner sends a different `name`.
+With [Vercel json-render](https://github.com/vercel-labs/json-render), an agent can choose which of your React components to show. It sends a JSON description of the view, called a **spec**. Threadplane renders it in your app.
+
+A bar chart answers “How many flights were delayed each day?” Switch to **Line** to see the trend. What changes in the JSON?
 
 <ChatGuideDemo>
 
-<div data-view="garden">
+<div data-view="bars">
 
-```json {5,7} title="morning.json"
+```json {5} title="delays.json"
 {
-  "root": "morning",
+  "root": "trend",
   "elements": {
-    "morning": {
-      "type": "Stop",
+    "trend": {
+      "type": "BarChart",
       "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
+        "label": "Delayed flights",
+        "values": [8, 14, 10, 18, 12, 16, 9]
       }
     }
   }
 }
 ```
 
-The agent supplies the time and place. Your component chooses the illustration and layout.
+`BarChart` receives a label and one count for each day of the week.
 
 </div>
 
-<div data-view="books">
+<div data-view="line">
 
-```json {5,7} title="morning.json"
+```json {5} title="delays.json"
 {
-  "root": "morning",
+  "root": "trend",
   "elements": {
-    "morning": {
-      "type": "Stop",
+    "trend": {
+      "type": "LineChart",
       "props": {
-        "name": "Powell’s Books",
-        "time": "9:00 AM"
+        "label": "Delayed flights",
+        "values": [8, 14, 10, 18, 12, 16, 9]
       }
     }
   }
 }
 ```
 
-The place changed. The app still renders `Stop` at 9:00 AM.
+Only `type` changed. Both charts receive the same seven values.
 
 </div>
 
 </ChatGuideDemo>
 
-## How does the JSON become a component?
+## Can I use my own charts?
 
-1. **Find the first element.** `root` points to `morning` in the `elements` map.
-2. **Look up the type.** The [registry](/docs/react/render/guides/registry) maps `Stop` to a React component in your app.
-3. **Pass in the data.** Your view receives the resolved values in `props.time` and `props.name`.
+In both specs, `root` points to `elements.trend`. Threadplane looks up its `type` in your **registry**.
 
-<RenderHowItFits framework="react" />
+Suppose you already have a `BarChart` and a `LineChart`. Both take a `label` and an array of `values`. Use a view function to pass the resolved props to each chart.
 
-[Vercel json-render](https://github.com/vercel-labs/json-render) defines the spec format. `@json-render/core` evaluates expressions. `@threadplane/react/render` mounts your components and connects them to state and actions.
-
-## Where does my code go?
-
-Start with the stop. The preview adds artwork and styles. This version renders the same two values as text.
-
-```tsx {5-10,14} title="Morning.tsx"
-import { RenderSpec, type ReactRenderRegistry, type RenderSpecData }
-  from '@threadplane/react/render';
+```tsx {6-13,16} title="Dashboard.tsx"
+import {
+  RenderSpec, type ReactRenderRegistry, type RenderSpecData,
+} from '@threadplane/react/render';
+import { BarChart, LineChart } from './charts';
 
 const registry: ReactRenderRegistry = {
-  Stop: ({ props }) => (
-    <article>
-      <time>{String(props['time'])}</time>
-      <strong>{String(props['name'])}</strong>
-    </article>
+  BarChart: ({ props }) => (
+    <BarChart label={props['label']} values={props['values']} />
+  ),
+  LineChart: ({ props }) => (
+    <LineChart label={props['label']} values={props['values']} />
   ),
 };
 
-export function Morning({ spec }: { spec: RenderSpecData }) {
+export function Dashboard({ spec }: { spec: RenderSpecData }) {
   return <RenderSpec spec={spec} registry={registry} />;
 }
 ```
 
-Pass the JSON object to `Morning`. `RenderSpec` looks up the root and supplies the props for `Stop`.
+Threadplane calls the matching view with the element’s props. The chart owns the axes, colors and weekly total. You can change its design without updating the prompt or any saved specs.
 
-## What should the agent control?
+<details className="chat-starter">
+<summary>Try it with these charts</summary>
 
-Give the agent a small catalog of types, props and actions. Validate incoming values, child references and allowed actions before rendering. Keep authorization on the server when an action changes saved data.
+[Install the renderer](/docs/react/render/getting-started/installation). Use the preview’s <a href="/quickstart/react-charts.tsx" download="charts.tsx">charts.tsx</a> and <a href="/quickstart/flight-plot.ts" download="flight-plot.ts">flight-plot.ts</a> alongside `Dashboard.tsx`. Add the [chart styles](/quickstart/flight-chart.css) to your global stylesheet.
 
-| What changes | What to send |
+Copy either JSON example into `delays.json`. Import it as `spec` and pass it to `<Dashboard spec={spec} />`.
+
+</details>
+
+## When should I use json-render?
+
+If every flight search ends with the same list, a [tool view](/docs/react/ag-ui/guides/tool-views) can render the result directly. Use json-render when the question determines which components to show or how to arrange them.
+
+| What the user asks | What your app needs |
 | --- | --- |
-| Another stop at noon | A [child key and element](/docs/react/render/guides/element-rendering) |
-| A new arrival time | A [state update](/docs/react/render/guides/state-store) for a bound prop |
-| The number of stops | An array for a [repeat loop](/docs/react/render/guides/repeat-loops) |
-| A traveler saves a stop | An [event binding](/docs/react/render/guides/events) to a handler your app provides |
+| “Show the trend.” | A spec that selects a [registered chart](/docs/react/render/guides/registry). |
+| “Put the totals above the chart.” | A [parent with two children](/docs/react/render/guides/element-rendering) in that order. |
+| “Refresh the numbers.” | A [state update](/docs/react/render/concepts/how-it-works) if the chart reads its values from the store. |
 
-You can build the whole trip locally before connecting an agent. Explore the [component gallery](/docs/galleries/json-render) to see more specs in both frameworks.
+## Where does the spec come from?
+
+The charts in **Run** use local JSON. You can build and test your components before connecting a model. Browse the [component gallery](/docs/galleries/json-render) for more examples.
+
+Give the model a catalog of supported types and props. Check the response before you render it. For these charts, accept only the two registered types, a text label and seven nonnegative integer counts.
+
+See the [AG-UI airline dashboard](/docs/react/ag-ui/guides/json-render) for a complete conversation. Ask for an overview, then filter the flight list and watch the original dashboard update.
 
 <CardGroup cols={2}>
-  <Card title="Build the itinerary" href="/docs/react/render/getting-started/quickstart">
-    Render a day and add a second stop.
+  <Card title="How json-render works" href="/docs/react/render/concepts/how-it-works">
+    Follow a value from the store to the chart.
   </Card>
-  <Card title="json-render or A2UI?" href="/docs/react/render/concepts/json-render-vs-a2ui">
-    Compare the same stop in two wire formats.
+  <Card title="Quickstart" href="/docs/react/render/getting-started/quickstart">
+    Build your first view from scratch.
   </Card>
 </CardGroup>

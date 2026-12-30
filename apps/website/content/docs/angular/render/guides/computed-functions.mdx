@@ -1,45 +1,61 @@
 ---
 title: Computed Functions
-description: Calculate ticket totals from a state path in Angular and handle incomplete arguments as a json-render spec streams in.
+description: Register a computation in Angular. See when arguments resolve, how to handle missing values and why zero deserves its own test.
 ---
 
-# Computed Functions
+# Calculate a value from state in Angular
 
-Tickets cost $12 each. Switch from **One guest** to **Three guests**. The total changes to **$36** even though the spec never supplies that amount.
+Each build takes six minutes. Switch from **7 builds** to **12 builds**, then try **0**. The spec names a function. Your app supplies the math.
 
 <ChatGuideDemo>
 
-<div data-view="one">
+<div data-view="seven">
 
-```ts {5-6,8} title="tickets.ts"
-import { signalStateStore }
-  from '@threadplane/angular/render';
+```ts {4-5,7} title="minutes.ts"
+import { signalStateStore } from '@threadplane/angular/render';
 
-export const total = {
-  $computed: 'total',
-  args: { price: 12, guests: { $state: '/guests' } },
+export const value = {
+  $computed: 'multiply',
+  args: { a: { $state: '/builds' }, b: 6 },
 };
-export const store = signalStateStore({ guests: 1 });
+export const store = signalStateStore({ builds: 7 });
 ```
 
-`price` is a literal. The renderer reads `guests` from the store and calls `total` with `{ price: 12, guests: 1 }`.
+`multiply` receives `{ a: 7, b: 6 }`. The metric gets `42`.
 
 </div>
 
-<div data-view="three">
+<div data-view="twelve">
 
-```ts {5-6,8} title="tickets.ts"
-import { signalStateStore }
-  from '@threadplane/angular/render';
+```ts {5,7-8} title="minutes.ts"
+import { signalStateStore } from '@threadplane/angular/render';
 
-export const total = {
-  $computed: 'total',
-  args: { price: 12, guests: { $state: '/guests' } },
+export const value = {
+  $computed: 'multiply',
+  args: { a: { $state: '/builds' }, b: 6 },
 };
-export const store = signalStateStore({ guests: 3 });
+export const store = signalStateStore({ builds: 7 });
+store.set('/builds', 12);
 ```
 
-The same expression now passes `3` for `guests`. The `Tickets` view receives the string `'$36'`.
+Changing `/builds` recalculates the value. The metric gets `72`.
+
+</div>
+
+<div data-view="zero">
+
+```ts {5,7-8} title="minutes.ts"
+import { signalStateStore } from '@threadplane/angular/render';
+
+export const value = {
+  $computed: 'multiply',
+  args: { a: { $state: '/builds' }, b: 6 },
+};
+export const store = signalStateStore({ builds: 7 });
+store.set('/builds', 0);
+```
+
+Zero is a valid number. A truthiness check would mistake it for missing data.
 
 </div>
 
@@ -47,70 +63,55 @@ The same expression now passes `3` for `guests`. The `Tickets` view receives the
 
 ## What does the function receive?
 
-Supply a function under the exact name in `$computed`. Pass the map to `[functions]` on `<render-spec>`. The renderer resolves each argument first, so `total` can multiply two numbers without reading the store itself.
+`$computed` looks up `multiply` in the function map. The renderer resolves `$state` first, so the function receives two values. It needs no store reference.
 
-```ts title="ticket-counter.component.ts"
-import { Component, input } from '@angular/core';
-import {
-  defineAngularRegistry, RenderSpecComponent, signalStateStore,
-} from '@threadplane/angular/render';
-import type { ComputedFunction } from '@json-render/core';
-import type { Spec } from '@json-render/core';
-
-export const spec: Spec = {
-  root: 'tickets',
-  elements: {
-    tickets: {
-      type: 'Tickets',
-      props: {
-        total: {
-          $computed: 'total',
-          args: { price: 12, guests: { $state: '/guests' } },
-        },
-      },
-    },
-  },
+```ts {3-5} title="functions.ts"
+export const functions = {
+  multiply: ({ a, b }: Record<string, unknown>) =>
+    typeof a === 'number' && typeof b === 'number'
+      ? a * b
+      : 'Waiting',
 };
+```
 
-const functions: Record<string, ComputedFunction> = {
-  total: ({ price, guests }) =>
-    typeof price === 'number' && typeof guests === 'number'
-      ? '$' + price * guests
-      : 'Choose a guest count',
-};
+| `/builds` | Arguments | Return value |
+| --- | --- | --- |
+| `7` | `{ a: 7, b: 6 }` | `42` |
+| `0` | `{ a: 0, b: 6 }` | `0` |
+| Missing | `{ a: undefined, b: 6 }` | `"Waiting"` |
+
+## Register the function
+
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/angular-examples.ts" download="angular-examples.ts">angular-examples.ts</a> beside `app.ts`. The `Metric` view receives the result as `value`.
+
+```ts {10-12} title="app.ts"
+import { Component } from '@angular/core';
+import { RenderSpecComponent, signalStateStore } from '@threadplane/angular/render';
+import { usage, functions } from './examples';
+import { registry } from './angular-examples';
 
 @Component({
-  selector: 'app-tickets',
-  template: `<output>{{ total() }}</output>`,
-})
-class Tickets {
-  readonly total = input('');
-}
-
-@Component({
-  selector: 'app-ticket-counter',
+  selector: 'app-root',
   imports: [RenderSpecComponent],
   template: `
     <render-spec [spec]="spec" [registry]="registry"
       [store]="store" [functions]="functions" />
-    <button type="button" (click)="store.set('/guests', 3)">Three guests</button>
+    <button type="button" (click)="store.set('/builds', 12)">12 builds</button>
   `,
 })
-export class TicketCounterComponent {
-  readonly spec = spec;
+export class App {
+  readonly spec = usage;
+  readonly registry = registry;
+  readonly store = signalStateStore({ builds: 7 });
   readonly functions = functions;
-  readonly registry = defineAngularRegistry({ Tickets });
-  readonly store = signalStateStore({ guests: 1 });
 }
 ```
 
-Try starting with an empty store. The view displays **Choose a guest count** until you click **Three guests**. A type check keeps a missing argument from producing `NaN` and still lets zero guests produce **$0**.
-
-Angular can resolve the prop again when state or the spec changes. Return plain data synchronously. Put reservations and store writes in an [action handler](/docs/angular/render/guides/events). Inside a [repeat](/docs/angular/render/guides/repeat-loops), arguments can also read `$item` or `$index`.
+The renderer can repeat a calculation as the spec or state changes. Return plain data synchronously. Put writes and requests in an [action handler](/docs/angular/render/guides/events). Inside a [repeat](/docs/angular/render/guides/repeat-loops), arguments can also read `$item` or `$index`.
 
 ## Resolution priority
 
-For calculations shared by several renderers, move the function map into `provideRender({ functions })` in the application or route providers. Leave `[functions]` off the template to use those defaults. A local map replaces the entire default map, so a local `total` alone would also hide a shared `formatDate`.
+For calculations shared by several renderers, move the function map into `provideRender({ functions })` in the application or route providers. Leave `[functions]` off the template to use those defaults. A local map replaces the entire default map, so a local `multiply` alone would also hide a shared `formatDate`.
 
 | Input | Fallback when omitted |
 | --- | --- |
@@ -127,6 +128,9 @@ Open **Run**, select **Data Display** and press **Play**. Pause and drag **Playb
 
 The example registers four functions in the application config and passes the registry and store directly to `<render-spec>`.
 
+<details className="chat-starter">
+<summary>Inspect the function map, registered views and optional agent</summary>
+
 <ExampleCode file="app.config.ts" title="app.config.ts" />
 
 <ExampleCode file="computed-functions.component.ts" region="registry-and-store" title="computed-functions.component.ts -- registry and store" />
@@ -141,17 +145,19 @@ Playback uses local JSON. The optional Python graph in **Code** answers question
 
 <ExampleCode file="graph.py" title="graph.py" />
 
+</details>
+
 ## How do I add a custom directive?
 
-Threadplane 0.4.0 uses `$computed` for named calculations. In the 0.5 prerelease with `@json-render/core` 0.24, you can also define syntax such as `{ $count: { $state: '/stops' } }`. Register `$count` with `createDirectiveRegistry`, validate its shape and pass the inner expression to `resolvePropValue` with the current context. This preserves state and row lookups.
+Threadplane 0.4.0 uses `$computed` for named calculations. In the 0.5 prerelease with `@json-render/core` 0.24, you can also define syntax such as `{ $count: { $state: '/buildsByDay' } }`. Register `$count` with `createDirectiveRegistry`, validate its shape and pass the inner expression to `resolvePropValue` with the current context. This preserves state and row lookups.
 
-Supply that registry through `provideRender({ directives })` or `[directives]`. The same resolver can count stops in a prop, an action parameter or a condition such as `visible: { $value: { $count: { $state: '/stops' } }, gt: 0 }`.
+Supply that registry through `provideRender({ directives })` or `[directives]`. The same resolver can count days in a prop, an action parameter or a condition such as `visible: { $value: { $count: { $state: '/buildsByDay' } }, gt: 0 }`.
 
 <CardGroup cols={2}>
-  <Card title="Update a stop" href="/docs/angular/render/guides/state-store">
-    Change a destination without replacing the spec.
+  <Card title="Edit a profile" href="/docs/angular/render/guides/state-store">
+    Bind an input and a label to one path.
   </Card>
-  <Card title="Save a stop" href="/docs/angular/render/guides/events">
-    Handle a button press and inspect its parameters.
+  <Card title="Handle a button press" href="/docs/angular/render/guides/events">
+    Inspect the parameters sent to a draft handler.
   </Card>
 </CardGroup>

@@ -589,8 +589,8 @@ describe('website docs bindings', () => {
   it('keeps both moved walkthroughs and their source examples in the guide inventory', () => {
     const elements = getDocBySlug('render', 'guides', 'element-rendering')!;
     const computed = getDocBySlug('render', 'guides', 'computed-functions')!;
-    expect(elements.title).toBe('Element Rendering');
-    expect(computed.title).toBe('Computed Functions');
+    expect(elements.title).toBe('Render children in Angular');
+    expect(computed.title).toBe('Calculate a value from state in Angular');
     expect(elements.body.match(/<ExampleCode/g)).toHaveLength(5);
     expect(computed.body.match(/<ExampleCode/g)).toHaveLength(5);
     expect(elements.body).toContain('/docs/api/angular/render/RenderSpecComponent');

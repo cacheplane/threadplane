@@ -1,76 +1,94 @@
 ---
 title: Specs & Elements
-description: Follow the child keys of a partially received json-render spec, bind values to state and validate a stream before handing it to React.
+description: Follow a json-render spec from root to children in React. Inspect partial snapshots, bind props to state and decide when an element appears.
 ---
 
 # How does a spec describe a React component tree?
 
-Compare **First part** and **Complete**. Both list two stops for Saturday. Find the missing entry that keeps the bookstore out of the first render.
+How much JSON do you need to show the first part of an answer? Step through **Card**, **Status** and **Complete** to see an incident report take shape.
 
 <ChatGuideDemo>
 
-<div data-view="first">
+<div data-view="card">
 
-```json {7} title="saturday.json"
+```json {7} title="incident.json"
 {
-  "root": "trip",
+  "root": "incident",
   "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
-    },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
+    "incident": {
+      "type": "Card",
+      "props": { "title": "Checkout API" },
+      "children": ["status", "detail"]
     }
   }
 }
 ```
 
-The day lists two keys. Only `morning` has a definition so far.
+The card can render its title. Neither child has a definition yet.
+
+</div>
+
+<div data-view="status">
+
+```json {9-12} title="incident.json"
+{
+  "root": "incident",
+  "elements": {
+    "incident": {
+      "type": "Card",
+      "props": { "title": "Checkout API" },
+      "children": ["status", "detail"]
+    },
+    "status": {
+      "type": "Badge",
+      "props": { "label": "Investigating" }
+    }
+  }
+}
+```
+
+`elements.status` supplies the badge. The card still has the same two child keys.
 
 </div>
 
 <div data-view="complete">
 
-```json {16-22} title="saturday.json"
+```json {13-16} title="incident.json"
 {
-  "root": "trip",
+  "root": "incident",
   "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["morning", "noon"]
+    "incident": {
+      "type": "Card",
+      "props": { "title": "Checkout API" },
+      "children": ["status", "detail"]
     },
-    "morning": {
-      "type": "Stop",
-      "props": {
-        "name": "Portland Japanese Garden",
-        "time": "9:00 AM"
-      }
+    "status": {
+      "type": "Badge",
+      "props": { "label": "Investigating" }
     },
-    "noon": {
-      "type": "Stop",
-      "props": {
-        "name": "Powell’s Books",
-        "time": "12:00 PM"
-      }
+    "detail": {
+      "type": "Text",
+      "props": { "content": "p95 latency rose from 220 ms to 840 ms." }
     }
   }
 }
 ```
 
-Once `elements.noon` arrives, the bookstore appears. The parent already knows where to put it.
+`detail` fills the second position. Reverse the keys in `children` to put the text above the badge.
 
 </div>
 
 </ChatGuideDemo>
 
-A spec describes the tree with two lookups. Follow `root` to `elements.trip`, then look up `Day` in the [registry](/docs/react/render/guides/registry). The keys `morning` and `noon` identify different stops even though both use the same `Stop` view. The order in `children` determines which one appears first.
+## How do I read the tree?
+
+Each snapshot is a complete JSON object. The renderer starts at `root` and follows keys through a flat map.
+
+1. `root: "incident"` points to `elements.incident`. An entry outside that tree stays off screen.
+2. `type: "Card"` selects the component in the [registry](/docs/react/render/guides/registry). Its `title` comes from `props`.
+3. `children` sets the display order. A key can appear here before its definition arrives in `elements`.
+
+Two elements can share a type. To add another line to the report, give it a new key such as `impact`, set its type to `Text` and append `"impact"` to the card’s `children`.
 
 ## What can an element contain?
 
@@ -85,71 +103,77 @@ A spec describes the tree with two lookups. Follow `root` to `elements.trip`, th
 
 Use `RenderSpecData` from `@threadplane/react/render` for the spec and `RenderElementData` for one entry.
 
-The optional top-level `state` supplies initial values. Passing `state` or `store` directly to `RenderSpec` overrides that seed. Once the renderer has created its own store, a new spec leaves that store intact. Use a [store you control](/docs/react/render/guides/state-store) to change the data as the traveler edits the trip.
-
 ## Prop expressions
 
-Keep the name literal and let the traveler edit just the time. Change the morning element to this definition and seed the store with `{ "arrival": "9:00 AM" }`.
+What if the incident changes from **Investigating** to **Resolved**? Bind the label to state so your app can update it without sending another spec.
 
-```json {5} title="morning.json"
+```json {3,7} title="status.json"
 {
-  "type": "Stop",
-  "props": {
-    "name": "Portland Japanese Garden",
-    "time": { "$bindState": "/arrival" }
+  "root": "status",
+  "state": { "phase": "Investigating" },
+  "elements": {
+    "status": {
+      "type": "Badge",
+      "props": { "label": { "$state": "/phase" } }
+    }
   }
 }
 ```
 
-The view gets `9:00 AM` and the path `/arrival` in `bindings` under `time`. Use the view’s `set` callback with that path to save an edit. For a read-only display, use `$state` instead.
+`state` seeds the store on the first render. Passing `state` or `store` directly to `RenderSpec` overrides that seed. Once the renderer has created its own store, replacing the spec leaves the store intact. To change `/phase` after mount, [supply a store](/docs/react/render/guides/state-store) and call `store.set('/phase', 'Resolved')`.
 
-| Expression | What the view gets |
+| Expression | What the component receives |
 | --- | --- |
-| `{ "$state": "/arrival" }` | The current value at the JSON Pointer. |
-| `{ "$item": "name" }` | The name on a repeated item. Use `$bindItem` to get the path too. |
-| `{ "$index": true }` | The zero-based position in the array. |
-| `{ "$template": "Arrive at ${/arrival}" }` | The string `Arrive at 9:00 AM`. |
-| `{ "$cond": { "$state": "/saved" }, "$then": "Saved", "$else": "Save" }` | The label selected by the condition. |
-| `{ "$computed": "formatTime", "args": { "at": { "$state": "/arrival" } } }` | The return value of a [registered function](/docs/react/render/guides/computed-functions) called with the resolved time. |
+| `{ "$state": "/phase" }` | The current value at the JSON Pointer. |
+| `{ "$bindState": "/phase" }` | The value and a path in `bindings` for edits with the view’s `set` callback. |
+| `{ "$item": "name" }` | The current item’s name. Use `$bindItem` for its path too. |
+| `{ "$index": true }` | The zero-based position in a repeated list. |
+| `{ "$template": "Status: ${/phase}" }` | The string `Status: Investigating`. |
+| `{ "$computed": "duration", "args": { "ms": { "$state": "/elapsed" } } }` | The return value of a [registered function](/docs/react/render/guides/computed-functions). |
 
 ## Conditional rendering
 
-Use `$cond` to change a value inside a view. To hide the entire stop, set `visible` on the element. For example, only show the bookstore if the traveler has opted in and has at least 30 minutes free.
+Use `$cond` to choose a prop value. Use `visible` to decide whether to mount the entire element. This warning appears only when latency reaches 500 ms. Its message changes if the service starts dropping requests.
 
-```json {4-9} title="noon.json"
+```json {4-8,10} title="warning.json"
 {
-  "type": "Stop",
-  "props": { "name": "Powell’s Books", "time": "12:00 PM" },
-  "visible": {
-    "$and": [
-      { "$state": "/includeBooks" },
-      { "$state": "/minutesFree", "gte": 30 }
-    ]
-  }
+  "type": "Text",
+  "props": {
+    "content": {
+      "$cond": { "$state": "/droppingRequests" },
+      "$then": "Requests are failing.",
+      "$else": "Responses are slow."
+    }
+  },
+  "visible": { "$state": "/p95", "gte": 500 }
 }
 ```
 
+Try this element with `{ "p95": 840, "droppingRequests": false }` in `state`. You get **Responses are slow.** Set `p95` to `220` and the warning disappears.
+
 Without a comparison the condition tests truthiness. Use one of `eq`, `neq`, `gt`, `gte`, `lt` or `lte`, and add `"not": true` to invert the test. An array requires every condition to pass. Nest `$and` and `$or` to combine groups. Omit `visible` to show the element by default.
+
+## Repeat loops
+
+For a variable number of rows, keep the data in `state.services` and use `{ "$item": "name" }` for each service name. Put `repeat: { statePath: '/services' }` on the parent. React repeats its children for each service. See [repeat loops](/docs/react/render/guides/repeat-loops) for editable rows.
 
 ## Where do named slots render?
 
-On stable **0.4.0**, use a prop for the title and put `{children}` where the stops belong. If you need a custom heading, **0.5.0-rc.6** adds named slots. Define a `title` element and give `Day` the field `slots: { header: ['title'] }` alongside `children`. In the view, place `{slots?.['header']}` above the list. Each named group receives React nodes and shares the same repeat scope as the default children.
+On stable **0.4.0**, use a prop for the title and put `{children}` where the child views belong. If you need a custom heading, **0.5.0-rc.6** adds named slots. Define a `title` element and give `Card` the field `slots: { header: ['title'] }` alongside `children`. In the view, place `{slots?.['header']}` above the list. Each named group receives React nodes and shares the same repeat scope as the default children.
 
 ## What happens if only part of the spec has arrived?
 
-Open **Run**, choose **Nested Layout** and press **Play**. Pause when **Section One** appears. Drag **Playback position** forward until the second card has its text. Choose **Finish** to see the whole tree. Try **Heading + Text** or **Card + Badge** for a shorter stream.
+Open **Run**, select **Incident report** under **Sample** and press **Play**. Pause when **Investigating** appears. Drag **Playback position** back to the title, then press **Finish** to see the latency change.
 
 <DocsDemoVideo demo="ui" frontend="react" />
 
-The example streams local JSON. `Heading` and `Card` render their children. `Text` and `Badge` end the branch.
-
-The parent passes the current snapshot and the playback status to `RenderSpec`. A missing key produces no view. A registered view with an unresolved prop can show a [pending placeholder](/docs/react/render/guides/registry#choose-a-fallback).
+Run plays a local JSON string. The player drops child keys until their definitions arrive. The snapshots above keep those keys so you can see which entries are missing. Both approaches leave the same gaps in the output. A registered component with an unresolved prop can show a [pending placeholder](/docs/react/render/guides/registry#choose-a-fallback).
 
 ## Why copy the parser's output?
 
 The parser keeps adding data to the same object. Passing that object through would let later chunks change a snapshot React is already using. The example copies and freezes the part it can display.
 
-It validates each complete sample before playback. During playback it only admits the four known types with literal string props and drops child references until the corresponding entries exist. Once a sample is complete, a dangling reference is an error. Those checks belong to the example. Define your own accepted types, props and size limits for [live replies](/docs/react/chat/guides/streaming).
+It validates each complete sample before playback. During playback it accepts four known types with literal string props. Once a sample is complete, a dangling reference is an error. Those checks belong to the example. Define your own accepted types, props and size limits for [live replies](/docs/react/chat/guides/streaming).
 
 Seek backwards to see the earlier snapshot again. The player rebuilds it from the start of the string up to the selected character. Pausing, resetting, switching samples or leaving the page cancels pending callbacks.
 
@@ -169,10 +193,10 @@ Seek backwards to see the earlier snapshot again. The player rebuilds it from th
 </details>
 
 <CardGroup cols={2}>
-  <Card title="Choose a view" href="/docs/react/render/guides/registry">
-    Render the same stop as a card or a row.
+  <Card title="Component registry" href="/docs/react/render/guides/registry">
+    See what happens when a badge has no matching view.
   </Card>
   <Card title="Render children" href="/docs/react/render/guides/element-rendering">
-    Follow a child key from the day to the stop.
+    Place child views inside your own component.
   </Card>
 </CardGroup>

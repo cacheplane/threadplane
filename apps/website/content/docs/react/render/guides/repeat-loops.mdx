@@ -1,78 +1,72 @@
 ---
 title: Repeat Loops
-description: Render a React row for every stop, write edits through item bindings and use stable keys to keep local state with each stop when the order changes.
+description: Render a review queue from an array in React. Follow each row’s index, edit an item and keep the right data with each row.
 ---
 
-# How do I repeat a row for each stop?
+# How do I repeat a row for each item?
 
-Switch from **Two stops** to **Three stops**. Find the new afternoon visit in the array. The day still has a single child key.
+Switch from **2 rows** to **3 rows**, then choose **Empty**. The panel keeps its title. One row definition handles every length.
 
 <ChatGuideDemo>
 
 <div data-view="two">
 
-```json {8,20-21} title="stops.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["stop"],
-      "repeat": { "statePath": "/stops" }
-    },
-    "stop": {
-      "type": "Stop",
-      "props": {
-        "name": { "$item": "name" },
-        "time": { "$item": "time" }
-      }
-    }
-  },
-  "state": {
-    "stops": [
-      { "name": "Portland Japanese Garden", "time": "9:00 AM" },
-      { "name": "Powell’s Books", "time": "12:00 PM" }
-    ]
-  }
-}
+```ts {3-6,10} title="reviews.ts"
+import { createRenderState } from '@threadplane/content/render-state';
+
+export const store = createRenderState({ reviews: [
+  { name: 'Keyboard shortcuts', number: 184 },
+  { name: 'Search filters', number: 185 },
+] });
+
+export const queue = {
+  type: 'Panel', props: { title: 'Review queue' },
+  repeat: { statePath: '/reviews' },
+  children: ['row'],
+};
 ```
 
-The garden and bookstore share the `stop` definition. Each row reads a different object from `/stops`.
+React repeats the children of `Panel` once for each item.
 
 </div>
 
 <div data-view="three">
 
-```json {22} title="stops.json"
-{
-  "root": "trip",
-  "elements": {
-    "trip": {
-      "type": "Day",
-      "props": { "title": "Saturday in Portland" },
-      "children": ["stop"],
-      "repeat": { "statePath": "/stops" }
-    },
-    "stop": {
-      "type": "Stop",
-      "props": {
-        "name": { "$item": "name" },
-        "time": { "$item": "time" }
-      }
-    }
-  },
-  "state": {
-    "stops": [
-      { "name": "Portland Japanese Garden", "time": "9:00 AM" },
-      { "name": "Powell’s Books", "time": "12:00 PM" },
-      { "name": "Lan Su Chinese Garden", "time": "3:00 PM" }
-    ]
-  }
-}
+```ts {3-7,11} title="reviews.ts"
+import { createRenderState } from '@threadplane/content/render-state';
+
+export const store = createRenderState({ reviews: [
+  { name: 'Keyboard shortcuts', number: 184 },
+  { name: 'Search filters', number: 185 },
+  { name: 'Export history', number: 186 },
+] });
+
+export const queue = {
+  type: 'Panel', props: { title: 'Review queue' },
+  repeat: { statePath: '/reviews' },
+  children: ['row'],
+};
 ```
 
-Lan Su Chinese Garden comes from `/stops/2`. The list still has one child key.
+The third row reads `/reviews/2/name`. There is still only one `row` key.
+
+</div>
+
+<div data-view="empty">
+
+```ts {3,7} title="reviews.ts"
+import { createRenderState } from '@threadplane/content/render-state';
+
+export const store = createRenderState({ reviews: [] });
+
+export const queue = {
+  type: 'Panel', props: { title: 'Review queue' },
+  repeat: { statePath: '/reviews' },
+  children: ['row'],
+};
+```
+
+An empty array produces no rows. The parent stays visible.
 
 </div>
 
@@ -80,15 +74,64 @@ Lan Su Chinese Garden comes from `/stops/2`. The list still has one child key.
 
 ## Where does the repeat belong?
 
-Put `repeat` on the container in React. `Day` renders once and places `{children}` below the title. `RenderSpec` repeats those children for each item at `/stops`. A missing path, a non-array value or an empty array gives the day no rows.
+Put `repeat` on `Panel`. React renders the container once and repeats its `children` for each item. Putting `repeat` on a leaf with no children gives it nothing to repeat. The `row` element reads the fields of the current review.
 
-Both previews start with a fresh `state` seed. For a mounted tree, update a [writable store](/docs/react/render/guides/state-store) or pass a new read-only `state` prop. Replacing `spec.state` alone leaves the initial store intact.
+```json {4-5} title="row.json"
+{
+  "type": "Review",
+  "props": {
+    "name": { "$item": "name" },
+    "number": { "$item": "number" }
+  }
+}
+```
 
-## Keep an edit with the right stop
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/react-examples.tsx" download="react-examples.tsx">react-examples.tsx</a> beside `App.tsx`. The queue uses a single `row` key.
 
-Give each stop an ID before allowing reorders. In this example, check the garden, press **Reverse stops** and edit the garden’s name. Reverse again. The checkmark and the new name should both follow the garden.
+```tsx {15-17} title="App.tsx"
+'use client';
 
-```tsx {11,16-18,29,32,46-47} title="editable-itinerary.tsx"
+import { useState } from 'react';
+import { createRenderState } from '@threadplane/content/render-state';
+import { RenderSpec } from '@threadplane/react/render';
+import { queue, reviews } from './examples';
+import { registry } from './react-examples';
+
+const spec = queue('react');
+
+export default function App() {
+  const [store] = useState(() => createRenderState({ reviews: reviews.slice(0, 2) }));
+  return (
+    <>
+      <RenderSpec spec={spec} registry={registry}
+        store={store} />
+      <button type="button" onClick={() => store.set('/reviews', reviews)}>
+        Add third row
+      </button>
+    </>
+  );
+}
+```
+
+Write a new array to `/reviews` to add, remove or reorder rows. Replacing `spec.state` alone leaves an existing store intact. A missing path, a non-array value or an empty list produces no rows.
+
+## Item expressions
+
+The second review starts at `/reviews/1`. Its children inherit that scope.
+
+| Expression | Value in the second row |
+| --- | --- |
+| `{ "$item": "name" }` | `Search filters` |
+| `{ "$item": "" }` | The whole review object |
+| `{ "$index": true }` | `1` |
+| `{ "$bindItem": "name" }` | The name and its write path, `/reviews/1/name` |
+| `{ "$state": "/team" }` | A shared value outside the list |
+
+## Keep an edit with the right review
+
+Give each review a stable ID. Check **Keyboard shortcuts**, press **Reverse reviews**, edit its name and reverse again. Both the checkmark and the edit should follow the same review.
+
+```tsx {11,16-18,29,32,46-47} title="editable-queue.tsx"
 'use client'
 
 import { useState } from 'react'
@@ -97,13 +140,13 @@ import { RenderSpec, type ReactRenderRegistry,
   type RenderSpecData } from '@threadplane/react/render'
 
 const registry: ReactRenderRegistry = {
-  Day: ({ children }) => <ol>{children}</ol>,
-  Stop: ({ props, bindings, set }) => {
+  Panel: ({ children }) => <ol>{children}</ol>,
+  Review: ({ props, bindings, set }) => {
     const path = bindings?.['name']
     return (
       <li>
-        <input type="checkbox" aria-label={'Visited ' + String(props['name'])} />
-        <input aria-label={'Stop ' + (Number(props['index']) + 1)}
+        <input type="checkbox" aria-label={'Reviewed ' + String(props['name'])} />
+        <input aria-label={'Review ' + (Number(props['index']) + 1)}
           value={String(props['name'] ?? '')}
           onChange={event => {
             if (path) set?.(path, event.currentTarget.value)
@@ -113,35 +156,35 @@ const registry: ReactRenderRegistry = {
   },
 }
 
-const trip: RenderSpecData = {
-  root: 'trip',
+const queue: RenderSpecData = {
+  root: 'queue',
   elements: {
-    trip: { type: 'Day', props: {}, children: ['stop'],
-      repeat: { statePath: '/stops', key: 'id' } },
-    stop: {
-      type: 'Stop',
+    queue: { type: 'Panel', props: {}, children: ['row'],
+      repeat: { statePath: '/reviews', key: 'id' } },
+    row: {
+      type: 'Review',
       props: { name: { $bindItem: 'name' }, index: { $index: true } },
     },
   },
 }
 
-export function Itinerary() {
+export function ReviewQueue() {
   const [store] = useState(() => createRenderState({
-    stops: [
-      { id: 'garden', name: 'Portland Japanese Garden' },
-      { id: 'books', name: 'Powell’s Books' },
+    reviews: [
+      { id: 'shortcuts', name: 'Keyboard shortcuts' },
+      { id: 'search', name: 'Search filters' },
     ],
   }))
 
   function reverse() {
-    const stops = store.get('/stops')
-    if (Array.isArray(stops)) store.set('/stops', [...stops].reverse())
+    const reviews = store.get('/reviews')
+    if (Array.isArray(reviews)) store.set('/reviews', [...reviews].reverse())
   }
 
   return (
     <>
-      <RenderSpec spec={trip} registry={registry} store={store} />
-      <button onClick={reverse}>Reverse stops</button>
+      <RenderSpec spec={queue} registry={registry} store={store} />
+      <button onClick={reverse}>Reverse reviews</button>
     </>
   )
 }
@@ -149,30 +192,30 @@ export function Itinerary() {
 
 The checkbox keeps its value in the DOM. The text input reads the store. Here’s what changes after the first reversal.
 
-| What identifies the garden | Before | After |
+| What identifies Keyboard shortcuts | Before | After |
 | --- | --- | --- |
-| `repeat.key` reads the `id` field | `garden` | `garden` |
+| `repeat.key` reads the `id` field | `shortcuts` | `shortcuts` |
 | `$index` supplies the position | `0` | `1` |
-| `$bindItem` supplies the write path | `/stops/0/name` | `/stops/1/name` |
+| `$bindItem` supplies the write path | `/reviews/0/name` | `/reviews/1/name` |
 
-Use `$item` to read a field or `{ "$item": "" }` for the whole item. A child can also use `visible: { $item: 'show' }` to hide individual rows. A hidden item keeps its array position. Each visible row [waits for its own props](/docs/react/render/guides/registry).
+Use `visible: { $item: 'show' }` to hide individual rows. A hidden item keeps its array position. Each visible row [waits for its own props](/docs/react/render/guides/registry).
 
 Remove `key: 'id'` and try reversing again. The checkmark can stay in the first position while the text moves. Use unique strings or finite numbers as IDs. A missing or unusable ID falls back to the index. Duplicate identities throw a `TypeError`.
 
-## How do I repeat stops inside each day?
+## How do I nest lists?
 
-With stable **0.4.0**, give each day an absolute path such as `/days/0/stops`. If you use **0.5.0-rc.6**, the inner repeat can read a field on the current day. For a parent repeating over `/days`, put this definition inside its `elements` map and include the key in its `children`.
+With stable **0.4.0**, give each team an absolute path such as `/teams/0/reviews`. In **0.5.0-rc.6**, a parent repeating over `/teams` can give its child a relative path.
 
-```json {4-5} title="day.json"
+```json {4-5} title="team.json"
 {
-  "type": "Day",
-  "props": { "title": { "$item": "title" } },
-  "repeat": { "statePath": { "$item": "stops" } },
-  "children": ["stop"]
+  "type": "Panel",
+  "props": { "title": { "$item": "name" } },
+  "repeat": { "statePath": { "$item": "reviews" } },
+  "children": ["row"]
 }
 ```
 
-The first day now reads `/days/0/stops`. If its first stop is hidden, editing the second still writes to `/days/0/stops/1/name`. Without an enclosing day, the relative path has no items.
+The first team reads `/teams/0/reviews`. If the first row is hidden, editing the second still writes to `/teams/0/reviews/1/name`.
 
 ## Can I add or remove items during playback?
 
@@ -202,10 +245,10 @@ The parser waits for the collection path and key before displaying the repeated 
 </details>
 
 <CardGroup cols={2}>
-  <Card title="Save a stop" href="/docs/react/render/guides/events">
-    Handle a button press and inspect its parameters.
+  <Card title="Handle a button press" href="/docs/react/render/guides/events">
+    Inspect the parameters sent to a draft handler.
   </Card>
   <Card title="Calculate a total" href="/docs/react/render/guides/computed-functions">
-    Recalculate admission when the guest count changes.
+    Calculate build minutes from a state path.
   </Card>
 </CardGroup>

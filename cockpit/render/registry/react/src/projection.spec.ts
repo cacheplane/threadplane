@@ -3,11 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { projectPartialSpec, validateCompleteSpec } from './projection';
 import { REGISTRY_SAMPLES } from './specs';
 
-it('owns every actual prefix of all three authored registry samples', () => {
+it('owns every actual prefix of all authored registry samples', () => {
   expect(REGISTRY_SAMPLES.map((sample) => sample.label)).toEqual([
     'Basic Types',
     'Card Layout',
     'Mixed Components',
+    'Pull request',
   ]);
   for (const sample of REGISTRY_SAMPLES) {
     const parser = createPartialJsonParser();

@@ -1,128 +1,107 @@
 ---
 title: State Store
-description: Change a stop in a json-render itinerary from Angular, write back from a bound input and update several paths in one notification.
+description: Read and write a shared state path in Angular. Bind two views to one name and observe a batch update.
 ---
 
-# Change a stop without replacing the spec
+# Share state across Angular views
 
-Switch from **Garden** to **Books**. The destination changes to **Powell’s Books**. The time stays at **9:00 AM**. Only the name comes from the store.
+Edit the display name. The line below it reads the same path. Select **Sam** to write to that path from outside the rendered form.
 
 <ChatGuideDemo>
 
-<div data-view="garden">
+<div data-view="alice">
 
-```ts {4-6} title="morning.ts"
-import { signalStateStore }
-  from '@threadplane/angular/render';
+```ts {4-5} title="profile.ts"
+import { signalStateStore } from '@threadplane/angular/render';
 
-export const store = signalStateStore({
-  name: 'Portland Japanese Garden',
-});
+export const bindings = {
+  field: { name: { $bindState: '/user/name' } },
+  preview: { text: { $state: '/user/name' } },
+};
+
+export const store = signalStateStore({ user: { name: 'Alice' } });
 ```
 
-The store starts with one property. The spec reads it with `{ $state: '/name' }`.
+`$bindState` gives the input a write path. `$state` gives the preview the current value.
 
 </div>
 
-<div data-view="books">
+<div data-view="sam">
 
-```ts {8} title="morning.ts"
-import { signalStateStore }
-  from '@threadplane/angular/render';
+```ts {9} title="profile.ts"
+import { signalStateStore } from '@threadplane/angular/render';
 
-export const store = signalStateStore({
-  name: 'Portland Japanese Garden',
-});
+export const bindings = {
+  field: { name: { $bindState: '/user/name' } },
+  preview: { text: { $state: '/user/name' } },
+};
 
-store.set('/name', 'Powell’s Books');
+export const store = signalStateStore({ user: { name: 'Alice' } });
+store.set('/user/name', 'Sam');
 ```
 
-Call `set` on the same store the renderer reads. Every prop bound to `/name` picks up the new destination.
+An external write updates both the input and the preview.
 
 </div>
 
 </ChatGuideDemo>
 
-## Connect the store to the itinerary
+## Connect two views to one store
 
-Create the store once on the component. Both the button in the Angular template and the rendered stop use that instance.
+Create the store once on the parent component. The input, preview and **Use Sam** button all read or write that instance.
 
-```ts title="itinerary.component.ts"
-import { Component, input } from '@angular/core';
-import {
-  defineAngularRegistry, RenderSpecComponent, signalStateStore,
-} from '@threadplane/angular/render';
-import type { Spec } from '@json-render/core';
+Save <a href="/quickstart/render/examples.ts" download="examples.ts">examples.ts</a> and <a href="/quickstart/render/angular-examples.ts" download="angular-examples.ts">angular-examples.ts</a> beside `app.ts`. The input and the preview are siblings inside `Panel`.
 
-export const spec: Spec = {
-  root: 'morning',
-  elements: {
-    morning: {
-      type: 'Stop',
-      props: {
-        name: { $state: '/name' },
-        time: '9:00 AM',
-      },
-    },
-  },
-};
+```ts {10-12} title="app.ts"
+import { Component } from '@angular/core';
+import { RenderSpecComponent, signalStateStore } from '@threadplane/angular/render';
+import { profile } from './examples';
+import { registry } from './angular-examples';
 
 @Component({
-  selector: 'app-stop',
-  template: `<p>{{ time() }} · {{ name() }}</p>`,
-})
-class Stop {
-  readonly name = input('');
-  readonly time = input('');
-}
-
-@Component({
-  selector: 'app-itinerary',
+  selector: 'app-root',
   imports: [RenderSpecComponent],
   template: `
-    <render-spec [spec]="spec" [registry]="registry" [store]="store" />
-    <button type="button" (click)="store.set('/name', 'Powell’s Books')">
-      Visit the bookstore
-    </button>
+    <render-spec [spec]="spec" [registry]="registry"
+      [store]="store" />
+    <button type="button" (click)="store.set('/user/name', 'Sam')">Use Sam</button>
   `,
 })
-export class ItineraryComponent {
-  readonly spec = spec;
-  readonly registry = defineAngularRegistry({ Stop });
-  readonly store = signalStateStore({ name: 'Portland Japanese Garden' });
+export class App {
+  readonly spec = profile;
+  readonly registry = registry;
+  readonly store = signalStateStore({ user: { name: 'Alice' } });
 }
 ```
 
 ## How a binding resolves
 
-Click **Visit the bookstore**. `<render-spec>` reads `store.getSnapshot()` inside an Angular computed signal. The write invalidates that signal and the renderer resolves `name` again. `Stop` receives a string through its input. It needs no subscription.
+When `store.set` changes `/user/name`, Angular reads the new snapshot and resolves both props. The `Line` view gets a string through its `text` input. It needs no subscription.
 
 ## Where the store comes from
 
-1. `[store]` supplies a store for this instance. Use it when a control outside the render tree can change the itinerary.
-2. `provideRender({ store })` shares a default store across renderers in that injector. Two itineraries that both write `/name` will overwrite each other.
-3. Without either, the renderer creates an internal store from `spec.state` or an empty object the first time it needs state. Replacing the spec keeps the store, even if the new spec carries a different seed.
+1. `[store]` gives one renderer a store you control.
+2. `provideRender({ store })` shares a default across renderers in the same injector. Two forms writing `/user/name` will edit the same profile.
+3. Without either, the renderer creates a store from `spec.state` or an empty object on first use. Replacing the spec keeps that store.
 
-If the first frame is empty and the seed arrives later, pass a store explicitly and populate it when the data arrives.
+If the seed arrives after the first frame, supply the store explicitly and populate it when the data arrives.
 
 ## Two-way bindings
 
-For an editable stop, change the name expression to `{ $bindState: '/name' }`. The renderer supplies the pointer as `bindings.name`. Replace the registered `Stop` with this component.
+`$bindState` provides both the current value and a pointer in `bindings`. Look up the pointer by prop name. This keeps the field reusable when the name lives at a different path.
 
-```ts title="editable-stop.component.ts"
+```ts title="field.ts"
 import { Component, input } from '@angular/core';
 import { injectRenderHost } from '@threadplane/angular/render';
 
 @Component({
-  selector: 'app-editable-stop',
   template: `
-    <label>{{ time() }}
+    <label class="jr-field">Display name
       <input #field [value]="name()" (input)="write(field.value)" />
     </label>
   `,
 })
-export class EditableStop {
-  readonly time = input('');
+export class Field {
   readonly name = input('');
   readonly bindings = input<Record<string, string>>({});
   private readonly host = injectRenderHost();
@@ -134,42 +113,45 @@ export class EditableStop {
 }
 ```
 
-Register `defineAngularRegistry({ Stop: EditableStop })`. The field calls `host.set` with the supplied pointer, so you can reuse it for another stop. Type another name, then click **Visit the bookstore** to check that edits travel in both directions.
+Change `$bindState` to `$state` on the field and try typing again. The field has no write path, so the preview stays unchanged.
 
 ## JSON Pointer paths
 
-`/stops/0/name` selects the first stop in an existing array. A write to that name copies the array and the changed record while sharing untouched branches. For a property named `a/b` use `/a~1b`. For `c~d` use `/c~0d`. `store.get('/')` reads the entire record.
+`/users/0/name` selects the first name in an existing array. A write to that name copies the array and the changed record while sharing untouched branches. For a property named `a/b` use `/a~1b`. For `c~d` use `/c~0d`. `store.get('/')` reads the entire record.
 
 ## Observing a batch update
 
-If the bookstore opens later, change the name and time together. Bind the time to state too if you want it to follow the write.
+Change the display name and theme together. A subscriber can read the finished profile in a single notification.
 
-```ts title="reschedule.ts"
+```ts title="update-profile.ts"
 import { signalStateStore } from '@threadplane/angular/render';
 
-const trip = signalStateStore({
-  stops: [{ name: 'Portland Japanese Garden', time: '9:00 AM' }],
+const store = signalStateStore({
+  user: { name: 'Alice' }, settings: { theme: 'Dark' },
 });
-const unsubscribe = trip.subscribe(() => {
-  console.log(trip.get('/stops/0/name'), trip.lastChange?.()?.path);
+const unsubscribe = store.subscribe(() => {
+  console.log(store.get('/user/name'), store.lastChange?.()?.path);
 });
 
-trip.update({
-  '/stops/0/name': 'Powell’s Books',
-  '/stops/0/time': '10:00 AM',
+store.update({
+  '/user/name': 'Sam',
+  '/settings/theme': 'Light',
 });
 unsubscribe();
 ```
 
-The listener runs once. It sees **Powell’s Books** and reports `/stops/0/time`, the last changed path. Read `getSnapshot()` for both values. A batch with an invalid pointer such as `stops/0/time` throws before the store publishes any change. Writing the existing values again leaves subscribers quiet. See [signalStateStore](/docs/api/angular/render/signalStateStore) for the full API.
+The listener runs once. It sees **Sam** and reports `/settings/theme`, the last changed path. Read `getSnapshot()` for both values. A batch with an invalid pointer such as `settings/theme` throws before the store publishes any change. Writing the existing values again leaves subscribers quiet. See [signalStateStore](/docs/api/angular/render/signalStateStore) for the full API.
 
 ## Testing a store-driven render
 
-Create `ItineraryComponent` with `TestBed.createComponent(ItineraryComponent)`. Call `fixture.detectChanges()` once, write to `fixture.componentInstance.store`, then call `fixture.detectChanges()` again. Check that the paragraph contains **Powell’s Books** and **9:00 AM**. Checking just `store.get('/name')` would miss a typo in the spec pointer.
+Use `TestBed.createComponent(App)` and call `fixture.detectChanges()`. Write `'Sam'` to `/user/name` on `fixture.componentInstance.store`, then run change detection again. Assert that the input and the preview both show **Sam**. A store assertion alone would miss a typo in the spec.
 
 ## Try nested paths in Run
 
 Open **Run**, choose **Nested Paths** and press **Finish**. Edit **Name**, **Age** and **Theme**. The three rows read `/user/name`, `/user/age` and `/settings/theme`. Switch to **Form Display** and press **Finish** again. The new layout shows the same name and theme.
+
+<details className="chat-starter">
+<summary>Trace the inputs, store and label in Run</summary>
 
 The example passes the registry and store directly to the renderer.
 
@@ -187,11 +169,13 @@ The controls write by path. The registered label receives the resolved value as 
 
 <ExampleCode file="state-management.component.ts" region="label-view" title="state-management.component.ts — a component behind a bound prop" />
 
+</details>
+
 <CardGroup cols={2}>
   <Card title="Repeat a row" href="/docs/angular/render/guides/repeat-loops">
-    Build the itinerary from an array of stops.
+    Build a review queue from an array.
   </Card>
-  <Card title="Save a stop" href="/docs/angular/render/guides/events">
-    Handle a button press and inspect its parameters.
+  <Card title="Handle a button press" href="/docs/angular/render/guides/events">
+    Inspect the parameters sent to a draft handler.
   </Card>
 </CardGroup>

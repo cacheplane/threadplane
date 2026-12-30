@@ -1,11 +1,11 @@
 ---
 title: Installation
-description: Install Threadplane 0.4.0 for Angular, check the json-render core version and render a heading before connecting an agent.
+description: Install Threadplane for Angular, verify the json-render packages and render a stock indicator with one component.
 ---
 
 # Install json-render for Angular
 
-Import `@threadplane/angular/render` from the Angular package. You can render a spec in a standalone app without installing an agent adapter.
+The renderer ships with `@threadplane/angular`. Import it from `@threadplane/angular/render` in a standalone Angular app.
 
 Supported Angular majors: 20, 21, and 22.
 
@@ -13,116 +13,134 @@ Supported Angular majors: 20, 21, and 22.
 npm install --save-exact @threadplane/angular@0.4.0 @json-render/core@0.16.0
 ```
 
-```sh title="Check the installed versions"
+This example imports the `Spec` type from `@json-render/core`, so install it directly. npm resolves the other required peers. You can render a spec without a backend or an agent adapter.
+
+## Which versions should I see?
+
+Run this from the directory that contains your app’s `package.json`.
+
+```sh title="Check installed versions"
 npm ls @threadplane/angular @threadplane/core @threadplane/content @json-render/core
 ```
 
-Look for `0.4.0` on the Threadplane packages and `0.16.0` on `@json-render/core`. The code below imports `Spec` from that package, so the command installs it directly.
-
-<details className="chat-starter">
-<summary>Which versions go together?</summary>
-
 | Threadplane client packages | `@json-render/core` | Use for |
 | --- | --- | --- |
-| `0.4.0` | `0.16.0` | The stable renderer and this quickstart |
+| `0.4.0` | `0.16.0` | The renderer in this guide |
 | `0.5.0-rc.6` | `0.24.0` | The [Answer UI walkthrough](/docs/angular/render/guides/answer-ui#install-the-matching-packages) |
+
+<details className="chat-starter">
+<summary>Check Angular and Node.js compatibility</summary>
 
 Use a Node.js version supported by the selected Angular major. Angular 22 supports Node.js ^22.22.3, ^24.15.0, or ^26.0.0. See the [Angular compatibility matrix](https://angular.dev/reference/versions).
 
-Keep Angular core, common, platform-browser and router on the same major. npm also resolves the required peers, including RxJS `~7.8.0` and marked 15 or 16.
-
-If npm reports `ERESOLVE`, check for a direct pin from a different release. Update the client packages and core together, then check your lockfile.
+Keep `@angular/core`, `@angular/common`, `@angular/platform-browser` and `@angular/router` on the same major.
 
 </details>
 
-## Render a heading
+## How do I know the renderer is working?
 
-Select **Seattle**. The heading below comes from a single prop, `title`. The preview adds the artwork.
+Register one component and give it one Boolean prop. Switch to **Sold out** to see the change you will make locally.
 
 <ChatGuideDemo>
 
-<div data-view="portland">
+<div data-view="available">
 
-```json {5-6} title="heading.json"
+```json {6} title="stock.json"
 {
-  "root": "trip",
+  "root": "item",
   "elements": {
-    "trip": {
-      "type": "Heading",
-      "props": { "title": "Portland" }
+    "item": {
+      "type": "Stock",
+      "props": { "available": true }
     }
   }
 }
 ```
 
-`trip` identifies this heading. `Heading` is the key in the registry.
+`Stock` receives `true` and displays **In stock**.
 
 </div>
 
-<div data-view="seattle">
+<div data-view="sold">
 
-```json {5-6} title="heading.json"
+```json {6} title="stock.json"
 {
-  "root": "trip",
+  "root": "item",
   "elements": {
-    "trip": {
-      "type": "Heading",
-      "props": { "title": "Seattle" }
+    "item": {
+      "type": "Stock",
+      "props": { "available": false }
     }
   }
 }
 ```
 
-Change `title` to `Seattle`. The registry stays the same.
+Only `available` changed. The component chooses the text and color.
 
 </div>
 
 </ChatGuideDemo>
 
-Replace `src/app/app.ts`, keeping your root selector and class name.
+In a standalone app, replace `src/app/app.ts` with <a href="/quickstart/render/angular-stock.ts" download="app.ts">app.ts</a>. Keep the selector and class name your project bootstraps. `defineAngularRegistry` maps the type `Stock` to the component with the `available` input.
 
-```ts {5,13,16,19} title="src/app/app.ts"
+```ts {15,21,28,32} title="src/app/app.ts"
 import { Component, input } from '@angular/core';
 import type { Spec } from '@json-render/core';
-import { defineAngularRegistry, RenderSpecComponent } from '@threadplane/angular/render';
+import {
+  defineAngularRegistry, RenderSpecComponent,
+} from '@threadplane/angular/render';
 
-@Component({ template: '<h2>{{ title() }}</h2>' })
-class Heading {
-  readonly title = input.required<string>();
+@Component({
+  template: `
+    <strong [style.color]="available() ? '#11634e' : '#963c1e'">
+      {{ available() ? 'In stock' : 'Sold out' }}
+    </strong>
+  `,
+})
+class Stock {
+  readonly available = input.required<boolean>();
 }
+
+const stock: Spec = {
+  root: 'item',
+  elements: {
+    item: { type: 'Stock', props: { available: true } },
+  },
+};
 
 @Component({
   selector: 'app-root',
   imports: [RenderSpecComponent],
-  template: '<render-spec [spec]="spec" [registry]="registry" />',
+  template: '<render-spec [spec]="spec()" [registry]="registry" />',
 })
 export class App {
-  readonly registry = defineAngularRegistry({ Heading });
-  readonly spec: Spec = {
-    root: 'trip',
-    elements: { trip: { type: 'Heading', props: { title: 'Portland' } } },
-  };
+  readonly spec = input<Spec>(stock);
+  readonly registry = defineAngularRegistry({ Stock });
 }
 ```
 
-Run `npx ng serve`. Inspect the heading in your browser. You should see `<h2>Portland</h2>`. Edit the title in the spec and save. The same heading should now read **Seattle**.
+```sh title="Start Angular"
+npx ng serve
+```
 
-## Why is the page blank?
+Look for **In stock**. Change `available: true` to `available: false` in `app.ts` and save. If the text changes to **Sold out**, Threadplane found the registered component and passed it the new value.
 
-| Symptom | Check |
+## What if it fails?
+
+| Symptom | What to check |
 | --- | --- |
-| Cannot resolve the import | Run `npm ls @threadplane/angular` from the app that builds the page. |
-| No heading in the DOM | Match `root` to `elements.trip` and `type` to the registry key `Heading`. Both are case-sensitive. |
-| Heading with no text | Match the input name `title` to the key in `props`. |
-| Plain text instead of the illustrated card | The registered component owns its markup and styles. |
+| `ERESOLVE` during install | Compare the versions in `package.json` with the table above. Keep the Threadplane packages on the same release. |
+| Cannot resolve the import | Run `npm ls @threadplane/angular` in the app directory. Install the package without the `/render` suffix. |
+| Blank page | Match `root` to `elements.item` and `type` to `Stock`. Both lookups are case-sensitive. |
+| Always shows **In stock** | Use the Boolean `false`. The string `"false"` is truthy in JavaScript. |
 
-For one renderer, passing `[registry]` is enough. To share defaults, register `provideRender({ registry })` in the application providers. Import it from `@threadplane/angular/render`. An explicit input takes precedence.
+For one renderer, passing `[registry]` is enough. To share a registry across views, import `provideRender` from `@threadplane/angular/render` and add `provideRender({ registry })` to your application providers.
 
 <CardGroup cols={2}>
-  <Card title="Build a day in Portland" href="/docs/angular/render/getting-started/quickstart">
-    Nest two stops under the heading.
+  <Card title="Quickstart" href="/docs/angular/render/getting-started/quickstart">
+    Render two components and handle a button press.
   </Card>
-  <Card title="Component registry" href="/docs/angular/render/guides/registry">
-    See what happens when a type or prop is missing.
+  <Card title="How json-render works" href="/docs/angular/render/concepts/how-it-works">
+    Follow a prop from the state store to a chart.
   </Card>
 </CardGroup>

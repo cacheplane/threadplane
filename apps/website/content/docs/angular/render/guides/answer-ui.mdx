@@ -1,5 +1,5 @@
 ---
-description: Add an interactive calculator to an assistant reply in Angular. Test a saved thread, choose which blocks run and validate the answer on your server.
+description: Add an interactive calculator to Angular chat. Inspect a streamed answer, replay a saved thread and choose between an Answer UI block and a json-render spec.
 ---
 
 # Answer UI
@@ -31,11 +31,38 @@ function Answer() {
 
 </ChatReleaseDemo>
 
-The assistant writes Markdown with a short program in an `answer-ui-v1` code fence. The browser runs this restricted JSX in a worker. The program tracks the cup count and calculates the total. Angular draws the controls.
+## Where does the calculation run?
+
+The assistant writes Markdown and one `answer-ui-v1` block. A worker runs the restricted JSX. Angular draws the controls. Move the slider and the worker updates `cups`, evaluates `cups * 4` and returns the new total.
+
+| If you need to… | Use |
+| --- | --- |
+| Let a reader explore a calculation inside one answer | An Answer UI block. The calculation and its initial values travel with the reply. |
+| Reuse your own product components | A [json-render spec](/docs/angular/render/guides/specs). Your [registry](/docs/angular/render/guides/registry) maps each type to a component. |
+| Keep edits in your app or reuse a pricing rule | A [render store](/docs/angular/render/guides/state-store) and a [computed function](/docs/angular/render/guides/computed-functions). |
 
 Answer UI is experimental. Angular chat enables it by default in `0.5.0-rc.6`. Stable `0.4.0` shows the fence as code.
 
-To edit a quote before the answer finishes streaming, [try the print studio](#change-an-unfinished-answer).
+## Change an unfinished answer
+
+Open the **Run** tab. The print studio replays a local recording so you can edit a quote before the last component arrives.
+
+### Check the price before the chart arrives
+
+1. Choose **Print studio** and press **Restart**. The stream pauses after the first slider.
+2. Set **Copies** to 31. Press **Next** to add one component at a time or **Play** to finish. Look for **$92** from 31 matte copies at $2 each plus two designs at $15 each.
+3. Set **Copies** to 32. The total rises to **$94**. Check **Changed components**. The slider, total and expense breakdown changed. The line chart still compares five preset quantities.
+4. Change **Paper** to **Gloss**. Both charts use the new rate. Expand the line chart table to read every point.
+
+Try **Team retreat** for a different calculation or **Stop answer** to release the worker. **Pause** leaves the controls usable.
+
+### Try a conflicting edit
+
+Choose **Room planner**. With **Rooms** at 3, set **People** to 2. The slider returns to 4 and explains the conflict. Reduce **Rooms** to 2 and try again. The nightly total stays at **$200**.
+
+Wait for availability, press **Hold for 30s** and set **Rooms** to 1. The search updates while the receipt keeps the original two rooms. When the hold expires, the search refreshes.
+
+Open `room-service.ts` in **Code**. This recording uses a local room service. The program can request a refresh, but only a button press places a hold. The app uses the receipt deadline to restore the timer when the answer returns to view.
 
 ## Install the matching packages
 
@@ -278,28 +305,9 @@ In an Angular injection context, pass the interactive part of a message row to `
 A part key is unique only within one message, so pass the row ID as well.
 `<tp-answer-ui-view>` (`AnswerUiViewComponent`) draws one frame with the default markup when you want your own loading and error states around it.
 
-## Change an unfinished answer
-
-Open the **Run** tab for this guide. It replays compiled programs outside chat, so you can pause between components. The examples run locally without a model or a reservation service.
-
-### Check the price before the chart arrives
-
-1. Choose **Print studio** and press **Restart**. The stream pauses after the first slider.
-2. Set **Copies** to 31. Press **Next** to add one component at a time or **Play** to finish. Look for **$92** from 31 matte copies at $2 each plus two designs at $15 each.
-3. Set **Copies** to 32. The total rises to **$94**. Check **Changed components**. The slider, total and expense breakdown changed. The line chart still compares five preset quantities.
-4. Change **Paper** to **Gloss**. Both charts use the new rate. Expand the line chart table to read every point.
-
-Try **Team retreat** for a different calculation or **Stop answer** to release the worker. **Pause** leaves the controls usable.
-
-### Try a conflicting edit
-
-Choose **Room planner**. With **Rooms** at 3, set **People** to 2. The slider returns to 4 and explains the conflict. Reduce **Rooms** to 2 and try again. The nightly total stays at **$200**.
-
-Wait for availability, press **Hold for 30s** and set **Rooms** to 1. The search updates while the receipt keeps the original two rooms. When the hold expires, the search refreshes.
-
-Open `room-service.ts` in **Code**. The app connects a resource to a command. The program can request a refresh, but only a button press places a hold. The app uses the receipt deadline to restore the timer when the answer returns to view.
-
 ## Follow a revision
+
+Return to **Print studio** in **Run**. Watch the source position as you advance one component at a time.
 
 1. At build time, `prepare.mts` compiles the recorded source into one program per component. Each program includes the source offset you see in the preview.
 2. `playback.ts` streams those programs as newline-delimited JSON. The first starts an isolated JavaScript runtime called a guest. Each later program appends a component using the current values, including edits made while the stream was paused.
