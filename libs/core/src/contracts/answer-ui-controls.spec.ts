@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   ɵcreateAnswerUiControls,
+  ɵwithoutAnswerUiFields,
   type AnswerUiControlSource,
 } from './answer-ui-controls.js';
 import { staticDelivery } from './delivery.js';
@@ -28,6 +29,25 @@ function source() {
 }
 
 describe('verified Answer UI turn capture', () => {
+  it('ignores the reserved aliases without reading them or walking business data', () => {
+    const aliases = [
+      'threadplane_answer_ui', 'threadplaneAnswerUi',
+      'threadplane_answer_ui_ref', 'threadplaneAnswerUiRef',
+      'tp_ref', 'tpRef', 'tp_mode', 'tpMode',
+      'untrusted_controls', 'untrustedControls',
+      'answer_ui_settings', 'answerUiSettings',
+      'answer_ui_rendered', 'answerUiRendered',
+    ];
+    const get = vi.fn(() => 'must remain unread');
+    const document = { tp_ref: 'business data' };
+    const state = { document };
+    for (const field of aliases)
+      Object.defineProperty(state, field, { enumerable: true, get });
+    const clean = ɵwithoutAnswerUiFields(Object.freeze(state));
+    expect(Object.keys(clean)).toEqual(['document']);
+    expect(clean.document).toBe(document);
+    expect(get).not.toHaveBeenCalled();
+  });
   it('has no hook without an explicit compatible receiver', () => {
     expect(ɵcreateAnswerUiControls(undefined)).toBeUndefined();
     expect(

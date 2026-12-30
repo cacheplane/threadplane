@@ -769,6 +769,8 @@ function answerFields(
   };
 }
 interface Attempt {
+  /** A failed request can echo its body. Never publish those diagnostics. */
+  sentControls?: true;
   readonly id: string;
   readonly kind: SessionRequestType;
   /** Reports the request's end to telemetry, once it was sent. */
@@ -1022,7 +1024,7 @@ export function createSession(
           !instruments.protect && { failure }),
       });
       const diagnostic =
-        outcome === 'error' && !instruments.protect
+        outcome === 'error' && !instruments.protect && !attempt.sentControls
           ? failureDiagnostic(previous.run?.terminal, cause)
           : undefined;
       if (diagnostic) noteFailure(run, diagnostic);
@@ -1083,7 +1085,10 @@ export function createSession(
       ? createRun({ url: 'scripted:', fetch: scripted, interruptMode })
       : factory;
     // createRun owns all first-result and invocation facts once start is called.
-    if (payload && !scripted) input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
+    if (payload && !scripted) {
+      attempt.sentControls = true;
+      input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
+    }
     attempt.handle = runner.start(
       input,
       (delivered) => {
@@ -1093,7 +1098,7 @@ export function createSession(
         lifecycle.mark('streamStartedAt');
         // createRun delivers the SDK's normalized/verified union through its
         // BaseEvent callback. No second schema parse or sequence verifier.
-        const event = instruments.redact(delivered as AGUIEvent);
+        const event = instruments.redact(delivered as AGUIEvent, attempt.sentControls);
         instruments.received(event);
         const previous = publication.getObservation();
         let next = reasoningClock.observe(
@@ -1804,6 +1809,7 @@ function createToolsOwner(
   instruments.follow(publication);
   followLifecycle(publication, lifecycle);
   interface Physical {
+    sentControls?: true;
     readonly id: string;
     readonly token: object;
     readonly kind: SessionRequestType;
@@ -2295,7 +2301,7 @@ function createToolsOwner(
         !instruments.protect && { failure }),
     });
     const diagnostic =
-      !nativeSuccess && outcome === 'error' && !instruments.protect
+      !nativeSuccess && outcome === 'error' && !instruments.protect && !physical.sentControls
         ? failureDiagnostic(terminal, cause)
         : undefined;
     if (diagnostic) noteFailure(run, diagnostic);
@@ -2456,7 +2462,10 @@ function createToolsOwner(
     const runner = scripted
       ? createRun({ url: 'scripted:', fetch: scripted, interruptMode })
       : factory;
-    if (payload && !scripted) input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
+    if (payload && !scripted) {
+      physical.sentControls = true;
+      input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
+    }
     physical.handle = runner.start(
       input,
       (delivered) => {
@@ -2470,7 +2479,7 @@ function createToolsOwner(
             return;
           if (delivered.type === 'RUN_STARTED') physical.started = true;
           lifecycle.mark('streamStartedAt');
-          const event = instruments.redact(delivered as AGUIEvent);
+          const event = instruments.redact(delivered as AGUIEvent, physical.sentControls);
           instruments.received(event);
           const previous = publication.getObservation();
           let next = reasoningClock.observe(

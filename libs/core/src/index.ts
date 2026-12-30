@@ -1,4 +1,7 @@
-export { ɵcreateAnswerUiControls } from './contracts/answer-ui-controls.js';
+export {
+  ɵcreateAnswerUiControls,
+  ɵwithoutAnswerUiFields,
+} from './contracts/answer-ui-controls.js';
 export type {
   AnswerUiControls,
   AnswerUiControlTurn,

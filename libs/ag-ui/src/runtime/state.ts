@@ -1,5 +1,5 @@
 import type { StateDeltaEvent, StateSnapshotEvent } from '@ag-ui/client';
-import type { PlainValue } from '@threadplane/core';
+import { ɵwithoutAnswerUiFields, type PlainValue } from '@threadplane/core';
 import { copyData } from './copy-data.js';
 import { applyPatch, type JsonPatchOp } from './apply-patch.js';
 
@@ -10,9 +10,9 @@ import { applyPatch, type JsonPatchOp } from './apply-patch.js';
  */
 export const NO_STATE: PlainValue = Object.freeze({});
 
-/** Captures the literal state graph without schema interpretation. */
+/** Own the document without admitting receiver fields as application state. */
 export function ownState(value: unknown): PlainValue {
-  return copyData(value, true) as PlainValue;
+  return copyData(ɵwithoutAnswerUiFields(value), true) as PlainValue;
 }
 
 /** Each request owns a fresh mutable graph; JSON transport is a separate policy. */

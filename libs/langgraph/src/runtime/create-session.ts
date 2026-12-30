@@ -38,6 +38,7 @@ import type { ThreadState } from '@langchain/langgraph-sdk';
 import {
   FetchStreamTransport,
   bindAnswerUiControls,
+  takeAnswerUiControls,
   normalizeSdkEvent,
 } from './fetch-stream.transport.js';
 import {
@@ -2607,7 +2608,12 @@ export function createSession(
       attempt.joinStart || attempt.joinCursor !== undefined
         ? null
         : takeScript();
-    if (script) attempt.scripted = true;
+    if (script) {
+      attempt.scripted = true;
+      // The initial stream is local. Never let a later HTTP tool continuation
+      // on this attempt's signal consume the skipped request's admission.
+      takeAnswerUiControls(attempt.controller.signal);
+    }
     if (threadId === undefined && !script) {
       // The first submit of a session without a thread creates it before the
       // run. A replacing submit waits for the same request.
