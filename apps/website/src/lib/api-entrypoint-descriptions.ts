@@ -34,6 +34,7 @@ const descriptions: Record<string, string> = {
   'core/decisions': 'Define model decisions and turn their answers into outcomes.',
   'core/testing': 'Test utilities for core agent contracts.',
   langgraph: 'Connect Angular and React applications to LangGraph agents.',
+  'middleware/answer-ui': 'Prepare Answer UI instructions from capabilities selected by an existing agent.',
   'middleware/langgraph': 'Server middleware for LangGraph agent integration.',
   react: 'React hooks and providers for agent state and runtimes.',
   'react/chat': 'Conversation components for React applications.',
