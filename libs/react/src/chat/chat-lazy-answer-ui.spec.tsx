@@ -17,6 +17,7 @@ vi.mock('@threadplane/answer-ui/react/chat', () => {
 });
 
 afterEach(cleanup);
+const register = vi.fn();
 
 const show = async (content: string, props: Partial<ChatProps> = {}) => {
   const snapshot: AgentSnapshot = {
@@ -32,6 +33,7 @@ const show = async (content: string, props: Partial<ChatProps> = {}) => {
     ],
   };
   const session = {
+    answerUiControls: { version: 1, register },
     getSnapshot: () => snapshot,
     subscribe: () => () => undefined,
   } as unknown as AgentSession;
@@ -46,12 +48,14 @@ it('loads the block code with the first block and not for other messages', async
   const off = await show(BLOCK, { generativeUi: { answerUi: false } });
   expect(off.container.querySelector('pre')?.textContent).toContain('Answer');
   expect(loaded).not.toHaveBeenCalled();
+  expect(register).not.toHaveBeenCalled();
   cleanup();
 
   const view = await show(BLOCK);
   // Real modules load here, which a busy machine does slowly.
   await view.findByRole('button', { name: 'Run' }, { timeout: 15_000 });
   expect(loaded).toHaveBeenCalledTimes(1);
+  expect(register).not.toHaveBeenCalled();
   expect(view.container.textContent).toContain('Before.');
   expect(view.container.textContent).not.toContain('Program');
 }, 20_000);

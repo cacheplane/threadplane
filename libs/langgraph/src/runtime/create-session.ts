@@ -1,6 +1,8 @@
 import {
   agentDecisionsFromState,
   ɵsnapshotGetter,
+  ɵcreateAnswerUiControls,
+  type AnswerUiReceiver,
   agentPlanFromState,
   completeDelivery,
   projectErrorDiagnostic,
@@ -35,6 +37,7 @@ import type {
 import type { ThreadState } from '@langchain/langgraph-sdk';
 import {
   FetchStreamTransport,
+  bindAnswerUiControls,
   normalizeSdkEvent,
 } from './fetch-stream.transport.js';
 import {
@@ -263,6 +266,8 @@ import {
 
 /** What `createSession` takes: the assistant, the thread and how to reach the backend. */
 export interface SessionOptions {
+  /** Only for an app-owned, verified receiver in front of the native API. */
+  readonly answerUiControls?: AnswerUiReceiver;
   /** The assistant, or graph name, each run is created for. */
   readonly assistantId: string;
   /** The thread this session belongs to. Omit it, or pass null, to start an
@@ -951,6 +956,8 @@ export function createSession(
     ? undefined
     : { ...options.clientOptions };
   const ownedRetries = ownedClientOptions?.maxRetries ?? 0;
+  const controls = !suppliedTransport && ownedRetries === 0
+    ? ɵcreateAnswerUiControls(options.answerUiControls) : undefined;
   const transport =
     suppliedTransport ??
     new FetchStreamTransport(
@@ -3199,7 +3206,9 @@ export function createSession(
       ? 'submit'
       : input.bare
       ? 'continue'
-      : 'resume'
+      : 'resume',
+    target?: string,
+    knownPrefix = true
   ): Attempt {
     cancelPageRefresh();
     const reading = detachLoad();
@@ -3263,6 +3272,13 @@ export function createSession(
       },
     };
     owner = created;
+    if (controls && knownPrefix && requestType === 'submit' && input.kind === 'submit' &&
+        !runOptions?.run?.command && !runOptions?.run?.webhook && authored) {
+      const requested = record(runOptions?.metadata)?.['gen_ui_mode'] ?? record(input.state)?.['gen_ui_mode'];
+      const admission = controls.admit(state.messages, authored.id, target,
+        requested === undefined ? undefined : typeof requested === 'string' ? requested : 'markdown');
+      if (admission) bindAnswerUiControls(created.controller.signal, admission);
+    }
     recoveryAttempt = undefined;
     replayable = undefined;
     retained = undefined;
@@ -3547,7 +3563,8 @@ export function createSession(
     checkpoint: CheckpointReference,
     input: LangGraphSubmitInput,
     options: LangGraphRunOptions | undefined,
-    pendingInput: boolean
+    pendingInput: boolean,
+    target?: string
   ): Promise<CompleteOutcome> {
     let preparation: Preparation | undefined;
     const beginning = publication.command(() => {
@@ -3579,7 +3596,7 @@ export function createSession(
         const enter = branchAt(raw, position, pendingInput);
         return () => {
           enter();
-          return beginAttempt(submission(captured), external, runOptions);
+          return beginAttempt(submission(captured), external, runOptions, 'submit', target);
         };
       });
     });
@@ -3700,7 +3717,7 @@ export function createSession(
         values = projectHistoryValues(values, saved);
         authoredTools.clear();
       }
-      attempt = beginAttempt(attemptInput, external, runOptions);
+      attempt = beginAttempt(attemptInput, external, runOptions, undefined, undefined, from === undefined || !!source);
       if (from !== undefined && !source) attempt.travel = true;
     });
     return beginning.then(() => {
@@ -4721,7 +4738,7 @@ export function createSession(
       );
     // On a real backend that checkpoint is the one the prompt's own run saved
     // when it accepted its input: its only remaining work is that input.
-    return forkFrom(checkpoint, prompt.content, options, true);
+    return forkFrom(checkpoint, prompt.content, options, true, prompt.id);
   }
 
   /**
@@ -4757,7 +4774,7 @@ export function createSession(
     );
     // The transcript may have moved on while history was read.
     select();
-    return forkFrom(checkpoint, content, options, true);
+    return forkFrom(checkpoint, content, options, true, prompt.id);
   }
   /** Records one client tool result: the call shows it at once, and its
    * tool message is staged for the next run or an explicit flush. */
@@ -4850,6 +4867,7 @@ export function createSession(
 
   return {
     getSnapshot: ɵsnapshotGetter(publication.getSnapshot),
+    ...(controls && { answerUiControls: controls.hook }),
     get threadId() {
       return threadId;
     },
@@ -4910,6 +4928,7 @@ export function createSession(
       publication.command(() => {
         if (disposed) return;
         disposed = true;
+        controls?.dispose();
         cancelPageRefresh();
         const pendingThread = creation;
         creation = undefined;

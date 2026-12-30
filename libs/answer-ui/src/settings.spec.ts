@@ -1,6 +1,13 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { AnswerUiNode, Frame } from './api.js';
-import { createAnswerUiSettings } from './settings';
+import {
+  chatSettings,
+  createAnswerUiSettings,
+  type ControlSource,
+  type ControlTurn,
+  type SyncControls,
+} from './settings';
+import { authoredControls } from './page-compiler';
 import { renderedControls } from './rendered-controls';
 import { createSettingsReporter, describeFrame } from './view/settings-report';
 
@@ -11,6 +18,179 @@ const slider = (value: number) =>
 const first = {
   messages: [{ id: 'u1', role: 'user' }, { id: 'a1', role: 'assistant' }],
 };
+
+function mounted() {
+  const registered = new Set<ControlSource>();
+  const hook = {
+    version: 1,
+    register: vi.fn((source: ControlSource) => {
+      registered.add(source);
+      return () => registered.delete(source);
+    }),
+  };
+  const body = 'function Answer() { return <input type="range" label="Copies" /> }';
+  const message = {
+    ...first.messages[1],
+    delivery: { phase: 'complete', outcome: 'success', generation: 'g' },
+    content: '```answer-ui-v1\n' + body + '\n```',
+  };
+  const part = {
+    type: 'answer-ui' as const, key: '0:0', index: 0, epoch: 0,
+    position: 0, phase: 'complete' as const, source: body,
+  };
+  const turn: ControlTurn = {
+    messages: [first.messages[0], message], mode: 'answer-ui', turnId: 'u2',
+  };
+  const mount = (syncControls?: SyncControls, reply = message) => {
+    const { controlBinding } = chatSettings({ syncControls }, hook, reply, part);
+    const reporter = createSettingsReporter(
+      () => undefined,
+      () => ({ message: reply.id, block: part.index }),
+      authoredControls
+    );
+    const show = (next: Frame | null, complete = true) =>
+      reporter.frame(next, complete, null, controlBinding);
+    show(slider(3));
+    return { ...reporter, show };
+  };
+  return {
+    hook, turn, part, mount, message, registered,
+    source: () => [...registered][0],
+  };
+}
+
+test('automatic settings are session-owned, reference-counted and exact-source bound', () => {
+  const { mount, source, registered, turn, hook, message } = mounted();
+  const a = mount();
+  const b = mount();
+  expect(hook.register).toHaveBeenCalledTimes(1);
+  const controls = source();
+  expect(controls.capture(turn)).toEqual({
+    rendered: { message: 'a1', controls: ['number'], changed: false }, settings: [],
+  });
+  a.used();
+  a.show(slider(11));
+  expect(controls.capture(turn)?.settings).toEqual([{
+    message: 'a1', block: 0, controls: [{ label: 'Copies', value: 11, saidSince: 0 }],
+  }]);
+  expect(controls.capture({ ...turn, messages: [] })).toBeUndefined();
+  for (const replacement of [
+    { ...message, content: message.content + ' ' },
+    { ...message, delivery: { ...message.delivery, generation: 'other' } },
+    { ...message, delivery: { ...message.delivery, outcome: 'aborted' } },
+    { ...message, delivery: { ...message.delivery, phase: 'streaming' } },
+  ]) expect(controls.capture({ ...turn, messages: [replacement] })).toBeUndefined();
+  b.release();
+  expect(registered.size).toBe(1);
+  a.release();
+  a.release();
+  expect(registered.size).toBe(0);
+  expect(controls.capture(turn)).toBeUndefined();
+});
+
+test('disabled or conflicting policies veto the shared session, and skipped turns count on their own branch', () => {
+  const { mount, source, turn } = mounted();
+  const a = mount();
+  a.used();
+  a.show(slider(23));
+  const controls = source();
+  const deny = mount(false);
+  expect(controls.enabled(turn)).toBe(false);
+  controls.advance(turn);
+  deny.release();
+  expect(controls.enabled(turn)).toBe(true);
+  const age = (id: string) => controls.capture({
+    ...turn, messages: [...turn.messages, { id, role: 'user' }],
+  })?.settings[0].controls[0].saidSince;
+  expect(age('u2')).toBe(1);
+  expect(age('sibling')).toBe(0);
+  a.release();
+});
+
+test('no compatible receiver or implicit manual ownership gives no automatic binding', () => {
+  const { hook, message, part } = mounted();
+  const settings = createAnswerUiSettings();
+  for (const receiver of [undefined, {}, { ...hook, version: 2 }])
+    expect(chatSettings({}, receiver, message, part).controlBinding).toBeUndefined();
+  expect(chatSettings({ settings }, hook, message, part)).toEqual({ settings });
+  const explicit = chatSettings({ settings, syncControls: true }, hook, message, part);
+  expect(explicit.settings).toBeUndefined();
+  expect(explicit.controlBinding).toBeDefined();
+  expect(chatSettings({ settings, syncControls: true }, undefined, message, part).settings).toBeUndefined();
+  expect(hook.register).not.toHaveBeenCalled();
+});
+
+test('a substituted part, ambiguous raw text or refused edit stays out of the snapshot', () => {
+  const { mount, hook, message, part, source, turn } = mounted();
+  const { controlBinding } = chatSettings({}, hook, message, part);
+  expect(authoredControls(part.source + ' ', controlBinding)).toBeUndefined();
+  expect(chatSettings({}, hook, { ...message, blocks: [
+    { type: 'text', text: 'A' }, { type: 'text', text: 'B' },
+  ] }, part).controlBinding).toBeUndefined();
+  for (const phase of ['streaming', 'closed', 'incomplete'] as const) {
+    expect(chatSettings({}, hook, message, { ...part, phase }).controlBinding).toBeUndefined();
+  }
+  const block = mount();
+  block.used();
+  block.frame(slider(6), true, { code: 'constraint', index: 0, revision: 1 }, controlBinding);
+  expect(source().capture(turn)).toBeUndefined();
+  block.release();
+});
+
+test('the captured mode reaches one predicate, even on repeated admission checks', () => {
+  const { mount, source, turn } = mounted();
+  const allow = vi.fn(({ mode }: { mode: string }) => mode === 'answer-ui');
+  const a = mount(allow);
+  const b = mount(allow);
+  expect(source().enabled(turn)).toBe(true);
+  expect(source().enabled(turn)).toBe(true);
+  expect(allow).toHaveBeenCalledExactlyOnceWith({ mode: 'answer-ui' });
+  expect(source().enabled({ ...turn, mode: 'markdown' })).toBe(false);
+  const conflict = mount(() => true);
+  expect(source().enabled(turn)).toBe(false);
+  conflict.release();
+  a.release();
+  b.release();
+});
+
+test('filters abandoned ordinary sends before truncating to the eight most recently used blocks', () => {
+  const { mount, source, message, turn } = mounted();
+  const messages = Array.from({ length: 18 }, (_, n) => ({ ...message, id: 'a' + n }));
+  const mountedBlocks = messages.map((reply, n) => {
+    const block = mount(true, reply);
+    block.used();
+    block.show(slider(20 + n));
+    return block;
+  });
+  const prefix = messages.slice(0, 9);
+  expect(source().capture({ ...turn, messages: prefix })?.settings.map(s => s.message))
+    .toEqual(prefix.slice(1).map(m => m.id));
+  expect(source().capture({ ...turn, messages: [message, message] })).toBeUndefined();
+  for (const block of mountedBlocks) block.release();
+});
+
+test('automatic capture excludes private blocks for life and refuses dynamic labels, options and duplicate names', () => {
+  for (const tag of [
+    '<input type="range" label={name} />',
+    '<select label="Name" options={people} />',
+    '<input type="text" label="Name" />',
+    '<input type="range" label="Copies" /><input type="number" label="Copies" />',
+    '<lineage />',
+  ]) expect(authoredControls('function Answer() { return <stack>' + tag + '</stack> }')).toBeUndefined();
+  const { mount, source, turn } = mounted();
+  const block = mount();
+  const controls = source();
+  block.used();
+  block.show(frame({ type: 'view', items: [
+    { tag: 'input', depth: 0, type: 'text', text: 'PRIVATE' },
+  ] }));
+  block.show(null);
+  block.show(slider(9));
+  block.used();
+  block.show(slider(16));
+  expect(controls.capture(turn)).toBeUndefined();
+  block.release();
+});
 
 test('rendered controls identify enabled interactions without labels, contents or values', () => {
   const kinds = renderedControls(frame(

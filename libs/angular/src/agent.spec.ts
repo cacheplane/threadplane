@@ -203,6 +203,7 @@ describe('Agent signal view', () => {
       'checkStatus',
       'runWithoutMessage',
       'clientTools',
+      'answerUiControls',
       'fork',
       'reconnect',
     ])
@@ -270,6 +271,7 @@ describe('Agent signal view', () => {
       'selectVersion',
       'resume',
       'clientTools',
+      'answerUiControls',
       'checkStatus',
       'retry',
       'load',
@@ -295,6 +297,28 @@ describe('Agent signal view', () => {
     }
     // A snapshot field the session has not published yet is still a signal.
     expect(isSignal(agent['usage'])).toBe(true);
+  });
+
+  it('reactively follows only the session-owned control hook across switches', () => {
+    const hooks = new Map(['a', 'b'].map(id => [id, { version: 1, register: vi.fn() }]));
+    const agent = runInInjectionContext(context(), () =>
+      createAgent({
+        threadId: 'a',
+        createSession: sync(({ threadId }: AgentSessionContext) => ({
+          ...(threadId && hooks.has(threadId) && { answerUiControls: hooks.get(threadId) }),
+          getSnapshot: () => ({ status: 'idle', answerUiControls: { version: 1, register: vi.fn() } }),
+          subscribe: () => () => undefined,
+          dispose: async () => undefined,
+        })),
+      })
+    );
+    const hook = computed(() => agent.answerUiControls);
+    expect(hook()).toBe(hooks.get('a'));
+    agent.switchThread('b');
+    expect(hook()).toBe(hooks.get('b'));
+    agent.switchThread('legacy');
+    expect(hook()).toBeUndefined();
+    expect('answerUiControls' in agent).toBe(false);
   });
 
   it('treats a configured optional command name as a command, not a field', () => {

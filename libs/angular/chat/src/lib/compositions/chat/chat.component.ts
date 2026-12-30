@@ -1754,7 +1754,9 @@ export class ChatComponent {
       const { replies, ran } = answerUiMemory(this.agent());
       const asks = !renderer?.accepts && !replies.has(current.id);
       // The loaded code asks the application itself.
-      if (runtime) return (row ??= runtime())(renderer, current, this.answerUiLabels(), ran, asks);
+      if (runtime) return (row ??= runtime())(
+        renderer, current, this.answerUiLabels(), ran, asks, this.agent().answerUiControls,
+      );
       row = undefined;
       // Without the code a fence stays ordinary code.
       if (runtime === null) return undefined;

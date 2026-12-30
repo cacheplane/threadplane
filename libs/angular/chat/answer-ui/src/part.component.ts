@@ -16,7 +16,7 @@ import {
   type Type,
 } from '@angular/core';
 import type { AnswerUiPart } from '@threadplane/content/messages';
-import type { Message } from '@threadplane/core';
+import type { AnswerUiControls, Message } from '@threadplane/core';
 
 /**
  * The fallback strings of `ChatAnswerUiInputs` in
@@ -42,6 +42,7 @@ export interface AnswerUiRenderer {
   readonly component: Type<unknown>;
   readonly accepts?: (message: Message) => boolean;
   readonly options?: unknown;
+  readonly withControls?: (hook: AnswerUiControls) => unknown;
   readonly labels?: Partial<AnswerUiPartLabels>;
 }
 
@@ -181,6 +182,7 @@ export class ChatAnswerUiPartComponent {
   readonly labels = input.required<AnswerUiPartLabels>();
   /** The memory of the session the block is in. */
   readonly ran = input.required<RanBlocks>();
+  readonly controls = input<AnswerUiControls>();
   /** The block is not from a reply this page saw arrive: ask before it runs. */
   readonly asks = input(false);
   /** The message has more blocks than this one. */
@@ -191,6 +193,7 @@ export class ChatAnswerUiPartComponent {
   private readonly container = inject(ViewContainerRef);
   private readonly errors = inject(ErrorHandler);
   private ref?: ComponentRef<unknown>;
+  private mountedIn?: RanBlocks;
   private component?: Type<unknown>;
   /** The phase the renderer failed in. */
   private failedPhase?: AnswerUiPart['phase'];
@@ -221,7 +224,14 @@ export class ChatAnswerUiPartComponent {
       const renderer = this.chosen();
       const message = this.message();
       const labels = this.labels();
+      const controls = this.controls();
       untracked(() => {
+        // Identical message IDs and source in another thread must not reuse a guest.
+        if (this.mountedIn !== ran) {
+          this.remove();
+          this.component = undefined;
+          this.mountedIn = ran;
+        }
         if (waits) {
           this.remove();
           return;
@@ -229,7 +239,10 @@ export class ChatAnswerUiPartComponent {
         // More of a source that is still arriving is the same block.
         ran.set(whole(part) ? part.source : place, part.source);
         this.allowed.set(ran);
-        if (renderer) this.render(renderer.component, { part, message, options: renderer.options, labels });
+        if (renderer) this.render(renderer.component, {
+          part, message, labels,
+          options: controls && renderer.withControls ? renderer.withControls(controls) : renderer.options,
+        });
         else if (part.phase !== 'incomplete') this.request();
       });
     });

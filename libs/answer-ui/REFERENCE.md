@@ -230,7 +230,9 @@ Both are experimental, so their signatures may change. The [server guide](https:
 
 ## Tell the model where people left the controls
 
-A person moves a slider, then writes "do that with what I set there". Give the registration an `AnswerUiSettings` and read it when a message is sent:
+A person moves a slider, then writes "do that with what I set there". On an app-owned endpoint with a verified version 1 receiver, [stock Chat can share eligible controls on the next explicit turn](README.md#sharing-controls-on-the-next-turn). A connection without support renders blocks locally. Set `syncControls: false` in `answerUi()` to disable automatic sharing.
+
+For local inspection you can keep a manual `AnswerUiSettings` store. This API can include free text and displayed results. Keep that data on the page.
 
 ```tsx
 import {
@@ -241,15 +243,11 @@ import {
 const settings = createAnswerUiSettings();
 export const answers = answerUi({ settings });
 
-export function send(message: string) {
+export function inspectTurn() {
   const { messages } = session.getSnapshot();
-  return session.submit({
-    message,
-    state: {
-      answer_ui_rendered: settings.rendered?.({ messages }),
-      answer_ui_settings: settings.read({ messages }),
-    },
-  });
+  const rendered = settings.rendered?.({ messages });
+  const blocks = settings.read({ messages });
+  return { rendered, blocks };
 }
 ```
 
@@ -261,7 +259,7 @@ Angular uses `createAnswerUiSettings` from `@threadplane/answer-ui/angular/chat`
 
 A person can also leave a slider at one value and then ask about another in words. Whichever came last counts, so give `read()` the conversation, as above. Each control that changed when or after the person used the block then says in `saidSince` how many messages they sent after that: at 0 it is newer than everything said before, and at 1 a value stated in the previous message is newer. It gives the order and not who made the change. The block itself can change a control, from a handler, a clock or a linked control, so the value is not proof that the person chose or said it. Call it once for each message sent, just before sending. For a regenerate or an edit add the id you pass to that command, `settings.read({ messages, target: id })`, and the count is from the message before it.
 
-On the server, treat the list as untrusted. Its labels are model text that came back through the browser, and a text field holds whatever the person typed. Drop invisible characters, bound it, replace line breaks, which JSON does not all escape, keep only messages the conversation holds, and add it to the end of the person's message as JSON data, never to the system prompt. Send an empty list too: it tells the model that the controls are as they started. `messageInstructions()` already tells the model how to use such a note, to let a value stated since replace a control that has not moved after it, and to go on from the values last stated when there is no note. Say in the note what your field for `saidSince` means. `with_control_settings` in [`generative_ui.py`](https://github.com/cacheplane/threadplane/blob/main/examples/chat/python/src/generative_ui.py) of the canonical example does all of this. Use input state that is not saved, because the settings are true only for that turn. A LangGraph regenerate or edit takes no input state, so the example sends them as run metadata there, which the server keeps with the run.
+Remove any manual submit wrapper before opting into automatic sync. The receiver must strip the envelope before creating a graph run. Never put control values in graph input, state, config or run metadata. Validate the active history, exact source revision and block index on the server, then treat any accepted values as untrusted data for the current model call. An empty or missing list says nothing about defaults or private controls.
 
 ## Local tools and source references
 

@@ -3,12 +3,6 @@ import type {
   LangGraphRunOptions,
   LangGraphSession,
 } from '@threadplane/langgraph';
-import {
-  createAnswerUiSettings,
-  type AnswerUiBlockSettings,
-  type AnswerUiRendered,
-  type AnswerUiSettings,
-} from '@threadplane/answer-ui/react/chat';
 import type { GenUiMode } from './preference';
 import { createProvenance, type Provenance } from './provenance';
 
@@ -18,10 +12,6 @@ import { createProvenance, type Provenance } from './provenance';
  */
 export interface DemoState {
   gen_ui_mode?: string | null;
-  /** Where the person left the controls of earlier blocks. Never saved. */
-  answer_ui_settings?: AnswerUiBlockSettings[];
-  /** Enabled controls in the latest reply, including untouched examples. */
-  answer_ui_rendered?: AnswerUiRendered;
 }
 
 /** The LangGraph session behind the shell. */
@@ -48,12 +38,17 @@ export interface Shell {
   sendAction(action: object): void;
   /** The Answer UI authorization. Stable for the life of the shell. */
   accepts(message: Message): boolean;
-  /**
-   * Where people left the controls of the blocks on screen. The blocks write
-   * it and a sent turn reads it. Moving a control sends nothing.
-   */
-  readonly settings: AnswerUiSettings;
   dispose(): void;
+}
+
+// A caller can reuse a previous run's state or metadata. This direct endpoint
+// has no control receiver. The shell supplies the current mode separately.
+function publicFields<T extends object>(fields: T): T {
+  const copy = { ...fields };
+  for (const key of ['answer_ui_settings', 'answer_ui_rendered', 'threadplane_answer_ui', 'gen_ui_mode']) {
+    Reflect.deleteProperty(copy, key);
+  }
+  return copy;
 }
 
 /**
@@ -63,11 +58,9 @@ export interface Shell {
  */
 function withPreference(
   options: LangGraphRunOptions | undefined,
-  preference: Pick<DemoState, 'answer_ui_settings' | 'answer_ui_rendered'> & {
-    readonly gen_ui_mode: GenUiMode;
-  }
+  mode: GenUiMode
 ): LangGraphRunOptions {
-  return { ...options, metadata: { ...options?.metadata, ...preference } };
+  return { ...options, metadata: { ...publicFields(options?.metadata ?? {}), gen_ui_mode: mode } };
 }
 
 /**
@@ -88,24 +81,8 @@ function withPreference(
 export function withSubmitState(
   inner: DemoSession,
   readMode: () => GenUiMode,
-  provenance: Provenance,
-  settings: AnswerUiSettings
+  provenance: Provenance
 ): DemoSession {
-  /**
-   * What a turn carries: the format, and the controls. Empty says none were
-   * used. `target` is the message regenerated or edited.
-   */
-  function preference(mode: GenUiMode, target?: string) {
-    const { messages } = inner.getSnapshot();
-    const turn = { messages, target };
-    return {
-      gen_ui_mode: mode,
-      // Read the preceding reply before read() counts the new send.
-      answer_ui_rendered:
-        mode === 'answer-ui' ? settings.rendered?.(turn) : undefined,
-      answer_ui_settings: settings.read(turn),
-    };
-  }
   /** Opens a turn in `mode`, starts its run, and ends the turn with the run. */
   function turn<T>(mode: GenUiMode, start: () => Promise<T>): Promise<T> {
     const end = provenance.turnSubmitted(
@@ -127,8 +104,8 @@ export function withSubmitState(
     const given = typeof input === 'string' ? { message: input } : input;
     return turn(mode, () =>
       inner.submit(
-        { ...given, state: { ...given.state, ...preference(mode) } },
-        options
+        { ...given, state: { ...publicFields(given.state ?? {}), gen_ui_mode: mode } },
+        options?.metadata ? { ...options, metadata: publicFields(options.metadata) } : options
       )
     );
   };
@@ -139,11 +116,7 @@ export function withSubmitState(
     ((messageId, options) => {
       const mode = readMode();
       return turn(mode, () =>
-        again.call(
-          inner,
-          messageId,
-          withPreference(options, preference(mode, messageId))
-        )
+        again.call(inner, messageId, withPreference(options, mode))
       );
     });
   const edit: DemoSession['edit'] =
@@ -151,12 +124,7 @@ export function withSubmitState(
     ((messageId, content, options) => {
       const mode = readMode();
       return turn(mode, () =>
-        change.call(
-          inner,
-          messageId,
-          content,
-          withPreference(options, preference(mode, messageId))
-        )
+        change.call(inner, messageId, content, withPreference(options, mode))
       );
     });
   // Own members are copied with their descriptors so getters such as
@@ -189,7 +157,6 @@ export function createShell(options: {
   readonly onModeChange?: (mode: GenUiMode) => void;
 }): Shell {
   const provenance = createProvenance();
-  const settings = createAnswerUiSettings();
   const listeners = new Set<() => void>();
   let mode = options.mode;
   let disposed = false;
@@ -206,7 +173,7 @@ export function createShell(options: {
     });
     inner = opened;
     snapshot = Object.freeze({
-      session: withSubmitState(opened, () => mode, provenance, settings),
+      session: withSubmitState(opened, () => mode, provenance),
       mode,
     });
   }
@@ -253,7 +220,6 @@ export function createShell(options: {
     },
     accepts: (message) =>
       provenance.accepts(message, () => inner.getSnapshot().messages),
-    settings,
     dispose() {
       if (disposed) return;
       disposed = true;

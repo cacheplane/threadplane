@@ -290,9 +290,19 @@ const generativeUi = {
 };
 ```
 
-The options are `components` for [a slider of your own](#your-own-slider), `labels`, `notices`, `settings` to [remember the controls](REFERENCE.md#tell-the-model-where-people-left-the-controls), `options` for the [worker policy](REFERENCE.md#choose-a-worker-policy) and [the engine's files](#load-the-engine), and `accepts`.
+The options are `components` for [a slider of your own](#your-own-slider), `labels`, `notices`, `syncControls`, `settings` to [remember the controls manually](REFERENCE.md#tell-the-model-where-people-left-the-controls), `options` for the [worker policy](REFERENCE.md#choose-a-worker-policy) and [the engine's files](#load-the-engine), and `accepts`.
 
 **`accepts` replaces the rule above.** Pass it when your app knows better than chat which messages to trust. It gets the message and its answer decides alone: the blocks of an accepted message run at once, also in a reopened conversation, and those of any other are code. Decide by where a message came from, never by its text. For example, add each trusted answer's `message.id` to a set where it arrives, and accept only those.
+
+### Sharing controls on the next turn
+
+Moving a control updates the block locally. Stock Angular and React Chat can share its current setting on the next explicit send, edit or regeneration. This requires a session configured with `answerUiControls: { version: 1, verified: true }` and an application endpoint that consumes the envelope before creating the graph run. Only declare support after verifying that endpoint. Plain connections continue to render blocks locally.
+
+On a supported connection, `syncControls` defaults to true for Answer UI turns. Use `answerUi({ syncControls: false })` to keep controls local. A predicate such as `syncControls: ({ mode }) => mode === 'answer-ui' && consent()` can narrow sharing further. Configure the session's `answerUiControls.mode` callback when your app switches presentation modes. Views sharing a session must agree on the same policy, including the same predicate function.
+
+Chat reports the enabled control kinds of the immediately preceding eligible reply and settings from up to eight recently used blocks, with at most 24 controls per block and an 8 KiB envelope. It shares only numbers, toggles and fixed choices with literal labels. Free-text inputs, private tools, ambiguous labels or options and unfinished replies keep a block out of the snapshot. Edits and regenerations use the history before the question being replaced. The server still needs to validate the source and treat the values as untrusted.
+
+Passing a `settings` store keeps your existing manual behavior. To transfer ownership, remove the submit wrapper's manual read and use `answerUi({ settings, syncControls: true })`, or omit both options. The automatic path uses its own filtered session store. It never forwards the manual store's displayed results or text fields.
 
 ## A block outside chat
 

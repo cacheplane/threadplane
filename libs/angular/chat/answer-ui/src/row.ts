@@ -6,7 +6,7 @@ import type {
   AnswerUiPart,
   MessageParts,
 } from '@threadplane/content/messages';
-import type { Message } from '@threadplane/core';
+import type { AnswerUiControls, Message } from '@threadplane/core';
 import {
   ChatAnswerUiPartComponent,
   type AnswerUiPartLabels,
@@ -57,6 +57,7 @@ export type AnswerUiRow = (
   labels: Partial<AnswerUiPartLabels> | undefined,
   ran: RanBlocks,
   asks: boolean,
+  controls?: AnswerUiControls,
 ) => OwnedAnswerUi | undefined;
 
 const LABELS: AnswerUiPartLabels = {
@@ -140,7 +141,7 @@ export function answerUiRow(
   let own: Partial<AnswerUiPartLabels> | undefined;
   let overrides: Partial<AnswerUiPartLabels> | undefined;
   let labels = LABELS;
-  return (renderer, message, labelOverrides, ran, asks) => {
+  return (renderer, message, labelOverrides, ran, asks, controls) => {
     const content: unknown = message.content;
     if (
       !eligible(message) || typeof content !== 'string' ||
@@ -192,7 +193,7 @@ export function answerUiRow(
           if (part) {
             return {
               host: ChatAnswerUiPartComponent,
-              inputs: { part, message, renderer, load, labels: rowLabels, ran, asks, numbered: parts.size > 1 },
+              inputs: { part, message, renderer, load, labels: rowLabels, ran, asks, controls, numbered: parts.size > 1 },
               key: part.key,
             };
           }

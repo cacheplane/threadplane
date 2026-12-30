@@ -22,7 +22,7 @@ import {
   type AnswerUiSource,
 } from '../binding.js';
 import type { AnswerUiPart } from '../part-feed.js';
-import type { AnswerUiSettings } from '../settings.js';
+import type { AnswerUiSettings, ControlBinding } from '../settings.js';
 import { useAnswerUi, useAnswerUiPart } from '../react-hooks.js';
 import {
   blockState,
@@ -160,6 +160,8 @@ export type AnswerUiBlockProps = {
        * `createAnswerUiSettings`.
        */
       readonly settings?: AnswerUiSettings;
+      /** @internal */
+      readonly controlBinding?: ControlBinding;
       readonly source?: never;
     }
   | {
@@ -273,7 +275,7 @@ function useOwnElement() {
 function PartBlock(
   props: AnswerUiBlockProps & { readonly part: AnswerUiPart }
 ) {
-  const { part, rowId, options, settings } = props;
+  const { part, rowId, options, settings, controlBinding } = props;
   const [host, own] = useOwnElement();
   const answer = useAnswerUiPart(part, { ...watchOwn(options, own), rowId });
   // What the reporter reads when a message is sent.
@@ -300,8 +302,8 @@ function PartBlock(
       : answer.frame;
   const complete = part.phase === 'complete' && answer.status === 'ready';
   useLayoutEffect(
-    () => reporter.frame(shown, complete, answer.rejection),
-    [reporter, shown, complete, answer.rejection, settings]
+    () => reporter.frame(shown, complete, answer.rejection, controlBinding),
+    [reporter, shown, complete, answer.rejection, settings, controlBinding]
   );
   useLayoutEffect(() => reporter.release, [reporter]);
   const send = answer.input;

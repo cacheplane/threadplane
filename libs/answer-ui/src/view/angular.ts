@@ -30,7 +30,7 @@ import {
   type AnswerUiSource,
 } from '../binding.js';
 import type { AnswerUiPart } from '../part-feed.js';
-import type { AnswerUiSettings } from '../settings.js';
+import type { AnswerUiSettings, ControlBinding } from '../settings.js';
 import { injectBlock, type AnswerUiSignals } from '../angular-inject.js';
 import {
   blockState,
@@ -285,6 +285,11 @@ export class AnswerUiBlockComponent {
   );
   private readonly rowIn = signal<string | undefined>(undefined);
   private readonly settingsIn = signal<AnswerUiSettings | undefined>(undefined);
+  private readonly controlsIn = signal<ControlBinding | undefined>(undefined);
+  /** @internal */
+  @Input() set controlBinding(value: ControlBinding | undefined) {
+    this.controlsIn.set(value);
+  }
   // The overrides whose renderer threw. Other overrides get a new attempt.
   private readonly broken = signal<{
     readonly components: AnswerUiComponents | undefined;
@@ -392,7 +397,8 @@ export class AnswerUiBlockComponent {
       this.reporter.frame(
         this.state().shows === 'usable' ? frame : null,
         this.partIn()?.phase === 'complete' && this.answer.status() === 'ready',
-        this.answer.rejection()
+        this.answer.rejection(),
+        this.controlsIn()
       );
     });
     afterNextRender(() =>

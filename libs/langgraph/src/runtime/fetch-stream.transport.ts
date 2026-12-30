@@ -11,6 +11,14 @@ import {
   projectLangGraphOperationFailure,
 } from './operation-errors.js';
 import type { RuntimeOperationFailureReporter } from './operation-errors.js';
+import type { ɵAnswerUiAdmission } from '@threadplane/core';
+
+// These bindings live only between admission and the first stream. Neither
+// graph input nor run options can carry them into another physical run.
+const admissions = new WeakMap<AbortSignal, ɵAnswerUiAdmission>();
+export function bindAnswerUiControls(signal: AbortSignal, admission: ɵAnswerUiAdmission) {
+  admissions.set(signal, admission);
+}
 
 /**
  * Production transport that connects to a LangGraph Platform API via HTTP and SSE.
@@ -28,6 +36,7 @@ import type { RuntimeOperationFailureReporter } from './operation-errors.js';
  */
 export class FetchStreamTransport implements AgentTransport {
   private client: Client;
+  private readonly controlClient: (admission: ɵAnswerUiAdmission) => Client;
   private onThreadId?: (id: string) => void;
   private readonly protectErrors: boolean;
   private readonly reportOperationFailure?: RuntimeOperationFailureReporter;
@@ -52,19 +61,21 @@ export class FetchStreamTransport implements AgentTransport {
     this.protectErrors = clientOptions?.defaultHeaders !== undefined || reportOperationFailure !== undefined;
     this.protectsOperationErrors = this.protectErrors;
     this.reportOperationFailure = reportOperationFailure;
-    this.client = this.protectErrors
-      ? ɵcreateProtectedLangGraphClient(
-          apiUrl,
-          clientOptions,
-          createLangGraphRuntimeFetch(reportOperationFailure),
-        )
-      : // The SDK's own errors are kept. The seam only observes whether a
-        // run-creation request got any response.
-        ɵcreateProtectedLangGraphClient(
-          apiUrl,
-          clientOptions,
-          createLangGraphObservingFetch(),
-        );
+    const send = this.protectErrors ? createLangGraphRuntimeFetch(reportOperationFailure) : createLangGraphObservingFetch();
+    this.client = ɵcreateProtectedLangGraphClient(apiUrl, clientOptions, send);
+    this.controlClient = (admission) =>
+      ɵcreateProtectedLangGraphClient(apiUrl, clientOptions, async (input, init) => {
+        if (init?.method !== 'POST' || typeof init.body !== 'string' ||
+            !/\/threads\/[^/]+\/runs\/stream$/.test(new URL(String(input)).pathname))
+          return send(input, init);
+        const payload = await admission.read();
+        if (!payload) return send(input, init);
+        init.signal?.throwIfAborted();
+        return send(input, {
+          ...init, redirect: 'error',
+          body: JSON.stringify({ ...JSON.parse(init.body), threadplane_answer_ui: payload }),
+        });
+      });
     this.onThreadId = onThreadId;
   }
 
@@ -100,7 +111,10 @@ export class FetchStreamTransport implements AgentTransport {
     let run: ReturnType<Client['runs']['stream']>;
     beginRunCreation(signal);
     try {
-      run = this.client.runs.stream(
+      const admission = admissions.get(signal);
+      admissions.delete(signal);
+      const client = admission ? this.controlClient(admission) : this.client;
+      run = client.runs.stream(
         thread,
         assistantId,
         runPayload,

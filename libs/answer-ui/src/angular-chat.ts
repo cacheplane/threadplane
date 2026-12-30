@@ -24,7 +24,7 @@ import {
   reportRenderer,
   UNLOADED,
 } from './preload.js';
-import type { AnswerUiSettings } from './settings.js';
+import { chatSettings, type AnswerUiSettings, type SyncControls } from './settings.js';
 
 export type { AnswerUiSources, TraceField } from './api.js';
 export type { AnswerUiBindingOptions, AnswerUiEvent, WorkerPolicy } from './binding.js';
@@ -40,6 +40,7 @@ export {
   type AnswerUiRendered,
   type AnswerUiSettings,
   type AnswerUiTurn,
+  type SyncControls,
 } from './settings.js';
 
 interface Registration {
@@ -50,6 +51,8 @@ interface Registration {
   readonly notices?: boolean;
   readonly options?: AnswerUiBindingOptions;
   readonly settings?: AnswerUiSettings;
+  readonly syncControls?: SyncControls;
+  readonly answerUiControls?: unknown;
   readonly preload?: () => void;
 }
 // What the placeholder says before the renderer, which owns the defaults, has
@@ -74,7 +77,8 @@ const LOADING = 'Loading interactive block';
         [labels]="text()"
         [notices]="registration().notices"
         [options]="registration().options"
-        [settings]="registration().settings"
+        [settings]="stores().settings"
+        [controlBinding]="stores().controlBinding"
       />
     } @loading {
       <!-- The style sheet comes with the renderer, so this keeps its own room.
@@ -114,8 +118,13 @@ class DeferredAnswerUiBlockComponent {
   }
   // A block key is unique only within its message.
   protected readonly rowIn = signal<string | undefined>(undefined);
+  private readonly source = signal<unknown>(undefined);
+  protected readonly stores = computed(() => chatSettings(
+    this.registration(), this.registration().answerUiControls, this.source(), this.partIn()
+  ));
   /** The assistant message that contains the block. Its id tells blocks of two messages apart. */
   @Input() set message(value: unknown) {
+    this.source.set(value);
     const id = (value as { readonly id?: unknown } | null | undefined)?.id;
     this.rowIn.set(typeof id === 'string' ? id : undefined);
   }
@@ -193,10 +202,13 @@ export interface AnswerUiOptions<M> {
    */
   readonly options?: AnswerUiBindingOptions;
   /**
-   * Remembers where people leave the controls of these blocks, for the next
-   * message. Left out, nothing is remembered. See `createAnswerUiSettings`.
+   * An app-owned store remains manual unless you explicitly opt into sync.
+   * Remove the app's submit-time read when transferring ownership to Chat.
    */
   readonly settings?: AnswerUiSettings;
+  /** Sync public controls on explicit turns with a verified receiver. Defaults
+   * to true without a manual store. False keeps rendering local. */
+  readonly syncControls?: SyncControls;
 }
 /** The value of `[answerUi]` on `<chat>`, `<chat-popup>` and `<chat-sidebar>`. */
 export interface AnswerUiRenderer<M> {
@@ -204,6 +216,8 @@ export interface AnswerUiRenderer<M> {
   /** Present only when the registration was given `accepts`. */
   readonly accepts?: (message: M) => boolean;
   readonly options?: unknown;
+  /** @internal Scope the stock renderer's options to the mounted session. */
+  readonly withControls?: (hook: unknown) => unknown;
   /** What chat itself shows in place of a block. Present only when the registration was given `labels`. */
   readonly labels?: Partial<
     Pick<
@@ -238,12 +252,14 @@ export function answerUi<M extends { readonly id: string }>(
     notices,
     options: binding,
     settings,
+    syncControls: options.syncControls,
     preload: createPreload(binding),
   };
   return {
     component: DeferredAnswerUiBlockComponent,
     ...(accepts ? { accepts } : {}),
     options: registration,
+    withControls: answerUiControls => ({ ...registration, answerUiControls }),
     ...chatLabels(labels),
   };
 }

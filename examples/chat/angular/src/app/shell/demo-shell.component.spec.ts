@@ -20,11 +20,10 @@ import {
   withRerunPreference,
   withSubmitState,
 } from './demo-shell.component';
-import type { DemoAgent, DemoState } from './agent-ref';
+import type { DemoAgent } from './agent-ref';
 import { DEMO_AGENT_REF, type DemoSession } from './agent-ref';
 import type { DemoThreadDirectory } from './demo-threads';
 import { ItineraryStore, type ItineraryStop } from '../itinerary-store';
-import { answerUiSettings } from '../answer-ui';
 import { EmbedMode } from '../modes/embed-mode.component';
 import * as sessions from './demo-session';
 
@@ -958,7 +957,7 @@ describe('DemoShell — submit injects itinerary into state', () => {
     }
   });
 
-  it('submits the live control kinds separately from used settings and clears old hints', async () => {
+  it('keeps control data off the direct graph input, even with stale caller state', async () => {
     const capturing = new CapturingTransport();
     TestBed.overrideComponent(DemoShell, {
       set: { providers: [ItineraryStore, ...capturingAgent(capturing)] },
@@ -966,25 +965,21 @@ describe('DemoShell — submit injects itinerary into state', () => {
     const fx = TestBed.createComponent(DemoShell);
     fx.detectChanges();
     const shell = fx.componentInstance;
-    shell.genUiMode.set('answer-ui');
-    await shell.agent.submit('Show a slider');
-    const rendered = { message: 'fake-ai-1', controls: ['number'] as const, changed: false };
-    const release = answerUiSettings.track(
-      () => undefined,
-      (id) => ({ ...rendered, message: id }),
-    );
-    try {
-      await shell.agent.submit('What is the value?');
-      expect(capturing.lastPayload).toMatchObject({ answer_ui_rendered: rendered, answer_ui_settings: [] });
-      shell.genUiMode.set('json-render');
-      await shell.agent.submit('Use a different format');
-      expect((capturing.lastPayload as DemoState).answer_ui_rendered).toBeUndefined();
-      shell.genUiMode.set('answer-ui');
-    } finally {
-      release();
+    const stale = {
+      gen_ui_mode: 'old',
+      answer_ui_rendered: { message: 'fake-ai-1', controls: ['number'], changed: true },
+      answer_ui_settings: [{ value: 731 }],
+      threadplane_answer_ui: { version: 1 },
+    };
+    for (const mode of ['answer-ui', 'json-render']) {
+      shell.genUiMode.set(mode);
+      await shell.agent.submit({ message: 'Again', state: stale });
+      expect(capturing.lastPayload).toMatchObject({ gen_ui_mode: mode });
+      expect(capturing.lastPayload).not.toHaveProperty('answer_ui_settings');
+      expect(capturing.lastPayload).not.toHaveProperty('answer_ui_rendered');
+      expect(capturing.lastPayload).not.toHaveProperty('threadplane_answer_ui');
     }
-    await shell.agent.submit({ message: 'Again', state: { answer_ui_rendered: rendered } });
-    expect((capturing.lastPayload as DemoState).answer_ui_rendered).toBeUndefined();
+    expect(stale.answer_ui_settings).toHaveLength(1);
   });
 
   it('passes one Answer UI registration to every surface, and it refuses a bare fence', () => {
@@ -1131,30 +1126,21 @@ describe('withRerunPreference — regenerate and edit', () => {
     });
   });
 
-  it('sends where the person left the controls beside the preference, read when the run starts', () => {
+  it('keeps stale settings out of metadata on both kinds of fork', () => {
     const { session, regenerate, edit } = fakeSession();
-    const used = [{ message: 'a1', block: 0, controls: [{ label: 'MPG', value: 31 }], shows: [] }];
-    const rendered = { message: 'a1', controls: ['number'], changed: true };
-    let metadata = {};
-    const derived = withRerunPreference(session, () => 'answer-ui', undefined, () => metadata);
-    metadata = { answer_ui_settings: used, answer_ui_rendered: rendered };
-    void derived.regenerate?.('a2');
-    void derived.edit?.('u2', 'Again');
-    const sent = { metadata: { gen_ui_mode: 'answer-ui', answer_ui_settings: used, answer_ui_rendered: rendered } };
+    const options = { metadata: {
+      source: 'demo',
+      answer_ui_settings: [{ value: 731 }],
+      answer_ui_rendered: { message: 'a1', controls: ['number'], changed: true },
+      threadplane_answer_ui: { version: 1 },
+    } };
+    const derived = withRerunPreference(session, () => 'answer-ui');
+    void derived.regenerate?.('a2', options);
+    void derived.edit?.('u2', 'Again', options);
+    const sent = { metadata: { gen_ui_mode: 'answer-ui', source: 'demo' } };
     expect(regenerate).toHaveBeenCalledWith('a2', sent);
     expect(edit).toHaveBeenCalledWith('u2', 'Again', sent);
-  });
-
-  it('reads the controls for the message being answered and the current mode', () => {
-    const { session } = fakeSession();
-    const read = vi.fn(() => ({}));
-    let mode = 'answer-ui';
-    const derived = withRerunPreference(session, () => mode, undefined, read);
-    void derived.regenerate?.('a2');
-    mode = 'a2ui';
-    void derived.edit?.('u1', 'Again');
-    expect(read).toHaveBeenNthCalledWith(1, 'a2', 'answer-ui');
-    expect(read).toHaveBeenNthCalledWith(2, 'u1', 'a2ui');
+    expect(options.metadata.answer_ui_settings).toHaveLength(1);
   });
 
   it('tells the record which turn is open, without the prompt that turn sends again, and ends it with the run', async () => {

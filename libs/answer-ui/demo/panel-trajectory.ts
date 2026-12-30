@@ -12,7 +12,7 @@ const scenario: {
   block: string;
   acknowledgement: string;
   question: string;
-  cases: { name: string; message: string; width: number; sliderFirst: boolean; saidSince: number }[];
+  cases: { name: string; message: string; width: number; sliderFirst: boolean }[];
 } = JSON.parse(readFileSync(
   resolve(import.meta.dirname, '../../../fixtures/generative-ui/answer-ui-trajectory.json'), 'utf8'
 ));
@@ -69,11 +69,10 @@ function panelSession(authorized = true) {
 const sliderName = { name: 'Panel width' };
 const shown = (width: number) =>
   expect(document.querySelector('[data-primitive=text]')?.textContent).toBe(`${width * 2} px`);
-const settings = (width: number, saidSince: number) => [{
-  message: 'a1', block: 0,
-  controls: [{ label: 'Panel width', value: width, saidSince }],
-  shows: [`${width * 2} px`],
-}];
+
+function expectLocalOnly(command: unknown) {
+  expect(JSON.stringify(command)).not.toMatch(/answer_ui_settings|answer_ui_rendered|threadplane_answer_ui/);
+}
 
 async function move(slider: HTMLElement, width: number, fake: FakeAgentSession) {
   const sends = fake.submits.length;
@@ -94,7 +93,7 @@ export function panelTrajectories(
     return { fake, chat, installed };
   }
 
-  it.each(scenario.cases)('$name', async ({ message, width, sliderFirst, saidSince }) => {
+  it.each(scenario.cases)('$name', async ({ message, width, sliderFirst }) => {
     const { fake, chat, installed } = await start();
     const slider = await screen.findByRole('slider', sliderName, { timeout: 5000 });
     expect(slider).toHaveProperty('value', '240');
@@ -105,11 +104,9 @@ export function panelTrajectories(
     await chat.submit(message);
     expect(fake.submits[0].input).toMatchObject({
       message,
-      state: {
-        answer_ui_settings: sliderFirst ? settings(width, 0) : [],
-        answer_ui_rendered: { message: 'a1', controls: ['number'], changed: sliderFirst },
-      },
+      state: { gen_ui_mode: 'answer-ui' },
     });
+    expectLocalOnly(fake.submits[0]);
     await screen.findByText(scenario.acknowledgement);
     if (!sliderFirst) await move(slider, width, fake);
     expect(screen.getByRole('slider', sliderName)).toBe(slider);
@@ -120,12 +117,12 @@ export function panelTrajectories(
     expect(fake.submits).toHaveLength(2);
     expect(fake.submits[1].input).toMatchObject({
       message: scenario.question,
-      state: { gen_ui_mode: 'answer-ui', answer_ui_settings: settings(width, saidSince) },
+      state: { gen_ui_mode: 'answer-ui' },
     });
-    expect(fake.submits[1].input).not.toHaveProperty('state.answer_ui_rendered.message');
+    expectLocalOnly(fake.submits[1]);
   }, 10000);
 
-  it('sends settings as edit metadata only when the branch keeps the original reply', async () => {
+  it('keeps changed controls local on edits before and after the original reply', async () => {
     const { fake, chat } = await start();
     const slider = await screen.findByRole('slider', sliderName, { timeout: 5000 });
     const { width, message } = scenario.cases[0];
@@ -133,18 +130,12 @@ export function panelTrajectories(
     await chat.submit(message);
     const second = fake.session.getSnapshot().messages[2];
     await chat.edit(second.id, 'Keep the current width');
-    expect(fake.edits[0].options).toMatchObject({ metadata: {
-      gen_ui_mode: 'answer-ui',
-      answer_ui_settings: settings(width, 0),
-      answer_ui_rendered: { message: 'a1', controls: ['number'], changed: true },
-    } });
+    expect(fake.edits[0].options).toEqual({ metadata: { gen_ui_mode: 'answer-ui' } });
     await chat.edit('u1', 'Start over');
     expect(fake.submits).toHaveLength(1);
     expect(fake.edits).toHaveLength(2);
-    expect(fake.edits[1].options).toMatchObject({
-      metadata: { gen_ui_mode: 'answer-ui', answer_ui_settings: [] },
-    });
-    expect(fake.edits[1].options).not.toHaveProperty('metadata.answer_ui_rendered.message');
+    expect(fake.edits[1].options).toEqual({ metadata: { gen_ui_mode: 'answer-ui' } });
+    expectLocalOnly(fake.edits);
   }, 10000);
 
   it('never runs or reports the same restored block without authorization', async () => {
@@ -153,7 +144,6 @@ export function panelTrajectories(
     expect(screen.queryByRole('slider', sliderName)).toBeNull();
     await chat.submit(scenario.question);
     expect(installed).not.toHaveBeenCalled();
-    expect(fake.submits[0].input).toMatchObject({ state: { answer_ui_settings: [] } });
-    expect(fake.submits[0].input).not.toHaveProperty('state.answer_ui_rendered.message');
+    expectLocalOnly(fake.submits[0]);
   });
 }

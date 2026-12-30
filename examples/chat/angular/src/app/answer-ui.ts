@@ -1,16 +1,5 @@
 import type { ChatAnswerUiRenderer, Message } from '@threadplane/angular/chat';
-import { answerUi, createAnswerUiSettings } from '@threadplane/answer-ui/angular/chat';
-
-// The shell takes this from here: only this file names the package,
-// so the smoke test's consumer can replace it (`smoke/overrides`).
-export type { AnswerUiTurn } from '@threadplane/answer-ui/angular/chat';
-
-/**
- * Where people left the controls of the blocks on screen. The blocks write
- * it, and the shell reads it only when a message, a regenerate or an edit is
- * sent. Moving a control sends nothing.
- */
-export const answerUiSettings = createAnswerUiSettings();
+import { answerUi } from '@threadplane/answer-ui/angular/chat';
 
 /**
  * The value every demo surface passes to `[answerUi]`. `accepts` is the
@@ -26,5 +15,6 @@ export const answerUiSettings = createAnswerUiSettings();
  * the first download reaches it statically, used or not.
  */
 export function demoAnswerUi(accepts: (message: Message) => boolean): ChatAnswerUiRenderer {
-  return answerUi<Message>({ accepts, settings: answerUiSettings });
+  // This demo connects to a standard LangGraph endpoint.
+  return answerUi<Message>({ accepts, syncControls: false });
 }

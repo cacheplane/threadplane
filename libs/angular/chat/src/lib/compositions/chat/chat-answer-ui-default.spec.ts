@@ -20,7 +20,7 @@ const engine = vi.hoisted(() => ({ requests: 0, component: undefined as unknown 
 vi.mock('@threadplane/answer-ui/angular/chat', () => ({
   answerUi: () => {
     engine.requests++;
-    return { component: engine.component, options: 'built-in' };
+    return { component: engine.component, options: 'built-in', withControls: (hook: unknown) => hook };
   },
 }));
 
@@ -341,6 +341,17 @@ describe('<chat> with no answerUi configuration', () => {
       const off = await mount([user('u1'), done('a1')], false, { open: true, answerUi: false }, shell);
       expect(off.asks()).toHaveLength(0);
       expect(off.root.querySelectorAll('pre')).toHaveLength(1);
+    }
+  });
+
+  it('passes only the mounted agent receiver in Chat, a popup and a sidebar', async () => {
+    for (const shell of [ChatComponent, ChatPopupComponent, ChatSidebarComponent]) {
+      const view = await mount([user('u1')], true, shell === ChatComponent ? {} : { open: true }, shell);
+      const receiver = { version: 1 as const, register: vi.fn(), toString: () => 'mounted' };
+      Object.assign(view.agent, { answerUiControls: receiver });
+      await view.show([user('u1'), done('a1')]);
+      expect(view.root.querySelector('.program')?.textContent).toContain('|mounted');
+      view.fixture.destroy();
     }
   });
 });

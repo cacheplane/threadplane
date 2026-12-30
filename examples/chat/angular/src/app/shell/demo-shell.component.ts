@@ -59,9 +59,9 @@ import { MapCanvasComponent } from '../map-canvas.component';
 import { ItineraryPanelComponent } from '../itinerary-panel.component';
 import { DEMO_AGENT } from './shell-tokens';
 import { createCanonicalDemoRuntimeTelemetrySink, oncePerAgent } from './runtime-telemetry';
-import { ANSWER_UI_MODE, createAnswerUiProvenance } from './answer-ui-provenance';
+import { createAnswerUiProvenance } from './answer-ui-provenance';
 import { e2eAnswerUiRefused } from './e2e-overrides';
-import { answerUiSettings, demoAnswerUi, type AnswerUiTurn } from '../answer-ui';
+import { demoAnswerUi } from '../answer-ui';
 import { environment } from '../../environments/environment';
 
 export type DemoMode = 'embed' | 'popup' | 'sidebar';
@@ -88,13 +88,15 @@ const answerUiProvenance = createAnswerUiProvenance({ refused: e2eAnswerUiRefuse
 // `agent` field initializer, like `telemetrySink`: `createSession` below
 // wraps each session's regenerate and edit with it.
 let readGenUiMode: (() => string) | undefined;
-/** Read the preceding reply before read() counts the new send. */
-function usedSettings(messages: AnswerUiTurn['messages'], mode: string, target?: string) {
-  const turn = { messages, target };
-  return {
-    answer_ui_rendered: mode === ANSWER_UI_MODE ? answerUiSettings.rendered?.(turn) : undefined,
-    answer_ui_settings: answerUiSettings.read(turn),
-  };
+
+// A caller can reuse a previous run's state or metadata. This direct endpoint
+// has no control receiver. The shell supplies the current mode separately.
+function publicFields<T extends object>(fields: T): T {
+  const copy = { ...fields };
+  for (const key of ['answer_ui_settings', 'answer_ui_rendered', 'threadplane_answer_ui', 'gen_ui_mode']) {
+    Reflect.deleteProperty(copy, key);
+  }
+  return copy;
 }
 
 /**
@@ -124,7 +126,10 @@ export function withSubmitState(
     const given = typeof input === 'string' ? { message: input } : input;
     const state = readState();
     const ended = onTurn?.(state);
-    const run = agent.submit({ ...given, state: { ...given.state, ...state } }, options);
+    const run = agent.submit(
+      { ...given, state: { ...publicFields(given.state ?? {}), ...state } },
+      options?.metadata ? { ...options, metadata: publicFields(options.metadata) } : options,
+    );
     if (ended) void run.then(ended, ended);
     return run;
   };
@@ -148,10 +153,6 @@ export function withSubmitState(
  * on screen, without the prompt the turn sends again, before the run starts.
  * It returns the call to make when that run has ended.
  *
- * `readMetadata`, when given, adds to the run's metadata: where the person
- * left the controls, which these runs cannot carry as input state either. It
- * is given the id of the message regenerated or edited and the current mode.
- *
  * The two commands are wrapped on the session, not on the agent, so a
  * session that cannot branch keeps not offering them.
  */
@@ -159,11 +160,10 @@ export function withRerunPreference(
   session: DemoSession,
   readMode: () => string | null | undefined,
   onTurn?: (mode: string, transcript: readonly string[]) => () => void,
-  readMetadata?: (target: string, mode: string) => LangGraphRunOptions['metadata'],
 ): DemoSession {
-  const withPreference = (options: LangGraphRunOptions | undefined, mode: string, target: string): LangGraphRunOptions => ({
+  const withPreference = (options: LangGraphRunOptions | undefined, mode: string): LangGraphRunOptions => ({
     ...options,
-    metadata: { ...options?.metadata, ...readMetadata?.(target, mode), gen_ui_mode: mode },
+    metadata: { ...publicFields(options?.metadata ?? {}), gen_ui_mode: mode },
   });
   /** The ids on screen, without `promptId`: that message is the turn's own. */
   const without = (promptId: string | undefined): string[] =>
@@ -194,12 +194,12 @@ export function withRerunPreference(
   const regenerate: DemoSession['regenerate'] = again && ((messageId, options) => {
     const mode = readMode();
     if (mode == null) return again.call(session, messageId, options);
-    return turn(mode, promptOf(messageId), () => again.call(session, messageId, withPreference(options, mode, messageId)));
+    return turn(mode, promptOf(messageId), () => again.call(session, messageId, withPreference(options, mode)));
   });
   const edit: DemoSession['edit'] = change && ((messageId, content, options) => {
     const mode = readMode();
     if (mode == null) return change.call(session, messageId, content, options);
-    return turn(mode, messageId, () => change.call(session, messageId, content, withPreference(options, mode, messageId)));
+    return turn(mode, messageId, () => change.call(session, messageId, content, withPreference(options, mode)));
   });
   // Own members are copied with their descriptors so getters such as
   // `threadId` keep reading the session.
@@ -327,7 +327,6 @@ export function isConflict(err: unknown): boolean {
           session,
           () => readGenUiMode?.(),
           (mode, transcript) => answerUiProvenance.turnSubmitted(mode, transcript),
-          (target, mode) => usedSettings(session.getSnapshot().messages, mode, target),
         );
       },
     }),
@@ -850,7 +849,6 @@ export class DemoShell {
           model: this.model(),
           reasoning_effort: this.effort() === 'default' ? null : this.effort(),
           gen_ui_mode: mode,
-          ...usedSettings(untracked(() => injected.messages()), mode),
           itinerary: this.itinerary.stops().map((stop) => ({ ...stop })),
         };
       },

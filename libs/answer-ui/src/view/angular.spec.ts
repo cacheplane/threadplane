@@ -20,6 +20,7 @@ import {
 } from '@angular/platform-browser/testing';
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import type { Message } from '@threadplane/core';
+import type { ControlSource } from '../settings';
 import {
   createAnswerUiSettings,
   AnswerUiViewComponent,
@@ -398,7 +399,7 @@ interface ChatRenderer {
 test('answerUi needs no options, and then leaves the decision to chat', () => {
   for (const slot of [answerUi(), answerUi({}), answerUi({ accepts: undefined })])
     // No key at all: chat reads its presence.
-    expect(Object.keys(slot).sort()).toEqual(['component', 'options']);
+    expect(Object.keys(slot).sort()).toEqual(['component', 'options', 'withControls']);
   const chat: ChatRenderer = answerUi();
   expect(chat.accepts).toBeUndefined();
   const labelled: ChatRenderer = answerUi({
@@ -421,6 +422,7 @@ test('answerUi returns the chat slot and defers the renderer', async () => {
     'component',
     'labels',
     'options',
+    'withControls',
   ]);
   // Chat itself shows these: it creates no renderer for an unfinished block.
   expect(slot.labels).toEqual({ retry: 'Again' });
@@ -428,6 +430,7 @@ test('answerUi returns the chat slot and defers the renderer', async () => {
     'accepts',
     'component',
     'options',
+    'withControls',
   ]);
   expect(slot.accepts).toBe(accepts);
   // Exactly what stock Angular chat takes.
@@ -891,6 +894,45 @@ test.each(recordedTurns)(
   },
   30000
 );
+
+test('a deferred Chat renderer registers only for its mounted session and releases on destroy', async () => {
+  const h = runtime();
+  const slot = answerUi<Message>({ options: { loadRuntime: h.loadRuntime } });
+  const part = block('complete', 0, body.replace('Count', 'Copies'));
+  const message: Message = {
+    id: 'a', role: 'assistant', content: 'Prose.\n\n```answer-ui-v1\n' + part.source + '\n```',
+    delivery: { phase: 'complete', outcome: 'success', generation: 'g' },
+  };
+  const turn = { mode: 'answer-ui', turnId: 'u', messages: [message] };
+  const mounted = new Set<ControlSource>();
+  const hook = {
+    version: 1,
+    register(source: ControlSource) {
+      mounted.add(source);
+      return () => mounted.delete(source);
+    },
+  };
+  const { el, fixture } = mount(slot.component, { part, message, options: slot.withControls?.(hook) });
+  const range = await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(mounted.size).toBe(1);
+    return must(rangeOf(el, 'Copies'));
+  }, slow);
+  range.value = '40';
+  range.dispatchEvent(new Event('input', { bubbles: true }));
+  must(h.answers.at(-1)).show({ ...slider(40), revision: 2 });
+  const [source] = mounted;
+  await vi.waitFor(() => {
+    fixture.detectChanges();
+    expect(source.capture(turn)?.settings).toEqual([
+      { message: 'a', block: 0, controls: [{ label: 'Copies', value: 40, saidSince: 0 }] },
+    ]);
+  }, slow);
+  fixture.destroy();
+  expect(mounted.size).toBe(0);
+  expect(source.capture(turn)).toBeUndefined();
+  expect(request).not.toHaveBeenCalled();
+}, 30000);
 
 test('a used block is listed with its values until it starts over or leaves, and nothing is sent', async () => {
   const settings = createAnswerUiSettings();

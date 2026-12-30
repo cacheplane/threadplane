@@ -5,6 +5,7 @@ import { createElement, StrictMode, type ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Message } from '@threadplane/core';
+import type { ControlSource } from '../settings';
 import {
   createMessageContent,
   type AnswerUiPart as ContentPart,
@@ -896,6 +897,47 @@ test.each(recordedTurns)(
   },
   30000
 );
+
+test('Strict Mode mounts a single automatic reporter and releases it on a session switch', async () => {
+  const h = runtime();
+  const slot = answerUi<Message>({ options: { loadRuntime: h.loadRuntime } });
+  const part = block('complete', 0, body.replace('Count', 'Copies'));
+  const message: Message = {
+    id: 'a', role: 'assistant', content: 'Prose.\n\n```answer-ui-v1\n' + part.source + '\n```',
+    delivery: { phase: 'complete', outcome: 'success', generation: 'g' },
+  };
+  const turn = { mode: 'answer-ui', turnId: 'u', messages: [message] };
+  const mounted = new Set<ControlSource>();
+  const hook = {
+    version: 1,
+    register(source: ControlSource) {
+      mounted.add(source);
+      return () => mounted.delete(source);
+    },
+  };
+  const row = (answerUiControls?: unknown) => createElement(StrictMode, null, slot.render({
+    part, message, answerUiControls,
+    labels: { incomplete: 'i', unavailable: 'u', retry: 'r' },
+  }));
+  const { rerender, unmount } = render(row(hook));
+  const range = await screen.findByRole('slider', { name: 'Copies' }, slow);
+  await waitFor(() => expect(mounted.size).toBe(1), slow);
+  fireEvent.input(range, { target: { value: '40' } });
+  act(() => must(h.answers.at(-1)).show({ ...slider(40), revision: 2 }));
+  const [source] = mounted;
+  await waitFor(() => expect(source.capture(turn)?.settings).toEqual([
+    { message: 'a', block: 0, controls: [{ label: 'Copies', value: 40, saidSince: 0 }] },
+  ]), slow);
+  rerender(row());
+  expect(mounted.size).toBe(0);
+  expect(source.capture(turn)).toBeUndefined();
+  rerender(row(hook));
+  expect(mounted.size).toBe(1);
+  expect([...mounted][0].capture(turn)?.settings).toEqual([]);
+  unmount();
+  expect(mounted.size).toBe(0);
+  expect(request).not.toHaveBeenCalled();
+}, 30000);
 
 test('a used block is listed with its values until it starts over or leaves, and nothing is sent', async () => {
   const settings = createAnswerUiSettings();

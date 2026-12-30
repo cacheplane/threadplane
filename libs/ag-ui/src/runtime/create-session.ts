@@ -9,6 +9,9 @@ import {
 import { EventType, type ToolCallResultEvent, type Tool } from '@ag-ui/client';
 import {
   projectErrorDiagnostic,
+  type AnswerUiControls,
+  type AnswerUiReceiver,
+  type ɵAnswerUiAdmission,
   type AgentClientTools,
   type AgentErrorDiagnostic,
   type AgentSessionCustomEvent,
@@ -21,6 +24,7 @@ import {
   type StateDeclaration,
   type ToolContract,
 } from '@threadplane/core';
+import { answerUiHttp } from './answer-ui-controls.js';
 import type {
   CheckedTools,
   ClientToolContinuationLimitEvent,
@@ -131,6 +135,8 @@ import {
 export interface SessionCommonOptions
   extends DurabilityOptions,
     InstrumentOptions {
+  /** An app-owned HTTP endpoint verified to consume Answer UI before the bridge. */
+  readonly answerUiControls?: AnswerUiReceiver;
   /**
    * The thread this session owns. Absent, the handed agent's `threadId` is
    * used, or else a new one is generated; read it from `session.threadId`.
@@ -322,6 +328,7 @@ function assertCurrentPause(decision: NativeDecision, pause: unknown): void {
  * backend, with the snapshot, the commands and the protocol's own evidence.
  */
 export interface Session<TState = unknown> {
+  readonly answerUiControls?: AnswerUiControls;
   /** The thread this session owns. The factory always supplies it. */
   readonly threadId?: string;
   /** The agent's name, when the session was given one. */
@@ -860,6 +867,7 @@ export function createSession(
         persistence,
         replay,
         a2uiRendererCapabilities: options.a2uiRendererCapabilities,
+        answerUiControls: options.answerUiControls,
         telemetry: options.telemetry,
         developmentRuntime: options.developmentRuntime,
         reportOperationFailure: options.reportOperationFailure,
@@ -873,10 +881,11 @@ export function createSession(
     return created(owner);
   }
   const instruments = createInstruments(options);
+  const controls = agent === undefined ? answerUiHttp(options.answerUiControls, fetch) : undefined;
   const factory = createRun({
     url,
     headers,
-    fetch: instruments.fetch(fetch),
+    fetch: instruments.fetch(controls?.fetch ?? fetch),
     agent,
     agentId,
     interruptMode,
@@ -1038,7 +1047,7 @@ export function createSession(
     // handle is not assigned. Its done promise must select the local outcome.
     if (!attempt.starting && !attempt.handle) finish(attempt, 'aborted', false);
   };
-  const dispatch = (attempt: Attempt) => {
+  const dispatch = (attempt: Attempt, payload?: Awaited<ReturnType<ɵAnswerUiAdmission['read']>>) => {
     if (!current(attempt)) return;
     let input: RunAgentInput;
     try {
@@ -1074,6 +1083,7 @@ export function createSession(
       ? createRun({ url: 'scripted:', fetch: scripted, interruptMode })
       : factory;
     // createRun owns all first-result and invocation facts once start is called.
+    if (payload && !scripted) input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
     attempt.handle = runner.start(
       input,
       (delivered) => {
@@ -1185,6 +1195,7 @@ export function createSession(
       });
     signal?.addEventListener('abort', abort, { once: true });
     attempt.cleanup = () => signal?.removeEventListener('abort', abort);
+    const admission = controls?.capture(publication.getObservation(), next, publication.getSnapshot().messages, kind);
     instruments.cause('run:start');
     publication.publish(next);
     if (!current(attempt)) return;
@@ -1196,6 +1207,7 @@ export function createSession(
         () => publication.command(() => finish(attempt, 'error', false))
       );
     // Dispatch only after commands queued by this publication have drained.
+    else if (admission) void admission.read().then(payload => dispatch(attempt, payload));
     else queueMicrotask(() => dispatch(attempt));
   };
   const close = (permanent: boolean): Promise<void> => {
@@ -1208,6 +1220,7 @@ export function createSession(
         factory.release();
         if (permanent) {
           disposed = true;
+          controls?.dispose();
           durability?.dispose();
           // Events are not settlement: stop delivering them right away.
           publication.clearCustomEventListeners();
@@ -1400,6 +1413,7 @@ export function createSession(
   };
   const session: Session = {
     threadId,
+    ...(controls && { answerUiControls: controls.hook }),
     ...(agentId !== undefined && { agentId }),
     ...(stateType !== undefined && { stateType }),
     getSnapshot: publication.getSnapshot,
@@ -1725,9 +1739,10 @@ function createToolsOwner(
 ): Session {
   const { threadId, interruptMode = 'native', interruptTransport } = options;
   const instruments = createInstruments(options);
+  const controls = options.agent === undefined ? answerUiHttp(options.answerUiControls, options.fetch) : undefined;
   const factory = createRun({
     ...options,
-    fetch: instruments.fetch(options.fetch),
+    fetch: instruments.fetch(controls?.fetch ?? options.fetch),
   });
   const answerable =
     interruptMode === 'native' || answersNotice(interruptTransport);
@@ -2372,7 +2387,7 @@ function createToolsOwner(
       });
     });
   };
-  const dispatch = (command: Command, physical: Physical) => {
+  const dispatch = (command: Command, physical: Physical, payload?: Awaited<ReturnType<ɵAnswerUiAdmission['read']>>) => {
     if (
       !owns(command, physical) ||
       command.controller.signal.aborted ||
@@ -2441,6 +2456,7 @@ function createToolsOwner(
     const runner = scripted
       ? createRun({ url: 'scripted:', fetch: scripted, interruptMode })
       : factory;
+    if (payload && !scripted) input.forwardedProps = { ...input.forwardedProps, threadplane_answer_ui: payload };
     physical.handle = runner.start(
       input,
       (delivered) => {
@@ -2650,6 +2666,7 @@ function createToolsOwner(
       fetchInvoked: false,
     };
     command.physical = physical;
+    const admission = controls?.capture(publication.getObservation(), next, publication.getSnapshot().messages, kind);
     instruments.cause('run:start');
     publication.publish(
       Object.freeze({ ...next, clientTools: ledger.snapshot() })
@@ -2663,6 +2680,7 @@ function createToolsOwner(
             settlePhysical(command, physical, 'error', false)
           )
       );
+    else if (admission) void admission.read().then(payload => dispatch(command, physical, payload));
     else queueMicrotask(() => dispatch(command, physical));
   };
   const close = (permanent: boolean) => {
@@ -2673,6 +2691,7 @@ function createToolsOwner(
         factory.release();
         if (permanent) {
           disposed = true;
+          controls?.dispose();
           durability?.dispose();
           // Events are not settlement: stop delivering them right away.
           publication.clearCustomEventListeners();
@@ -2776,6 +2795,7 @@ function createToolsOwner(
     });
   const session: Session = {
     threadId,
+    ...(controls && { answerUiControls: controls.hook }),
     ...(options.agentId !== undefined && { agentId: options.agentId }),
     ...(options.stateType !== undefined && { stateType: options.stateType }),
     getSnapshot: publication.getSnapshot,

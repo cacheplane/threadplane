@@ -533,14 +533,17 @@ export function Chat({
   // authorizes, here or in its projector, has decided what runs.
   const memory = answerUiMemory(session, snapshot);
   const asksToRun = content || accepts ? undefined : memory;
+  const answerUiControls = answerUi ? session.answerUiControls : undefined;
   const inputBlocked = snapshot.inputBlocked !== undefined;
   const transcriptHost = useMemo<TranscriptHost>(
     () => ({
       focusComposer: () => composer.current?.focus(),
       inputBlocked,
       answerUi: asksToRun,
+      answerUiControls,
+      answerUiSession: sessionKey(memory),
     }),
-    [inputBlocked, asksToRun]
+    [inputBlocked, asksToRun, answerUiControls, memory]
   );
   // A failed call already shows these words, and the notice would add no action or detail of its own.
   // A custom renderMessage owns that display, so the notice stays whenever one is in use.

@@ -12,19 +12,6 @@ export interface DemoStateStop {
   lng?: number;
 }
 
-/** Where the person left the controls of one interactive block. Plain JSON data. */
-export type DemoBlockSettings = {
-  readonly message: string;
-  readonly block: number;
-  readonly controls: readonly {
-    readonly label: string;
-    readonly value: number | boolean | string;
-    /** How many messages the person sent after it last changed. */
-    readonly saidSince?: number;
-  }[];
-  readonly shows: readonly string[];
-};
-
 /**
  * State shape for the canonical chat demo agent, as `agent.state()` reports
  * it. Mirrors the Python graph's `State` TypedDict in
@@ -35,14 +22,6 @@ export interface DemoState {
   model?: string | null;
   reasoning_effort?: string | null;
   gen_ui_mode?: string | null;
-  /** Where the person left the controls of earlier blocks. Sent with a message, never saved. */
-  answer_ui_settings?: DemoBlockSettings[];
-  /** Enabled controls in the preceding reply, including untouched examples. */
-  answer_ui_rendered?: {
-    readonly message: string;
-    readonly controls: readonly string[];
-    readonly changed: boolean;
-  };
   itinerary?: DemoStateStop[];
 }
 
