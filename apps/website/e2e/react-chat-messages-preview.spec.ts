@@ -150,11 +150,11 @@ test('native Chat Messages keeps canonical Docs, Code and Run aligned', async ({
       exact: true,
     })
   ).toBeVisible();
-  await expect(
-    page.locator(
-      '[data-example-file="cockpit/chat/messages/react/src/application.ts"]'
-    )
-  ).toBeVisible();
+  const source = page.locator(
+    '[data-example-file="cockpit/chat/messages/react/src/application.ts"]'
+  );
+  await page.getByText('How the app confirms a saved response', { exact: true }).click();
+  await expect(source).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath('react-chat-messages-docs-desktop.png'),
   });

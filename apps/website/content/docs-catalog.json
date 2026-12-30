@@ -1452,7 +1452,7 @@
   },
   {
     "id": "chat/concepts/primitives-vs-compositions",
-    "title": "Primitives vs Compositions",
+    "title": "Primitives vs. compositions",
     "library": "chat",
     "section": "concepts",
     "slug": "primitives-vs-compositions",
@@ -1460,7 +1460,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/primitives-vs-compositions.mdx",
-        "description": "The two levels of @threadplane/angular/chat: styled compositions like chat and chat-sidebar, or headless primitives you assemble yourself, and how to choose.",
+        "description": "Compare Angular chat with a message list, suggestions and an input you assemble yourself. Let people edit a suggested reply before sending it.",
         "apiEntrypointIds": [
           "angular/chat",
           "angular/markdown",
@@ -1470,13 +1470,13 @@
       },
       "react": {
         "source": "react/chat/concepts/primitives-vs-compositions.mdx",
-        "description": "Compare Chat with a React transcript and composer you assemble yourself, including a suggested reply that fills the draft."
+        "description": "Compare React Chat with a transcript and composer you assemble yourself. Fill an editable draft from a suggestion and decide when to clear it."
       }
     }
   },
   {
     "id": "chat/concepts/message-model",
-    "title": "Message Model",
+    "title": "Message model",
     "library": "chat",
     "section": "concepts",
     "slug": "message-model",
@@ -1484,7 +1484,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/concepts/message-model.mdx",
-        "description": "How the messages example renders one template per role, plus the backend-neutral message shape, delivery lifecycle, content, tool calls and citations.",
+        "description": "Follow a streamed reply from a session snapshot to an Angular message template. Match roles, render Markdown and tell a stopped answer from a successful one.",
         "lessonId": "chat-messages-python",
         "apiEntrypointIds": [
           "angular/chat",
@@ -1495,7 +1495,7 @@
       },
       "react": {
         "source": "react/chat/concepts/message-model.mdx",
-        "description": "Turn session snapshots into stable React message rows, reuse parsed Markdown and follow a saved conversation in the demo.",
+        "description": "Project session snapshots into stable React message rows. Reuse parsed Markdown and see how a stopped response differs from a saved turn.",
         "lessonId": "chat-messages-python-react",
         "apiEntrypointIds": [
           "react/chat",

@@ -74,15 +74,17 @@ export function ChatGuideDemo({
               ))}
             </fieldset>
           )}
-          <button
-            type="button"
-            data-mdx-chrome
-            aria-label={replay ? 'Replay conversation' : 'Reset conversation'}
-            onClick={() => reset((n) => n + 1)}
-          >
-            <RotateCcw size={16} aria-hidden="true" />
-            <span>{replay ? 'Replay' : 'Reset'}</span>
-          </button>
+          {guide.slug !== 'message-model' && (
+            <button
+              type="button"
+              data-mdx-chrome
+              aria-label={replay ? 'Replay conversation' : 'Reset conversation'}
+              onClick={() => reset((n) => n + 1)}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              <span>{replay ? 'Replay' : 'Reset'}</span>
+            </button>
+          )}
         </div>
         <div className="qs-example">
           <div className="qs-conversation">

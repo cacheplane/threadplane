@@ -337,12 +337,12 @@ export const docsConfig: DocsLibrary[] = [
         color: 'red',
         pages: [
           {
-            title: 'Primitives vs Compositions',
+            title: 'Primitives vs. compositions',
             slug: 'primitives-vs-compositions',
             section: 'concepts',
           },
           {
-            title: 'Message Model',
+            title: 'Message model',
             slug: 'message-model',
             section: 'concepts',
           },

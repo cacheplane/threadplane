@@ -1,383 +1,324 @@
 ---
-description: How the messages example renders one template per role, plus the backend-neutral message shape, delivery lifecycle, content, tool calls and citations.
+title: Message model
+description: Follow a streamed reply from a session snapshot to an Angular message template. Match roles, render Markdown and tell a stopped answer from a successful one.
 ---
 
-# Message model
+# How does Angular choose a message template?
 
-`@threadplane/angular/chat` renders the backend-neutral message model `@threadplane/core` defines. A session translates backend-specific messages into this shape, and components render from that shape alone.
+Switch from **Streaming** to **Complete**, then try **Stopped**. Both endings have the same `phase`. Compare `outcome` and the text left in the answer.
 
-This matters because provider message formats are not stable enough to build product UI against directly. LangGraph, AG-UI, OpenAI, Anthropic, and custom backends all carry different event and content shapes, and the chat layer needs one model. The running example is the smallest thing that shows it whole: a message list with no default templates, so every role in the model is a template you can read.
+<ChatGuideDemo>
+
+<div data-view="streaming">
+
+```ts {6,8-9} title="answer.ts"
+import type { Message } from '@threadplane/core';
+
+export const answer: Message = {
+  id: 'answer-1',
+  role: 'assistant',
+  content: 'Try **Midtown Beer Garden**.',
+  delivery: {
+    generation: 'trip-1',
+    phase: 'streaming',
+  },
+};
+```
+
+The first sentence is already on screen. While the reply streams, `delivery` has no `outcome`.
+
+</div>
+
+<div data-view="complete">
+
+```ts {6-7,10-11} title="answer.ts"
+import type { Message } from '@threadplane/core';
+
+export const answer: Message = {
+  id: 'answer-1',
+  role: 'assistant',
+  content: 'Try **Midtown Beer Garden**.' +
+    ' It’s a short walk from Powell’s.',
+  delivery: {
+    generation: 'trip-1',
+    phase: 'complete',
+    outcome: 'success',
+  },
+};
+```
+
+The second sentence arrives on the same message. The session marks this attempt successful.
+
+</div>
+
+<div data-view="stopped">
+
+```ts {6,9-10} title="answer.ts"
+import type { Message } from '@threadplane/core';
+
+export const answer: Message = {
+  id: 'answer-1',
+  role: 'assistant',
+  content: 'Try **Midtown Beer Garden**.',
+  delivery: {
+    generation: 'trip-1',
+    phase: 'complete',
+    outcome: 'aborted',
+  },
+};
+```
+
+Stopping the reply leaves the recommendation in place. Read `aborted` to distinguish it from a successful answer.
+
+</div>
+
+</ChatGuideDemo>
 
 ## A message is one part of a turn
 
-A Portland planning request is one user message. Its answer may contain several assistant messages, tool requests, tool results, and a final summary. Keep message identity separate from array position and from the user turn that produced it.
+The Portland question starts a [turn](/docs/angular/langgraph/concepts/conversation-turns). Here the turn has two messages, the question and the answer. If the agent calls a restaurant search tool, that same turn can also include a request, a tool result and another assistant message.
 
-The session normalizes those messages before the UI reads them. Display text, delivery status, tool identity, and citations stay structured so a component can render progress without parsing the assistant's prose. [Follow a conversation](/docs/angular/langgraph/concepts/conversation-turns) places messages inside the larger request and persistence flow.
+The session converts LangGraph or AG-UI events into `Message` objects from `@threadplane/core`. The [message list](/docs/angular/chat/components/chat-message-list) reads `agent.messages()` and tracks each message by `id`. The restaurant recommendation keeps its row as the second sentence arrives.
 
-## What the demo does
+## Roles and template names
 
-The Run tab shows a conversation under the heading "Chat messages", with a panel on the right naming the primitives it uses. The agent behind it is an aviation assistant whose mock dataset covers ten United States airports and four airlines.
+[`<chat>`](/docs/angular/chat/components/chat) supplies its own templates. With `<chat-message-list>` you provide a template for each role you want to show.
 
-Ask it something like which airlines fly out of SFO. The status line under the input reads "Receiving response…" while the run is in flight and "Response complete." once it settles. Then ask a follow-up: the previous answer stays exactly as it was while the new one streams, which is the delivery lifecycle described below doing its job.
+| `message.role` | `chatMessageTemplate` | What goes in the row |
+| --- | --- | --- |
+| `user` | `human` | The traveler’s question. |
+| `assistant` | `ai` | The recommendation, including any Markdown or sources. |
+| `tool` | `tool` | The search result, if you want it in the transcript. |
+| `system` | `system` | Context the session makes visible. |
 
-## How it is built
+`let-message` gives you the message. `let-i="index"` gives you its position in the full list, including rows you hide. A missing template hides that role. The directive accepts `function` for compatibility, but no message role selects it.
 
-Three files carry the example: the graph that produces the messages, the provider that points Angular at it, and the component that renders one template per role.
+## Render the streaming answer
 
-### The graph that produces the messages
+In the [Angular quickstart](/docs/angular/chat/getting-started/quickstart#connect-the-chat), keep `provideAgent` in the parent and replace `chat-page.component.ts`. This version shows the question and answer, with a label if you stop the reply.
 
-The visible node is `generate`. `MessagesState` gives LangGraph a message list the SDK already understands, the model is constructed with `streaming=True`, and the node prepends a system prompt read from the capability's prompt file before it awaits the model. A second node, `generate_title`, runs after it and writes a short thread title back through the LangGraph SDK.
+```ts {17,20,22-25,27-28} title="src/app/chat-page.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import {
+  ChatInputComponent, ChatMessageComponent, ChatMessageListComponent,
+  ChatStreamingMdComponent, MessageTemplateDirective, markdownDocument,
+} from '@threadplane/angular/chat';
 
-<ExampleCode file="graph.py" region="generate-node" title="graph.py — the generate node" />
-
-Every message the browser renders begins as an entry in that returned list.
-
-### The application configuration
-
-`provideAgent()` from `@threadplane/angular` provides the agent for the whole application, keyed by a typed ref, and it is the only provider the chat components require. Its `createSession` factory returns a LangGraph session for the thread the agent asks for, and `stateType` declares the graph state's type. This example resolves its connection details at runtime from the host that serves the demo, which is why the config is itself a factory that reads them rather than hard-coding them.
-
-<ExampleCode file="app.config.ts" />
-
-Your own application does not need the outer factory: pass `apiUrl` and `assistantId` to `createSession()` directly, where `assistantId` is the graph name declared in `langgraph.json`, which is `c-messages` for this example.
-
-### One template per role
-
-`ChatMessageListComponent` renders nothing by itself. It iterates the agent's messages, maps each message's `role` to a template name, and looks for a projected `<ng-template chatMessageTemplate="...">` with that name. A message whose template is missing renders nothing at all, which is how the demo hides tool results: the `tool` template is deliberately empty. `messageContent()` returns the message's visible text.
-
-<ExampleCode file="messages.component.ts" region="message-templates" title="messages.component.ts — the four role templates" />
-
-The template context is the message itself as `$implicit`, plus `index`.
-
-<Callout type="info" title="The composition projects these for you">
-`<chat>` provides its own default templates internally. Projecting templates by hand is the price and the point of building from primitives: nothing renders that you did not write.
-</Callout>
-
-### Delivery drives the assistant bubble
-
-The assistant template is the only one that reads `delivery`. `streaming` on `<chat-message>` comes straight from `message.delivery.phase`, and `markdownDocument()` pairs the text with the same delivery so that the streaming markdown renderer can tell an append from a new answer.
-
-<ExampleCode file="messages.component.ts" region="assistant-template" title="messages.component.ts — the assistant template" />
-
-`markdownDocument(content, delivery)` returns `{ generation, phase, content }`, and the renderer treats a change of `generation` as a new document rather than an edit of the old one.
-
-### The input strip
-
-The input takes the agent and needs nothing else. `<chat-input>` calls `agent.submit()` itself, which is what turns a keystroke into a `user` message in the list above, and then emits `submitted` with the same trimmed text.
-
-<ExampleCode file="messages.component.ts" region="input-strip" title="messages.component.ts — the input strip" />
-
-<Callout type="warning" title="Do not submit from (submitted)">
-The output fires after the message has already been sent. A handler that calls `submit()` again posts the user message twice. The demo binds it only to set the flag behind its status line; bind `(submitted)` only for side effects such as that or analytics, never for submission.
-</Callout>
-
-### The component class
-
-`injectAgent()` resolves the same ref the provider registered, typed by the session type declared beside it, so `agent.state()` is a typed read of the graph state. The agent has no separate loading flag, so the class derives one from `agent.status()`. The two imported helpers are exposed as fields so the inline template can call them.
-
-<ExampleCode file="messages.component.ts" region="component-class" title="messages.component.ts — the component class" />
-
-## The message shape
-
-Everything above renders instances of one interface:
-
-```ts
-interface Message {
-  readonly id: string;
-  readonly delivery: MessageDelivery;
-  readonly role: 'user' | 'assistant' | 'system' | 'tool';
-  readonly content: string;
-  readonly blocks?: readonly ContentBlock[];
-  readonly toolCallId?: string;
-  readonly name?: string;
-  readonly reasoning?: string;
-  readonly reasoningDurationMs?: number;
-  readonly extra?: Readonly<Record<string, PlainValue>>;
-  readonly citations?: readonly Citation[];
-  readonly toolCallIds?: readonly string[];
+@Component({
+  selector: 'app-chat-page',
+  imports: [
+    ChatInputComponent, ChatMessageComponent, ChatMessageListComponent,
+    ChatStreamingMdComponent, MessageTemplateDirective,
+  ],
+  template: `
+    <chat-message-list [agent]="agent"
+      role="log" aria-label="Trip conversation" tabindex="0">
+      <ng-template chatMessageTemplate="human" let-message>
+        <chat-message [role]="'user'">{{ message.content }}</chat-message>
+      </ng-template>
+      <ng-template chatMessageTemplate="ai" let-message let-i="index">
+        <chat-message [role]="'assistant'" [message]="message"
+          [current]="i === agent.messages().length - 1"
+          [streaming]="message.delivery.phase === 'streaming'">
+          <chat-streaming-md
+            [document]="markdownDocument(message.content, message.delivery)" />
+          @if (message.delivery.phase === 'complete' &&
+               message.delivery.outcome === 'aborted') {
+            <small>Stopped</small>
+          }
+        </chat-message>
+      </ng-template>
+    </chat-message-list>
+    <chat-input [agent]="agent" />
+  `,
+  styles: `
+    :host { display: grid; height: 100dvh; grid-template-rows: 1fr auto; }
+    chat-message-list { min-height: 0; overflow-y: auto; }
+  `,
+})
+export class ChatPageComponent {
+  readonly agent = injectAgent();
+  readonly markdownDocument = markdownDocument;
 }
 ```
 
-The fields are intentionally few, and every message is frozen plain data owned by the session. Portable UI state goes in the known fields; backend-specific data goes in `extra`. The session must supply `delivery` for every message.
+`markdownDocument` pairs the text so far with the phase and generation. The [Markdown renderer](/docs/angular/chat/guides/markdown) appends to the same document for `trip-1`. A replacement answer starts a new generation and a fresh parse.
 
-`toolCallId` and `toolCallIds` point in opposite directions. The singular field is the call a `tool` message answers. The plural field lists the calls emitted by an assistant message, and `<chat-tool-calls>` uses it to scope its rendering to one message instead of falling back to the agent's global list.
+[`<chat-input>`](/docs/angular/chat/components/chat-input) calls `agent.submit()` itself. Use `(submitted)` for side effects such as updating a counter. Calling `submit()` from that handler would send the question twice.
 
 ## Delivery lifecycle
 
-`Message.delivery` is the session's authoritative lifecycle state for one response attempt:
+Check `message.delivery.phase` before you read `outcome`. The session can still be running a tool after a message finishes.
 
-```ts
-type CompleteOutcome = 'success' | 'error' | 'aborted' | 'interrupted' | 'paused';
+| Outcome | What happened | What to show |
+| --- | --- | --- |
+| `success` | The attempt finished normally. | The answer. |
+| `aborted` | The user or app cancelled it. | Any text received, marked as stopped. |
+| `error` | The attempt failed. | The error and any recovery action. |
+| `interrupted` | The stream ended unexpectedly. | Partial text while you check whether the turn was saved. |
+| `paused` | The agent is waiting for input. | The pending decision, such as a booking approval. |
 
-type MessageDelivery =
-  | { readonly generation: string; readonly phase: 'streaming' }
-  | {
-      readonly generation: string;
-      readonly phase: 'complete';
-      readonly outcome: CompleteOutcome;
-    };
-```
+<details className="chat-starter">
+<summary>Set delivery in your own adapter</summary>
 
-`paused` is an intentional stop awaiting resumable input; `interrupted` means the stream ended unexpectedly. Use the public helpers rather than repeating the object literals:
-
-```ts
+```ts title="delivery.ts"
 import {
   completeDelivery,
   staticDelivery,
   streamingDelivery,
-} from '@threadplane/angular/chat';
+} from '@threadplane/core';
 
-const partial = streamingDelivery('attempt-7');
-const finished = completeDelivery('attempt-7', 'success');
-const historical = staticDelivery('message-42');
+export const question = staticDelivery('question-1');
+export const partial = streamingDelivery('trip-1');
+export const finished = completeDelivery('trip-1', 'success');
 ```
 
-Every message produced by one response attempt shares that attempt's `generation`, and it stays stable as the attempt moves from streaming to complete. Streaming content is append-only; once complete, content and delivery are immutable. A retry or a replacement attempt gets a new generation. `staticDelivery(messageId)` is the concise choice for user messages, tool results, and restored history, which have no live delivery of their own.
+`staticDelivery(id)` marks a message as successfully complete and uses its ID as the generation. Use it for static content such as a submitted question. Append to the answer until completion, then start a new generation for any replacement.
 
-Components consume this field directly. Do not derive a message's phase from the agent-wide `status()`: concurrent work, interruptions, retries, and restored history all make that inference wrong. The demo's assistant template is the shortest illustration, and `<chat>` goes further, keying its per-message content classifier on `generation` so a regenerated answer starts from a clean parse.
+</details>
 
-## Roles and template names
+## Follow a turn in the example
 
-Message roles are:
+Open **Run** and ask **My flight leaves at 3:20 PM. Boarding starts 40 minutes earlier. When do I board?** Wait for **Response complete.**
 
-| Role | Meaning |
-|---|---|
-| `user` | Human input submitted through the UI or the session. |
-| `assistant` | Model output. May carry markdown, reasoning, tool calls, citations, or generated UI payloads. |
-| `tool` | Tool result associated with a tool call. |
-| `system` | System or runtime message shown as context. |
+<ChatGuideFigure example="messages" />
 
-Template names are a separate vocabulary, and the message list translates between them:
+Send **How long do I have if I arrive at 2:15 PM?** Look for a new row with the 25-minute difference. The first answer stays in place.
 
-| Role | Template name |
-|---|---|
-| `user` | `human` |
-| `assistant` | `ai` |
-| `tool` | `tool` |
-| `system` | `system` |
+The **Receiving response…** status under the input comes from `agent.status()`. The caret on the assistant message comes from that message’s own `delivery`. A new request leaves the finished answer alone.
 
-A fifth template name, `function`, is accepted by the directive for compatibility with older function-call vocabulary, but no role maps to it, so such a template is never selected. Normalize function results into `tool` messages, or carry backend-specific detail in `extra`.
+<details className="chat-starter">
+<summary>See the four role templates</summary>
 
-## Content
+The example uses `messageContent(message)` to read visible text. It leaves the tool template empty and shows system messages. The assistant template passes just the text and delivery to the Markdown renderer.
 
-`content` is always text. A message that holds more than text also carries `blocks`:
+<ExampleCode file="messages.component.ts" region="message-templates" title="messages.component.ts · message templates" />
 
-```ts
-type ContentBlock =
-  | { type: 'text'; text: string }
-  | { type: 'image'; url: string; alt?: string }
-  | { type: 'tool_use'; id: string; name: string; args: PlainValue }
-  | { type: 'tool_result'; toolCallId: string; result: PlainValue; isError?: boolean };
-```
+</details>
 
-Plain text is the common case, and it is the only case in the demo. When `blocks` is present, `content` holds the text of its `text` blocks, so a template that renders text only needs no second path. `contentBlocksText(blocks)` computes the same string from a block list.
+<details className="chat-starter">
+<summary>Follow the status below the input</summary>
 
-Custom templates can therefore interpolate `content` directly, and read `blocks` only when they render images or inline tool data:
+The input reports submissions and stops. The component combines them with the agent’s status and error to choose the label. **New conversation** switches to a fresh thread and clears the draft.
 
-```ts
-function imagesOf(message: Message): readonly string[] {
+<ExampleCode file="messages.component.ts" region="input-strip" title="messages.component.ts · input" />
+<ExampleCode file="messages.component.ts" region="component-class" title="messages.component.ts · status" />
+
+</details>
+
+<details className="chat-starter">
+<summary>Connect Angular to the messages graph</summary>
+
+`provideAgent` creates a LangGraph session for the selected thread. The example gets its connection from the host. In your app, pass the deployment URL and graph ID to `createSession`.
+
+<ExampleCode file="app.config.ts" />
+
+The `generate` node prepends the aviation prompt and streams the reply. A separate node writes a title to the thread metadata.
+
+<ExampleCode file="graph.py" region="generate-node" title="graph.py · generate" />
+
+</details>
+
+## The message shape
+
+Every message has `id`, `role`, `content` and `delivery`. A session can add blocks, tool references, reasoning or sources. Keep provider-specific data in `extra` and handle messages that omit it.
+
+### Content
+
+`content` is always a string. When a message has `blocks`, its `text` blocks supply that string. Read the blocks to show images, inline tool requests (`tool_use`) or results (`tool_result`).
+
+```ts title="images.ts"
+import type { Message } from '@threadplane/core';
+
+export function imagesOf(message: Message) {
   return (message.blocks ?? [])
-    .filter((block) => block.type === 'image')
-    .map((block) => block.url);
+    .filter(block => block.type === 'image')
+    .map(block => ({ url: block.url, alt: block.alt ?? '' }));
 }
 ```
 
-`submit()` takes the message text, or `{ message, blocks }` to send structured content; `message` is then the text shown where blocks are not rendered. What reaches the backend is the session's decision. The LangGraph session sends `text` and `image` blocks as the human message's content and rejects a tool block before anything is sent.
+Pass `{ message, blocks }` to `submit()` for structured input. Use `contentBlocksText(blocks)` from `@threadplane/core` to build the text fallback for `message`. The LangGraph adapter accepts text and image blocks in a user message and rejects tool blocks.
 
-## Markdown
+### Tool calls
 
-Assistant text is rendered as markdown by the `<chat>` composition. Its markdown renderer also resolves citation references when citations are present.
+An assistant message can request several tools. Its `toolCallIds` array lists their IDs. A tool result uses `toolCallId` to point back to one call.
 
-With primitives, markdown is your decision. The demo makes it by importing `ChatStreamingMdComponent`; `renderMarkdown()` and your own renderer are equally valid choices.
+| While the call is | Read | What you get |
+| --- | --- | --- |
+| Receiving arguments | `agent.streamingToolCalls()` | Partial JSON in `argsText` and any decoded `args`. |
+| Pending or running | `agent.toolCalls()` | Final arguments and the call ID. |
+| Complete or failed | `agent.toolCalls()` | `result` on success or `error` on failure, plus any structured `parts`. |
 
-This matters because markdown is presentation policy. A customer support chat, a code assistant, and an audit trail need different rules for links, tables, code blocks, and images.
+`agentToolCalls(agent)` from `@threadplane/angular/chat` combines both lists by ID for a single progress view. Use [chat-tool-calls](/docs/angular/chat/components/chat-tool-calls) to group calls under the assistant message that requested them.
 
-## Reasoning
+### Reasoning
 
-Reasoning is separate from visible answer content:
+The session can provide `reasoning` separately from the answer. Show `reasoningDurationMs` only when the session measured it. [ChatReasoning](/docs/angular/chat/components/chat-reasoning) displays the text. The built-in chat groups consecutive steps until response text starts.
 
-```ts
-message.reasoning;
-message.reasoningDurationMs;
-```
+### Citations
 
-The LangGraph session populates `reasoning` from provider-specific reasoning or thinking blocks, and the AG-UI session populates it from reasoning events. The surfaced value is always a plain string. Provider-specific encrypted blocks, summaries, and step metadata are absorbed by the session rather than leaking into portable UI code. `reasoningDurationMs` is set only when the session measured the reasoning; absent means unknown, so show no time for it.
+A marker such as `[^menu]` refers to the citation with `id: 'menu'` on that message. Its `index` supplies the display number, starting at one. The title, URL and snippet are optional.
 
-`<chat>` renders reasoning with `<chat-reasoning>` above the answer, merging a run of consecutive reasoning steps into a single pill and summing their durations. Response text ends a run, so later reasoning gets its own pill below that text. If you build from primitives, as the demo does, reasoning renders nowhere until you place it.
+The custom template above passes `[message]="message"` to `<chat-message>` so the assistant can show sources. The connected example omits that binding and has no citation strip.
 
-## Tool calls
+<details className="chat-starter">
+<summary>Resolve a citation in a custom view</summary>
 
-Tool calls have their own normalized shape, carried on `agent.toolCalls()`:
+`CitationsResolverService.lookup` returns a signal. It checks the current message’s citations first and falls back to any Markdown definitions registered with the resolver. Provide a resolver for each independent message view.
 
-```ts
-export type ToolCallStatus = 'pending' | 'running' | 'complete' | 'error';
-
-type ToolCall = {
-  readonly id: string;
-  readonly name: string;
-  readonly args: PlainValue;
-} & (
-  | { readonly status: 'pending' | 'running' }
-  | { readonly status: 'complete'; readonly result: PlainValue; readonly parts?: readonly PlainValue[] }
-  | { readonly status: 'error'; readonly error: string; readonly parts?: readonly PlainValue[] }
-);
-```
-
-Use `toolCalls()` when rendering cross-message tool status, and `tool` messages when rendering tool output inside the transcript. Pair the two through `toolCallId`. `result` exists only on a `complete` call and `error` only on an `error` call; `toolCallResult(call)` and `toolCallError(call)` from `@threadplane/angular/chat` read them without narrowing first.
-
-This matters because tool calls stream. A call in `toolCalls()` already has decoded, final arguments. A call the model is still writing is listed apart, in `agent.streamingToolCalls()`, with the argument text so far in `argsText` and a best-effort `args`. `agentToolCalls(agent)` from `@threadplane/angular/chat` merges the two lists, showing a streaming call as a `running` call until its finished form arrives under the same `id`.
-
-## Citations
-
-Messages can carry provider-agnostic citations on `message.citations`:
-
-```ts
-interface Citation {
-  readonly id: string;
-  readonly index: number;
-  readonly title?: string;
-  readonly url?: string;
-  readonly snippet?: string;
-  readonly extra?: Readonly<Record<string, PlainValue>>;
-  readonly sourceType?: string;
-  readonly iconUrl?: string;
-  readonly publishedAt?: string | number;
-}
-```
-
-`id` is matched against `[^id]` markers in the content, and `index` is the 1-based display order, stable per message. `@threadplane/langgraph` exports `extractCitations(message)`, which reads the citations in a wire message's `additional_kwargs` as core `Citation` values.
-
-Citation display derives a type badge from `sourceType`; when it is absent and `url` is present, the source is treated as `web`, and otherwise as `unknown`. `iconUrl` takes precedence over generated source icons and monograms, and the library never fetches a favicon on its own.
-
-`<chat-message>` renders `<chat-citations>` for an assistant message only when it is given the whole message:
-
-```html
-<chat-message [role]="'assistant'" [message]="message" />
-```
-
-The demo passes `role`, the streaming flag read from `delivery`, and a `current` flag computed from the index, but not `message`, so no citation strip appears under its answers.
-
-The resolve path from a `[^id]` marker to a rendered citation runs through `CitationsResolverService`, exported from `@threadplane/angular/chat`. A custom citation renderer provides the service, sets the current message, then calls `lookup(refId)`, which returns a `Signal<ResolvedCitation | null>` matching the marker id against `message.citations` and falling back to inline markdown definitions:
-
-```ts
-import { Component, computed, inject, input } from '@angular/core';
+```ts title="src/app/citation-ref.component.ts"
+import { Component, computed, effect, inject, input } from '@angular/core';
 import { CitationsResolverService } from '@threadplane/angular/chat';
-import type { Message } from '@threadplane/angular/chat';
+import type { Message } from '@threadplane/core';
 
 @Component({
   selector: 'app-citation-ref',
-  standalone: true,
   providers: [CitationsResolverService],
-  template: `@if (resolved(); as r) {<sup>[{{ r.citation.index }}]</sup>}`,
+  template: `
+    @if (resolved(); as source) {
+      <sup>[{{ source.citation.index }}]</sup>
+    }
+  `,
 })
 export class CitationRefComponent {
   private readonly resolver = inject(CitationsResolverService);
-
   readonly message = input.required<Message>();
-  readonly refId = input.required<string>(); // the `id` from a [^id] marker
+  readonly refId = input.required<string>();
+  readonly resolved = computed(() => this.resolver.lookup(this.refId())());
 
-  // lookup() returns a Signal; resolved.source is 'message' or 'markdown'.
-  protected readonly resolved = computed(() => {
-    this.resolver.message.set(this.message());
-    return this.resolver.lookup(this.refId())();
-  });
+  constructor() {
+    effect(() => this.resolver.message.set(this.message()));
+  }
 }
 ```
 
-Keep citation data on the message that owns the content. Avoid a separate global citation store unless your product has a cross-message source panel.
+</details>
 
-## Interrupts
+### Generated UI in assistant content
 
-Interrupts are not messages. They are optional agent state:
+The next assistant message could contain a booking form. The role stays `assistant`. The [chat composition](/docs/angular/chat/guides/generative-ui) can render a json-render specification or an A2UI surface. The Markdown template above treats that same payload as text. See [content classification](/docs/angular/chat/guides/streaming#content-classification) for how the renderer chooses.
 
-```ts
-agent.interrupts(); // readonly AgentInterrupt[] | undefined
-```
+## What else belongs to the session?
 
-A run that pauses for a person settles with the `'paused'` outcome and lists what it waits on. An interrupt carries an `id` and may carry an opaque backend-specific `value` the application renders, a `reason`, a display `message` and the `toolCallId` it is about. `resumable` is `false` for an interrupt the session can show and cannot answer. Answer the pending interrupts with the optional `resume` command, one response for each:
+### Interrupts
 
-```ts
-const [interrupt] = agent.interrupts() ?? [];
-if (interrupt && agent.resume) {
-  await agent.resume([
-    { interruptId: interrupt.id, status: 'resolved', value: { approved: true } },
-  ]);
-}
-```
+When a booking needs approval, inspect `agent.interrupts()`. Each pending item has an ID and can include a message, reason, value or related tool call ID. The [interrupt panel](/docs/angular/chat/components/chat-interrupt-panel) collects decisions. With a custom panel, check `resumable` and the session’s `resume` capability, then send a response for each pending interrupt.
 
-This matters because an interrupt is lifecycle state, not transcript content. Render it as a banner, a dialog, or an approval panel, but keep the canonical state on `agent.interrupts()`.
+### Subagents
 
-## Subagents
-
-Subagents are also optional agent state:
-
-```ts
-agent.subagents(); // readonly AgentSubagent[] | undefined
-```
-
-The list holds the child agents the root agent started, in start order. Each `AgentSubagent` is plain data: an `id`, an optional `name` and `description`, a `status` of `pending`, `running`, `complete`, `error` or `unknown`, and its own `messages` and `toolCalls`, which are not repeated in the root transcript. `toolCallId` relates a child to the root tool call that started it, and `parentId` to the child that did. A backend that reports state for children adds `state`.
-
-Use subagents when the backend delegates work to child graphs or specialized workers. Do not encode subagent progress as invented assistant messages when the backend can expose structured state instead. Structured state lets UI render progress, nested transcripts, and failure states without parsing prose.
-
-## Generated UI in assistant content
-
-Generated UI arrives through ordinary assistant content. `<chat>` classifies that text from its first non-whitespace character:
-
-- json-render when the first character is `{`.
-- A2UI when the text starts with `---a2ui_JSON---`.
-- Markdown otherwise.
-
-Classification stays pending while the content is empty or whitespace, or while a leading `-` is still a prefix of the `---a2ui_JSON---` sentinel. A leading `{` commits to a specification immediately, and any other first character commits to markdown right away. json-render uses a single spec object; A2UI uses a stream of JSONL envelopes that update surfaces, data models, and rendering state.
-
-The message remains an assistant message either way. Generated UI is an interpretation of its content, not a new role. The classifier belongs to the composition, which is why the demo, built from primitives, renders a spec as literal markdown text instead.
-
-## Practical rules
-
-Normalize at the session boundary. Components should not inspect raw LangGraph SDK messages or AG-UI events unless they are backend-specific tools.
-
-Treat `content` as the text of a message and `blocks` as its optional structured form. Do not assume every message has blocks.
-
-Use the exported type guards when role-specific code helps:
-
-```ts
-import {
-  isUserMessage,
-  isAssistantMessage,
-  isToolMessage,
-  isSystemMessage,
-} from '@threadplane/angular/chat';
-```
-
-Put backend-specific fields in `extra`, and document them with your session. Portable UI should survive when `extra` is absent.
-
-## What's Next
-
-<CardGroup cols={2}>
-  <Card title="ChatMessageList" href="/docs/angular/chat/components/chat-message-list">
-    The primitive the demo builds on, template by template.
-  </Card>
-  <Card title="Primitives vs compositions" href="/docs/angular/chat/concepts/primitives-vs-compositions">
-    When to project your own templates and when to let `<chat>` do it.
-  </Card>
-  <Card title="Generative UI" href="/docs/angular/chat/guides/generative-ui">
-    What the composition does with assistant content that is not markdown.
-  </Card>
-  <Card title="Writing an adapter" href="/docs/angular/chat/guides/writing-an-adapter">
-    Produce this model from a session of your own.
-  </Card>
-</CardGroup>
+`agent.subagents()` lists children in start order when the adapter exposes them. Each has its own status, messages and tool calls. Use `parentId` to nest children and `toolCallId` to find the call that launched one. Show a [subagent card](/docs/angular/chat/components/chat-subagent-card) without copying the child’s messages into the parent conversation.
 
 ## Cross-origin iframe hosts
 
-A cross-origin child cannot read the parent’s visible viewport. On iOS Safari,
-the software keyboard can shrink the parent’s `visualViewport` while the child
-continues to see the iframe’s full fixed height. Size the frame in the parent;
-changing the child’s `100dvh` alone does not solve this.
+On iOS Safari, the keyboard can shrink the parent’s `visualViewport` while the embedded chat still sees the full frame height. Size the iframe in the parent. Keep the same iframe and `src` so the draft, focus and reading position survive.
 
-The built-in docs workspace handles parent sizing for Angular and React
-examples. For a custom full-screen parent with a frame normally capped at 580px,
-use a flex host so its header and footer share the same visible height:
+<details className="chat-starter">
+<summary>Fit an embedded chat above the keyboard</summary>
 
-```html
+The docs workspace already sizes the frame. In a custom host, let the iframe fill the space between the header and footer. This host is capped at 580px.
+
+```html title="host.html"
 <section class="runtime-host">
   <header>Your chat</header>
   <iframe title="Chat" src="https://your-chat.example"></iframe>
@@ -385,7 +326,7 @@ use a flex host so its header and footer share the same visible height:
 </section>
 ```
 
-```css
+```css title="host.css"
 .runtime-host {
   position: fixed;
   inset-inline: 0;
@@ -406,7 +347,7 @@ use a flex host so its header and footer share the same visible height:
 }
 ```
 
-```js
+```js title="host.js"
 function fitRuntimeHost(host) {
   const viewport = host.ownerDocument.defaultView?.visualViewport;
   if (!viewport) return () => {};
@@ -436,10 +377,17 @@ function fitRuntimeHost(host) {
 }
 ```
 
-Call `fitRuntimeHost` once when the parent host mounts and run its returned
-cleanup when it unmounts—for example, return it from a React effect or register
-it with Angular’s `DestroyRef.onDestroy`. Keep the iframe node and `src` stable
-while resizing so the child retains its conversation, draft, focus and reading
-position. This pattern does not require reading the child DOM or adding a
-cross-origin message protocol. Configure the child’s allowed embedding origins
-separately if its application requires them.
+Call `fitRuntimeHost(host)` when the parent mounts. Register the returned cleanup with `DestroyRef.onDestroy`. This only reads the parent’s viewport. Configure allowed embedding origins in the child application.
+
+</details>
+
+## What’s next?
+
+<CardGroup cols={2}>
+  <Card title="ChatMessageList" href="/docs/angular/chat/components/chat-message-list">
+    Customize the transcript with templates for each role.
+  </Card>
+  <Card title="Writing an adapter" href="/docs/angular/chat/guides/writing-an-adapter">
+    Publish snapshots and stop a reply without losing its text.
+  </Card>
+</CardGroup>

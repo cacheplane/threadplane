@@ -1,192 +1,160 @@
 ---
-description: The two levels of @threadplane/angular/chat: styled compositions like chat and chat-sidebar, or headless primitives you assemble yourself, and how to choose.
+title: Primitives vs. compositions
+description: Compare Angular chat with a message list, suggestions and an input you assemble yourself. Let people edit a suggested reply before sending it.
 ---
 
-# Primitives vs Compositions
+# When should I build my own Angular chat?
 
-`@threadplane/angular/chat` gives you two levels of UI.
+Switch to **Primitives** and choose **Directions**. Add **from Powell’s Books** to the question before you send it.
 
-Use compositions when the default product shape is close to what you need. Use primitives when the layout, interaction model, or rendering policy is part of your application.
+<ChatGuideDemo>
 
-This matters because chat UI gets complicated fast. Message streaming, input state, tool calls, reasoning, interrupts, subagents, auto-scroll, markdown, and generative UI all need to agree on the same `Agent`. The fastest path is usually to start with a composition and drop down only where the product needs control.
+<div data-view="chat">
 
-## Compositions
-
-The main composition is `<chat>`.
-
-```ts
+```ts {8} title="src/app/chat-page.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
 import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-chat-page',
+  imports: [ChatComponent],
+  template: '<chat [agent]="agent" />',
+  styles: ':host { display: block; height: 100dvh; }',
+})
+export class ChatPageComponent {
+  readonly agent = injectAgent();
+}
 ```
 
-```html
-<chat [agent]="agent" />
-```
+`<chat>` connects the transcript, composer and Stop button to one agent. Try sending **When do the carts open?**
 
-`ChatComponent` composes the common pieces:
+</div>
 
-- `chat-message-list` for messages.
-- `chat-input` for text entry and stop behavior.
-- Markdown rendering for assistant content.
-- Reasoning display.
-- Tool call cards.
-- Subagent display.
-- json-render surfaces when `views` are provided, and A2UI surfaces when an `a2ui` renderer is provided.
-- Optional thread sidebar.
-- Auto-scroll and scroll-to-bottom behavior.
+<div data-view="primitives">
 
-Use `<chat>` when you want the library to own the chat shell.
-
-```html
-<chat
-  [agent]="agent"
-  [views]="views"
-  [handlers]="handlers"
-  [threads]="threads()"
-  [activeThreadId]="activeThreadId()"
-  (threadSelected)="selectThread($event)"
+```html {3-6} title="chat-page.component.ts · composer"
+<chat-suggestions
+  [suggestions]="labels"
+  (selected)="
+    composer.messageText.set(prompts[$event]);
+    composer.focusTextarea()
+  "
 />
+<chat-input #composer
+  [agent]="agent"
+  placeholder="Ask about the trip" />
 ```
 
-`<chat-debug>` is also a composition. It is built for development and inspection, not end-user chat layout, and ships from the debug-only secondary entry point.
+`Directions` fills the input with **How do I get there?** The agent receives your edited question when you press Enter.
 
-```ts
-import { ChatDebugComponent } from '@threadplane/angular/chat/debug';
-```
+</div>
 
-```html
-<chat [agent]="agent" />
-<chat-debug [agent]="agent" />
-```
+</ChatGuideDemo>
 
-Use `chat-debug` when you need timeline and state inspection while building. Do not treat it as a customer-facing control surface unless you intentionally design around that.
+## How much should I build?
 
-Three more compositions place chat inside a layout shell:
+[`<chat>`](/docs/angular/chat/components/chat) is a composition. It connects the message list and input to your agent. Use those primitives directly when you need to control what happens between choosing a suggestion and sending it.
 
-- `<chat-popup>` — a floating launcher button that opens chat in an overlay. Wraps `<chat>`.
-- `<chat-sidebar>` — a docked rail pinned to the edge of the viewport. Wraps `<chat>`.
-- `<chat-sidenav>` — a collapsible thread and project navigation panel with a built-in footer launcher. It sits beside a chat surface rather than wrapping one, so you still render `<chat>` yourself.
+The [popup and sidebar](/docs/angular/chat/guides/layout-modes) put that same conversation over or beside your page.
 
-`<chat-popup>` and `<chat-sidebar>` forward a fixed set of inputs to the inner `<chat>`: `agent`, `views`, `clientTools`, `modelOptions`, and `showModelPicker`, plus the two-way `selectedModel`. Anything else on the `<chat>` API — `store`, `handlers`, `threads` — needs `<chat>` directly.
+| I want to | Use | What you write |
+| --- | --- | --- |
+| Show a conversation | `<chat>` | A parent with a height and a provided agent. |
+| Add a model picker | `[chatInputModelSelect]` | A projected control in the composer. |
+| Render a tool result as a card | [`chatToolCallTemplate`](/docs/angular/chat/components/chat-tool-call-template) | A template for the call you want to change. |
+| Put editable suggestions between the transcript and input | `<chat-message-list>`, `<chat-suggestions>` and `<chat-input>` | The layout, message templates and draft behavior. |
 
-```ts
+## Let people edit a suggestion
+
+`<chat-suggestions>` emits the selected label. Use that label to look up the full question, write it to `messageText` and focus the input. Choosing another suggestion replaces the draft.
+
+<ChatGuideFigure example="suggestions" />
+
+In the [Angular quickstart](/docs/angular/chat/getting-started/quickstart#connect-the-chat), keep `provideAgent` in the parent. Replace `src/app/chat-page.component.ts` with this component. Both the list and the input use the same `injectAgent()` result.
+
+<details className="chat-starter">
+<summary>See the complete Angular component</summary>
+
+```ts {16-17,20-24,29-36,51-55} title="src/app/chat-page.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
 import {
-  ChatPopupComponent,
-  ChatSidebarComponent,
+  ChatInputComponent, ChatMessageComponent, ChatMessageListComponent,
+  ChatStreamingMdComponent, ChatSuggestionsComponent,
+  MessageTemplateDirective, markdownDocument,
 } from '@threadplane/angular/chat';
-import {
-  ChatSidenavComponent,
-} from '@threadplane/angular/chat/threads';
+
+@Component({
+  selector: 'app-chat-page',
+  imports: [
+    ChatInputComponent, ChatMessageComponent, ChatMessageListComponent,
+    ChatStreamingMdComponent, ChatSuggestionsComponent, MessageTemplateDirective,
+  ],
+  template: `
+    <chat-message-list [agent]="agent" aria-label="Trip conversation">
+      <ng-template chatMessageTemplate="human" let-message>
+        <chat-message role="user">{{ message.content }}</chat-message>
+      </ng-template>
+      <ng-template chatMessageTemplate="ai" let-message>
+        <chat-message role="assistant"
+          [streaming]="message.delivery.phase === 'streaming'">
+          <chat-streaming-md
+            [document]="markdownDocument(message.content, message.delivery)" />
+        </chat-message>
+      </ng-template>
+    </chat-message-list>
+
+    <chat-suggestions
+      [suggestions]="labels"
+      (selected)="
+        composer.messageText.set(prompts[$event]);
+        composer.focusTextarea()
+      "
+    />
+    <chat-input #composer [agent]="agent" placeholder="Ask about the trip" />
+  `,
+  styles: `
+    :host {
+      display: grid;
+      height: 100dvh;
+      grid-template-rows: minmax(0, 1fr) auto auto;
+      gap: 8px;
+    }
+    chat-message-list { overflow-y: auto; }
+    chat-suggestions { padding-inline: 16px; }
+  `,
+})
+export class ChatPageComponent {
+  readonly agent = injectAgent();
+  readonly markdownDocument = markdownDocument;
+  readonly prompts: Record<string, string> = {
+    Directions: 'How do I get there?',
+    Hours: 'When do the carts open?',
+  };
+  readonly labels = Object.keys(this.prompts);
+}
 ```
 
-See the [Layout Modes](/docs/angular/chat/guides/layout-modes) guide for when to reach for each. `<chat-sidenav>` renders the built-in footer launcher by default: `[debug]` is already `true`, so pass `[debug]="false"` to suppress it.
+</details>
 
-## Primitives
+Ask **Where should we eat in Portland?** When the answer arrives, choose **Directions** and edit the question. [`<chat-input>`](/docs/angular/chat/components/chat-input) sends it for you. Use `(submitted)` for a side effect such as recording an event. Calling `agent.submit()` there sends the same question twice.
 
-Primitives are standalone Angular components and directives. They let you assemble your own shell while keeping the tested chat pieces.
+## Which messages appear?
 
-The core primitive set usually starts with `chat-message-list` and `chat-input`:
+[`<chat-message-list>`](/docs/angular/chat/components/chat-message-list) uses the `human` template for user messages and the `ai` template for assistant replies. This example has no `tool` or `system` template, so those messages stay hidden. See [roles and template names](/docs/angular/chat/concepts/message-model#roles-and-template-names) for the full mapping.
 
-```ts
-import {
-  ChatMessageListComponent,
-  MessageTemplateDirective,
-  ChatInputComponent,
-} from '@threadplane/angular/chat';
-```
+To inspect all the events behind a response, add [`<chat-debug>`](/docs/angular/chat/components/chat-debug) from `@threadplane/angular/chat/debug` during development.
 
-```html
-<section class="support-chat">
-  <header>Support</header>
+When you assemble the shell, you also decide when to follow new messages, show errors or pause for [approval](/docs/angular/chat/components/chat-interrupt-panel). For example, if the reader scrolls up to check an earlier answer, wait until they return to the bottom before following the stream again.
 
-  <chat-message-list [agent]="agent">
-    <ng-template chatMessageTemplate="human" let-message>
-      <app-user-message [message]="message" />
-    </ng-template>
+## What’s next?
 
-    <ng-template chatMessageTemplate="ai" let-message>
-      <app-assistant-message [message]="message" />
-    </ng-template>
-
-    <ng-template chatMessageTemplate="tool" let-message>
-      <app-tool-result [message]="message" />
-    </ng-template>
-
-    <ng-template chatMessageTemplate="system" let-message>
-      <app-system-note [message]="message" />
-    </ng-template>
-  </chat-message-list>
-
-  <chat-input [agent]="agent" placeholder="Ask a question" />
-</section>
-```
-
-Use primitives when you need:
-
-- A custom shell, sidebar, header, footer, or mobile layout.
-- Product-specific message rendering.
-- Custom markdown policy.
-- A different input placement or composer.
-- Separate handling for tool calls, citations, interrupts, or subagents.
-- A chat view embedded inside an existing operational screen.
-
-## Choosing The Level
-
-| Need | Use |
-|---|---|
-| A complete chat UI quickly | `<chat>` |
-| Default chat plus projected tool-call templates | `<chat>` |
-| Built-in thread list and auto-scroll | `<chat>` |
-| Development inspection | `<chat-debug>` |
-| Custom message layout | `chat-message-list` |
-| Custom composer around the same agent | `chat-input` |
-| Full product-specific shell | primitives |
-| You are building a design system wrapper | primitives |
-
-The practical tradeoff is ownership. A composition owns more behavior for you. A primitive hands you more control, and more responsibility.
-
-## Template Role Names
-
-Messages use these roles:
-
-```ts
-type Role = 'user' | 'assistant' | 'system' | 'tool';
-```
-
-Message templates use UI names:
-
-```ts
-type MessageTemplateType = 'human' | 'ai' | 'tool' | 'system' | 'function';
-```
-
-The mapping is:
-
-| Message role | `chatMessageTemplate` |
-|---|---|
-| `user` | `human` |
-| `assistant` | `ai` |
-| `tool` | `tool` |
-| `system` | `system` |
-
-`function` exists as a template type for compatibility with older function-message vocabulary. The current `Role` type does not include `function`, so do not build new sessions around a separate function role. Normalize function output into tool messages or backend-specific `extra` data.
-
-## Gotchas
-
-Give `<chat>` a parent with height. The composition uses flex layout and `height: 100%`; without a constrained parent, it can collapse.
-
-Do not pass a raw backend client or a bare session to chat primitives. They need the `Agent` that `injectAgent()` from `@threadplane/angular` returns, not a LangGraph SDK client, an AG-UI `AbstractAgent`, or the object `createSession()` returns.
-
-Do not mix two agents in one shell unless you mean it. `chat-message-list`, `chat-input`, tool-call UI, and debug UI should usually point at the same `Agent` instance.
-
-If you use primitives, you own the behaviors the composition normally provides: auto-scroll, empty state, error display, reasoning placement, tool-call placement, subagent placement, and interrupt display.
-
-If you use `<chat>` and project custom pieces, stay inside the supported projection points. For example, project `chatToolCallTemplate` for tool-call rendering and `[chatInputModelSelect]` content for the model picker. If the whole structure needs to move, switch to primitives.
-
-## A Conservative Path
-
-Start with `<chat>` while wiring the backend.
-
-Move individual surfaces to templates when the product needs customization.
-
-Move to primitives when layout becomes the requirement.
-
-That keeps early integration focused on the agent and delays UI ownership until there is a concrete reason to take it on.
+<CardGroup cols={2}>
+  <Card title="Message model" href="/docs/angular/chat/concepts/message-model">
+    Follow the same answer from its first sentence to its final delivery state.
+  </Card>
+  <Card title="Chat input" href="/docs/angular/chat/components/chat-input">
+    Focus the composer, add controls and handle a stopped reply.
+  </Card>
+</CardGroup>

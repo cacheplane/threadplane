@@ -4,6 +4,9 @@
 .chat-overview.chat-guide-demo .qs-preview {
   flex-basis: 424px;
 }
+.docs-prose .chat-guide-demo[data-guide='message-model'] .qs-preview {
+  flex-basis: 344px;
+}
 .chat-guide-demo:is(
     [data-guide='render-props'],
     [data-guide='generative-ui'],

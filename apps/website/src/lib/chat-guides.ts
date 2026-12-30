@@ -3,6 +3,23 @@ import { sessionGuides } from './chat-guides-session';
 import { threadGuides } from './chat-guides-thread';
 
 const guides = {
+  concepts: {
+    'primitives-vs-compositions': {
+      label: 'How to build the conversation',
+      options: [
+        ['chat', 'Chat'],
+        ['primitives', 'Primitives'],
+      ],
+    },
+    'message-model': {
+      label: 'Assistant message delivery',
+      options: [
+        ['streaming', 'Streaming'],
+        ['complete', 'Complete'],
+        ['stopped', 'Stopped'],
+      ],
+    },
+  },
   presentation: {
     theming: {
       label: 'Chat theme',
@@ -54,7 +71,8 @@ export interface ChatGuide {
 const byPath = new Map<string, ChatGuide>();
 for (const group of Object.keys(guides) as ChatGuide['group'][]) {
   for (const [slug, config] of Object.entries(guides[group])) {
-    byPath.set('chat/guides/' + slug, { group, slug, ...config });
+    const section = group === 'concepts' ? 'concepts' : 'guides';
+    byPath.set(`chat/${section}/${slug}`, { group, slug, ...config });
   }
 }
 

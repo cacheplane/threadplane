@@ -6,7 +6,9 @@ import { getNarrativeDocuments } from './docs-catalog';
 import { getWebsiteWorkspacePage } from './workspace-page';
 
 const guides = getNarrativeDocuments().filter(
-  ({ id }) => id.startsWith('chat/guides/') && id !== 'chat/guides/layout-modes'
+  ({ id }) =>
+    (id.startsWith('chat/guides/') || id.startsWith('chat/concepts/')) &&
+    id !== 'chat/guides/layout-modes'
 );
 
 it.each(guides)(

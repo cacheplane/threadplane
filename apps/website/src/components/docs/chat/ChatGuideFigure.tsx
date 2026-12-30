@@ -3,6 +3,8 @@ import '../../../styles/chat-guide-figure.css';
 
 export type ChatGuideExample =
   | 'dashboard'
+  | 'messages'
+  | 'suggestions'
   | 'layouts'
   | 'palette'
   | 'trips'
@@ -22,25 +24,72 @@ export function ChatGuideFigure({
     file: string,
     width: number,
     height: number,
-    alt: string
+    alt: string,
+    mobile?: { width: number; height: number }
   ) {
     const src = `/screenshots/chat-guides/${framework}-${file}.webp`;
+    const image = (
+      <img
+        src={src}
+        width={width}
+        height={height}
+        loading="lazy"
+        decoding="async"
+        alt={alt}
+      />
+    );
     return (
       <a className="chat-guide-shot" href={src} target="_blank" rel="noopener">
-        <img
-          src={src}
-          width={width}
-          height={height}
-          loading="lazy"
-          decoding="async"
-          alt={alt}
-        />
+        {mobile ? (
+          <picture>
+            <source
+              media="(max-width: 580px)"
+              srcSet={`/screenshots/chat-guides/${framework}-${file}-mobile.webp`}
+              width={mobile.width}
+              height={mobile.height}
+            />
+            {image}
+          </picture>
+        ) : (
+          image
+        )}
         <span className="sr-only">Open full-size screenshot in a new tab</span>
       </a>
     );
   }
 
   switch (example) {
+    case 'suggestions':
+      return (
+        <div className="chat-guide-pair">
+          <figure>
+            <figcaption>Choose Directions</figcaption>
+            {screenshot(
+              'draft',
+              868,
+              812,
+              'The Directions suggestion fills the composer with “How do I get there?” The conversation still has two messages.'
+            )}
+          </figure>
+          <figure>
+            <figcaption>Edit and send</figcaption>
+            {screenshot(
+              'sent',
+              868,
+              812,
+              'The user adds Powell’s Books as the starting point and the assistant gives walking directions.'
+            )}
+          </figure>
+        </div>
+      );
+    case 'messages':
+      return screenshot(
+        'messages',
+        1644,
+        1120,
+        'The completed answer shows boarding at 2:40 PM and departure at 3:20 PM in a table. The composer holds an unsent follow-up about arriving at 2:15 PM.',
+        { width: 792, height: 1068 }
+      );
     case 'layouts':
       return (
         <div className="chat-guide-pair chat-guide-layouts">

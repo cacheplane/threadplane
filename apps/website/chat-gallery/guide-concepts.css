@@ -1,0 +1,45 @@
+tp-quickstart-chat .trip-message-model {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+tp-quickstart-chat .trip-message-model > .native {
+  min-height: 0;
+  height: 100%;
+}
+tp-quickstart-chat .trip-delivery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px 20px;
+  margin: 0;
+  border-top: 1px solid #dce2eb;
+  background: #f5f7fa;
+  font: 400 14px/1.5 var(--font-mono, monospace);
+}
+tp-quickstart-chat .trip-delivery dt {
+  color: #536479;
+  font-size: 13px;
+}
+tp-quickstart-chat .trip-delivery dd {
+  color: #15253e;
+  font-weight: 600;
+  margin: 0;
+}
+tp-quickstart-chat .trip-delivery .trip-phase::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 8px;
+  border-radius: 50%;
+  background: #38715b;
+}
+tp-quickstart-chat .trip-delivery .trip-phase[data-phase='streaming']::before {
+  background: #d08700;
+}
+@container (min-width: 540px) {
+  tp-quickstart-chat .trip-delivery {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
