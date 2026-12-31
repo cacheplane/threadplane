@@ -1,0 +1,117 @@
+---
+title: Installation
+description: Check your Angular chat installation with a live temperature converter, then turn off execution and inspect the Markdown.
+---
+
+# Install Intelligent Answer UI for Angular
+
+If you already have Angular chat, check the package version first. The experimental `0.5.0-rc.6` release runs new answer blocks by default. Stable `0.4.0` shows the program as code.
+
+Move **Celsius** to 25. Look for **77°F**. Switch to **Disabled** to see the same message with execution turned off.
+
+<ChatGuideDemo>
+
+<div data-view="temperature">
+
+~~~md {5,9-11} title="temperature.md"
+Each degree Celsius adds **1.8°F**.
+
+```answer-ui-v1
+function Answer() {
+  const [c, setC] = useState(20)
+  return (
+    <stack>
+      <input type="range" label="Celsius"
+        min={0} max={100} step={5}
+        value={c} onChange={setC} />
+      <metric label="Fahrenheit"
+        value={c * 9 / 5 + 32 + "°F"} />
+    </stack>
+  )
+}
+```
+
+Water freezes at **32°F**.
+~~~
+
+For a quick check, set Celsius to zero. The result should read 32°F.
+
+</div>
+
+<div data-view="disabled">
+
+~~~md {5,9-11} title="temperature.md"
+Each degree Celsius adds **1.8°F**.
+
+```answer-ui-v1
+function Answer() {
+  const [c, setC] = useState(20)
+  return (
+    <stack>
+      <input type="range" label="Celsius"
+        min={0} max={100} step={5}
+        value={c} onChange={setC} />
+      <metric label="Fahrenheit"
+        value={c * 9 / 5 + 32 + "°F"} />
+    </stack>
+  )
+}
+```
+
+Water freezes at **32°F**.
+~~~
+
+The page disables Answer UI. Chat displays the program as code.
+
+</div>
+
+</ChatGuideDemo>
+
+## Install the chat packages
+
+Use a standalone Angular 20–22 app. Install `@angular/router` at the same version as `@angular/core` if your app omits it. Install matching versions of any Threadplane session adapters in the same command.
+
+```sh
+npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
+```
+
+`<chat>` loads the renderer when it needs a block. `<chat-popup>` and `<chat-sidebar>` use the same registration. You can skip the compiler setup if your server already sends the Markdown.
+
+## When do I install the renderer directly?
+
+Add the package to each project that imports it. For example, a Node server can check replies while the browser uses the default chat renderer.
+
+```sh
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+```
+
+| Import from `@threadplane/answer-ui` | Use it for |
+| --- | --- |
+| `/angular/chat` | Chat options, labels and [custom controls](/docs/angular/answer-ui/guides/custom-renderers) |
+| `/angular` | A standalone block, view or signal binding |
+| `/compiler` | Model instructions and message validation on your server |
+
+## Check your app
+
+Run `npm ls @threadplane/angular @threadplane/core @threadplane/content @threadplane/answer-ui`. Check for mixed release lines if a fresh assistant message renders as code.
+
+Send [temperature.md](/quickstart/answer-ui/temperature.md) as assistant text using the [local session](/docs/angular/answer-ui/getting-started/quickstart). Pasting it into the composer creates a user message, which displays the source.
+
+## Turn blocks off
+
+Set the input on the chat that should show code.
+
+```html
+<chat [agent]="agent" [answerUi]="false" />
+```
+
+Omit the setting to restore the default. A single-script build can still include the renderer even when execution is disabled.
+
+<CardGroup cols={2}>
+  <Card title="Build your first answer" href="/docs/angular/answer-ui/getting-started/quickstart">
+    Send a Markdown file through a local session.
+  </Card>
+  <Card title="Check the worker" href="/docs/angular/answer-ui/reference/runtime-and-limits">
+    Diagnose a blocked worker or a missing WebAssembly file.
+  </Card>
+</CardGroup>

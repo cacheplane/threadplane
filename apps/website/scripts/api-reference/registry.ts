@@ -105,7 +105,7 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
       'react/debug',
     ].includes(id)
       ? 'chat'
-      : id === 'react/render' || id === 'angular/render' || project === 'answer-ui'
+      : id === 'react/render' || id === 'angular/render'
       ? 'render'
       : [
           'react/a2ui/foundation',

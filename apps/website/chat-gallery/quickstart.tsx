@@ -20,6 +20,7 @@ const guidePreviews = {
   render: lazy(() => import('./guide-render')),
   migrations: lazy(() => import('./guide-upgrade')),
   a2ui: lazy(() => import('./guide-flight')),
+  'answer-ui': lazy(() => import('./guide-answer')),
   shell: lazy(() => import('./guide-shell')),
   controls: lazy(() => import('./guide-controls')),
   activity: lazy(() => import('./guide-activity')),
@@ -31,8 +32,8 @@ const guidePreviews = {
   thread: lazy(() => import('./guide-thread')),
 };
 
-// Only the fixed changelog example enables Answer UI. Let Chat decide whether
-// the block needs a Run button based on when it first sees the message.
+// Let Chat decide whether the coffee block needs a Run button based on
+// when it first sees the message.
 const savedReply: FakeAgentSessionInit = {
   messages: [
     { role: 'user', content: COFFEE_QUESTION },

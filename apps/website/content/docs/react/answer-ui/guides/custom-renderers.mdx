@@ -1,0 +1,150 @@
+---
+title: Custom renderers
+description: Replace a slider with your own React component. Keep the same Markdown, state and price calculation.
+---
+
+# Use your own React control
+
+Press **More** to take the quote from $60 to $75. Switch to **Slider** and set **Seats** to 5. Both controls send the same number to `setN`. The assistant message is identical.
+
+<ChatGuideDemo>
+
+<div data-view="stepper">
+
+~~~md {8-10} title="seats.md"
+Seats cost **$15 each**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(4)
+  return (
+    <stack>
+      <input type="range" label="Seats"
+        min={1} max={8} step={1}
+        value={n} onChange={setN} />
+      <metric label="Cost" value={"$" + n * 15} />
+    </stack>
+  )
+}
+```
+
+The room seats **eight**.
+~~~
+
+The app supplies the buttons. The block still owns the price calculation.
+
+</div>
+
+<div data-view="seats">
+
+~~~md {8-10} title="seats.md"
+Seats cost **$15 each**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(4)
+  return (
+    <stack>
+      <input type="range" label="Seats"
+        min={1} max={8} step={1}
+        value={n} onChange={setN} />
+      <metric label="Cost" value={"$" + n * 15} />
+    </stack>
+  )
+}
+```
+
+The room seats **eight**.
+~~~
+
+The built-in slider passes a number to the same setter.
+
+</div>
+
+</ChatGuideDemo>
+
+## Replace the range control
+
+[Install the renderer](/docs/react/answer-ui/getting-started/installation) in your app. Save this file alongside your chat component. The registration applies to every range control in that chat.
+
+```tsx {4,9,12,17} title="Stepper.tsx"
+import { answerUi, type RangeControl } from '@threadplane/answer-ui/react/chat';
+
+function Stepper(control: RangeControl) {
+  const { label, value, display, step, min, max, disabled, change } = control;
+  return (
+    <div className="seat-stepper" role="group" aria-label={label}>
+      <span>{label}</span>
+      <button type="button" disabled={disabled || value <= min}
+        onClick={() => change(value - step)}>Less</button>
+      <output>{display ?? value}</output>
+      <button type="button" disabled={disabled || value >= max}
+        onClick={() => change(value + step)}>More</button>
+    </div>
+  );
+}
+
+export const answers = answerUi({ components: { range: Stepper } });
+```
+
+The component receives the `RangeControl` fields (`label`, `min`, `max`, `step`, `value`, `display`, `disabled` and `change`) and nothing else.
+
+Use `display` when present to preserve formatting. Send numbers to `change`. The worker acknowledges the new value and recalculates the price. Once the renderer replaces this control, the old callback stops accepting changes.
+
+## Connect it to chat
+
+Import `answers` from `./Stepper`. Pass the registration to the same chat that receives your session.
+
+```jsx
+<Chat session={session} generativeUi={{ answerUi: answers }} />
+```
+
+Send [seats.md](/quickstart/answer-ui/seats.md) as assistant text. At one seat, **Less** should be disabled. At eight, **More** should be disabled. Test both buttons using the keyboard.
+
+<details className="chat-starter">
+<summary>Use the preview styles</summary>
+
+Add these rules to your global stylesheet.
+
+```css
+.seat-stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.seat-stepper span { margin-inline-end: auto; }
+.seat-stepper button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: #15253e;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+.seat-stepper button:disabled { opacity: .5; cursor: default; }
+```
+
+</details>
+
+## Choose how much to own
+
+| What you need | React API |
+| --- | --- |
+| A different accent or surface | Set `--tp-answer-ui-signal`, `--tp-answer-ui-on-signal`, `--tp-answer-ui-paper` and `--tp-answer-ui-ink` on an ancestor |
+| Your own message row | Render `<AnswerUiBlock>` for each authorized interactive part |
+| Your own loading and error states | Use `useAnswerUiPart` and `<AnswerUiView>` |
+| Complete control over the frame | Use `useAnswerUi` and supply your own markup, events and accessibility |
+
+Import the standalone APIs from `@threadplane/answer-ui/react`. When binding an individual part, pass the message’s `rowId` too. Part keys are unique only inside one message. [Custom rows](/docs/react/render/guides/answer-ui#messages-you-draw-yourself) own the decision to start each block.
+
+<CardGroup cols={2}>
+  <Card title="Inspect the built-ins" href="/docs/react/answer-ui/reference/primitives">
+    Compare controls, figures and layouts.
+  </Card>
+  <Card title="Read the cockpit source" href="/docs/react/render/guides/answer-ui?mode=code">
+    See how a full application renders frames and handles edits.
+  </Card>
+</CardGroup>

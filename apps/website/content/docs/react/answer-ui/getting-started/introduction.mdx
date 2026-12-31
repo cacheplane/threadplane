@@ -1,0 +1,113 @@
+---
+title: Introduction
+description: See how Intelligent Answer UI turns Markdown into interactive React replies. Adjust a token budget and edit a chart without another model call.
+---
+
+# What is Intelligent Answer UI?
+
+Your agent can put a working calculator or an editable chart inside a Markdown reply. The reader can change the inputs and see the answer update without another model call.
+
+Move **Documents** from 4 to 8. The remaining budget drops from 18,000 to 10,000 tokens. Then open **Schedule** and change how the team spends its eight hours.
+
+<ChatGuideDemo>
+
+<div data-view="context">
+
+~~~md {5-6,10-11,14-15} title="context.md"
+Reserve **6,000 tokens** for the prompt and reply.
+
+```answer-ui-v1
+function Answer() {
+  const [docs, setDocs] = useState(4)
+  const used = 6000 + docs * 2000
+  return (
+    <stack>
+      <input type="range" label="Documents"
+        min={1} max={13} value={docs}
+        onChange={setDocs} />
+      <meter kind="dial" label="Context used"
+        value={used} max={32000} />
+      <metric label="Remaining"
+        value={32000 - used + " tokens"} />
+    </stack>
+  )
+}
+```
+
+This assumes **2,000 tokens** per document.
+~~~
+
+The slider writes to `docs`. Both the dial and the remaining token count read the new value.
+
+</div>
+
+<div data-view="schedule">
+
+~~~md {5,9-10} title="schedule.md"
+You have **eight hours** for the release.
+
+```answer-ui-v1
+function Answer() {
+  const [hours, setHours] = useState([4, 3, 1])
+  return (
+    <chart kind="bar" label="Release day"
+      labels={["Build", "Test", "Ship"]}
+      values={hours} unit="h" total={8}
+      step={0.5}
+      onChange={(i, v, all) => setHours(all)} />
+  )
+}
+```
+
+Keep some time for **testing** before you ship.
+~~~
+
+The chart keeps the total at eight hours. Its `onChange` handler receives the updated array for all three bars.
+
+</div>
+
+</ChatGuideDemo>
+
+## What does the model send?
+
+One assistant message. The paragraphs above and below the `answer-ui-v1` fence are ordinary Markdown. Inside the fence, `Answer()` describes the controls, their initial values and the calculation.
+
+The block uses a restricted form of JSX. You do not import React hooks into the reply. Threadplane supplies `useState` and the built-in [controls, charts and diagrams](/docs/react/answer-ui/reference/primitives).
+
+## Where does the work happen?
+
+<AnswerMessageFlow framework="react" />
+
+1. **While the model writes**, `<Chat>` renders the opening Markdown. Chat recognizes the fence and passes the block to the compiler. A control can appear before the reply finishes.
+2. **In the browser**, a worker evaluates the block in QuickJS. It has no direct access to the DOM or network. React renders the validated result.
+3. **When you edit a value**, the worker runs the calculation again. At eight documents, `6000 + 8 × 2000` uses 22,000 of the 32,000 tokens. The two paragraphs stay in place.
+
+[Try the streaming example](/docs/react/render/guides/answer-ui?mode=run). Choose **Print studio**, press **Restart** and set **Copies** to 31. Press **Play**. The total arrives later and uses the value you entered.
+
+## What happens when I reopen a thread?
+
+| Message | What you see |
+| --- | --- |
+| A new assistant reply to a question already in chat | The block runs as it arrives. |
+| A saved reply loaded from history | Press **Run** to start from the values in the source. |
+| The same fence in a user message or tool result | Chat displays code. |
+
+The saved Markdown contains the initial values. Moving a slider changes local state. If a later turn needs that edit, [pass verified control values to the agent](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified).
+
+## Which format fits the answer?
+
+| What the user wants to do | Use |
+| --- | --- |
+| Explore a calculation or edit a chart inside the explanation | **Intelligent Answer UI** |
+| Fill out a form the agent updates over several turns | [Google A2UI](/docs/react/a2ui/getting-started/introduction) |
+| Assemble a view from components your app registers | [Vercel json-render](/docs/react/render/getting-started/introduction) |
+| Confirm a change to an account or order | [A client tool](/docs/react/chat/guides/client-tools) with a handler your app owns |
+
+<CardGroup cols={2}>
+  <Card title="Build a print quote" href="/docs/react/answer-ui/getting-started/quickstart">
+    Stream a Markdown file into React chat and add a rush fee.
+  </Card>
+  <Card title="Customize the renderer" href="/docs/react/answer-ui/guides/custom-renderers">
+    Replace one control or render the entire view yourself.
+  </Card>
+</CardGroup>

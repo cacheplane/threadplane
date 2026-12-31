@@ -1,0 +1,133 @@
+---
+title: Runtime and limits
+description: Diagnose unfinished blocks, worker failures and rejected edits in React chat. Configure worker loading and browser policy.
+---
+
+# Diagnose an unavailable answer
+
+Set **Reserved** to 50. The number of available tickets should reach zero. Switch to **Incomplete**. The program is intact, but its closing fence is missing. React chat keeps the paragraph and marks the block as unfinished.
+
+<ChatGuideDemo>
+
+<div data-view="capacity">
+
+~~~md {10-11} title="capacity.md"
+The room holds **50 people**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(32)
+  return (
+    <stack>
+      <input type="range" label="Reserved"
+        min={0} max={50}
+        value={n} onChange={setN} />
+      <metric label="Available" value={50 - n} />
+    </stack>
+  )
+}
+```
+
+Bookings close on Friday.
+~~~
+
+A complete fence leaves the slider usable. Set Reserved to 50 to check the lower bound.
+
+</div>
+
+<div data-view="truncated">
+
+~~~md title="truncated.md"
+The room holds **50 people**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(32)
+  return (
+    <stack>
+      <input type="range" label="Reserved"
+        min={0} max={50}
+        value={n} onChange={setN} />
+      <metric label="Available" value={50 - n} />
+    </stack>
+  )
+}
+~~~
+
+The closing fence never arrives. Chat keeps the opening paragraph and reports an incomplete block.
+
+</div>
+
+</ChatGuideDemo>
+
+## What did the reader see?
+
+| Symptom | First check |
+| --- | --- |
+| Source code | Check the message role, package version, fence spelling and execution policy |
+| A **Run** button in a message | [Saved replies](/docs/react/answer-ui/guides/chat-history) wait for a click |
+| Incomplete | Look for a missing fence, an interrupted stream or a message over a limit |
+| Unavailable | [Check the source](/docs/react/answer-ui/guides/prompting-and-validation) and inspect the worker request |
+| **Retry** after a worker failure | Restart the runtime from the same source. Correcting the program requires a new answer |
+| A value snaps back | The edit produced an invalid result. Try a nearby value and inspect the formula |
+
+## Check the limits
+
+| Scope | Limit |
+| --- | --- |
+| One assistant message | 4 blocks and 65,536 UTF-16 code units |
+| State in one block | 16 slots |
+| QuickJS guest | 4 MiB heap and 256 KiB stack |
+| Wall-clock deadline | 2 seconds to start and 1 second per operation |
+
+Use `answerUiLimits()` from `@threadplane/content/messages` for the fence language and message bounds. A throttled device can hit a deadline even for a valid answer.
+
+## What runs in the browser?
+
+A worker evaluates each block in a separate QuickJS guest. The guest has no direct DOM, network or application commands. The host validates each frame before React renders it.
+
+| Worker policy | When to use it |
+| --- | --- |
+| `managed` | Default in chat. Suspend offscreen blocks and restore their state in memory |
+| `always` | Keep a dedicated worker while the block is mounted |
+| `pooled` | Share two workers across blocks. A slow block can delay another |
+
+## Check the content security policy
+
+Merge the sources into your existing directives. Allow WebAssembly compilation with `'wasm-unsafe-eval'`. You can leave `'unsafe-eval'` disabled.
+
+```txt title="Content Security Policy"
+script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:
+```
+
+A single-script build requires `blob:`. If styles need a nonce, call `installAnswerUiStyles(document, { nonce })` from `@threadplane/answer-ui/react` before the first block.
+
+## Serve the engine yourself
+
+[Install the renderer directly](/docs/react/answer-ui/getting-started/installation) to configure the worker. The bundler includes the engine by default. To host it separately, copy the matching assets on every upgrade.
+
+```sh
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 assets public/runtime
+```
+
+```ts {3-4,7} title="runtime.ts"
+import { answerUi } from '@threadplane/answer-ui/react/chat';
+
+const loadRuntime = (): Promise<typeof import('@threadplane/answer-ui')> =>
+  import(/* @vite-ignore */ new URL('/runtime/index.js', location.origin).href);
+
+export const answers = answerUi({
+  options: { loadRuntime, workers: 'managed' },
+});
+```
+
+Pass `generativeUi={{ answerUi: answers }}` to chat. Check that the module URL resolves to your deployed assets and returns JavaScript. A router fallback can return HTML with a successful status code.
+
+<CardGroup cols={2}>
+  <Card title="Reject bad replies" href="/docs/react/answer-ui/guides/prompting-and-validation">
+    Check the entire message on your server.
+  </Card>
+  <Card title="Restore saved answers" href="/docs/react/answer-ui/guides/chat-history">
+    Choose which blocks can run after a reload.
+  </Card>
+</CardGroup>

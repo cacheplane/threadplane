@@ -151,6 +151,105 @@ const guides = {
       ],
     },
   },
+  'answer-ui': {
+    introduction: {
+      section: 'getting-started',
+      label: 'Interactive replies',
+      options: [
+        ['context', 'Token budget'],
+        ['schedule', 'Schedule'],
+      ],
+    },
+    quickstart: {
+      section: 'getting-started',
+      label: 'Printing estimate',
+      options: [
+        ['answer', 'Standard'],
+        ['rush', 'Rush pickup'],
+      ],
+    },
+    'installation': {
+      section: 'getting-started',
+      label: 'Installation',
+      options: [
+        ['temperature', 'Enabled'],
+        ['disabled', 'Disabled'],
+      ],
+    },
+    'message-format': {
+      section: 'guides',
+      label: 'Markdown and blocks',
+      options: [
+        ['distance', 'One block'],
+        ['split', 'Two blocks'],
+      ],
+    },
+    'controls-and-state': {
+      section: 'guides',
+      label: 'Controls and state',
+      options: [
+        ['plan', 'Plan'],
+        ['reset', 'Reset'],
+      ],
+    },
+    'charts-and-diagrams': {
+      section: 'guides',
+      label: 'Charts and diagrams',
+      options: [
+        ['latency', 'Latency'],
+        ['sequence', 'Request path'],
+      ],
+    },
+    'streaming': {
+      section: 'guides',
+      label: 'Streaming',
+      options: [
+        ['stream', 'Finish'],
+        ['cut', 'Interrupt'],
+      ],
+    },
+    'chat-history': {
+      section: 'guides',
+      label: 'Chat and history',
+      options: [
+        ['shipping', 'New reply'],
+        ['saved', 'Saved thread'],
+      ],
+    },
+    'custom-renderers': {
+      section: 'guides',
+      label: 'Custom renderers',
+      options: [
+        ['stepper', 'Stepper'],
+        ['seats', 'Slider'],
+      ],
+    },
+    'prompting-and-validation': {
+      section: 'guides',
+      label: 'Prompting and validation',
+      options: [
+        ['boxes', 'Correct'],
+        ['wrong', 'Wrong total'],
+      ],
+    },
+    'primitives': {
+      section: 'reference',
+      label: 'Primitive reference',
+      options: [
+        ['tokens', 'Tokens'],
+        ['meter', 'Meter'],
+        ['table', 'Table'],
+      ],
+    },
+    'runtime-and-limits': {
+      section: 'reference',
+      label: 'Runtime and limits',
+      options: [
+        ['capacity', 'Complete'],
+        ['truncated', 'Incomplete'],
+      ],
+    },
+  },
   a2ui: {
     introduction: {
       section: 'getting-started',
@@ -310,8 +409,8 @@ export interface ChatGuide {
 const byPath = new Map<string, ChatGuide>();
 for (const group of Object.keys(guides) as ChatGuide['group'][]) {
   for (const [slug, config] of Object.entries(guides[group])) {
-    if (group === 'a2ui' && 'section' in config) {
-      byPath.set(`a2ui/${config.section}/${slug}`, { group, slug, ...config });
+    if ((group === 'answer-ui' || group === 'a2ui') && 'section' in config) {
+      byPath.set(`${group}/${config.section}/${slug}`, { group, slug, ...config });
       continue;
     }
     if (group === 'render') {

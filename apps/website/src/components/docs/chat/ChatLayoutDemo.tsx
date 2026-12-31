@@ -72,11 +72,10 @@ export function ChatLayoutDemo({
       isValidElement<{ 'data-layout': string }>(child) &&
       child.props['data-layout'] === mode
   );
-  const run = !children;
   const title =
     framework === 'angular' ? 'Angular chat layouts' : 'React chat layouts';
   return (
-    <div className={run ? 'chat-layout-run' : undefined}>
+    <div>
       <figure className="chat-overview chat-layout-demo" aria-label={title}>
         <div className="qs-bar">
           <fieldset>

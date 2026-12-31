@@ -21,20 +21,25 @@ export type PackedDocsExamples = readonly (
   | DocsExample
 )[];
 
+// The recording predates the Answer UI section. Keep its cockpit URL stable.
+export function exampleLibrary(document: DocumentVariant) {
+  return document.id === 'render/guides/answer-ui' ? 'answer-ui' : document.library;
+}
+
 function fromCatalog(
   document: DocumentVariant | undefined,
   title: string
 ): DocsExample | null {
-  const libraryLabel =
-    document?.library && getLibraryConfig(document.library)?.title;
-  if (!document?.library || !libraryLabel || document.scope === 'shared')
-    return null;
+  if (!document || document.scope === 'shared') return null;
+  const library = exampleLibrary(document);
+  const libraryLabel = library && getLibraryConfig(library)?.title;
+  if (!library || !libraryLabel) return null;
   return {
     href: `${document.href}?mode=run`,
     title,
     description: document.description,
     framework: document.scope,
-    library: document.library,
+    library,
     libraryLabel,
   };
 }

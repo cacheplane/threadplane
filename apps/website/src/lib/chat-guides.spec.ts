@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 import { inspectA2uiMessage } from '@threadplane/a2ui';
+import { compileMessage } from '@threadplane/answer-ui/compiler';
 import { examples } from '../../chat-gallery/guide-a2ui-data';
 import { incident, review } from '../../public/quickstart/render/cards';
 import { quieter, spec, surface } from '../../public/quickstart/render/volume';
+import { answerFile } from './answer-examples';
+import { DocsExamples } from '../components/workspace/DocsExamples';
 import { getChatGuide } from './chat-guides';
 import { getNarrativeDocuments } from './docs-catalog';
 import { getWebsiteWorkspacePage } from './workspace-page';
@@ -14,6 +17,7 @@ const guides = getNarrativeDocuments().filter(
     (/^chat\/(guides|concepts|components|a2ui|migrations)\//.test(id) &&
       id !== 'chat/guides/layout-modes') ||
     (id.startsWith('render/') && id !== 'render/guides/answer-ui') ||
+    id.startsWith('answer-ui/') ||
     (id.startsWith('a2ui/') && id !== 'a2ui/reference/sdk-0-4-0')
 );
 
@@ -112,7 +116,7 @@ it.each(Object.entries(examples))(
 );
 
 it.each(guides)(
-  'pairs each $href example with its source and Run mode',
+  'keeps the preview in $href and reserves Run for cockpit or its index',
   async (doc) => {
     const guide = getChatGuide(doc.href);
     expect(guide).toBeDefined();
@@ -126,7 +130,23 @@ it.each(guides)(
     expect(views.map((view) => view[1])).toEqual(
       guide?.options.map(([id]) => id)
     );
-    for (const [, , body] of views) {
+    for (const [, id, body] of views) {
+      if (guide?.group === 'answer-ui') {
+        const reply = readFileSync(
+          resolve(
+            import.meta.dirname,
+            '../../public/quickstart/answer-ui',
+            answerFile(id)
+          ),
+          'utf8'
+        ).trimEnd();
+        expect(body).toContain('title="' + answerFile(id) + '"\n' + reply + '\n~~~');
+        if (id === 'truncated') {
+          expect(() => compileMessage(reply)).toThrow(/unclosed/i);
+        } else {
+          expect(compileMessage(reply)).toHaveLength(id === 'split' ? 2 : 1);
+        }
+      }
       expect(body).toMatch(/^(?:`{3}|~{3})\w+.*title="/m);
     }
     if (
@@ -147,12 +167,14 @@ it.each(guides)(
     });
     if (doc.lessonId) {
       expect(page.resolution.kind).toBe('mapped');
+      expect(page.presentation.runnable).toBe(true);
       expect(
         Object.keys(page.contentBundle.codeSources ?? {}).length
       ).toBeGreaterThan(0);
     } else {
       expect(page.runFallbackSlot).toMatchObject({
-        props: { framework: doc.scope, guide },
+        type: DocsExamples,
+        props: { framework: doc.scope, examples: expect.anything() },
       });
     }
   }

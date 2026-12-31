@@ -47,7 +47,7 @@
 }
 [data-quickstart='chat']:is(
     [data-docs-section='a2ui'],
-    :has(.chat-guide-demo[data-group='a2ui'][data-guide='introduction'])
+    :has(.chat-guide-demo:is([data-group='a2ui'], [data-group='answer-ui'])[data-guide='introduction'])
   )
   .tp-diagram-figure
   > div
@@ -57,6 +57,25 @@
 }
 .chat-overview.chat-guide-demo .qs-preview {
   flex-basis: 424px;
+}
+.docs-prose .chat-guide-demo[data-group='answer-ui'] .qs-preview {
+  flex: 1 0 auto;
+  min-height: 420px;
+}
+.docs-prose .chat-guide-demo[data-group='answer-ui'][data-guide='introduction'] .qs-preview {
+  min-height: 540px;
+}
+.docs-prose .chat-guide-demo[data-group='answer-ui'] .qs-preview > tp-quickstart-chat {
+  position: relative;
+  height: auto;
+}
+.chat-guide-demo[data-group='answer-ui'] tp-quickstart-chat :is(chat-input, .tp-chat-input) {
+  display: none;
+}
+.chat-guide-demo[data-group='answer-ui'] tp-quickstart-chat pre,
+.chat-guide-demo[data-group='answer-ui'] tp-quickstart-chat pre code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .docs-prose
   .chat-guide-demo[data-group='a2ui']:is(
@@ -192,22 +211,6 @@
   font: 400 15px/1.5 var(--font-sans);
   text-wrap: pretty;
   color: #d4dff1;
-}
-.chat-local-run:has(.chat-guide-demo) {
-  overflow: auto;
-  padding-block: clamp(4px, 5vh - 16px, 24px);
-}
-.chat-local-run .chat-guide-demo {
-  margin: 0;
-  height: 100%;
-  min-height: 232px;
-  border-radius: 20px;
-  display: grid;
-  grid-template-rows: auto 1fr;
-}
-.chat-local-run .chat-guide-demo .qs-preview {
-  flex: 1 1 0;
-  min-height: 0;
 }
 @container quickstart (min-width: 680px) {
   .docs-prose .chat-guide-demo .qs-example {

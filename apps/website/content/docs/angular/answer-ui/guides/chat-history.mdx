@@ -1,0 +1,110 @@
+---
+title: Chat and history
+description: Control when Angular chat runs blocks in live and saved replies, and decide which edits can leave the browser.
+---
+
+# Decide when a reply runs
+
+Set **Parcels** to 5. Shipping costs $15. Choose **Saved thread** and press **Run** inside the message. The slider starts at two parcels and the price returns to $6.
+
+<ChatGuideDemo>
+
+<div data-view="shipping">
+
+~~~md {5,10-11} title="shipping.md"
+Shipping costs **$3 per parcel**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(2)
+  return (
+    <stack>
+      <input type="range" label="Parcels"
+        min={1} max={8}
+        value={n} onChange={setN} />
+      <metric label="Shipping" value={"$" + n * 3} />
+    </stack>
+  )
+}
+```
+
+Delivery takes **two days**.
+~~~
+
+The question appears first. Chat sees the answer arrive and runs the block.
+
+</div>
+
+<div data-view="saved">
+
+~~~md {5,10-11} title="shipping.md"
+Shipping costs **$3 per parcel**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(2)
+  return (
+    <stack>
+      <input type="range" label="Parcels"
+        min={1} max={8}
+        value={n} onChange={setN} />
+      <metric label="Shipping" value={"$" + n * 3} />
+    </stack>
+  )
+}
+```
+
+Delivery takes **two days**.
+~~~
+
+The question and reply load together. Press Run to start with two parcels.
+
+</div>
+
+</ChatGuideDemo>
+
+## Why did the value reset?
+
+The thread saves the original Markdown, including `useState(2)`. Dragging the slider changes the running block. It never rewrites the saved reply.
+
+| How Angular chat first sees the block | Default behavior |
+| --- | --- |
+| The question is visible before the assistant responds | Run the block as it arrives |
+| The question and answer arrive together | Wait for the reader to press **Run** |
+| The reply loaded from history or completed while chat was unmounted | Wait for **Run** |
+| A user message or tool result includes the fence | Display the source |
+
+Within a session, chat remembers which blocks have run. A completed block with identical source can run again if the server replaces its message ID. Calling `switchThread` starts a new session.
+
+## Change the button label
+
+[Install the Answer UI package](/docs/angular/answer-ui/getting-started/installation) directly before importing the registration. Expose `answers` on the component and bind `[answerUi]="answers"` to chat.
+
+```ts {4} title="answers.ts"
+import { answerUi } from '@threadplane/answer-ui/angular/chat';
+
+export const answers = answerUi({
+  labels: { run: 'Start calculator' },
+});
+```
+
+The label changes only the button inside saved replies. The default execution policy stays in place.
+
+## Restrict execution to verified replies
+
+Provide `accepts` only when your application can establish the origin of each reply. It replaces the default decision. Returning `true` starts a block immediately, even on reload. Returning `false` shows the source.
+
+[Track trusted reply IDs with a signal](/docs/angular/render/guides/answer-ui#decide-which-blocks-run). Never grant permission from a fence, the answer text or an ID supplied by the client.
+
+## Can the agent see my edits?
+
+The [quickstart](/docs/angular/answer-ui/getting-started/quickstart) sends no control values. Asking “What about express delivery?” will not tell the model that you selected five parcels. For a follow-up, include the quantity in the question or [verify eligible values on the server](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified). Keep typed text and private tool results out of automatic snapshots.
+
+<CardGroup cols={2}>
+  <Card title="Replace a control" href="/docs/angular/answer-ui/guides/custom-renderers">
+    Render a native stepper for a range input.
+  </Card>
+  <Card title="Pass edits to an agent" href="/docs/shared/middleware/guides/answer-ui">
+    Verify a control value before the next model call.
+  </Card>
+</CardGroup>

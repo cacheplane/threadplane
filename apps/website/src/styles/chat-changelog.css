@@ -57,9 +57,6 @@
 .chat-release-demo tp-quickstart-chat :is(chat-input, .tp-chat-input) {
   display: none;
 }
-.chat-local-run .chat-release-demo {
-  margin: 0;
-}
 [data-quickstart] .docs-prose .chat-history {
   display: grid;
   grid-template-columns: 168px minmax(0, 1fr);

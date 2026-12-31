@@ -66,6 +66,38 @@ it.each(['angular', 'react'] as const)(
   }
 );
 
+it.each(['angular', 'react'] as const)(
+  'shows the downloadable %s Answer UI starter files verbatim',
+  (framework) => {
+    const doc = quickstart(framework, 'answer-ui/getting-started');
+    const app = framework === 'angular' ? 'app.ts' : 'App.tsx';
+    for (const file of ['scripted-reply.ts', app]) {
+      const code = readFileSync(
+        resolve(import.meta.dirname, '../../public/quickstart/answer-ui', file),
+        'utf8'
+      ).trimEnd();
+      expect(doc).toContain('title="' + file + '"\n' + code + '\n```');
+      expect(doc).toContain('/quickstart/answer-ui/' + file);
+    }
+  }
+);
+
+it.each(['angular', 'react'] as const)(
+  'shows the actual %s stepper registered by the custom renderer preview',
+  (framework) => {
+    const file = framework === 'angular' ? 'stepper.component.ts' : 'Stepper.tsx';
+    const source = readFileSync(
+      resolve(import.meta.dirname, '../../public/quickstart/answer-ui', file),
+      'utf8'
+    ).trimEnd();
+    const guide = readFileSync(
+      resolve(import.meta.dirname, '../../content/docs', framework, 'answer-ui/guides/custom-renderers.mdx'),
+      'utf8'
+    );
+    expect(guide).toContain('title="' + file + '"\n' + source + '\n```');
+  }
+);
+
 it('pins the Strands setup command to the standalone starter it links to', () => {
   const path = 'examples/strands/requirements.txt';
   const requirements = readFileSync(

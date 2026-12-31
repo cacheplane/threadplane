@@ -17,10 +17,8 @@ test.describe('json-render guides', () => {
       await expect(preview.locator('strong')).toHaveText('Sold out');
       await expect(demo.locator('pre')).toContainText('"available": false');
       await selectWorkspaceMode(page, 'Run');
-      const run = page.locator('.chat-local-run');
-      await expect(run.locator('tp-quickstart-chat strong')).toHaveText(
-        'In stock'
-      );
+      const run = page.locator('.docs-examples');
+      await expect(run.getByRole('searchbox')).toBeVisible();
 
       await page.goto(base + '/quickstart');
       const buttons = preview.getByRole('button');
@@ -40,10 +38,7 @@ test.describe('json-render guides', () => {
       await expect(buttons).toHaveCount(2);
       await expect(preview.locator('output')).toHaveText('Choose a stop');
       await selectWorkspaceMode(page, 'Run');
-      await run.getByRole('button', { name: /Books/ }).click();
-      await expect(run.locator('output')).toHaveText(
-        'Selected · Powell’s Books'
-      );
+      await expect(run.getByRole('searchbox')).toBeVisible();
     });
 
     test(`${framework} switches charts and updates bound data without replacing the chart`, async ({
@@ -65,9 +60,7 @@ test.describe('json-render guides', () => {
       await expect(preview.locator('svg circle')).toHaveCount(7);
       await expect(preview.locator('.flight-count')).toContainText('87');
       await selectWorkspaceMode(page, 'Run');
-      await expect(page.locator('.chat-local-run')).toContainText(
-        'Delayed flights'
-      );
+      await expect(page.locator('.docs-examples')).toBeVisible();
 
       await open('concepts/how-it-works');
       const diagram = page.locator('.tp-diagram-scroll');
@@ -84,9 +77,7 @@ test.describe('json-render guides', () => {
       await expect(preview.locator('.flight-count')).toContainText('87');
 
       await selectWorkspaceMode(page, 'Run');
-      const run = page.locator('.chat-local-run');
-      await run.getByRole('radio', { name: 'Noon' }).check();
-      await expect(run.locator('.flight-count')).toContainText('99');
+      await expect(page.locator('.docs-examples')).toBeVisible();
     });
 
     test(`${framework} resolves partial specs and handles a missing badge`, async ({

@@ -10,6 +10,7 @@ export type LibraryId =
   | 'chat'
   | 'ag-ui'
   | 'a2ui'
+  | 'answer-ui'
   | 'middleware'
   | 'runtimes'
   | 'deep-agents';
@@ -737,6 +738,47 @@ export const docsConfig: DocsLibrary[] = [
           { title: 'Subagents', slug: 'subagents', section: 'capabilities' },
           { title: 'Memory', slug: 'memory', section: 'capabilities' },
           { title: 'Skills', slug: 'skills', section: 'capabilities' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'answer-ui',
+    title: 'Intelligent Answer UI',
+    description: 'Interactive controls and charts in Markdown replies',
+    group: 'library',
+    sections: [
+      {
+        id: 'getting-started',
+        title: 'Getting Started',
+        color: 'blue',
+        pages: [
+          { title: 'Introduction', slug: 'introduction', section: 'getting-started' },
+          { title: 'Quickstart', slug: 'quickstart', section: 'getting-started' },
+          { title: 'Installation', slug: 'installation', section: 'getting-started' },
+        ],
+      },
+      {
+        id: 'guides',
+        title: 'Guides',
+        color: 'blue',
+        pages: [
+          { title: 'Markdown and blocks', slug: 'message-format', section: 'guides' },
+          { title: 'Controls and state', slug: 'controls-and-state', section: 'guides' },
+          { title: 'Charts and diagrams', slug: 'charts-and-diagrams', section: 'guides' },
+          { title: 'Streaming', slug: 'streaming', section: 'guides' },
+          { title: 'Chat and history', slug: 'chat-history', section: 'guides' },
+          { title: 'Custom renderers', slug: 'custom-renderers', section: 'guides' },
+          { title: 'Prompting and validation', slug: 'prompting-and-validation', section: 'guides' },
+        ],
+      },
+      {
+        id: 'reference',
+        title: 'Reference',
+        color: 'blue',
+        pages: [
+          { title: 'Primitive reference', slug: 'primitives', section: 'reference' },
+          { title: 'Runtime and limits', slug: 'runtime-and-limits', section: 'reference' },
         ],
       },
     ],

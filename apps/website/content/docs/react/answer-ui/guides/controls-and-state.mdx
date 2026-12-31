@@ -1,0 +1,114 @@
+---
+title: Controls and state
+description: Connect controls to local state in a React reply. Compare plan prices, reset inputs and keep totals in sync.
+---
+
+# Connect controls to a calculation
+
+Choose **Pro** and set **People** to 5. The monthly price goes from $24 to $60. Both changes happen in the browser.
+
+In **Reset**, move the slider and press **Reset to 3**. The button disables itself when the count reaches three.
+
+<ChatGuideDemo>
+
+<div data-view="plan">
+
+~~~md {5-7,16-17} title="plan.md"
+**Basic** costs $8 per person. **Pro** costs $12.
+
+```answer-ui-v1
+function Answer() {
+  const [plan, setPlan] = useState("Basic")
+  const [n, setN] = useState(3)
+  const rate = plan === "Pro" ? 12 : 8
+  return (
+    <stack>
+      <choice label="Plan"
+        options={["Basic", "Pro"]}
+        value={plan} onChange={setPlan} />
+      <input type="range" label="People"
+        min={1} max={10}
+        value={n} onChange={setN} />
+      <metric label="Monthly"
+        value={"$" + n * rate} />
+    </stack>
+  )
+}
+```
+
+Prices exclude tax.
+~~~
+
+The choice supplies a string. The slider supplies a number. The price is calculated from both.
+
+</div>
+
+<div data-view="reset">
+
+~~~md {12-13} title="reset.md"
+Start with **three people** on Basic.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(3)
+  return (
+    <stack>
+      <input type="range" label="People"
+        min={1} max={10}
+        value={n} onChange={setN} />
+      <metric label="Monthly" value={"$" + n * 8} />
+      <button disabled={n === 3}
+        onPress={() => setN(3)}>Reset to 3</button>
+    </stack>
+  )
+}
+```
+
+Basic costs **$8 per person**.
+~~~
+
+Reset returns the count to 3. The button disables itself when there is nothing to reset.
+
+</div>
+
+</ChatGuideDemo>
+
+## Which values belong in state?
+
+Store the values the reader can change. Calculate everything else during the render. Keeping a separate `total` in state would make both handlers responsible for updating it.
+
+| Action | `plan` | `n` | `rate` | `n * rate` |
+| --- | --- | --- | --- | --- |
+| Open the answer | Basic | 3 | $8 | $24 |
+| Choose Pro | Pro | 3 | $12 | $36 |
+| Change the count | Pro | 5 | $12 | $60 |
+
+## What does each handler receive?
+
+Inside `Answer()`, Threadplane supplies `useState`. These calls run in the worker. Keep React hooks for your application components.
+
+| Control | Read | Write |
+| --- | --- | --- |
+| `input type="range"` | `value` | `onChange` receives a number |
+| `input type="checkbox"` | `checked` | `onChange` receives a boolean |
+| `choice` or `select` | `value` | A string when the selected value is a string |
+| `button` | `disabled` or `pressed` | `onPress` runs without an event argument |
+
+Pass the setter directly for simple edits. A browser event such as `event.target.value` never enters the block.
+
+## Test the edges
+
+1. Pick **Basic** and move **People** to 1. Check for $8.
+2. Pick **Pro** at 10 people. Check for $120.
+3. Switch to **Reset**. Its independent block starts at 3.
+
+A control can explore a price. For a real purchase, use a [client tool](/docs/react/chat/guides/client-tools) and have the server verify the plan, quantity and current price.
+
+<CardGroup cols={2}>
+  <Card title="Draw the result" href="/docs/react/answer-ui/guides/charts-and-diagrams">
+    Update a chart from a checkbox.
+  </Card>
+  <Card title="Reopen a thread" href="/docs/react/answer-ui/guides/chat-history">
+    See what survives a reload.
+  </Card>
+</CardGroup>

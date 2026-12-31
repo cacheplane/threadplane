@@ -3279,5 +3279,389 @@
         ]
       }
     }
+  },
+  {
+    "id": "answer-ui/getting-started/introduction",
+    "title": "Introduction",
+    "library": "answer-ui",
+    "section": "getting-started",
+    "slug": "introduction",
+    "order": 129,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/getting-started/introduction.mdx",
+        "description": "See how Intelligent Answer UI turns Markdown into interactive Angular replies. Adjust a token budget and edit a chart without another model call.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/getting-started/introduction.mdx",
+        "description": "See how Intelligent Answer UI turns Markdown into interactive React replies. Adjust a token budget and edit a chart without another model call.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/getting-started/quickstart",
+    "title": "Quickstart",
+    "library": "answer-ui",
+    "section": "getting-started",
+    "slug": "quickstart",
+    "order": 130,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/getting-started/quickstart.mdx",
+        "description": "Build a live print quote in Angular chat with a Markdown reply. Run it locally, add a rush fee and give your model the block instructions.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/getting-started/quickstart.mdx",
+        "description": "Build a live print quote in React chat with a Markdown reply. Run it locally, add a rush fee and give your model the block instructions.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/getting-started/installation",
+    "title": "Installation",
+    "library": "answer-ui",
+    "section": "getting-started",
+    "slug": "installation",
+    "order": 131,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/getting-started/installation.mdx",
+        "description": "Check your Angular chat installation with a live temperature converter, then turn off execution and inspect the Markdown.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/getting-started/installation.mdx",
+        "description": "Check your React chat installation with a live temperature converter, then turn off execution and inspect the Markdown.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/message-format",
+    "title": "Markdown and blocks",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "message-format",
+    "order": 132,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/message-format.mdx",
+        "description": "Write a Markdown reply with one or more answer-ui-v1 blocks. See which parts of a Angular message share state.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/message-format.mdx",
+        "description": "Write a Markdown reply with one or more answer-ui-v1 blocks. See which parts of a React message share state.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/controls-and-state",
+    "title": "Controls and state",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "controls-and-state",
+    "order": 133,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/controls-and-state.mdx",
+        "description": "Connect controls to local state in a Angular reply. Compare plan prices, reset inputs and keep totals in sync.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/controls-and-state.mdx",
+        "description": "Connect controls to local state in a React reply. Compare plan prices, reset inputs and keep totals in sync.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/charts-and-diagrams",
+    "title": "Charts and diagrams",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "charts-and-diagrams",
+    "order": 134,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/charts-and-diagrams.mdx",
+        "description": "Compare response times in a chart and trace a cache hit in a sequence diagram inside Angular chat.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/charts-and-diagrams.mdx",
+        "description": "Compare response times in a chart and trace a cache hit in a sequence diagram inside React chat.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/streaming",
+    "title": "Streaming",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "streaming",
+    "order": 135,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/streaming.mdx",
+        "description": "Change an input before the rest of a Angular answer arrives. Follow the revisions, then interrupt the stream.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/streaming.mdx",
+        "description": "Change an input before the rest of a React answer arrives. Follow the revisions, then interrupt the stream.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/chat-history",
+    "title": "Chat and history",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "chat-history",
+    "order": 136,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/chat-history.mdx",
+        "description": "Control when Angular chat runs blocks in live and saved replies, and decide which edits can leave the browser.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/chat-history.mdx",
+        "description": "Control when React chat runs blocks in live and saved replies, and decide which edits can leave the browser.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/custom-renderers",
+    "title": "Custom renderers",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "custom-renderers",
+    "order": 137,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/custom-renderers.mdx",
+        "description": "Replace a slider with your own Angular component. Keep the same Markdown, state and price calculation.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/custom-renderers.mdx",
+        "description": "Replace a slider with your own React component. Keep the same Markdown, state and price calculation.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/guides/prompting-and-validation",
+    "title": "Prompting and validation",
+    "library": "answer-ui",
+    "section": "guides",
+    "slug": "prompting-and-validation",
+    "order": 138,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/guides/prompting-and-validation.mdx",
+        "description": "Give a model instructions for Angular chat and check its Markdown on the server before delivery.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/guides/prompting-and-validation.mdx",
+        "description": "Give a model instructions for React chat and check its Markdown on the server before delivery.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/reference/primitives",
+    "title": "Primitive reference",
+    "library": "answer-ui",
+    "section": "reference",
+    "slug": "primitives",
+    "order": 139,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/reference/primitives.mdx",
+        "description": "Explore the built-in controls, charts, diagrams and layout elements in Angular chat. Inspect their inputs and events.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/reference/primitives.mdx",
+        "description": "Explore the built-in controls, charts, diagrams and layout elements in React chat. Inspect their inputs and events.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
+  },
+  {
+    "id": "answer-ui/reference/runtime-and-limits",
+    "title": "Runtime and limits",
+    "library": "answer-ui",
+    "section": "reference",
+    "slug": "runtime-and-limits",
+    "order": 140,
+    "variants": {
+      "angular": {
+        "source": "angular/answer-ui/reference/runtime-and-limits.mdx",
+        "description": "Diagnose unfinished blocks, worker failures and rejected edits in Angular chat. Configure worker loading and browser policy.",
+        "apiEntrypointIds": [
+          "angular/chat",
+          "answer-ui",
+          "answer-ui/angular",
+          "answer-ui/angular/chat",
+          "answer-ui/compiler"
+        ]
+      },
+      "react": {
+        "source": "react/answer-ui/reference/runtime-and-limits.mdx",
+        "description": "Diagnose unfinished blocks, worker failures and rejected edits in React chat. Configure worker loading and browser policy.",
+        "apiEntrypointIds": [
+          "react/chat",
+          "answer-ui",
+          "answer-ui/react",
+          "answer-ui/react/chat",
+          "answer-ui/compiler"
+        ]
+      }
+    }
   }
 ]

@@ -1,0 +1,204 @@
+---
+title: Quickstart
+description: Build a live print quote in React chat with a Markdown reply. Run it locally, add a rush fee and give your model the block instructions.
+---
+
+# Build a live quote in React chat
+
+Send a message, get a print estimate and change the quantity without asking the model again. You can run this first example with one Markdown file and no API key.
+
+Set **Copies** to 35. The total moves from $60 to $70. Try **Rush pickup** to add a second control.
+
+<ChatGuideDemo>
+
+<div data-view="answer">
+
+~~~md {5,9-11} title="answer.md"
+Prints cost **$2 each**.
+
+```answer-ui-v1
+function Answer() {
+  const [copies, setCopies] = useState(30)
+  return (
+    <stack>
+      <input type="range" label="Copies"
+        min={10} max={100} step={5}
+        value={copies} onChange={setCopies} />
+      <metric label="Printing"
+        value={"$" + copies * 2} />
+    </stack>
+  )
+}
+```
+
+Standard pickup takes **three days**.
+~~~
+
+The metric reads the current quantity. Press **Replay** to watch the message arrive again.
+
+</div>
+
+<div data-view="rush">
+
+~~~md {6-7,13-15} title="rush.md"
+Prints cost **$2 each**. Rush pickup adds **$18**.
+
+```answer-ui-v1
+function Answer() {
+  const [copies, setCopies] = useState(30)
+  const [rush, setRush] = useState(false)
+  const cost = copies * 2 + (rush ? 18 : 0)
+  return (
+    <stack>
+      <input type="range" label="Copies"
+        min={10} max={100} step={5}
+        value={copies} onChange={setCopies} />
+      <input type="checkbox" label="Ready tomorrow"
+        checked={rush} onChange={setRush} />
+      <metric label="Printing" value={"$" + cost} />
+    </stack>
+  )
+}
+```
+
+Standard pickup takes **three days**.
+~~~
+
+Start at 30 copies. Check **Ready tomorrow** for $78, then move to 35 for $88. The $18 fee applies once per order.
+
+</div>
+
+</ChatGuideDemo>
+
+## Install the chat packages
+
+Start in a React 19 app with Vite and TypeScript. Answer UI is experimental. Pin the Threadplane packages together.
+
+```sh
+npm install --save-exact @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
+```
+
+`<Chat>` includes Answer UI and enables it by default in this version. Stable `0.4.0` displays the block as code. [Check your installation](/docs/react/answer-ui/getting-started/installation) if you already have chat.
+
+## Save the assistant reply
+
+Copy **Standard** above into `public/answer.md` or <a href="/quickstart/answer-ui/answer.md" download="answer.md">download answer.md</a>. Keep both paragraphs and the opening and closing backticks. The opening fence starts in column one.
+
+Save <a href="/quickstart/answer-ui/scripted-reply.ts" download="scripted-reply.ts">scripted-reply.ts</a> in `src`. It reads the file and sends one line at a time through a local test session.
+
+```ts {7,9,13-16} title="scripted-reply.ts"
+import type { FakeAgentSession } from '@threadplane/core/testing';
+
+export function replyFrom(path: string) {
+  return async (_input: unknown, fake: FakeAgentSession) => {
+    const stops = fake.stopCount;
+    const stopped = () => fake.disposed || fake.stopCount !== stops;
+    const reply = fake.stream();
+    try {
+      const response = await fetch(path);
+      if (!response.ok || response.headers.get('content-type')?.includes('text/html')) {
+        throw new Error('Missing reply');
+      }
+      const text = await response.text();
+      for (const line of text.split(/(?<=\n)/)) {
+        if (stopped()) break;
+        reply.append(line);
+        await new Promise(resolve => setTimeout(resolve, 45));
+      }
+    } catch {
+      if (!stopped()) reply.append('Check that ' + path + ' is available.');
+    }
+    if (!fake.disposed) reply.complete(stopped() ? 'aborted' : 'success');
+  };
+}
+```
+
+## Connect React chat
+
+Replace <a href="/quickstart/answer-ui/App.tsx" download="App.tsx">src/App.tsx</a>. The provider creates the test session for chat. Replace the Vite starter styles in `src/index.css` with `body { margin: 0; }`.
+
+```tsx {7-8,13-15} title="App.tsx"
+import { createFakeAgentSession } from '@threadplane/core/testing';
+import { AgentProvider } from '@threadplane/react';
+import { Chat } from '@threadplane/react/chat';
+import '@threadplane/react/chat/styles.css';
+import { replyFrom } from './scripted-reply';
+
+const createSession = async () =>
+  createFakeAgentSession({ onSubmit: replyFrom('/answer.md') }).session;
+
+export default function App() {
+  return (
+    <main style={{ height: '100dvh', display: 'flex', flexDirection: 'column' }}>
+      <AgentProvider createSession={createSession}>
+        <Chat placeholder="What will printing cost?" />
+      </AgentProvider>
+    </main>
+  );
+}
+```
+
+## Send your first message
+
+1. Run `npm run dev` and open the local URL. Send **What will 30 prints cost?**
+2. Look for **Prints cost $2 each**, a slider, a $60 total and the pickup time. Every question gets the same reply until you connect a model.
+3. Focus **Copies** and press the right arrow once. You should see 35 copies and $70 without a second message.
+4. Replace the contents of `public/answer.md` with <a href="/quickstart/answer-ui/rush.md" download="rush.md">rush.md</a>. Send another message. Check **Ready tomorrow** and verify the $78 total.
+
+The only change was the assistant message. The same React component renders both versions.
+
+## Connect a model
+
+Replace the fake `createSession` with your session factory. Keep `AgentProvider` and `<Chat>`. For LangGraph, use the [React factory example](/docs/react/chat/getting-started/quickstart#connect-the-chat) with your server URL and assistant ID. Install `@threadplane/langgraph@0.5.0-rc.6` to match the chat packages here.
+
+Install the compiler in your Node server project. It supplies instructions for your existing model call.
+
+```sh
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+```
+
+```ts {4-7} title="prompt.ts"
+import { messageInstructions } from '@threadplane/answer-ui/compiler';
+
+export const systemPrompt = [
+  'Prints cost $2 each. Rush pickup adds $18 per order.',
+  'For quotes, include a quantity slider and a rush checkbox.',
+  'State the prices in Markdown before the interactive block.',
+  messageInstructions(),
+].join('\n\n');
+```
+
+Include `systemPrompt` in your system message and stream the model’s assistant text back to chat. Try this prompt.
+
+```text title="User message"
+Quote 30 prints. Let me change the quantity in steps of five
+and compare standard pickup with pickup tomorrow.
+```
+
+If you use [Threadplane middleware](/docs/shared/middleware/guides/answer-ui), let it prepare the instructions for the turn. Keep the original conversation in graph state.
+
+## If the calculator is missing
+
+| What you see | What to check |
+| --- | --- |
+| The reply says to check the file | Open `/answer.md` on the dev server. It should return Markdown, including the fence. |
+| The program appears as code | Check the package versions, the `answer-ui-v1` spelling and the assistant role. A fence inside a user message stays code. |
+| A **Run** button | Chat loaded a saved reply. Press **Run** to start it locally. |
+| An unavailable block | Check the [worker and WebAssembly policy](/docs/react/answer-ui/reference/runtime-and-limits#check-the-content-security-policy) and validate the complete message. |
+
+Check the complete message from your chat app’s root directory.
+
+```sh
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 check-message public/answer.md
+```
+
+Expect one interactive region. Check the totals separately. A valid program can still apply the fee twice.
+
+<CardGroup cols={2}>
+  <Card title="How the block runs" href="/docs/react/answer-ui/getting-started/introduction#where-does-the-work-happen">
+    Follow an edit from React to the worker and back.
+  </Card>
+  <Card title="Try a streaming quote" href="/docs/react/render/guides/answer-ui?mode=run">
+    Pause Print studio, edit the first slider and resume the reply.
+  </Card>
+</CardGroup>

@@ -1,0 +1,112 @@
+---
+title: Markdown and blocks
+description: Write a Markdown reply with one or more answer-ui-v1 blocks. See which parts of a Angular message share state.
+---
+
+# Write an interactive Markdown reply
+
+Put the answer in Markdown. Put the part a reader can change in an `answer-ui-v1` fence.
+
+Set **Kilometers** to 5. The estimate changes to **30 minutes**. Switch to **Two blocks** and change the first distance. The second slider stays at 10.
+
+<ChatGuideDemo>
+
+<div data-view="distance">
+
+~~~md {5,10-11} title="distance.md"
+At **six minutes per kilometer**, 10 km takes an hour.
+
+```answer-ui-v1
+function Answer() {
+  const [km, setKm] = useState(10)
+  return (
+    <stack>
+      <input type="range" label="Kilometers"
+        min={1} max={21}
+        value={km} onChange={setKm} />
+      <metric label="Minutes" value={km * 6} />
+    </stack>
+  )
+}
+```
+
+Allow extra time for breaks.
+~~~
+
+The distance and the duration live in the same block. The opening sentence stays as written.
+
+</div>
+
+<div data-view="split">
+
+~~~md {5,16} title="split.md"
+Compare **two distances**.
+
+```answer-ui-v1
+function Answer() {
+  const [km, setKm] = useState(10)
+  return <input type="range" label="Distance A"
+    min={1} max={21} value={km}
+    onChange={setKm} />
+}
+```
+
+Now set the **second distance**.
+
+```answer-ui-v1
+function Answer() {
+  const [km, setKm] = useState(10)
+  return <input type="range" label="Distance B"
+    min={1} max={21} value={km}
+    onChange={setKm} />
+}
+```
+
+Each distance is independent.
+~~~
+
+Both functions call their state `km`. Moving one slider leaves the other at 10.
+
+</div>
+
+</ChatGuideDemo>
+
+## Where does the block start?
+
+Start the opening backticks in column one on their own line. Use the exact language name `answer-ui-v1`. Close the fence before continuing the explanation. Keep it outside lists, block quotes and other fences.
+
+| Part of the reply | What Angular chat does |
+| --- | --- |
+| Opening paragraph | Renders the answer as Markdown |
+| `function Answer()` | Passes the restricted JSX to the Answer UI compiler |
+| Closing fence | Marks the end of this block |
+| Following paragraph | Resumes Markdown in the same assistant message |
+
+The chat message’s **Copy** action keeps the prose and leaves out the program. Use the copy button on the code panel above to get the complete Markdown.
+
+## When do I need a second block?
+
+Use one block when two controls affect the same result. Both can read the same state. Start another fence for an independent calculation or to put a paragraph between two figures.
+
+Each fence gets a separate runtime. A name like `km` has meaning only inside that block. The surrounding Markdown never reads its value.
+
+## Save the original reply
+
+Store the assistant text with its message ID. Persisting a screenshot or the latest total loses the controls. Reloading the text restores the authored defaults.
+
+To check a fixture, save [split.md](/quickstart/answer-ui/split.md) and run the compiler against the entire file.
+
+```sh
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 check-message split.md
+```
+
+Expect two interactive regions. A plain Markdown reply can pass validation with zero regions. Check the count when your application requires a control.
+
+<CardGroup cols={2}>
+  <Card title="Connect two controls" href="/docs/angular/answer-ui/guides/controls-and-state">
+    Use a choice and a slider in the same calculation.
+  </Card>
+  <Card title="Check a reply" href="/docs/angular/answer-ui/guides/prompting-and-validation">
+    Validate the message before sending it to chat.
+  </Card>
+</CardGroup>

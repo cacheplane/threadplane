@@ -21,10 +21,6 @@ import { resolveNarrativeDocument } from './docs-catalog';
 import type { ExampleCodeContext } from './example-code';
 import { createElement, type ReactNode } from 'react';
 import { DocsExamples } from '../components/workspace/DocsExamples';
-import { LocalChatRun } from '../components/docs/chat/ChatOverview';
-import { ChatLayoutDemo } from '../components/docs/chat/ChatLayoutDemo';
-import { ChatGuideDemo } from '../components/docs/chat/ChatGuideDemo';
-import { getChatGuide } from './chat-guides';
 import { GeneratedApiMode } from '../components/docs/api/GeneratedApiMode';
 import { getDocsExamples } from './docs-examples';
 import { packDocsExamples } from './docs-examples-wire';
@@ -103,13 +99,6 @@ export function getWebsiteDocumentResolution(options: {
   return resolution;
 }
 
-const localRepliesByGuide = new Map<string, 'slow' | 'instant' | 'answers'>([
-  ['chat/getting-started/try-without-a-backend', 'slow'],
-  ['chat/getting-started/coding-agents', 'instant'],
-  ['chat/getting-started/installation', 'instant'],
-  ['chat/getting-started/changelog', 'answers'],
-]);
-
 export async function getWebsiteWorkspacePage(options: {
   docsPath: string;
   title: string;
@@ -122,9 +111,6 @@ export async function getWebsiteWorkspacePage(options: {
       ? document.framework
       : options.framework ?? 'angular';
   const example = getWorkspacePresentation(resolution, frontend);
-  const slug = document?.scope === 'framework' ? document.slug.join('/') : '';
-  const localReply = localRepliesByGuide.get(slug);
-  const guide = example.kind === 'docs-only' && getChatGuide(slug);
   const presentation = borrowedRuntimeSlug(document) && example.kind === 'capability'
     ? { ...example, codeAssetPaths: [], backendAssetPaths: [], promptAssetPaths: [] }
     : example;
@@ -133,26 +119,12 @@ export async function getWebsiteWorkspacePage(options: {
     resolution,
     presentation,
     contentBundle: await getContentBundle(presentation),
-    runFallbackSlot:
-      slug === 'chat/guides/layout-modes'
-        ? createElement(ChatLayoutDemo, {
-            key: options.docsPath,
-            framework: frontend,
-          })
-        : guide
-        ? createElement(ChatGuideDemo, { key: options.docsPath, framework: frontend, guide })
-        : localReply
-        ? createElement(LocalChatRun, {
-            key: options.docsPath,
-            framework: frontend,
-            initialReply: localReply,
-          })
-        : createElement(DocsExamples, {
-            key: options.docsPath,
-            // The browser already holds the catalog. Send positions and titles only.
-            examples: packDocsExamples(getDocsExamples()),
-            framework: document?.scope === 'framework' ? frontend : options.framework ?? 'all',
-          }),
+    // Run is reserved for cockpit. Inline article previews stay in Docs.
+    runFallbackSlot: createElement(DocsExamples, {
+      key: options.docsPath,
+      examples: packDocsExamples(getDocsExamples()),
+      framework: document?.scope === 'framework' ? frontend : options.framework ?? 'all',
+    }),
     apiSlot: createElement(GeneratedApiMode, { docsPath: options.docsPath }),
     // The shell reads the tree for one thing on a docs route: to find the
     // mapped capability's own entry. Its sibling list belongs to a navigation
