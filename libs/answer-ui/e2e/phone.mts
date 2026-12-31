@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { isIPv4 } from 'node:net';
 import { parseArgs } from 'node:util';
-import { chromium, webkit } from 'playwright';
+import { chromium, webkit, type Page } from 'playwright';
 
 const {
   values: { host },
@@ -25,9 +25,8 @@ const html = readFileSync(new URL('gallery.html', root), 'utf8').replace(
     #phone-status { display: block; position: sticky; top: 0; z-index: 5;
       background: var(--primary); color: var(--on-primary); padding: 12px;
       border-radius: 8px; font-weight: 600; }
-    .tables :is(header, aside, .workbench > .bar, .workbench > details) { display: none; }
-    .tables main { grid-template-columns: minmax(0, 1fr); }
-    .tables .panels > section { scroll-margin-top: 64px; }
+    .exercise :is(header, aside, .workbench > .bar, .workbench > details) { display: none; }
+    .exercise main { grid-template-columns: minmax(0, 1fr); }
   </style><script type="module" src="${entry}/check.js"></script></head>`
 );
 const script = readFileSync(new URL('phone-page.mjs', import.meta.url));
@@ -115,6 +114,45 @@ const socket = server.address();
 assert(socket && typeof socket !== 'string');
 const address = ip + ':' + socket.port;
 const url = 'http://' + address + entry;
+
+async function exercise(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(url);
+  const status = page.locator('#phone-status');
+  async function prompt(text: string) {
+    await status
+      .filter({ hasText: text })
+      .or(status.filter({ hasText: 'Stopped' }))
+      .waitFor();
+    const actual = await status.innerText();
+    assert(actual.includes(text), actual);
+  }
+  const hosts = ['Angular', 'React'].map((name) => ({
+    name,
+    panel: page.locator('#' + name.toLowerCase()),
+  }));
+  for (const { name, panel } of hosts) {
+    await prompt(name + ' · Move Cut height');
+    const cut = panel.getByRole('slider', { name: 'Cut height' });
+    const box = await cut.boundingBox();
+    assert(box);
+    await cut.tap({ position: { x: box.width - 2, y: box.height / 2 } });
+  }
+  for (const { name, panel } of hosts) {
+    await prompt(name + ' · Tap Retry');
+    await panel.getByRole('button', { name: 'Retry' }).tap();
+  }
+  for (const { name, panel } of hosts) {
+    await prompt(name + ' · Tap Tuesday');
+    const table = panel.getByRole('table', { name: 'Walking distances' });
+    await table.getByRole('button', { name: 'Tuesday', pressed: false }).tap();
+  }
+  await prompt('Passed');
+  assert.deepEqual(results, stages);
+  assert.deepEqual(errors, []);
+}
+
 if (host) {
   console.log(
     'Open on a phone connected to the same network. Expires in 15 minutes.\n' +
@@ -138,36 +176,28 @@ if (host) {
     for (const browserType of [webkit, chromium]) {
       const browser = await browserType.launch();
       try {
-        results.length = 0;
-        const page = await browser.newPage({
-          viewport: { width: 375, height: 812 },
-          isMobile: true,
-          hasTouch: true,
-        });
-        const errors: string[] = [];
-        page.on('pageerror', (e) => errors.push(e.message));
-        await page.goto(url);
-        const status = page.locator('#phone-status');
-        for (const name of ['Angular', 'React']) {
-          await status
-            .filter({ hasText: name + ' · Tap' })
-            .or(status.filter({ hasText: 'Stopped' }))
-            .waitFor();
-          assert.match(await status.innerText(), /Tap Tuesday/);
-          const row = page
-            .locator('#' + name.toLowerCase())
-            .getByRole('button', { name: 'Tuesday' });
-          if (name === 'React') {
-            await Promise.all([
-              page.waitForResponse(url + '/passed'),
-              row.tap(),
-            ]);
-          } else await row.tap();
+        for (const { width, height, colorScheme } of [
+          { width: 375, height: 812, colorScheme: 'light' },
+          { width: 320, height: 640, colorScheme: 'dark' },
+        ] as const) {
+          results.length = 0;
+          const page = await browser.newPage({
+            viewport: { width, height },
+            colorScheme,
+            reducedMotion: 'reduce',
+            isMobile: true,
+            hasTouch: true,
+          });
+          await exercise(page);
+          await page.close();
+          console.log(
+            browserType.name(),
+            browser.version(),
+            width + '×' + height,
+            colorScheme,
+            'touch emulation passed'
+          );
         }
-        await status.filter({ hasText: 'Passed' }).waitFor();
-        assert.deepEqual(results, stages);
-        assert.deepEqual(errors, []);
-        console.log(browserType.name(), 'touch emulation passed');
       } finally {
         await browser.close();
       }

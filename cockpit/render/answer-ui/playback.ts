@@ -19,6 +19,11 @@ function element<T extends HTMLElement = HTMLElement>(id: string) {
   return node as T;
 }
 
+// A hold ticks every second. Only announce a change to the quote or receipt.
+function announce(region: HTMLElement, message: string) {
+  if (region.textContent !== message) region.textContent = message;
+}
+
 function roomPanel() {
   const panel = element('inventory');
   const availability = element('availability');
@@ -43,25 +48,31 @@ function roomPanel() {
   function render(state: RoomState) {
     panel.hidden = state.status === 'idle';
     const quote = state.value;
-    availability.textContent = quote
-      ? (quote.available ? 'Available' : 'Unavailable') +
-        ' · ' +
-        describe(quote) +
-        (quote.available ? '' : ' (4 rooms, up to 4 guests each)')
-      : state.status === 'failed'
-      ? 'Check failed. Refresh to retry.'
-      : 'Checking availability…';
+    announce(
+      availability,
+      quote
+        ? (quote.available ? 'Available' : 'Unavailable') +
+            ' · ' +
+            describe(quote) +
+            (quote.available ? '' : ' (4 rooms, up to 4 guests each)')
+        : state.status === 'failed'
+        ? 'Check failed. Refresh to retry.'
+        : 'Checking availability…'
+    );
     refresh.disabled = state.status === 'loading';
     hold.hidden = !state.hasCommand;
     hold.disabled = !state.canExecute;
     const held = state.receipt?.quote;
-    receipt.textContent = held
-      ? 'Holding ' + describe(held)
-      : state.command === 'pending'
-      ? 'Placing hold…'
-      : state.command === 'failed'
-      ? 'Hold unconfirmed. Check before retrying.'
-      : '';
+    announce(
+      receipt,
+      held
+        ? 'Holding ' + describe(held)
+        : state.command === 'pending'
+        ? 'Placing hold…'
+        : state.command === 'failed'
+        ? 'Hold unconfirmed. Check before retrying.'
+        : ''
+    );
     countdown.textContent =
       state.secondsLeft === undefined ? '' : state.secondsLeft + 's remaining';
   }
@@ -302,6 +313,16 @@ export function createPlayback() {
   }: Pick<AnswerUiSnapshot, 'frame' | 'phase' | 'error' | 'rejection'>) {
     if (stopped) return;
     if (error) {
+      // Move focus before disabling a focused control causes the browser to
+      // drop it. Leave a reader in the source or example picker in place.
+      const active = document.activeElement;
+      if (
+        controls.contains(active) ||
+        active === stop ||
+        active === play ||
+        active === step
+      )
+        restart.focus();
       rooms.reset();
       clearTimeout(timer);
       playing = false;
@@ -318,9 +339,9 @@ export function createPlayback() {
     if (!frame || !current) return;
     if (frame !== previous) {
       if (frame.revision === previous?.revision) feedback.textContent = '';
-      progress.value = frame.revision;
-      status.textContent = `Revision ${frame.revision} of ${current.steps.length}`;
       if (previous?.revision !== frame.revision) {
+        progress.value = frame.revision;
+        status.textContent = `Revision ${frame.revision} of ${current.steps.length}`;
         source.textContent = current.source.slice(
           0,
           frame.revision === current.steps.length

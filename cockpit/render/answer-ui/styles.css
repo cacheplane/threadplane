@@ -74,6 +74,17 @@ header :is(button, select),
   }
 }
 
+@media (pointer: coarse) {
+  header :is(button, select),
+  .actions button {
+    min-height: 44px;
+  }
+
+  header select {
+    font-size: 16px;
+  }
+}
+
 :focus-visible:not(answer-view *) {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
