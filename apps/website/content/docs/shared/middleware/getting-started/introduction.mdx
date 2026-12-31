@@ -16,7 +16,7 @@ There are two package surfaces:
 | LangGraph.js | `@threadplane/middleware` | `@threadplane/middleware/langgraph` |
 | Python LangGraph | `threadplane-middleware` | `threadplane.middleware.langgraph` |
 
-The TypeScript package currently publishes one runtime entry point:
+Import the TypeScript client-tool helpers from the LangGraph entry point.
 
 ```ts
 import {
@@ -26,7 +26,7 @@ import {
 } from '@threadplane/middleware/langgraph';
 ```
 
-There is no root `@threadplane/middleware` JavaScript entry point. Import from `@threadplane/middleware/langgraph`.
+There is no root `@threadplane/middleware` JavaScript entry point. The [Answer UI preview](/docs/shared/middleware/guides/answer-ui) also exposes `@threadplane/middleware/answer-ui` for preparing instructions, `/answer-ui/testing` for replay and `/answer-ui/receiver` for handling control values on a verified endpoint.
 
 ## How it fits
 
@@ -64,7 +64,7 @@ If one model response mixes server tool calls and client tool calls, server tool
 | `routeAfterAgent()` | Lower-level routing helper used by `clientToolsRouter()`. |
 | `lastMessage()` | Reads the last message from state. |
 
-The unreleased source-tree protocol exports execution stores with `acquire` and `settle` operations. This does not describe the currently published package contract:
+Starting in `@threadplane/middleware` 0.1.0, execution stores expose `acquire` and `settle` operations.
 
 | API | Purpose |
 |-----|---------|
@@ -77,7 +77,7 @@ The unreleased source-tree protocol exports execution stores with `acquire` and 
 
 `extractClientToolResultMessages`, `filterDuplicateClientToolResultMessages`, `lookupClientToolExecutions`, and `recordClientToolResults` have been deliberately removed, along with the helper-only types `ClientToolResultMessage`, `RecordClientToolResultsInput`, and `RecordClientToolResultsResult`. Remove these imports and the receipt-ingestion or filtering code that used them. No replacement receipt helper or compatibility alias is provided.
 
-### Breaking invocation ownership protocol (unreleased)
+### Breaking invocation ownership protocol
 
 The factory names remain, but the old `claim`/`record`/`lookup` port and `ClientToolResult`, `ClientToolExecutionRecord`, and `ClientToolExecutionStatus` types are removed. `acquire(key, invocation)` atomically binds the tenant/thread/tool-call identity to one exact invocation and one owner token. Only `{ status: 'acquired', token }` authorizes execution. Matching exact completions return `{ status: 'complete', result }`; changed invocations conflict; executing, legacy, unknown, and non-reusable completions are unavailable.
 
@@ -87,7 +87,7 @@ The private shared LangGraph runtime reuses only whole success/error envelopes p
 
 For PostgreSQL, drain executions and all writers, audit custom SQL, explicitly apply `THREADPLANE_CLIENT_TOOL_EXECUTIONS_MIGRATION`, deploy the new runtime/provider integration, then resume. Construction performs no DDL. The repeat-safe migration locks and preserves the existing table, identity, historical status/result JSON and new-protocol data. Missing ownership tokens become legacy-unknown; historical results are never certified, including partially upgraded rows. The required token column without a default rejects the former factory's INSERT/UPSERT statements but cannot fence custom direct UPDATE writers. Unknown outcomes require external reconciliation; the migration never reopens execution.
 
-These are source-tree changes, with no package release or version bump implied. Upgrade the runtime, provider and schema together when adopting them. A stored result does not prove graph consumption or guarantee exactly-once external effects. Do not use it as a delivery receipt or filter history from it. No replacement receipt helper or new receipt table is introduced.
+Upgrade the runtime, provider and schema together. A stored result does not prove graph consumption or guarantee exactly-once external effects. Do not use it as a delivery receipt or filter history from it. No replacement receipt helper or new receipt table is introduced.
 
 ## Python public surface
 

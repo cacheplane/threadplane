@@ -92,7 +92,7 @@ The block uses a restricted form of JSX. You do not import React hooks into the 
 | A saved reply loaded from history | Press **Run** to start from the values in the source. |
 | The same fence in a user message or tool result | Chat displays code. |
 
-The saved Markdown contains the initial values. Moving a slider changes local state. If a later turn needs that edit, [pass verified control values to the agent](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified).
+The saved Markdown contains the initial values. Moving a slider updates the block locally. To share eligible edits on a later turn, [verify the receiving endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) before enabling control sharing.
 
 ## Which format fits the answer?
 

@@ -16,7 +16,7 @@ This page takes you through all three. The [reference](REFERENCE.md) has every o
 
 ## Install
 
-Start in a React 19 app with Vite and TypeScript or a standalone Angular app. Run the commands from the app root, beside `package.json`. Use the same version for all `@threadplane` packages. npm installs `@threadplane/answer-ui` with `@threadplane/react` and `@threadplane/angular`.
+Start in a React 19 app with Vite and TypeScript or a standalone Angular app. Run the commands from the app root, beside `package.json`. Use the same version for all Threadplane SDK packages. The optional [middleware](https://github.com/cacheplane/threadplane/blob/main/libs/middleware/README.md) is versioned separately. npm installs `@threadplane/answer-ui` with `@threadplane/react` and `@threadplane/angular`.
 
 React:
 
@@ -158,7 +158,7 @@ If the reply says it cannot load the file, open `/answer.md` on the development 
 
 ### Watch events and turn execution off
 
-This optional step uses `onEvent` and `workers: 'visible'`, added after 0.5.0-rc.6. Use a matching build of all the packages that includes them. [Add Answer UI as a direct dependency](#install) because the following code imports it. Keep `answer.md` and `scripted-reply.ts`. Replace just the app component with the version for your framework.
+This optional step uses `onEvent` and `workers: 'visible'` from the candidate installed above. [Add Answer UI as a direct dependency](#install) because the following code imports it. Keep `answer.md` and `scripted-reply.ts`. Replace just the app component with the version for your framework.
 
 **React** in `src/App.tsx`
 

@@ -36,6 +36,7 @@ function buildLlmsTxt(): string {
     '## Angular installation',
     ANGULAR_INSTALL_GUIDE,
     'Install optional browser tool middleware in the backend project. See https://threadplane.ai/docs/shared/middleware/getting-started/quickstart.',
+    'To prepare Answer UI instructions in an existing agent, use the separately versioned TypeScript or Python middleware preview. Check the exact versions and receiver requirements at https://threadplane.ai/docs/shared/middleware/guides/answer-ui.',
     '',
     '## Key API (one Angular surface over either backend)',
     '- provideAgent({ createSession }) from @threadplane/angular — provides one Agent to Angular DI. Pass ...context to the adapter factory so thread changes reach the session.',

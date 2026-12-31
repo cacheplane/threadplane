@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Compare React chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.
+description: Compare React chat in 0.4.0 and 0.5.0-rc.8. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.
 ---
 
 # React chat changelog
@@ -10,11 +10,27 @@ description: Compare React chat in 0.4.0 and 0.5.0-rc.6. Try the same interactiv
     <strong>0.4.0</strong> Stable
     <span>React chat, hooks and shared sessions</span>
   </a>
-  <a href="#050-rc6">
-    <strong>0.5.0-rc.6</strong> Prerelease
-    <span>Interactive answers in Markdown</span>
+  <a href="#050-rc8">
+    <strong>0.5.0-rc.8</strong> Prerelease
+    <span>Follow-ups on interactive answers</span>
   </a>
 </div>
+
+<div className="chat-release-heading">
+
+## 0.5.0-rc.8
+
+[Dec 31, 2026 · Release notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.8)
+
+</div>
+
+Move the [coffee slider](#050-rc6) to five cups. The total changes locally. In an app configured with a [verified receiver](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified), the quantity can travel with your next Answer UI question, such as **What if each cup costs $6?**
+
+Your existing planner or tool can select [experimental Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) capabilities for each reply. [Replay a six-turn conversation](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-starters) over native LangGraph or AG-UI without a model call.
+
+The changes prepared for RC.7 ship in RC.8. Use `solid` to rotate a shape and explore cross sections, or `frames` to inspect a call stack. For long threads, `workers: 'visible'` starts workers as answers scroll into view.
+
+[Upgrade from RC.6](/docs/react/chat/migrations/upgrading#upgrade-from-rc6).
 
 <div className="chat-release-heading">
 
@@ -53,7 +69,7 @@ function Answer() {
 
 Move **Coffees** from 2 to 5. The total changes from $8 to $20 without another model call.
 
-[Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages) is experimental. To get blocks from your model, add [`messageInstructions(questions)`](/docs/react/render/guides/answer-ui#prompt-and-validate-on-the-server) to the system prompt on your server.
+RC.6 accepted a list of questions in `messageInstructions(questions)`. [Update the compiler call](/docs/react/chat/migrations/upgrading#upgrade-from-rc6) before switching to RC.8.
 
 To keep blocks as code, pass `generativeUi={{ answerUi: false }}` to `<Chat>`. `undefined` now enables the renderer.
 

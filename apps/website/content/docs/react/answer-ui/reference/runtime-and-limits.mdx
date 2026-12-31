@@ -89,7 +89,8 @@ A worker evaluates each block in a separate QuickJS guest. The guest has no dire
 | Worker policy | When to use it |
 | --- | --- |
 | `managed` | Default in chat. Suspend offscreen blocks and restore their state in memory |
-| `always` | Keep a dedicated worker while the block is mounted |
+| `visible` | Wait until the block comes into view to start its worker. Release it after about 400 ms offscreen and keep the state in memory |
+| `always` | Keep a dedicated worker while the block is mounted and the tab is visible |
 | `pooled` | Share two workers across blocks. A slow block can delay another |
 
 ## Check the content security policy
@@ -107,7 +108,7 @@ A single-script build requires `blob:`. If styles need a nonce, call `installAns
 [Install the renderer directly](/docs/react/answer-ui/getting-started/installation) to configure the worker. The bundler includes the engine by default. To host it separately, copy the matching assets on every upgrade.
 
 ```sh
-npx --yes @threadplane/answer-ui@0.5.0-rc.6 assets public/runtime
+npx --yes @threadplane/answer-ui@0.5.0-rc.8 assets public/runtime
 ```
 
 ```ts {3-4,7} title="runtime.ts"

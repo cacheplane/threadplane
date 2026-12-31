@@ -40,7 +40,7 @@ The limits come from `answerUiLimits()` in `@threadplane/content/messages`: the 
 
 ## Keep the existing tool loop
 
-These examples require the preview [TypeScript](../../middleware/README.md#experimental-interactive-answers) or [Python](../../../packages/threadplane-middleware/README.md#experimental-interactive-answers) middleware. Check the exports of your installed package. Use the same writer for native LangGraph and AG-UI. When the server allows Answer UI, prepare instructions just before each ordinary model call, including after a tool result. Keep the existing tool bindings, router and invocation configuration.
+These examples require the preview [TypeScript](../../middleware/README.md#experimental-interactive-answers) or [Python](../../../packages/threadplane-middleware/README.md#experimental-interactive-answers) middleware. Install `@threadplane/middleware@0.2.0-rc.0` or `threadplane-middleware==0.4.0rc1` with SDK `0.5.0-rc.8`. Use the same writer for native LangGraph and AG-UI. When the server allows Answer UI, prepare instructions just before each ordinary model call, including after a tool result. Keep the existing tool bindings, router and invocation configuration.
 
 ```ts
 import { answerUiMessages, createAnswerUi } from '@threadplane/middleware/langgraph';
@@ -113,13 +113,13 @@ const format = selectGenerativeUiFormat({
 
 The [Python node](../../../packages/threadplane-middleware/src/threadplane/middleware/langgraph/answer_ui.py) accepts an async `compile_message` callback that raises when it refuses an answer. The [FastAPI example](../demo/agent_server.py) runs `answer-ui check-message -` there, with a timeout. To use the example, copy `agent_server.py` and `edit_forking_agent.py` from [`demo`](../demo) into your server.
 
-Use `answer_ui_node(model)` for a dedicated final writer with an unbound model. The example below also uses Node to run the optional compiler. Pin it to the same version as your Angular or React chat. The original example used `0.5.0-rc.6`. Use the local middleware checkout for the preview APIs.
+Use `answer_ui_node(model)` for a dedicated final writer with an unbound model. The example below also uses Node to run the optional compiler. Pin it to the same version as your Angular or React chat.
 
 ```sh
 # In your server's directory, with Python 3.11 or later
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.8
 npx @threadplane/answer-ui instructions --message > instructions.txt
-pip install ag-ui-langgraph==0.1.0 langchain-openai fastapi uvicorn /path/to/threadplane/packages/threadplane-middleware
+pip install ag-ui-langgraph==0.1.0 langchain-openai fastapi uvicorn "threadplane-middleware==0.4.0rc1"
 ```
 
 ```python

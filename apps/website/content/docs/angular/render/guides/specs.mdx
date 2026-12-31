@@ -159,7 +159,7 @@ For a variable number of rows, keep the data in `state.services` and use `{ "$it
 
 ### Named slots
 
-In stable **0.4.0**, place a heading in `Card` using the `title` prop and render the child views through `childKeys`. With **0.5.0-rc.6** and `@json-render/core` 0.24, the heading can be a separate element. Add `slots: { header: ['title'] }` alongside `children` and define `elements.title`. Declare `slotKeys` as an `input<Record<string, string[]>>({})` and loop over `slotKeys()['header'] ?? []` in the header. Use the same `<render-element>` template as for the body.
+In stable **0.4.0**, place a heading in `Card` using the `title` prop and render the child views through `childKeys`. With **0.5.0-rc.8** and `@json-render/core` 0.24, the heading can be a separate element. Add `slots: { header: ['title'] }` alongside `children` and define `elements.title`. Declare `slotKeys` as an `input<Record<string, string[]>>({})` and loop over `slotKeys()['header'] ?? []` in the header. Use the same `<render-element>` template as for the body.
 
 ## A partial spec still renders
 

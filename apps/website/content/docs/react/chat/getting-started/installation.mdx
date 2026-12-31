@@ -248,7 +248,7 @@ If your agent sends A2UI 0.9 or 0.9.1 messages, add the optional protocol packag
 npm install --save-exact @threadplane/a2ui@0.4.0
 ```
 
-For [Google A2UI 1.0 in chat](/docs/react/a2ui/getting-started/quickstart) or [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages), upgrade all your Threadplane packages together to `0.5.0-rc.6`.
+For [Google A2UI 1.0 in chat](/docs/react/a2ui/getting-started/quickstart) or [Intelligent Answer UI](/docs/react/render/guides/answer-ui#install-the-matching-packages), upgrade your Threadplane client packages and session adapter together to `0.5.0-rc.8`.
 
 For a working app with a server proxy, [run the native conversation example](https://github.com/cacheplane/threadplane/tree/main/examples/chat/native#setup-and-commands).
 
@@ -256,7 +256,7 @@ For a working app with a server proxy, [run the native conversation example](htt
 
 | Symptom | What to check |
 | --- | --- |
-| npm reports `ERESOLVE` | Check React and React DOM. Pin all Threadplane packages, including the adapter, to the same release. |
+| npm reports `ERESOLVE` | Check React and React DOM. Pin all Threadplane client packages, including the adapter, to the same release. |
 | The chat has no styles | Import `@threadplane/react/chat/styles.css` once at the root. The `/chat` import ships with `@threadplane/react`. |
 | Chat has no session | Wrap `Chat` in `AgentProvider` or pass a `session` prop and dispose of the session yourself. |
 | The request returns `404` | Check the LangGraph URL and assistant ID or the full AG-UI endpoint path. |
