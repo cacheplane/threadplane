@@ -56,6 +56,22 @@ function coverageKeys(tests: Case[]) {
   return new Set(owned);
 }
 
+// Grid steps span several files, so compare their titles without the file path.
+function assertGridCoverage(tests: Case[]) {
+  const steps = tests
+    .flatMap((test) => test.covered ?? [])
+    .map((key): string => JSON.parse(key).at(-1))
+    .filter((title) => title.startsWith('grid spacing on '));
+  const routes = new Set(
+    steps.map((title) => title.replace(/ at \d+px$/, ''))
+  );
+  expect(routes.size).toBeGreaterThanOrEqual(55);
+  const expected = [...routes].flatMap((route) =>
+    [320, 375, 768, 1024, 1440, 1920].map((width) => `${route} at ${width}px`)
+  );
+  expect(steps.sort()).toEqual(expected.sort());
+}
+
 const home =
   /^home-(hero|capabilities|airport|architecture|no-runtime|editorial|stage|bundle)\.spec\.ts$/;
 
@@ -171,6 +187,7 @@ it('assigns the full browser inventory locally and limits deployed discovery to 
     );
     const built = list('built', 'built.');
     assertCoverage(all, local, built);
+    assertGridCoverage(local);
     expect(built.filter((test) => test.built).length).toBeGreaterThanOrEqual(
       45
     );
