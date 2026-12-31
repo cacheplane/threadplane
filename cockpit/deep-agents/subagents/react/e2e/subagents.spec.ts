@@ -253,6 +253,12 @@ test('Stop and New invalidate held delivery without hidden replay', async ({
   await expect(
     page.getByRole('button', { name: 'Stop', exact: true })
   ).toBeVisible();
+  // Stop is already visible during thread creation, before the proxy holds the stream.
+  await expect
+    .poll(
+      async () => (await (await request.get('/__lifetime')).json()).activeStream
+    )
+    .toBe(true);
   await page.getByRole('button', { name: 'Stop', exact: true }).click();
   await expect(status(page)).toContainText('stopped');
   await page.getByRole('button', { name: 'New conversation' }).click();
