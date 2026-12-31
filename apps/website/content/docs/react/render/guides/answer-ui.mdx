@@ -43,7 +43,7 @@ The assistant writes Markdown and one `answer-ui-v1` block. A worker runs the re
 | Reuse your own product components | A [json-render spec](/docs/react/render/guides/specs). Your [registry](/docs/react/render/guides/registry) maps each type to a component. |
 | Keep edits in your app or reuse a pricing rule | A [render store](/docs/react/render/guides/state-store) and a [computed function](/docs/react/render/guides/computed-functions). |
 
-Answer UI is experimental. React chat enables it by default in `0.5.0-rc.6`. Stable `0.4.0` shows the fence as code.
+Answer UI is experimental. React chat enables it by default in `0.5.0-rc.8`. Stable `0.4.0` shows the fence as code.
 
 ## Change an unfinished answer
 
@@ -68,10 +68,10 @@ Open `room-service.ts` in **Code**. This recording uses a local room service. Th
 
 ## Install the matching packages
 
-Start with a [React 19 app](/docs/react/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.6` in the same install.
+Start with a [React 19 app](/docs/react/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.8` in the same install.
 
 ```sh
-npm install --save-exact @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6
+npm install --save-exact @threadplane/react@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8
 ```
 
 `@threadplane/react` installs `@threadplane/answer-ui` automatically. Import `@threadplane/react/chat/styles.css` once in your app.
@@ -79,7 +79,7 @@ npm install --save-exact @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-r
 If you import directly from `@threadplane/answer-ui`, add it to the project that makes the import. For example, run this in your Node server project to use the compiler.
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.6
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.8
 ```
 
 ## Put blocks in a chat answer
@@ -116,7 +116,7 @@ export function systemPrompt() {
 }
 ```
 
-This uses the same guidance on every turn and adds no model call. For Python and other servers, [generate the instructions at build time](#prompt-and-validate-on-the-server).
+This uses the same guidance on every turn and adds no model call. In a TypeScript or Python agent, you can [prepare instructions for the current turn](/docs/shared/middleware/guides/answer-ui) instead.
 
 ### Which blocks run by themselves?
 
@@ -186,9 +186,9 @@ You can also supply a `MessageAnswerUi` object from `@threadplane/react/chat`. U
 
 ### What happens to control values?
 
-In the `0.5.0-rc.6` example above, moving **Coffees** to 5 recalculates the total locally. If you ask “How much for a week?”, the model has no way to know you chose 5 unless you tell it. Rendering works with either the LangGraph SDK or AG-UI and requires no control receiver.
+Moving **Coffees** to 5 recalculates the total locally. On an ordinary LangGraph or AG-UI connection, the model does not see that edit. Include the number in your follow-up, for example “How much for five coffees a day for a week?”
 
-**Preview for compatible builds.** A newer Chat, renderer and session adapter can share controls on the next explicit send, edit or regeneration. Keep the connection render-only until you have verified an application endpoint that removes `threadplane_answer_ui` before creating a run. With AG-UI, the endpoint removes it from `forwardedProps` before calling the bridge. The server must validate the active thread, history and exact completed source, then use accepted values only for the current model call. Keep them out of graph inputs, checkpoints, config, metadata and logs.
+To share controls on the next explicit send, edit or regeneration, [verify your receiving endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) first. The endpoint must remove `threadplane_answer_ui` before creating a run. With AG-UI, remove it from `forwardedProps` before calling the bridge. Validate the active thread, history and exact completed source on the server. Use accepted values only for the current model call and keep them out of graph inputs, checkpoints, config, metadata and logs.
 
 Once you have verified that endpoint, set `answerUiControls: { version: 1, verified: true }` in its `createSession` options. If the app switches presentation modes, supply the current mode through `answerUiControls.mode` as well. Stock Chat defaults to sharing eligible controls on Answer UI turns. To keep the calculator interactive and its values local, pass `answerUi({ syncControls: false })` to `generativeUi.answerUi` on React’s `<Chat>`.
 
@@ -235,7 +235,7 @@ For standalone `MessageList` or `Chat` with a custom `content` projector, use `c
 By default the bundler includes the worker and engine. If you host them separately, copy the files after each upgrade and point `loadRuntime` at the matching build.
 
 ```sh
-npx @threadplane/answer-ui@0.5.0-rc.6 assets public/runtime
+npx @threadplane/answer-ui@0.5.0-rc.8 assets public/runtime
 ```
 
 ```jsx
@@ -419,16 +419,16 @@ If you need to withhold an invalid answer, buffer it and validate **before** sen
 
 ### Select the format for a LangGraph run
 
-The following examples use the experimental APIs from `@threadplane/middleware` 0.1.0 and `threadplane-middleware` 0.3.0. These versions call the format `intelligent-ui`. The next middleware releases rename the format and nodes to `answer-ui`, `answerUiNode` and `answer_ui_node`. The Markdown fence stays `answer-ui-v1`.
+Use the [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) `@threadplane/middleware@0.2.0-rc.0` or `threadplane-middleware==0.4.0rc1`. Both accept the earlier `intelligent-ui` preference. New routes use `answer-ui`. The Markdown fence stays `answer-ui-v1`.
 
 Use the requested format only when the deployment allows it and the client supports it. Missing or unknown preferences fall back to Markdown by default. An omitted list of supported formats leaves the choice to the server. Client capabilities never authorize execution in the browser.
 
 ```ts
 import {
-  intelligentUIAnswer,
+  answerUiNode,
   selectGenerativeUiFormat,
 } from '@threadplane/middleware/langgraph';
-import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
+import { compileMessage } from '@threadplane/answer-ui/compiler';
 
 // Names your application chooses for its own submit state.
 interface SubmitState {
@@ -440,47 +440,39 @@ export function nextFormat(state: SubmitState) {
   return selectGenerativeUiFormat({
     preference: state.gen_ui_mode,
     supported: state.gen_ui_formats,
-    allowed: ['a2ui', 'json-render', 'intelligent-ui'],
+    allowed: ['a2ui', 'json-render', 'answer-ui'],
   });
 }
 
-type Model = Parameters<typeof intelligentUIAnswer>[0];
+type Model = Parameters<typeof answerUiNode>[0];
 
 // A final node for a dedicated route. Pass a model with no tools bound.
 export function answerNode(model: Model) {
-  return intelligentUIAnswer(model, messageInstructions(), { compile: compileMessage });
+  return answerUiNode(model, { compile: compileMessage });
 }
 ```
 
 Route the selected format to the matching node. The example uses `gen_ui_mode` and `gen_ui_formats` as application-defined state keys. Pass a model without tools to the answer node. It preserves the streamed message ID, keeps instructions out of saved history and rejects tool calls, empty text, a detected truncation or a missing usable ID.
 
-Pass the string returned by `messageInstructions()` for fixed guidance. If the agent already has a planner or tool loop, keep its decisions in that loop and prepare the instructions before the ordinary answer call.
+The node uses core instructions by default. For a graph with a planner or a tool loop, [prepare the answer inside that loop](/docs/shared/middleware/guides/answer-ui#use-the-existing-tool-loop). The agent can choose specialized capabilities for the current turn without a separate model call.
 
 ### Use Python middleware
 
-Generate the same fixed instructions at build time. Regenerate the file whenever the compiler changes.
-
-```sh
-npx @threadplane/answer-ui@0.5.0-rc.6 instructions --message > instructions.txt
-```
-
-Supply your own `validate` callback that raises on an invalid answer. The Python helper takes the preference and supported formats as its first two arguments.
+The Python node also supplies core instructions. Pass a `validate` function that raises on an invalid answer. The [Python server example](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/libs/answer-ui/demo/agent_server.py) sends the completed Markdown to `answer-ui check-message -` with a timeout. Install the [matching CLI](#install-the-matching-packages) on the server for this check.
 
 ```python
-from pathlib import Path
 from threadplane.middleware.langgraph import (
-    intelligent_ui_answer,
+    answer_ui_node,
     select_generative_ui_format,
 )
 
 choice = select_generative_ui_format(
     state.get("gen_ui_mode"),
     state.get("gen_ui_formats"),
-    allowed=["a2ui", "json-render", "intelligent-ui"],
+    allowed=["a2ui", "json-render", "answer-ui"],
 )
 
-instructions = Path("instructions.txt").read_text(encoding="utf-8")
-answer = intelligent_ui_answer(model, instructions, compile_message=validate)
+answer = answer_ui_node(model, compile_message=validate)
 ```
 
 ## Which transports carry it?

@@ -200,7 +200,7 @@ Try **Task List**. The two tasks have explicit keys, so changing `/items` has no
 
 ### Nested repeats
 
-Choose **Sections** and press **Finish**. This sample uses the prerelease feature available in **0.5.0-rc.6** with `@json-render/core` 0.24. Each card reads one entry from `/sections`. Inside the second card, `statePath: { $item: 'tasks' }` resolves to `/sections/1/tasks`. Each task is a string, so `{ "$item": "" }` displays it directly. On stable **0.4.0**, use an absolute path for each list.
+Choose **Sections** and press **Finish**. This sample uses the prerelease feature available in **0.5.0-rc.8** with `@json-render/core` 0.24. Each card reads one entry from `/sections`. Inside the second card, `statePath: { $item: 'tasks' }` resolves to `/sections/1/tasks`. Each task is a string, so `{ "$item": "" }` displays it directly. On stable **0.4.0**, use an absolute path for each list.
 
 The Python agent answers questions about repeats. Playback and list edits run locally.
 

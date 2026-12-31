@@ -1070,7 +1070,7 @@
     "variants": {
       "angular": {
         "source": "angular/chat/getting-started/changelog.mdx",
-        "description": "Compare Angular chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.",
+        "description": "Compare Angular chat in 0.4.0 and 0.5.0-rc.8. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.",
         "apiEntrypointIds": [
           "angular",
           "angular/chat",
@@ -1080,7 +1080,7 @@
       },
       "react": {
         "source": "react/chat/getting-started/changelog.mdx",
-        "description": "Compare React chat in 0.4.0 and 0.5.0-rc.6. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.",
+        "description": "Compare React chat in 0.4.0 and 0.5.0-rc.8. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.",
         "apiEntrypointIds": [
           "react",
           "react/chat",

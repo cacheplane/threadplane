@@ -156,16 +156,15 @@ Check the Angular peer tables, adapter guide, chat and render entry-point README
 and getting-started prompt. Preserve historical examples, including the stable
 0.3.7 chat pair. For a stable release, review the release candidate wording too.
 
-After the first `@threadplane/answer-ui` publication, also remove the wording that says
-which release it starts with: `git grep -n "after .0.5.0-rc.5"`. It is in the generative UI
-and Answer UI guides of both frameworks, the package and middleware READMEs and
-`libs/answer-ui/design`. Then add the package to the root README table, `llms.txt` and the
-API reference registry.
+Keep the optional middleware versions separate from the SDK. If a preview
+ships alongside the candidate, include the verified npm and PyPI pins in the
+[shared guide](../apps/website/content/docs/shared/middleware/guides/answer-ui.mdx).
+Run the recorded examples against those packages and the published compiler.
 
 ```bash
 npm run generate-agent-context
 npx nx run website:generate-api-docs
-(cd apps/website && npx vitest run --config vite.config.mts)
+npx nx test website --maxWorkers=2
 GROWTH_FORM_POLICY=growth_v1 npx nx build website
 ```
 
@@ -278,27 +277,25 @@ prerelease and `latest` for a stable release. Publish uses this for both dry
 runs and tag pushes. Mark the GitHub release as a prerelease too.
 
 A package's first publication can also set `latest`. That happened for core,
-content and Angular at rc.0 and React at rc.5. Use exact versions to test a
+content and Angular at rc.0, React at rc.5 and Answer UI at 0.5.0-rc.6. Use exact versions to test a
 candidate. A bare `npm install` can mix different releases.
 
 For the stable release, roll the candidate highlights into the stable changelog
 section and verify the stable versions in fresh apps before updating the website.
 
-## First `@threadplane` release
+## Publishing Answer UI and the middleware
 
-Eight packages have already shipped. Use the standard flow for them.
-`@threadplane/answer-ui` has not. The owner publishes it by hand once, before the next
-tag is pushed. npm installs it with React and Angular, so their new versions cannot be
-installed until it is there. The Publish run therefore publishes it first and stops
-if that fails, with nothing else published. To recover, publish the same version by hand
-from the tagged commit with the same dist-tag, set up its trusted publisher, then rerun
-the failed jobs.
-
-`@threadplane/answer-ui` is experimental but follows the group's dist-tags. Its
-first publication can set `latest`, and the first stable release of the group will.
+All nine SDK packages have shipped. The tag workflow publishes
+`@threadplane/answer-ui` first because React and Angular depend on it.
+Check its trusted publisher before tagging, just as for the other eight.
 For a new package, follow [Adding a package to the release group](#adding-a-package-to-the-release-group).
-Build and check the actual tarballs before the first manual publish. Use the
-same dist-tag as the release workflow.
+
+The tag does not publish either middleware. When releasing them, check the
+individual package versions and publishers, then dispatch
+`publish-middleware-npm.yml` and `publish-middleware-python.yml` from the
+release revision with `dry_run=true`. Verify the commit and dry run for each
+before dispatching that workflow with `dry_run=false`. Check the npm tag,
+the PyPI wheel and source archive, and the provenance of each package.
 
 ## Verify React for 0.4.0
 
@@ -366,7 +363,10 @@ per package, and only after the package exists. Do both steps before the next ta
    happen within two days. The first tag does not count: its run skips the version you
    published by hand. If the two days pass, the publisher expires and cannot be
    edited: delete it and create it again within two days of the next CI publish. Check
-   it with `npm trust list @threadplane/<name> --json`.
+   the workflow and permissions with `npm trust list @threadplane/<name> --json`.
+   The CLI can still list an expired publisher. For a package whose previous
+   tag skipped a manual upload, check the validation status in npm settings
+   before the first CI upload.
 
 Before tagging, check `npm trust list @threadplane/react --json` and the other
 packages. If the CLI returns 401, sign in to npm and check the package settings.

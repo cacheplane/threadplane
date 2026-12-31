@@ -39,7 +39,7 @@ function installExact(version: string, ...packages: string[]) {
 }
 
 // These examples use APIs that are not in the stable SDK.
-export const UI_CANDIDATE_VERSION = '0.5.0-rc.6';
+export const UI_CANDIDATE_VERSION = '0.5.0-rc.8';
 export const UI_CANDIDATE_COMMANDS = {
   angular: {
     'answer-ui': installExact(UI_CANDIDATE_VERSION, 'angular', 'core', 'content'),

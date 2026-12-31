@@ -67,7 +67,7 @@ export function Setup({
         <h2>{title}</h2>
         {candidate && (
           <p>
-            Pin all Threadplane packages to {UI_CANDIDATE_VERSION} for these
+            Pin all Threadplane client packages to {UI_CANDIDATE_VERSION} for these
             examples.{slug === 'answer-ui' && ' Chat includes Answer UI.'}
           </p>
         )}
@@ -80,7 +80,7 @@ export function Setup({
             label="prompt"
             text={
               `In my ${name} app, use @threadplane/${fw}. ` +
-              (candidate ? `Pin all Threadplane packages to ${UI_CANDIDATE_VERSION}. ` : '') +
+              (candidate ? `Pin all Threadplane client packages to ${UI_CANDIDATE_VERSION}. ` : '') +
               prompt
             }
           />

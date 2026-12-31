@@ -98,7 +98,11 @@ Provide `accepts` only when your application can establish the origin of each re
 
 ## Can the agent see my edits?
 
-The [quickstart](/docs/react/answer-ui/getting-started/quickstart) sends no control values. Asking “What about express delivery?” will not tell the model that you selected five parcels. For a follow-up, include the quantity in the question or [verify eligible values on the server](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified). Keep typed text and private tool results out of automatic snapshots.
+The [quickstart](/docs/react/answer-ui/getting-started/quickstart) sends no control values. If you select five parcels, include the quantity in your next question, such as “What does express delivery cost for five parcels?”
+
+To share edits automatically, [verify your endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) before declaring `answerUiControls: { version: 1, verified: true }` on the session. Leave this option unset on ordinary endpoints.
+
+Once configured, chat shares eligible numbers, toggles and fixed choices when you next send, edit or regenerate an Answer UI reply. Free text stays local. Use `answerUi({ syncControls: false })` to keep all edits local. If you supply a `settings` store, sharing stays manual by default.
 
 <CardGroup cols={2}>
   <Card title="Replace a control" href="/docs/react/answer-ui/guides/custom-renderers">

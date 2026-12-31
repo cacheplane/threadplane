@@ -13,7 +13,7 @@ Moving from 0.3.7 to **0.4.0**? Keep your `<chat>` template. Angular now provide
     <span>Replace the 0.3.7 provider</span>
   </a>
   <a href="#test-the-050-candidate-from-040">
-    <strong>0.5.0-rc.6</strong> Prerelease
+    <strong>0.5.0-rc.8</strong> Prerelease
     <span>Test Answer UI and A2UI 1.0</span>
   </a>
 </div>
@@ -321,13 +321,21 @@ Only if your server used the earlier `claim`, `record` and `lookup` store from s
 2. Audit those writers and explicitly apply `THREADPLANE_CLIENT_TOOL_EXECUTIONS_MIGRATION`. Constructing the store never runs DDL.
 3. Deploy the matching runtime, store and provider. Resume writes once they agree on invocation IDs and ownership tokens.
 
-Remove the receipt helpers `extractClientToolResultMessages`, `filterDuplicateClientToolResultMessages`, `lookupClientToolExecutions` and `recordClientToolResults`. There are no aliases. A graph can fail before it consumes a stored result. Reconcile historical executions with missing tokens externally before retrying. See the [middleware migration](/docs/shared/middleware/getting-started/introduction#breaking-invocation-ownership-protocol-unreleased).
+Remove the receipt helpers `extractClientToolResultMessages`, `filterDuplicateClientToolResultMessages`, `lookupClientToolExecutions` and `recordClientToolResults`. There are no aliases. A graph can fail before it consumes a stored result. Reconcile historical executions with missing tokens externally before retrying. See the [middleware migration](/docs/shared/middleware/getting-started/introduction#breaking-invocation-ownership-protocol).
 
 </details>
 
 ## Test the 0.5.0 candidate from 0.4.0
 
-Keep your session provider. Pin the Threadplane client packages you use, including your adapter, to `0.5.0-rc.6` in one install. Angular requires `@json-render/core@^0.24.0`. Update a direct 0.16 pin in the same install to avoid `ERESOLVE`. Check the result with `npm ls @json-render/core`.
+Keep your session provider. Pin the Threadplane client packages you use, including your adapter, to `0.5.0-rc.8` in one install. Angular requires `@json-render/core@^0.24.0`. Update a direct 0.16 pin in the same install to avoid `ERESOLVE`. Check the result with `npm ls @json-render/core`.
+
+### Upgrade from RC.6
+
+1. Deploy the RC.8 renderer, worker and WebAssembly files together before your server sends new blocks. Keep the old files available for open tabs. In custom renderers, handle `'visible'` in `WorkerPolicy` and `'solid'` and `'frames'` in `ViewItem['tag']`.
+2. Replace `messageInstructions(questions)` with `messageInstructions()` for static instructions. Passing questions now throws. For per-turn guidance, [reuse your agent’s plan](/docs/shared/middleware/guides/answer-ui#reuse-an-existing-plan). The optional middleware has its own version.
+3. Leave `answerUiControls` unset until you [verify the receiver](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified). On a verified connection, use `answerUi({ syncControls: false })` to keep edits local. If you supply a `settings` store, you still control when to send its values.
+4. Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScript’s `lib` explicitly, include ES2022 array types.
+5. If you subclass `ChatComponent`, update protected overrides. `reconcileOwnedMarkdownBodies(agent)` now takes one argument and returns a reader. Use `length` and `at()` to access rows in `previousRole` and `editDropsLaterTurns`.
 
 ### Interactive answers
 
@@ -348,7 +356,7 @@ Upgrade the producer and renderer together. Send `version: "1.0"` with the Basic
 
 <div className="chat-upgrade-table">
 
-| In 0.4.0 | In RC.6 |
+| In 0.4.0 | In RC.8 |
 | --- | --- |
 | `a2uiClientCapabilities` | `a2uiRendererCapabilities` |
 | `a2ui_client_capabilities` | `a2ui_renderer_capabilities` with `supportedCatalogIds` under `"1.0"` |
@@ -363,7 +371,7 @@ Use a Text child for a button’s label. Set `action.event.userMessage` for the 
 
 - If you build `MessageRow` by hand, add `presentation: presentMessage(message, markdown)`. Import `presentMessage` from `@threadplane/content/messages`. `createMessageContent` already supplies the field.
 - If you validate saved AG-UI records, allow an optional `replyOutcomes` field keyed by message ID. Older records can omit it.
-- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.6 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
+- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.8 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
 
 </details>
 
