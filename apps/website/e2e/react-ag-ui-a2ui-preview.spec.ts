@@ -189,13 +189,19 @@ test('native AG-UI A2UI retains Angular as the canonical default', async ({
   await page.goto(route, { waitUntil: 'domcontentloaded' });
   await hydrated(page, 'Docs');
   await expect(page.getByLabel('Framework')).toHaveAttribute('data-value', 'angular');
-  await expect(
-    page.getByRole('heading', { name: 'What is A2UI?', exact: true })
-  ).toHaveCount(0);
+  const introduction = page.getByRole('heading', {
+    name: 'What is A2UI?',
+    exact: true,
+  });
+  await expect(introduction).toBeVisible();
+  const source = page.locator('article [data-example-file]');
+  await expect(source).toHaveAttribute('data-example-file', /\/graph\.py$/);
   await selectFramework(page, 'react');
-  await expect(
-    page.getByRole('heading', { name: 'What is A2UI?', exact: true })
-  ).toBeVisible();
+  await expect(introduction).toBeVisible();
+  await expect(source).toHaveAttribute(
+    'data-example-file',
+    'libs/cockpit-a2ui-react/src/protocol.ts'
+  );
   await expect(page).toHaveURL(/\/docs\/react\//);
 });
 
