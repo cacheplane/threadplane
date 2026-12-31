@@ -1,8 +1,9 @@
-import { expect, test } from './fixtures/website-test';
+import { expect, test, type Page } from './fixtures/website-test';
 import {
   docsEntryGridRoutes,
   editorialRoutes,
   expectGrid,
+  footerWidths,
   gridCoverage,
   libraryRoutes,
   responsiveWidths,
@@ -52,11 +53,24 @@ test('API filters leave room for the search hint and package name', async ({ pag
   }
 });
 
-for (const width of [375, 768, 1024, 1440, 1920]) {
-  test(`shared page edges and controls align at ${width}px`, async ({ page }) => {
+const edgeWidths = [375, 768, 1024, 1440, 1920];
+const pricingWidths = [768, 1024, 1440];
+
+async function openGridPage(page: Page, route: string, width: number) {
+  const response = await page.goto(route);
+  expect(response?.status(), route).toBe(200);
+  if (route === '/pricing' && [320, 375, 768].includes(width)) {
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(overflow, `pricing at ${width}px`).toBeLessThanOrEqual(1);
+  }
+}
+
+for (const width of edgeWidths) {
+  test(`shared page edges and controls align at ${width}px`, gridCoverage(['/'], width), async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/');
+    await openGridPage(page, '/', width);
     await page.evaluate(() => document.fonts.ready);
+    await expectGrid(page, '/', width);
     const edges = await page.evaluate(() => {
       const content = document.querySelector('main [data-ui="container"]');
       const footer = document.querySelector('.footer-root > div');
@@ -128,11 +142,12 @@ test('generated API mode uses the same article padding as its reading view', asy
   await expect(article).toHaveCSS('padding-left', '32px');
 });
 
-for (const width of [768, 1024, 1440]) {
-  test(`pricing service bands line up at ${width}px`, async ({ page }) => {
+for (const width of pricingWidths) {
+  test(`pricing service bands line up at ${width}px`, gridCoverage(['/pricing'], width), async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/pricing');
+    await openGridPage(page, '/pricing', width);
     await page.evaluate(() => document.fonts.ready);
+    await expectGrid(page, '/pricing', width);
     const bands = await page.locator('.pricing-service-card').evaluateAll(cards => {
       const top = cards[0].getBoundingClientRect().top;
       return cards.filter(card => Math.abs(card.getBoundingClientRect().top - top) < 1).map(card =>
@@ -214,7 +229,12 @@ for (const route of ['/docs/angular/chat/getting-started/quickstart', '/docs/api
 
 // Grid audit uses authored/computed values, not used auto margins. A centred
 // fluid column can start at a fractional pixel without violating its spacing.
-const sharedRoutes = [...libraryRoutes, ...solutionRoutes, ...editorialRoutes, ...docsEntryGridRoutes];
+const sharedVisits = [
+  { routes: [...libraryRoutes, ...solutionRoutes, ...editorialRoutes, ...docsEntryGridRoutes], widths: responsiveWidths },
+  { routes: ['/'], widths: edgeWidths },
+  { routes: ['/pricing'], widths: pricingWidths },
+  { routes: ['/privacy'], widths: footerWidths },
+];
 const ROUTES = [
   '/', '/docs', ...libraryRoutes, '/pricing',
   ...solutionRoutes, '/about', '/contact', '/privacy',
@@ -266,9 +286,9 @@ const checks = Object.entries(groups).flatMap(([group, paths]) =>
   widths.map(width => ({
     group,
     width,
-    paths: responsiveWidths.includes(width)
-      ? paths.filter(route => !sharedRoutes.includes(route))
-      : paths,
+    paths: paths.filter(route => !sharedVisits.some(visit =>
+      visit.widths.includes(width) && visit.routes.includes(route)
+    )),
   }))
 );
 
@@ -277,12 +297,7 @@ for (const { group, paths, width } of checks) {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 900 });
     for (const route of paths) {
-      const response = await page.goto(route);
-      expect(response?.status(), route).toBe(200);
-      if (route === '/pricing' && [320, 375, 768].includes(width)) {
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect(overflow, `pricing at ${width}px`).toBeLessThanOrEqual(1);
-      }
+      await openGridPage(page, route, width);
       if (route.startsWith('/docs/')) {
         await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
       }
