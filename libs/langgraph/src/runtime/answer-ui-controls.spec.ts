@@ -142,7 +142,11 @@ describe('native Answer UI handoff', () => {
       );
     });
     vi.stubGlobal('fetch', fetcher);
-    const session = createSession({ ...options, answerUiControls: verified });
+    let enabled = true;
+    const session = createSession({
+      ...options,
+      answerUiControls: { ...verified, enabled: () => enabled },
+    });
     await session.submit('first');
     const capture = vi.fn(() => ({
       settings: [
@@ -167,6 +171,14 @@ describe('native Answer UI handoff', () => {
     expect(packet.config.configurable.app).toBe('test');
     expect(JSON.stringify(packet)).not.toContain('71234567');
     expect(JSON.stringify(session.getSnapshot())).not.toContain('71234567');
+    // No remount. Removing receiver support must leave ordinary sends intact.
+    enabled = false;
+    expect(await session.submit('after rollback')).toBe('success');
+    const plain = JSON.parse(String(fetcher.mock.calls[2][1].body));
+    expect(plain.input.messages[0].content).toBe('after rollback');
+    expect(plain).not.toHaveProperty('threadplane_answer_ui');
+    expect(JSON.stringify(plain)).not.toContain('71234567');
+    expect(capture).toHaveBeenCalledOnce();
     await session.dispose();
   });
 });

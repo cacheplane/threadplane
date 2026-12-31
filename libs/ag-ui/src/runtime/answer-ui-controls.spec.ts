@@ -136,9 +136,10 @@ describe('Answer UI receiver', () => {
             headers: { 'content-type': 'text/event-stream' },
           });
         });
+        let enabled = true;
         const options = {
           url,
-          answerUiControls,
+          answerUiControls: { ...answerUiControls, enabled: () => enabled },
           messages,
           fetch: fetcher,
           state: { other: 1 },
@@ -148,7 +149,8 @@ describe('Answer UI receiver', () => {
           : createSession(options);
         if (!owner.answerUiControls)
           throw new Error('Expected verified control support');
-        const off = owner.answerUiControls.register({ capture });
+        const read = vi.fn(capture);
+        const off = owner.answerUiControls.register({ capture: read });
         expect(await owner.submit('use')).toBe('success');
         const init = fetcher.mock.calls[0][1];
         expect(init.redirect).toBe('error');
@@ -162,10 +164,19 @@ describe('Answer UI receiver', () => {
         expect(JSON.stringify(owner.getSnapshot())).not.toContain(
           'threadplane_answer_ui'
         );
+        // A cached view can stay mounted after the receiver is rolled back.
+        enabled = false;
+        expect(await owner.submit('after rollback')).toBe('success');
+        expect(read).toHaveBeenCalledOnce();
+        const plain = JSON.parse(String(fetcher.mock.calls[1][1].body));
+        expect(plain.messages.at(-1).content).toBe('after rollback');
+        expect(plain.forwardedProps).toEqual({});
+        expect(JSON.stringify(plain)).not.toContain('"value":4321');
         off();
+        enabled = true;
         await owner.submit('again');
         expect(
-          JSON.parse(String(fetcher.mock.calls[1][1].body)).forwardedProps
+          JSON.parse(String(fetcher.mock.calls[2][1].body)).forwardedProps
         ).toEqual({});
         await owner.dispose();
       }
