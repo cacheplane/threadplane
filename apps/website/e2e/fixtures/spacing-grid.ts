@@ -1,7 +1,9 @@
 import { covers, expect, test, type Page } from './website-test';
 
 // The responsive specs own these grid visits at the same 900px height.
-// The core grid spec visits them at the remaining widths.
+// The grid spec visits them at the remaining widths.
+export const editorialRoutes = ['/about', '/blog', '/blog/threadplane-0-3-0', '/blog/ag-ui-vs-webmcp'];
+export const docsEntryGridRoutes = ['/docs', '/docs/angular/chat/getting-started/quickstart'];
 export const libraryRoutes = ['/chat', '/langgraph', '/ag-ui', '/render', '/a2ui', '/answer-ui'];
 export const solutionSlugs = ['compliance', 'analytics', 'customer-support'];
 export const solutionRoutes = ['/solutions', ...solutionSlugs.map(slug => `/solutions/${slug}`)];

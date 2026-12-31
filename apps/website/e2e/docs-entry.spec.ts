@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/website-test';
+import { docsEntryGridRoutes, expectGrid, gridCoverage, responsiveWidths } from './fixtures/spacing-grid';
 import { INSTALL_COMMANDS } from '../src/lib/installation';
 
 test('mobile React entry keeps scoped search reachable', async ({ page }) => {
@@ -102,8 +103,8 @@ test('an install disclosure opened before hydration stays open and can copy', as
   }
 });
 
-for (const width of [320, 375, 768, 1440]) {
-  test(`docs entry pages remain readable at ${width}px`, async ({ page }) => {
+for (const width of responsiveWidths) {
+  test(`docs entry pages remain readable at ${width}px`, gridCoverage(docsEntryGridRoutes, width), async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const route of [
       '/docs',
@@ -111,12 +112,20 @@ for (const width of [320, 375, 768, 1440]) {
       '/docs/react/getting-started/quickstart',
       '/docs/angular/chat/getting-started/quickstart',
     ]) {
-      await page.goto(route);
+      const response = await page.goto(route);
       await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
         route
       ).toBe(width);
+      if (docsEntryGridRoutes.includes(route)) {
+        expect(response?.status(), route).toBe(200);
+        if (route.startsWith('/docs/')) {
+          await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+        }
+        await page.evaluate(() => document.fonts.ready);
+        await expectGrid(page, route, width);
+      }
     }
   });
 }

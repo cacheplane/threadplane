@@ -1,10 +1,17 @@
-import { test, expect } from './fixtures/website-test';
+import { covers, test, expect } from './fixtures/website-test';
 
 test.describe('Blog landing page', () => {
-  test('renders brand header + tag filter + at least one post card', async ({
+  const coverArt = 'every post card shows its cover art';
+  const tagFilter = 'clicking a tag chip filters the list via ?tag=';
+  test('renders brand header + tag filter + at least one post card', covers(coverArt, tagFilter), async ({
     page,
   }) => {
     await page.goto('/blog');
+    await test.step(coverArt, async () => {
+      const cards = page.locator('.post-card');
+      expect(await cards.count()).toBeGreaterThan(0);
+      await expect(page.locator('.post-card .post-card-cover svg')).toHaveCount(await cards.count());
+    });
 
     await expect(
       page.getByRole('heading', {
@@ -19,32 +26,17 @@ test.describe('Blog landing page', () => {
 
     // At least one post link rendered
     await expect(page.locator('a[href^="/blog/"]').first()).toBeVisible();
-  });
 
-  test('every post card shows its cover art', async ({ page }) => {
-    await page.goto('/blog');
-    const cards = page.locator('.post-card');
-    expect(await cards.count()).toBeGreaterThan(0);
-    await expect(page.locator('.post-card .post-card-cover svg')).toHaveCount(await cards.count());
-  });
-
-  test('clicking a tag chip filters the list via ?tag=', async ({ page }) => {
-    await page.goto('/blog');
-    await page.locator('.blog-topic-picker summary').click();
-
-    // Click the "tutorial" chip — assumes at least one post is tagged tutorial.
-    await page
-      .getByRole('link', { name: 'tutorial', exact: true })
-      .first()
-      .click();
-
-    // URL reflects the filter
-    await expect(page).toHaveURL(/[?&]tag=tutorial(&|$)/);
-
-    // The active chip uses aria-current=page
-    await expect(
-      page.locator('[aria-current="page"]').filter({ hasText: 'tutorial' })
-    ).toBeVisible();
+    await test.step(tagFilter, async () => {
+      await page
+        .getByRole('link', { name: 'tutorial', exact: true })
+        .first()
+        .click();
+      await expect(page).toHaveURL(/[?&]tag=tutorial(&|$)/);
+      await expect(
+        page.locator('[aria-current="page"]').filter({ hasText: 'tutorial' })
+      ).toBeVisible();
+    });
   });
 
   test('unknown tag renders empty state with a view-all link', async ({
