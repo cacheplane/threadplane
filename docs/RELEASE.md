@@ -81,6 +81,13 @@ check. If it fails, fix the source, rebuild and check again. Never patch `dist`.
 uses them in a browser. It takes about ten minutes, needs the npm registry, and no
 workflow runs it. After publishing, run it again with `--registry <version>`.
 
+For 0.5.0 releases, run `node scripts/react-parity/verify-upgrade.mjs` after
+building the nine libraries. It upgrades installed 0.4.0 apps to the local
+tarballs, compiles React 19 and Angular 20–22, and checks both session adapters
+and A2UI forms without a backend. On a cold npm cache, add `--warm-cache` once
+to let npm fetch missing packages, then repeat offline without that flag.
+Append `react`, `20`, `21` or `22` to isolate a failing app.
+
 CI reports parity inventory drift as a warning. Investigate unexpected changes.
 A routine version bump does not require regenerating or committing
 `scripts/react-parity/baseline.json`.
