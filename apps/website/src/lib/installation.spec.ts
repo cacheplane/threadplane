@@ -15,6 +15,16 @@ import { resolveWebsiteDir } from './website-dir';
 
 const a2uiQuickstart = join('a2ui', 'getting-started', 'quickstart.mdx');
 const quickstart = join('getting-started', 'quickstart.mdx');
+const upgradeGuide = join('chat', 'migrations', 'upgrading.mdx');
+function upgradeInstalls(framework: 'angular' | 'react') {
+  const base = UI_CANDIDATE_COMMANDS[framework]['answer-ui'];
+  const peers = framework === 'angular'
+    ? ` @threadplane/a2ui@${UI_CANDIDATE_VERSION} @threadplane/telemetry@${UI_CANDIDATE_VERSION}`
+    : '';
+  return ['langgraph', 'ag-ui'].map(adapter =>
+    `${base}${peers} @threadplane/${adapter}@${UI_CANDIDATE_VERSION} @json-render/core@0.24.0`
+  );
+}
 function answerChatInstall(framework: 'angular' | 'react') {
   return `${UI_CANDIDATE_COMMANDS[framework]['answer-ui']} @threadplane/ag-ui@${UI_CANDIDATE_VERSION}`;
 }
@@ -40,6 +50,7 @@ it.each(['angular', 'react'] as const)('matches the %s UI guides to the candidat
   const docs = join(resolveWebsiteDir(), 'content/docs', framework);
   const lines = (file: string) => readFileSync(join(docs, file), 'utf8').split(/\r?\n/);
   expect(lines(a2uiQuickstart)).toContain(UI_CANDIDATE_COMMANDS[framework].a2ui);
+  expect(lines(upgradeGuide)).toEqual(expect.arrayContaining(upgradeInstalls(framework)));
   const chat = lines(quickstart);
   const compiler = `@threadplane/answer-ui@${UI_CANDIDATE_VERSION}`;
   expect(chat).toContain(answerChatInstall(framework));
@@ -94,6 +105,7 @@ it.each([
       ) continue;
       for (const [spec, name] of line.matchAll(/(@threadplane\/[\w-]+)(?:@\S+)?/g)) {
         const candidate = file === a2uiQuickstart || file === answerUiGuide || file.startsWith(join('answer-ui', 'getting-started')) ||
+          (file === upgradeGuide && upgradeInstalls(framework).includes(line)) ||
           (file === quickstart && line === answerChatInstall(framework));
         const expected = candidate ? UI_CANDIDATE_VERSION : version;
         expect(spec, `${file}: ${line}`).toBe(`${name}@${expected}`);

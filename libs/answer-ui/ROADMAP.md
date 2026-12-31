@@ -1,16 +1,20 @@
 # Answer UI productization roadmap
 
-**Agent preview, 30 December 2026.** The [middleware](design/agents.md#keep-the-existing-tool-loop) prepares guidance for an existing writer. The [offline checks](DEVELOPMENT.md#evaluate-natural-questions) exercise scripted choices, rendering and request delivery. Live quality evaluation, publication and deployment activation remain separate decisions.
+**Decision for 0.5.0-rc.9 preparation.** Keep Answer UI experimental. The stable SDK is `0.4.0`. The [published SDK preview](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.8) is `0.5.0-rc.8`. The [optional middleware previews](../../apps/website/content/docs/shared/middleware/guides/answer-ui.mdx#install-the-preview) ship separately as `@threadplane/middleware@0.2.0-rc.0` and `threadplane-middleware==0.4.0rc1`. Preparing rc.9 leaves those install instructions unchanged.
 
-The milestone table records the earlier `0.5.0-rc.6` renderer review on 29 December 2026. Those package checks and model runs predate the new agent integration. By default, chat runs blocks in new replies, asks before running a saved block and keeps the conversation readable if the stream or runtime fails.
+Start with the [Angular](../../apps/website/content/docs/angular/chat/migrations/upgrading.mdx#test-the-050-candidate-from-040) or [React](../../apps/website/content/docs/react/chat/migrations/upgrading.mdx#test-the-050-candidate-from-040) migration guide to try the published preview. The [offline checks](DEVELOPMENT.md#evaluate-natural-questions) exercise scripted choices, rendering and request delivery. The current agent integration has no fresh live quality score. Keep control sharing off on unverified deployments.
 
-| Milestone | Done | Open |
+## What still blocks stable support?
+
+The renderer results below come from the rc.6 review on 29 December 2026. Repeat checks against the exact candidate under review. Keep its commit, package versions, environment, owner, result and remaining risks together.
+
+| Milestone | Earlier evidence | Still needed |
 | --- | --- | --- |
-| M0 | Both chat replays and the Pancakes replay run on one candidate | Thresholds and a reference device for the [scorecard](#proposed-scorecard) |
-| M1 | Fence and line-ending failures, nesting and parser limits, work-based limits, lost files, engines that never answer, Retry and reload. Compilation stays on the page by decision, with [bounded work](#m1--keep-failures-inside-the-affected-block) | Some slow Markdown shapes need a parser release |
-| M2 | All three paths from the packed guide in both frameworks, native LangGraph, AG-UI and B4.run with live models, the engine's browser suites in CI | A real phone, a developer outside the team |
-| M3 | Published `@threadplane/answer-ui@0.5.0-rc.6`. All 74 [clean-app checks](verify-install.mts) passed in Angular and React with both packed and published packages. | Rehearse rollback. |
-| M4 | | Two pilots |
+| M0 | Both chat replays and the Pancakes replay ran on one candidate. | Agree on thresholds and a reference device for the [scorecard](#proposed-scorecard). |
+| M1 | Tests covered parser limits, [bounded compilation](#m1--keep-failures-inside-the-affected-block), missing assets, stalled engines, Retry and reload. | Recheck slow Markdown inputs and review execution boundaries on the candidate. |
+| M2 | Both frameworks exercised three integration paths. The earlier live runs used native LangGraph, AG-UI and B4.run. | Record a [physical phone run](PHONE.md#check-the-actual-device) separately from emulation. Check touch, speech and zoom. Have an outside developer complete the three paths. |
+| M3 | All 74 [clean-app checks](verify-install.mts) passed in Angular and React with packed and published rc.6 packages. | Check upgrades and new installs separately. Rehearse a staged rollout and rollback with the actual application, server and cached assets. |
+| M4 | No independent pilot results recorded. | Complete independent Angular and React pilots, including recovery and rollback. |
 
 ## What the preview must deliver
 
@@ -31,7 +35,7 @@ The [shared projection](../content/src/messages/create-message-content.ts) suppo
 
 ## Release decisions
 
-Record the owner, candidate commit, evidence and unresolved risks for each milestone. M1 and M2 can run in parallel after M0. Both must pass before M3. M4 needs evidence from independent users of the experimental package.
+M1 and M2 can run in parallel after M0. Both must pass before marking M3 complete. Publishing a preview leaves any outstanding safety and usability checks open. Require evidence for all five milestones before recommending stable support.
 
 ### M0 · Select a candidate and record the baseline
 
@@ -50,7 +54,7 @@ Review the experimental branches by change. Their shared history includes the co
 
 **Runtime and content maintainers.** Track the [known risks](../../docs/superpowers/specs/2026-12-22-generative-ui-design.md#13-open-risks) with regression tests.
 
-1. **Protect plain chat first.** The installed `@cacheplane/partial-markdown@0.6.1` throws on a fenced code example with CRLF line endings. Test LF, CRLF and a stream split between CR and LF in both chats. Recheck the reported deeply nested JSON slowdown and limit depth and work before expensive parsing.
+1. **Protect plain chat first.** Recheck the CRLF fence failure reported with `@cacheplane/partial-markdown@0.6.1` against the [current dependency](../content/package.json). Test LF, CRLF and a stream split between CR and LF in both chats. Recheck the reported deeply nested JSON slowdown and limit depth and work before expensive parsing.
 2. **Keep compilation on the page, with bounded work.** This is decided. Limits hold the size of a message, the speculative parses, the text read ahead and the revisions. Cancel superseded work and discard results after replacement or disposal. Retain an independent hard stop for a stalled guest, which runs in a worker.
    - **Why.** On 18 recorded answers with a 6x CPU slowdown, the longest step was 21 ms for the first block and under 7 ms for later ones. Only text built to be slow, near the size limit, [takes longer](../../docs/superpowers/specs/2026-12-22-generative-ui-design.md#72-where-compilation-runs). A second worker would add a file to load, messages to order and one more way to fail.
    - **Reopen this when** a real phone shows a compile step over 50 ms on an ordinary answer, reopening a long conversation is slow because of compiling, or a limit is raised.
@@ -80,10 +84,12 @@ Stream two calculators and edit both early. Interrupt, retry, replace under the 
 
 1. The [builder](build-package.mts) writes the package to `dist/libs/answer-ui`, where the [release verifier](../../scripts/verify-release-versions.mjs) looks for it. The playground builds to `dist/playground/answer-ui`, and a [test](src/build-folders.spec.ts) keeps the two apart.
 2. Verify declarations, optional peers, CLI, notices, licenses and the support matrix in the tarball. Serve both builds at their actual deployed paths, including iframe URLs without a trailing slash. Verify the framework that loaded, worker URLs, Wasm MIME type and worker content security policy. Keep unrelated pages under their existing policy.
-3. Follow the [release process](../../docs/RELEASE.md#phase-2-publish) for all nine packages. Once npm serves every tarball, set `v` to the exact published version and repeat the clean-app check with `npx nx run answer-ui:verify-install --registry "$v"`.
-4. Try the [offline stop and restart exercise](../../cockpit/render/answer-ui/README.md) in Angular and React. Follow the [rollback guide](REFERENCE.md#roll-back-an-integration) with the actual deployment and previous package versions. Record that result separately from the local exercise, physical phone check and independent developer trial.
+3. After building the nine SDK packages, run `node scripts/react-parity/verify-upgrade.mjs` with a populated npm cache. It upgrades installed 0.4.0 apps and lockfiles to local tarballs in Angular 20–22 and React 19. Check both adapters, the JSON Render dependency, custom message rows and the A2UI 0.9 to 1.0 migration. The matrix uses local transports.
+4. Run `npx nx run examples-answer-ui-integration:rollback` with Playwright Chromium. This uses the current build, recorded Markdown and a simulated incompatible worker. Check worker shutdown, inert history, unknown fences and recovery with matching assets. The [manual exercise](../../cockpit/render/answer-ui/README.md) also lets a reviewer stop and restart a block.
+5. For a release approved for publication, follow the [release process](../../docs/RELEASE.md#phase-2-publish) for all nine packages. Once npm serves every tarball, set `v` to the exact published version and repeat the clean-app check with `npx nx run answer-ui:verify-install --registry "$v"`.
+6. Follow the [rollback guide](REFERENCE.md#roll-back-an-integration) on the deployment. Limit access to a small group. Restore the actual previous build, lockfile, server configuration and assets. Check open tabs, fresh sessions, saved threads and normal text sends before expanding access. Record this separately from the offline rehearsal.
 
-**Pass when** clean apps work from the tarball before publication and from the exact registry version afterward. Verify `next` and `latest` before changing public installation guidance. Rehearse rollback and confirm that existing Markdown, A2UI and JSON Render apps upgrade without a change and without downloading the engine.
+**Pass when** clean apps work from the tarball before publication and from the exact registry version afterward. Verify `next` and `latest` before changing public installation guidance. Confirm that Markdown and JSON Render still work, that migrated A2UI forms submit once and that none of those conversations downloads the Answer UI engine. Require a successful deployment rollback.
 
 ### M4 · Decide on stable support
 
@@ -93,7 +99,7 @@ Stream two calculators and edit both early. Interrupt, retry, replace under the 
 
 ## Proposed scorecard
 
-Agree on thresholds and a reference device at M0. These are targets for review. The [earlier measurements](experiments.md) used different workloads.
+Agree on thresholds and a reference device at M0. These are targets for review. Use the [conversation benchmark](BENCHMARK.md) to compare 1, 5 and 20 answers under the same worker policy. Record the peak worker count during startup separately from the count after scrolling settles. Desktop timings are advisory. Measure streaming and touch on the reference device. The [earlier measurements](experiments.md) used different workloads.
 
 | Question | Evidence to collect |
 | --- | --- |

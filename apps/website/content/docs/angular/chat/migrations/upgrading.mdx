@@ -1,6 +1,6 @@
 ---
 title: Upgrade an existing application
-description: Move Angular chat from 0.3.7 to 0.4.0. Replace the provider, update imports and verify saved threads with LangGraph or AG-UI.
+description: Move Angular chat from 0.3.7 to stable 0.4.0. Test Answer UI and A2UI 1.0 in the 0.5 preview and rehearse a rollback with saved threads.
 ---
 
 # Upgrade Angular chat
@@ -327,32 +327,55 @@ Remove the receipt helpers `extractClientToolResultMessages`, `filterDuplicateCl
 
 ## Test the 0.5.0 candidate from 0.4.0
 
-Keep your session provider. Pin the Threadplane client packages you use, including your adapter, to `0.5.0-rc.8` in one install. Angular requires `@json-render/core@^0.24.0`. Update a direct 0.16 pin in the same install to avoid `ERESOLVE`. Check the result with `npm ls @json-render/core`.
+Keep your session provider. **0.4.0 is stable.** Stay on it if you need to render existing A2UI 0.9 or 0.9.1 messages unchanged. To try the preview, keep a copy of your working build, lockfile and server configuration. Save a test thread with the original Markdown and the data behind any forms.
 
-### Upgrade from RC.6
+In Angular 20–22, choose the command for your adapter. This updates a direct `@json-render/core` pin from 0.16 to 0.24 in the same install. Leaving 0.16 in place can cause `ERESOLVE`.
 
-1. Deploy the RC.8 renderer, worker and WebAssembly files together before your server sends new blocks. Keep the old files available for open tabs. In custom renderers, handle `'visible'` in `WorkerPolicy` and `'solid'` and `'frames'` in `ViewItem['tag']`.
-2. Replace `messageInstructions(questions)` with `messageInstructions()` for static instructions. Passing questions now throws. For per-turn guidance, [reuse your agent’s plan](/docs/shared/middleware/guides/answer-ui#reuse-an-existing-plan). The optional middleware has its own version.
-3. Leave `answerUiControls` unset until you [verify the receiver](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified). On a verified connection, use `answerUi({ syncControls: false })` to keep edits local. If you supply a `settings` store, you still control when to send its values.
-4. Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScript’s `lib` explicitly, include ES2022 array types.
-5. If you subclass `ChatComponent`, update protected overrides. `reconcileOwnedMarkdownBodies(agent)` now takes one argument and returns a reader. Use `length` and `at()` to access rows in `previousRole` and `editDropsLaterTurns`.
+```sh title="LangGraph · preview"
+npm install --save-exact @threadplane/angular@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8 @threadplane/a2ui@0.5.0-rc.8 @threadplane/telemetry@0.5.0-rc.8 @threadplane/langgraph@0.5.0-rc.8 @json-render/core@0.24.0
+```
+
+```sh title="AG-UI · preview"
+npm install --save-exact @threadplane/angular@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8 @threadplane/a2ui@0.5.0-rc.8 @threadplane/telemetry@0.5.0-rc.8 @threadplane/ag-ui@0.5.0-rc.8 @json-render/core@0.24.0
+```
+
+Pin any other Threadplane SDK packages you import directly to `0.5.0-rc.8` in the same install. Check the lockfile for mixed SDK versions and run `npm ls @json-render/core` to catch a leftover 0.16 dependency. The [optional server middleware](/docs/shared/middleware/guides/answer-ui#install-the-preview) has separate TypeScript and Python releases.
+
+Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScript’s `lib` explicitly, include ES2022 array types.
+
+<details className="chat-starter">
+<summary>Custom message rows, saved events and Markdown overrides</summary>
+
+- If you build `MessageRow` by hand, add `presentation: presentMessage(message, markdown)`. Import `presentMessage` from `@threadplane/content/messages`. `createMessageContent` already supplies the field.
+- If you validate saved AG-UI records, allow an optional `replyOutcomes` field keyed by message ID. Older records can omit it.
+- If you subclass `ChatComponent`, update protected overrides. `reconcileOwnedMarkdownBodies(agent)` now takes one argument and returns a reader. Use `length` and `at()` to access rows in `previousRole` and `editDropsLaterTurns`.
+- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.8 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
+
+</details>
 
 ### Interactive answers
 
-`<chat>` runs `answer-ui-v1` blocks in new assistant replies by default. Reopen a saved reply and choose **Run**. Earlier `threadplane-ui-v1` blocks in history still work. [Try both states](/docs/angular/chat/getting-started/changelog#050-rc6).
-
-If you tried an earlier candidate, rename `[intelligentUi]` and `[intelligentUiLabels]` to `[answerUi]` and `[answerUiLabels]`. To keep showing the source as code, opt out explicitly.
+In the preview, `<chat>` runs `answer-ui-v1` blocks in new assistant replies by default. To test the SDK upgrade first, turn off execution and leave `answerUiControls` unset. The blocks stay visible as code.
 
 ```diff title="trip-chat.html"
 - <chat [agent]="agent" />
 + <chat [agent]="agent" [answerUi]="false" />
 ```
 
-If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/angular/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+Open your saved thread in a fresh browser session. Stream a Markdown reply. If you use JSON Render, edit a value and check that the right view updates. The browser should request no Answer UI worker or Wasm file. If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/angular/render/guides/answer-ui#allow-blocks-in-a-content-security-policy) before enabling execution.
+
+Deploy the matching renderer, worker and Wasm files together before enabling new blocks on the server. Remove the opt-out for a small group and replay the [coffee calculator](/docs/angular/chat/getting-started/changelog#050-rc6) as a new assistant reply.
+
+1. Set **Coffees** to 5. The total should reach $20 without another model request.
+2. Reopen the thread in a fresh session. The calculator should wait for **Run**, then show the original $8.
+3. Repeat with the old `threadplane-ui-v1` spelling. Expect the same behavior. Unknown versions such as `answer-ui-v2` stay code.
+4. Block the runtime in a test browser. Check that the surrounding prose stays readable and you can send the next message.
+
+Leave control sharing off until you [verify the receiver](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) on the deployment.
 
 ### A2UI 1.0
 
-Upgrade the producer and renderer together. Send `version: "1.0"` with the Basic catalog ID from `basicCatalogId`. Regenerate older surfaces from their source data or keep them as text.
+Upgrade the producer and renderer together. When the client advertises the 1.0 Basic catalog, send `version: "1.0"` with the catalog ID from `basicCatalogId`. For older clients, keep the old producer available or return plain text. Regenerate saved surfaces from their source data. Changing the version string alone leaves old bindings unresolved.
 
 <div className="chat-upgrade-table">
 
@@ -364,22 +387,28 @@ Upgrade the producer and renderer together. Send `version: "1.0"` with the Basic
 
 </div>
 
-Use a Text child for a button’s label. Set `action.event.userMessage` for the message that appears in the transcript. [Test the action round trip](/docs/angular/a2ui/guides/message-protocol) with a new surface and a saved one.
-
-<details className="chat-starter">
-<summary>Custom message rows, saved events and Markdown overrides</summary>
-
-- If you build `MessageRow` by hand, add `presentation: presentMessage(message, markdown)`. Import `presentMessage` from `@threadplane/content/messages`. `createMessageContent` already supplies the field.
-- If you validate saved AG-UI records, allow an optional `replyOutcomes` field keyed by message ID. Older records can omit it.
-- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.8 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
-
-</details>
+Use a Text child for a button’s label. Set `action.event.userMessage` for the message that appears in the transcript. [Test the action round trip](/docs/angular/a2ui/guides/message-protocol) with a new form and a regenerated one. Clear a field required by the submit button’s `@checks` and confirm that the button becomes disabled. Enter a valid value and submit once. Expect one action with the edited value.
 
 ### Server-rendered apps
 
 Keep `provideClientHydration()` enabled. Remove any placeholders or `ngSkipHydration` added for `NG0502` when `chatInputFooter` or `chatWelcomeSuggestions` was missing. Send once from the welcome screen and again from the transcript.
 
 Load a saved thread directly. Check the server logs for `requestAnimationFrame is not defined` even if the page returns HTTP 200. Earlier candidates could render the page and still log the error.
+
+### Upgrade from RC.6
+
+1. In custom renderers, handle the new `'visible'` value in `WorkerPolicy` and `'solid'` and `'frames'` in `ViewItem['tag']`. Keep the RC.6 assets available for open tabs.
+2. Replace `messageInstructions(questions)` with `messageInstructions()` for static instructions. Passing questions now throws. For per-turn guidance, [reuse your agent’s plan](/docs/shared/middleware/guides/answer-ui#reuse-an-existing-plan).
+3. On a verified connection, use `answerUi({ syncControls: false })` to keep edits local. If you supply a `settings` store, you still control when to send its values.
+
+If you tried an earlier candidate, rename `[intelligentUi]` and `[intelligentUiLabels]` to `[answerUi]` and `[answerUiLabels]`.
+
+### Roll back to 0.4.0
+
+1. Set `[answerUi]="false"` on every mounted chat, including popups and sidebars. Stop sending Answer UI instructions on the server. Cancel pending runs and tool work separately. Check that active controls disappear and late blocks remain code.
+2. If you enabled sharing, disable it on existing clients and omit `answerUiControls` on new sessions. Keep stripping control envelopes from cached clients at ingress. Stop workers from redeeming tickets and revoke any outstanding tickets.
+3. Restore the tested 0.4.0 build, lockfile and server configuration together, including your previous A2UI producer. Keep versioned assets available for open tabs. Preserve the original Markdown and form data.
+4. Check an open tab and a fresh session. Reopen the saved thread, send plain text and try your previous forms and JSON Render views. On 0.4.0 the calculator should appear as code.
 
 ## Verify the user journey after upgrading
 
