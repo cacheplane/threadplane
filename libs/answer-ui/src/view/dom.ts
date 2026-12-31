@@ -13,7 +13,7 @@ import { besideItem, clearItems, renderItems } from './items.js';
 import { fillRange, showValue } from './range-fill.js';
 import { drawTogether } from './label-room.js';
 import { mergeLabels, type AnswerUiLabels } from './labels.js';
-import { answerHold } from './motion.js';
+import { answerHold, stopMotion } from './motion.js';
 import { createNotice } from './notice.js';
 import { fillSelect } from './part.js';
 import { newResults } from './results.js';
@@ -154,6 +154,7 @@ export function createNodeView(
     range?.destroy();
     range = undefined;
     if (root && type === 'view') clearItems(root);
+    if (root && type === 'chart') stopMotion(root);
     root?.remove();
     root = undefined;
     type = undefined;

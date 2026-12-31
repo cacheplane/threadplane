@@ -71,15 +71,27 @@ const scenes = new WeakMap<Element, Scene>();
  * The browser's own frames. Under Zone.js the usual function would make an
  * Angular application check itself for changes sixty times a second.
  */
-function nextFrame(view: Window, step: () => void) {
+function frameMethod<K extends 'requestAnimationFrame' | 'cancelAnimationFrame'>(
+  view: Window,
+  method: K
+): Window[K] {
   const { Zone } = globalThis as {
     Zone?: { __symbol__?(name: string): string };
   };
-  const name = Zone?.__symbol__?.('requestAnimationFrame') ?? '';
+  const name = Zone?.__symbol__?.(method) ?? '';
   const own = (view as unknown as Record<string, unknown>)[name];
-  return typeof own === 'function'
-    ? (own as typeof requestAnimationFrame).call(view, step)
-    : view.requestAnimationFrame(step);
+  return typeof own === 'function' ? (own as Window[K]) : view[method];
+}
+
+/** A detached drawing may never see another frame, especially in a hidden tab. */
+export function stopMotion(host: Element) {
+  const scene = scenes.get(host);
+  if (!scene) return;
+  const view = host.ownerDocument.defaultView;
+  if (view && scene.frame !== undefined)
+    frameMethod(view, 'cancelAnimationFrame').call(view, scene.frame);
+  scene.moving.clear();
+  scenes.delete(host);
 }
 
 const newHold = () => ({
@@ -123,7 +135,7 @@ function run(host: Element, scene: Scene) {
   const view = host.ownerDocument.defaultView;
   const { moving } = scene;
   if (!moving.size || !view) return;
-  scene.frame ??= nextFrame(view, () => {
+  scene.frame ??= frameMethod(view, 'requestAnimationFrame').call(view, () => {
     scene.frame = undefined;
     const time = performance.now();
     for (const shape of moving) {

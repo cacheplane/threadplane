@@ -13,6 +13,7 @@ import { benchmark, labels, options, type Turn } from './page';
     @for (turn of turns(); track turn.id) {
     <article>
       <p>{{ turn.prompt }}</p>
+      @if (turn.part) {
       <ng-container
         *ngComponentOutlet="
           chat.component;
@@ -24,6 +25,7 @@ import { benchmark, labels, options, type Turn } from './page';
           }
         "
       />
+      }
     </article>
     }
   `,

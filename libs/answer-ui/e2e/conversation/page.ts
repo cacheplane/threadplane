@@ -1,3 +1,5 @@
+import { createMarkdown } from '@threadplane/content/markdown';
+import { createMessageParts } from '@threadplane/content/message-parts';
 import type { AnswerUiPart } from '../../src/api';
 import type { AnswerUiBindingOptions, WorkerPolicy } from '../../src/binding';
 
@@ -7,38 +9,58 @@ export const labels = {
   retry: 'Retry',
 };
 const events = { disposed: 0, started: 0, frames: 0, errors: [] as string[] };
+let restoring = 0;
 export const options: AnswerUiBindingOptions = {
   workers: location.hash.slice(1) as WorkerPolicy,
   onEvent(event) {
     if (event.type === 'start') events.started++;
     if (event.type === 'first-frame') events.frames++;
+    if (event.type === 'restoring') restoring++;
     if (event.type === 'disposed') events.disposed++;
     if (event.type === 'error') events.errors.push(event.code);
   },
 };
 
-// The chat hands each renderer the same trusted, already separated message
-// parts. Vary the quote so a response from the wrong guest fails the check.
+// Project complete assistant messages with the same tracker chat uses.
 export interface Turn {
   id: string;
   prompt: string;
-  part: AnswerUiPart;
+  part?: AnswerUiPart;
 }
-function quote(index: number): Turn {
+function project(id: string, content: string, prompt: string): Turn {
+  const delivery = {
+    generation: id,
+    phase: 'complete',
+    outcome: 'success',
+  } as const;
+  const markdown = createMarkdown({ ...delivery, content });
+  try {
+    const parts = createMessageParts().update(
+      markdown.getSnapshot(),
+      { id, content, role: 'assistant', delivery },
+      true
+    );
+    if (parts.length !== 1) throw Error('Unexpected transcript parts');
+    const [part] = parts;
+    if (part.type === 'markdown')
+      return { id, prompt: part.markdown.document.content };
+    if (part.type !== 'answer-ui' || part.phase !== 'complete')
+      throw Error('Missing complete block');
+    return { id, prompt, part };
+  } finally {
+    markdown.dispose();
+  }
+}
+// Vary the quote so a response from the wrong guest fails the check.
+function quote(index: number) {
   const rate = index + 2;
-  return {
-    id: String(index),
-    prompt: `What would the order cost at $${rate} a copy?`,
-    part: {
-      type: 'answer-ui',
-      index: 0,
-      key: '0:0',
-      epoch: 0,
-      position: 0,
-      phase: 'complete',
-      source: `function Answer() {
+  const source = `function Answer() {
   const [copies, setCopies] = useState(30)
   const [designs, setDesigns] = useState(1)
+  const [ticks, setTicks] = useState(0)
+  useEffect(() => {
+    if (designs === 5) return clock.every(100, () => setTicks(t => t + 1))
+  }, [designs])
   const print = copies * ${rate}
   const setup = designs * 15
   return (
@@ -46,12 +68,16 @@ function quote(index: number): Turn {
       <input type="range" label="Copies" min={10} max={100} value={copies} onChange={setCopies} />
       <input type="range" label="Designs" min={1} max={5} value={designs} onChange={setDesigns} />
       <metric label="Order total" value={"$" + (print + setup)} />
-      <chart kind="bar" label="Costs" labels={["Printing", "Setup"]} values={[print, setup]} unit="USD" />
+      <chart kind="line" label="Costs" labels={["Printing", "Setup"]} values={[print, setup]} unit="USD" />
+      <text>{"Ticks " + ticks}</text>
     </stack>
   )
-}`,
-    },
-  };
+}`;
+  return project(
+    String(index),
+    '```answer-ui-v1\n' + source + '\n```',
+    `What would the order cost at $${rate} a copy?`
+  );
 }
 
 // Wait for the renderer in the page's own clock domain.
@@ -88,7 +114,8 @@ async function change(
   field: number,
   value: number,
   expected: string,
-  returning = false
+  returning = false,
+  paint = false
 ) {
   const slider = sliders(row)[field];
   if (!slider || total(row) === expected)
@@ -100,7 +127,24 @@ async function change(
   if (returning) row.scrollIntoView();
   slider.valueAsNumber = value;
   slider.dispatchEvent(new Event('input', { bubbles: true }));
-  return (await end) - start;
+  const domMs = (await end) - start;
+  if (paint) {
+    // The first callback is before paint. Wait until the next rendering
+    // opportunity as a conservative proxy for presentation of the new total.
+    await new Promise<void>((resolve, reject) => {
+      const timeout = setTimeout(
+        () => reject(Error('No paint opportunity')),
+        5000
+      );
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          clearTimeout(timeout);
+          resolve();
+        })
+      );
+    });
+  }
+  return { domMs, paintMs: performance.now() - start };
 }
 
 export function host() {
@@ -109,12 +153,51 @@ export function host() {
   return main;
 }
 
+// Watch the isolated page's own callbacks, including clocks scheduled by the
+// guest. Never cancel any callback on behalf of the renderer.
+function trackCallbacks() {
+  const frames = new Set<number>();
+  const intervals = new Set<number>();
+  const request = window.requestAnimationFrame.bind(window);
+  const cancel = window.cancelAnimationFrame.bind(window);
+  window.requestAnimationFrame = (run) => {
+    const id = request((time) => {
+      frames.delete(id);
+      run(time);
+    });
+    frames.add(id);
+    return id;
+  };
+  window.cancelAnimationFrame = (id) => {
+    frames.delete(id);
+    cancel(id);
+  };
+  window.setInterval = new Proxy(window.setInterval, {
+    apply(target, receiver, args) {
+      const id = Reflect.apply(target, receiver, args);
+      intervals.add(id);
+      return id;
+    },
+  });
+  window.clearInterval = new Proxy(window.clearInterval, {
+    apply(target, receiver, args) {
+      intervals.delete(args[0]);
+      return Reflect.apply(target, receiver, args);
+    },
+  });
+  return () => ({ intervals: intervals.size, frames: frames.size });
+}
+
 function conversation(render: (turns: Turn[]) => void, dispose: () => void) {
   const main = host();
+  const callbacks = trackCallbacks();
   return {
     events,
+    callbacks,
+    markdown() {
+      render([project('prose', 'Printing costs $2 a copy.', '')]);
+    },
     async load(count: number) {
-      const turns = Array.from({ length: count }, (_, index) => quote(index));
       const first = until(
         main,
         () => {
@@ -124,7 +207,7 @@ function conversation(render: (turns: Turn[]) => void, dispose: () => void) {
         'No first control'
       );
       const start = performance.now();
-      render(turns);
+      render(Array.from({ length: count }, (_, index) => quote(index)));
       return (await first) - start;
     },
     async visit() {
@@ -136,21 +219,54 @@ function conversation(render: (turns: Turn[]) => void, dispose: () => void) {
         await change(row, 1, 2, price(index, 30, 2));
       }
     },
-    async edit() {
+    async returnEdit(index: number) {
       const row = main.querySelector('article');
       // Changing the other control proves the guest kept the earlier edit.
-      if (!row || total(row) !== price(0, 30, 2)) throw Error('Lost edit');
-      const returnMs = await change(row, 0, 31, price(0, 31, 2), true);
+      const copies = 31 + index;
+      if (!row || total(row) !== price(0, copies - 1, 2))
+        throw Error('Lost edit');
+      const before = restoring;
+      const result = await change(
+        row,
+        0,
+        copies,
+        price(0, copies, 2),
+        true,
+        true
+      );
+      if (restoring - before !== Number(options.workers !== 'always'))
+        throw Error('Unexpected number of restored guests');
+      return result;
+    },
+    async edit() {
+      const row = main.querySelector('article');
+      if (!row) throw Error('No first row');
       const samples = [];
       for (let i = 0; i < 40; i++) {
-        const copies = 32 + i;
-        await new Promise(requestAnimationFrame);
-        samples.push(await change(row, 0, copies, price(0, copies, 2)));
+        const copies = 51 + i;
+        samples.push(
+          await change(row, 0, copies, price(0, copies, 2), false, true)
+        );
       }
-      return { returnMs, samples };
+      return samples;
     },
-    clear: () => render([]),
-    dispose,
+    async teardown(unmount: boolean) {
+      const row = main.querySelector('article');
+      if (!row) throw Error('No first row');
+      // Prove the clock is ticking before disposing during a line animation.
+      await change(row, 1, 5, price(0, sliders(row)[0].valueAsNumber, 5));
+      await until(
+        row,
+        () => /Ticks [1-9]/.test(row.textContent ?? ''),
+        'Clock did not tick'
+      );
+      await change(row, 0, 65, price(0, 65, 5));
+      const active = callbacks();
+      if (!active.intervals || !active.frames)
+        throw Error('Expected clock and motion');
+      if (unmount) dispose();
+      else render([]);
+    },
   };
 }
 

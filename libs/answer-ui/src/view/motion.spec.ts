@@ -211,16 +211,46 @@ test('a line in a chart moves to its new values', () => {
   render(chart([1, 2], { labels: ['a', 'b'] }));
   expect(points()?.split(' ')).toHaveLength(2);
 });
+test('removing a chart and destroying its sibling cancel their own pending frames', () => {
+  const chart = (n: number) => ({
+    tag: 'chart', depth: 0, kind: 'line', label: 'Rain',
+    labels: ['a', 'b'], series: [['', [n, 10]]],
+  });
+  const { render, view } = mounted([...board(ball(20)), chart(0)]);
+  render([...board(ball(70)), chart(5)]);
+  expect(vi.getTimerCount()).toBe(2);
+  render(board(ball(70)));
+  expect(vi.getTimerCount()).toBe(1);
+  view.destroy();
+  expect(vi.getTimerCount()).toBe(0);
+});
+test('clearing a standalone chart cancels its pending frame', () => {
+  const host = document.body.appendChild(document.createElement('div'));
+  const view = createAnswerUiView(host);
+  const render = (n: number) => view.render({
+    revision: 1,
+    nodes: [{ type: 'chart', title: 'Rain', unit: 'mm', kind: 'line', points: [['a', n], ['b', 10]] }],
+  }, vi.fn());
+  render(0);
+  render(5);
+  expect(vi.getTimerCount()).toBe(1);
+  view.render(null, vi.fn());
+  expect(vi.getTimerCount()).toBe(0);
+});
 test('Zone.js sees no frame of it, so Angular checks nothing', () => {
   const own = vi.fn(() => 1);
   const seen = vi.fn(() => 1);
+  const cancel = vi.fn();
   vi.stubGlobal('Zone', { __symbol__: (name: string) => '__own__' + name });
   vi.stubGlobal('__own__requestAnimationFrame', own);
+  vi.stubGlobal('__own__cancelAnimationFrame', cancel);
   vi.stubGlobal('requestAnimationFrame', seen);
-  const { render } = mounted(board(ball(20)));
+  const { render, view } = mounted(board(ball(20)));
   render(board(ball(120)));
   expect(own).toHaveBeenCalledOnce();
   expect(seen).not.toHaveBeenCalled();
+  view.destroy();
+  expect(cancel).toHaveBeenCalledWith(1);
 });
 test('what a person holds is where they put it, and glides again once let go', () => {
   const knob = (cx: number) => board(ball(cx, { drag: true, label: 'Knob' }), ball(cx));

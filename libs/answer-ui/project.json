@@ -131,6 +131,15 @@
         "command": "tsx e2e/conversation/run.ts"
       }
     },
+    "e2e-conversation": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": ["build-wasm"],
+      "options": {
+        "cwd": "libs/answer-ui",
+        "command": "tsx e2e/conversation/run.ts --managed"
+      }
+    },
     "profile-direct": {
       "executor": "nx:run-commands",
       "cache": false,

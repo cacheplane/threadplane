@@ -35,6 +35,29 @@ try {
           viewport: { width: 390, height: 844 },
         });
         const errors: string[] = [];
+        // A crashed WebKit page may have no DOM or console left to capture.
+        // Keep the last navigation and worker transitions in the runner.
+        const recent: string[] = [];
+        const note = (event: string) => {
+          recent.push(event);
+          if (recent.length > 12) recent.shift();
+        };
+        page.on('framenavigated', (frame) => {
+          if (frame === page.mainFrame()) note(frame.url());
+        });
+        page.on('worker', (worker) => {
+          note('worker started');
+          worker.on('close', () => note('worker closed'));
+        });
+        page.on('crash', () => {
+          console.error(
+            'Recording page crashed',
+            browserType.name(),
+            browser.version(),
+            renderer,
+            recent
+          );
+        });
         page.on('pageerror', (e) => {
           console.error(e);
           errors.push(e.message);
@@ -109,14 +132,24 @@ try {
         );
         // Restart resets the guest even when the worker stays warm.
         await page.context().setOffline(false);
+        note('restart recipe online');
         await page.getByRole('button', { name: 'Restart' }).click();
         await page.waitForFunction(
           () => document.querySelector('output')?.textContent?.trim() === '3'
         );
         assert.equal(await page.getByRole('table').count(), 0);
+        note('open Team retreat');
         await page.getByRole('link', { name: 'Team retreat' }).click();
         const people = page.getByRole('slider', { name: 'People' });
+        await people.waitFor({ timeout: 8000 });
+        note('press End on People');
         await people.press('End');
+        await page.waitForFunction(
+          () => document.querySelector('output')?.textContent?.trim() === '24',
+          undefined,
+          { timeout: 5000 }
+        );
+        note('People updated');
         assert.doesNotMatch(
           await page.locator('pre').innerText(),
           /const fare/

@@ -2800,7 +2800,7 @@ it('requires both Answer UI browser lanes with every suite exactly once and isol
   assert.deepEqual(strategy, {
     'fail-fast': false,
     matrix: { include: [
-      { lane: 'interactions', targets: 'e2e-view e2e-browsers' },
+      { lane: 'interactions', targets: 'e2e-view e2e-browsers e2e-conversation' },
       { lane: 'playground', targets: 'e2e visual' },
     ] },
   });
@@ -2824,6 +2824,8 @@ it('requires both Answer UI browser lanes with every suite exactly once and isol
   assert.match(upload, /path: output\/playwright\/answer-ui\/$/m);
   const project = JSON.parse(await readFile('libs/answer-ui/project.json', 'utf8'));
   assert.deepEqual(project.targets['e2e-browsers'].dependsOn, ['build-wasm']);
+  assert.deepEqual(project.targets['e2e-conversation'].dependsOn, ['build-wasm']);
+  assert.equal(project.targets['e2e-conversation'].options.command, 'tsx e2e/conversation/run.ts --managed');
   assert.deepEqual(project.targets.e2e.dependsOn, ['playground']);
   assert.deepEqual(project.targets.visual.dependsOn, ['playground']);
   assert.equal(project.targets.visual.cache, false);

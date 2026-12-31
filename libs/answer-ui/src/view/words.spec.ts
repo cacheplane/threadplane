@@ -377,6 +377,24 @@ describe('a choice', () => {
     draw(choice({ options, value: -1 }));
     expect(select.selectedIndex).toBe(-1);
   });
+  test('removing a choice stops observing it and cancels the pending layout', () => {
+    let resize!: () => void;
+    const disconnect = vi.fn();
+    vi.stubGlobal('ResizeObserver', class {
+      constructor(look: () => void) { resize = look; }
+      observe() { return undefined; }
+      disconnect = disconnect;
+    });
+    const cancel = vi.fn();
+    vi.stubGlobal('requestAnimationFrame', () => 42);
+    vi.stubGlobal('cancelAnimationFrame', cancel);
+    const { draw } = mount();
+    draw(choice());
+    resize();
+    draw([]);
+    expect(disconnect).toHaveBeenCalledOnce();
+    expect(cancel).toHaveBeenCalledWith(42);
+  });
   test('where the choices have no room side by side it is a select, and the reader stays in it', () => {
     const looks: (() => void)[] = [];
     vi.stubGlobal(
