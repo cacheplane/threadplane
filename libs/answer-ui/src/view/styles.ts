@@ -84,6 +84,11 @@ ${rangeStyles}.tp-answer-ui-view .choice select, .tp-answer-ui-view .choice inpu
 }
 .tp-answer-ui-view .choice > input[type='checkbox'] { margin: 0; }
 .tp-answer-ui-view [data-primitive='row'] > :is([data-primitive='input'], [data-primitive='select']):not(.words, :has([type='checkbox'])) { flex: 1 1 8em; min-width: auto; overflow-wrap: break-word; }
+/* Align adjacent fields even when just one caption wraps. */
+.tp-answer-ui-view [data-primitive='row'] > label.choice:not(:only-child, :has([type='checkbox'])) {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-self: stretch; align-content: space-between;
+}
+.tp-answer-ui-view [data-primitive='row'] > label.choice > :is(input:not([type='checkbox']), select) { width: 100%; max-width: 100%; }
 .tp-answer-ui-view .words input[type='text'] { max-width: none; min-height: max(44px, var(--ds-control-lg, 44px)); font-size: max(16px, 1em); text-align: start; }
 .tp-answer-ui-view figure[data-primitive='chart'] { width: 100%; margin: 0; box-sizing: border-box; }
 /* Position validation feedback without shifting the input. */
