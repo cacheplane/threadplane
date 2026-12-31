@@ -6,6 +6,24 @@ This is an experiment. All routes, credentials, tickets, values and store record
 
 The launcher builds a fresh Python middleware wheel offline and installs it in a temporary directory for both workers. It checks the module paths before starting. Run `uv sync --frozen` in both Python examples first to populate the local build cache. The launcher fails if a required build dependency is missing. Neither example's pinned environment is changed by the probe.
 
+## Rehearse a rollback offline
+
+Run these checks from the workspace root with the root npm dependencies and Playwright Chromium installed. The browser target builds the local packages and runs Angular and React in sequence. The tests intercept every browser request and use disposable sessions. They need no Python environment, credentials or model.
+
+```sh
+npx nx run examples-answer-ui-integration:rollback
+npx nx run-many -t test --projects=langgraph,ag-ui --testFile=src/runtime/answer-ui-controls.spec.ts --maxWorkers=2 --parallel=1
+npx nx test middleware --testFile=src/answer-ui/receiver/receiver.spec.ts --maxWorkers=2
+```
+
+The [browser rehearsal](rollback.ts) uses the [printing reply](printing-rc6.md) from the [rc.6 README](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.6/libs/answer-ui/README.md#one-message-with-a-block), its legacy `threadplane-ui-v1` spelling, an unknown `answer-ui-v2` fence and the [slider](slider.md). It exercises the current compiler and renderer. The incompatible worker is a synthetic fixture that starts and returns an unknown frame. The recording tests old message compatibility. This check does not install a previous application build.
+
+1. Run a saved block, edit it and start a second answer. Disable Answer UI in the mounted chat. Both workers must close. The original Markdown must remain intact through late text and a fresh session with execution disabled. Check that the new session requests no worker or Wasm payload.
+2. Reopen the saved messages with the incompatible worker. Press **Run**. Expect a local failure, no active controls and intact prose. Restore matching assets in a fresh page. Saved v1 blocks require **Run** and start with authored values. Unknown versions remain code. A new streamed reply runs and asks for **Run** after another reopen.
+3. Separately disable control sharing on existing clients and omit `answerUiControls` on new sessions. Keep stripping the envelope at ingress for cached clients. Disable redemption on workers, drain or revoke outstanding tickets and check that native and AG-UI text sends continue. The focused tests use fake HTTP and the local TypeScript receiver.
+
+For a deployment rehearsal, follow [Roll back an integration](../../libs/answer-ui/REFERENCE.md#roll-back-an-integration) with the actual last tested application, lockfile and versioned assets. Stop server instructions and pending work separately. Verify open tabs, fresh sessions, caches and worker policy on the deployed origin. Check upstream logs, traces and saved history with synthetic data before restoring sharing on a verified receiver. Leave it off on unverified routes.
+
 ## Replay one conversation
 
 Run from the workspace root. Each browser run uses an isolated context for each conversation.

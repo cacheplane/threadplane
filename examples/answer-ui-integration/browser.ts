@@ -9,13 +9,20 @@ import type { Journey } from './browser-client';
 
 // Resolve every public entry through its built package. Angular partial
 // declarations use the compiler imported by the test-only Angular bootstrap.
-async function buildClients() {
+export async function bundleClients(
+  entry: 'browser-client.ts' | 'rollback-client.tsx'
+) {
   const { default: linker } = await import(
     '@angular/compiler-cli/linker/babel'
   );
   const { transformAsync } = await import('@babel/core');
   const result = await build({
-    entryPoints: ['examples/answer-ui-integration/browser-client.ts'],
+    entryPoints: ['examples/answer-ui-integration/' + entry],
+    // Keep the rollback fixture's worker and engine separately replaceable.
+    ...(entry === 'rollback-client.tsx' && {
+      splitting: true,
+      outdir: 'dist/answer-ui-probe',
+    }),
     bundle: true,
     platform: 'browser',
     format: 'esm',
@@ -64,7 +71,11 @@ async function buildClients() {
       },
     ],
   });
-  return result.outputFiles[0].contents;
+  return result.outputFiles;
+}
+
+async function buildClients() {
+  return (await bundleClients('browser-client.ts'))[0].contents;
 }
 let clients: ReturnType<typeof buildClients> | undefined;
 let browser: ReturnType<typeof chromium.launch> | undefined;

@@ -113,6 +113,55 @@ afterEach(() => {
 });
 
 describe('Answer UI receiver', () => {
+  it.each(['native', 'agui'] as const)(
+    'strips cached %s controls and outstanding tickets during receiver rollback',
+    async (transport) => {
+      const request = transport === 'native' ? native : agui;
+      const setup = { ...options, transport };
+      const { store } = storage();
+      const pending = request();
+      const queued = await queueControls(
+        pending,
+        { ...setup, store },
+        async (ticket) => {
+          assert(ticket);
+          // The worker has already rolled back while ingress is still live.
+          const packet = structuredClone(pending);
+          const redeem = vi.spyOn(store, 'redeem');
+          await dequeueControls(
+            packet,
+            { ...setup, enabled: false, store },
+            (controls) => expect(controls).toBeUndefined()
+          );
+          expect(redeem).not.toHaveBeenCalled();
+          expect(JSON.stringify(packet)).not.toContain(ticket);
+          return packet;
+        }
+      );
+      expect(await store.size()).toBe(0);
+      expect(JSON.stringify(queued)).not.toContain('tp_ref');
+
+      // Never remove the stripping step from an endpoint cached clients use.
+      for (const [enabled, version] of [[false, 1], [true, 2]] as const) {
+        const packet = request();
+        const controls =
+          'input' in packet ? packet[field] : packet.forwardedProps[field];
+        controls.version = version;
+        await receiveControls(packet, { ...setup, enabled }, (accepted) => {
+          expect(accepted).toBeUndefined();
+          if ('input' in packet) {
+            expect(packet).toEqual({ input: native().input });
+          } else {
+            expect(packet).toEqual({
+              ...agui(),
+              forwardedProps: { ordinary: 'keep' },
+            });
+          }
+        });
+      }
+    }
+  );
+
   it('copies only the matching human message at the provider boundary and closes the scope', async () => {
     const packet = agui();
     const data = packet.forwardedProps[field];

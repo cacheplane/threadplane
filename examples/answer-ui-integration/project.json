@@ -3,6 +3,19 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "targets": {
+    "rollback": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        {
+          "target": "build",
+          "projects": ["angular", "react", "core", "content", "a2ui", "telemetry", "answer-ui"]
+        }
+      ],
+      "cache": false,
+      "options": {
+        "command": "node --import tsx examples/answer-ui-integration/rollback.ts"
+      }
+    },
     "verify-providers": {
       "executor": "nx:run-commands",
       "cache": false,
