@@ -274,6 +274,55 @@ describe('release installation instructions', () => {
     expect(await readFile(path, 'utf8')).toBe(command.replace('-rc.6', ''));
   });
 
+  it('syncs secondary entry point guides and verifies their actual packed contents', async () => {
+    const workspaceRoot = await createWorkspace({
+      angular: version,
+      telemetry: version,
+    });
+    const root = join(workspaceRoot, 'libs/angular');
+    const guide = join(root, 'chat/README.md');
+    const manifest = {
+      name: '@threadplane/angular',
+      version,
+      files: ['chat/package.json', 'chat/README.md'],
+      peerDependencies: { '@threadplane/telemetry': '^' + version },
+    };
+    await writeJson(join(root, 'package.json'), manifest);
+    await mkdir(join(root, 'chat'));
+    const text = (v) =>
+      `npm install --save-exact @threadplane/angular@${v}\n@threadplane/telemetry    ^${v}\n`;
+    await writeFile(guide, text(old));
+    await expect(verifyReleaseVersions({ workspaceRoot })).rejects.toThrow(
+      /chat\/README.md/
+    );
+    await verifyReleaseVersions({ workspaceRoot, syncReadmes: true });
+    expect(await readFile(guide, 'utf8')).toBe(text(version));
+    await cp(join(workspaceRoot, 'libs'), join(workspaceRoot, 'dist/libs'), {
+      recursive: true,
+    });
+    const packed = () => verifyReleaseVersions({ workspaceRoot, packed: true });
+    await packed();
+    const built = join(workspaceRoot, 'dist/libs/angular/chat/README.md');
+    await writeFile(built, text(old));
+    await expect(packed()).rejects.toThrow(/chat\/README.md/);
+    await rm(built);
+    await expect(packed()).rejects.toThrow(/chat\/README.md/);
+  });
+
+  it('checks copies of guides emitted by a builder', async () => {
+    const workspaceRoot = await createWorkspace({ telemetry: version });
+    const dist = join(workspaceRoot, 'dist/libs/telemetry');
+    await cp(join(workspaceRoot, 'libs/telemetry'), dist, { recursive: true });
+    await mkdir(join(dist, 'browser'));
+    await writeFile(
+      join(dist, 'browser/README.md'),
+      `npm install @threadplane/telemetry@${old}`
+    );
+    await expect(
+      verifyReleaseVersions({ workspaceRoot, packed: true })
+    ).rejects.toThrow(/browser\/README.md/);
+  });
+
   it('checks the README and manifest in the actual npm tarball after the build', async () => {
     const workspaceRoot = await createWorkspace({ react: version });
     const dist = join(workspaceRoot, 'dist/libs/react');

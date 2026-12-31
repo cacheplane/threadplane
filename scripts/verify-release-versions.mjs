@@ -8,6 +8,7 @@ import { isEntryPoint } from './entry-point.mjs';
 const SKIPPED_DIRECTORIES = new Set([
   '.git',
   '.nx',
+  '.worktrees',
   'coverage',
   'dist',
   'node_modules',
@@ -84,33 +85,42 @@ export function distTagForVersion(version) {
   return version.includes('-') ? 'next' : 'latest';
 }
 
-// Only rewrite package install commands. The website and the repository README
+// Only rewrite shipped install commands and peer rows. The website and the repository README
 // stay on the last version verified against the registry.
-function packageReadme(text, pkg, names, sync) {
+function packageReadme(text, file, pkg, names, sync) {
+  const source = `${pkg.packageName} ${file}`;
+  function pin(actual, expected) {
+    if (!sync && actual !== expected) {
+      throw new Error(
+        `${source}: found ${actual}, expected ${expected}. Run node scripts/verify-release-versions.mjs --sync-readmes before building.`
+      );
+    }
+    return expected;
+  }
+
   let installsSelf = false;
   const result = text.replace(
     /^[ \t]*npm[ \t]+(?:install|i)\b(?:\\\r?\n|[^\r\n])*/gm,
     (command) =>
       command.replace(/(@threadplane\/[\w-]+)(?:@[^\s]+)?/g, (spec, name) => {
         if (!names.has(name))
-          throw new Error(
-            `${pkg.packageName} README.md: unknown package ${name}`
-          );
+          throw new Error(`${source}: unknown package ${name}`);
         if (name === pkg.packageName) installsSelf = true;
-        const expected = `${name}@${pkg.version}`;
-        if (!sync && spec !== expected) {
-          throw new Error(
-            `${pkg.packageName} README.md: found ${spec}, expected ${expected}. Run node scripts/verify-release-versions.mjs --sync-readmes before building.`
-          );
-        }
-        return expected;
+        return pin(spec, `${name}@${pkg.version}`);
       })
   );
-  if (!installsSelf)
+  if (file === 'README.md' && !installsSelf)
     throw new Error(
-      `${pkg.packageName} README.md needs an install command for ${pkg.packageName}.`
+      `${source} needs an install command for ${pkg.packageName}.`
     );
-  return result;
+  return result.replace(
+    /^(@threadplane\/[\w-]+)([ \t]+)[~^]?\d+\.\d+\.\d+\S*/gm,
+    (row, name, space) => {
+      const peer = pkg.packageJson.peerDependencies?.[name];
+      if (!peer) throw new Error(`${source}: undeclared peer ${name}`);
+      return pin(row, name + space + peer);
+    }
+  );
 }
 
 function checkInternalVersions(manifest, names, source, original = manifest) {
@@ -142,7 +152,7 @@ function checkInternalVersions(manifest, names, source, original = manifest) {
   }
 }
 
-async function checkTarball(workspaceRoot, pkg, readme, names) {
+async function checkTarball(workspaceRoot, pkg, readmes, names) {
   const root = join(
     workspaceRoot,
     'dist',
@@ -176,10 +186,18 @@ async function checkTarball(workspaceRoot, pkg, readme, names) {
       );
     }
     checkInternalVersions(manifest, names, pack.filename, pkg.packageJson);
-    if (read('README.md') !== readme) {
-      throw new Error(
-        `${pack.filename}: packed README.md differs from the verified source. Rebuild ${pkg.projectName}.`
-      );
+    const files = new Set(pack.files.map(({ path }) => path));
+    for (const [file, text] of readmes) {
+      if (!files.has(file) || read(file) !== text) {
+        throw new Error(
+          `${pack.filename}: packed ${file} missing or different from the verified source. Rebuild ${pkg.projectName}.`
+        );
+      }
+    }
+    // A builder can emit additional copies, such as telemetry/browser/README.md.
+    for (const file of files) {
+      if (/\/README\.md$/i.test(file) && !readmes.has(file))
+        packageReadme(read(file), file, pkg, names, false);
     }
   } finally {
     await rm(temporary, { recursive: true, force: true });
@@ -329,11 +347,18 @@ export async function verifyReleaseVersions({
   const updates = new Map();
   for (const pkg of packages) {
     checkInternalVersions(pkg.packageJson, names, pkg.packageJsonPath);
-    const path = join(dirname(pkg.packageJsonPath), 'README.md');
-    const readme = await readFile(path, 'utf8');
-    const updated = packageReadme(readme, pkg, names, syncReadmes);
-    if (updated !== readme) updates.set(path, updated);
-    if (packed) await checkTarball(workspaceRoot, pkg, readme, names);
+    const readmes = new Map();
+    const guides = (pkg.packageJson.files ?? []).filter((file) =>
+      /^[\w/-]+\/README\.md$/i.test(file)
+    );
+    for (const file of ['README.md', ...guides]) {
+      const path = join(dirname(pkg.packageJsonPath), file);
+      const readme = await readFile(path, 'utf8');
+      const updated = packageReadme(readme, file, pkg, names, syncReadmes);
+      if (updated !== readme) updates.set(path, updated);
+      readmes.set(file, readme);
+    }
+    if (packed) await checkTarball(workspaceRoot, pkg, readmes, names);
   }
   // Validate the entire group before changing any files.
   for (const [path, text] of updates) await writeFile(path, text);

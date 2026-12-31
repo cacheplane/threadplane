@@ -76,6 +76,7 @@
   },
   "files": [
     "chat/package.json",
+    "chat/README.md",
     "markdown/package.json",
     "testing/package.json",
     "fesm2022/*.mjs",
@@ -99,6 +100,7 @@
     "chat/select/package.json",
     "chat/testing/package.json",
     "render/package.json",
+    "render/README.md",
     "chat/styles.css",
     "chat/themes/*.css",
     ".install-collector/**",
