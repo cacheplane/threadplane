@@ -1,3 +1,19 @@
+## 0.5.0-rc.9 (2026-12-31)
+
+Answer UI remains experimental. Keep the Threadplane SDK packages in your app on the same candidate. The optional TypeScript and Python middleware use their own release versions.
+
+### What changed
+
+- In Angular and React, wrap an Answer UI example in a longer Markdown fence to show its source. It stays inert during streaming, interruption and correction. Copy preserves it. If HTML or display math hides a delimiter, later ambiguous blocks remain ordinary Markdown.
+- Removing drawings, charts and choices now cancels pending animation and layout work. The offline playback examples preserve focus after a worker failure, avoid repeating unchanged status text and provide larger touch targets.
+- Packed Angular entry-point guides now use the same SDK version as the package. The release check inspects every shipped README.
+
+### Before upgrading
+
+- Follow the [Angular](https://threadplane.ai/docs/angular/chat/migrations/upgrading) or [React](https://threadplane.ai/docs/react/chat/migrations/upgrading) migration guide. When upgrading from 0.4.0, account for A2UI 1.0, JSON Render 0.24 and custom message rows. Keep your previous app, server configuration and lockfile available for rollback.
+- Leave control sharing off until the receiver is verified. Test an old conversation with execution disabled and again with the matching worker assets.
+- For long threads, review the [worker policy](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.9/libs/answer-ui/REFERENCE.md#choose-a-worker-policy). Managed mode draws every mounted block before suspending offscreen workers. Choose `visible` if offscreen blocks should wait until they enter view.
+
 ## 0.5.0-rc.8 (2026-12-31)
 
 This candidate includes the changes prepared for rc.7. If you use the published rc.6 packages, read both sets of upgrade notes. Keep the nine SDK packages you use on the same candidate. Answer UI remains experimental.
