@@ -88,6 +88,7 @@ function choice(value: Data, allowed: readonly string[]) {
       value.every((v) => typeof v === 'string' && allowed.includes(v))
   );
 }
+// #region booking-model
 export function assertBookingModel(
   model: unknown
 ): asserts model is Readonly<Record<string, Data>> {
@@ -102,6 +103,7 @@ export function assertBookingModel(
       (model.passengers as number) > 0
   );
 }
+// #endregion
 function contextValue(
   value: Data,
   key: string,

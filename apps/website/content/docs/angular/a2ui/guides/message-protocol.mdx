@@ -1,36 +1,128 @@
 ---
-description: "Create a surface, update its components and data, and migrate producers to the 1.0 wire format."
+title: Message protocol
+description: Stream A2UI 1.0 messages to an Angular slider, replace its layout and read the action it sends. Migrate producers from 0.9.
 ---
 
 # A2UI 1.0 messages
 
-Each JSON object contains `version: "1.0"` and exactly one operation. In chat, the marker `---a2ui_JSON---` starts the interactive section. A direct JSONL stream starts with the first frame. Keep each frame on one line.
+An agent sends one operation per frame. A `surfaceId` ties the frames together. You can change the layout without losing a value the user just entered.
 
-## Create and update a trip
+Move **Workers** to **5**. Select **Button** to add **Apply**. Press it, then select **Update** and press **Apply** again. Watch the value sent with `resize`.
 
-```jsonl
-{"version":"1.0","createSurface":{"surfaceId":"trip","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json","dataModel":{"city":"Lyon"}}}
-{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Text","text":{"@path":"/city"}}]}}
-{"version":"1.0","updateDataModel":{"surfaceId":"trip","path":"/city","value":"Paris"}}
+<ChatGuideDemo>
+
+<div data-view="create">
+
+```json {6,8-10} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "pool",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": { "size": 3 },
+    "components": [
+      { "id": "root", "component": "Slider",
+        "label": "Workers", "min": 1, "max": 9,
+        "steps": 8, "value": { "@path": "/size" } }
+    ]
+  }
+}
 ```
 
-The Text component updates from Lyon to Paris. The ID `root` selects the entry point. A child ID can reference a component that arrives in a later frame. To send the entire surface at once, put `components` and `dataModel` inside `createSurface`. Replace descriptors by ID with `updateComponents`. Delete with `{"version":"1.0","deleteSurface":{"surfaceId":"trip"}}`. Deleting a surface invalidates its bindings and pending calls.
+The first component has the ID `root`. The slider reads and writes `/size` on the `pool` surface.
 
-## Send an action
+</div>
 
-Append this frame to the trip stream. It replaces the root with a Column containing the city and a **Save trip** button.
+<div data-view="button">
 
-```jsonl
-{"version":"1.0","updateComponents":{"surfaceId":"trip","components":[{"id":"root","component":"Column","children":["city","save"]},{"id":"city","component":"Text","text":{"@path":"/city"}},{"id":"save","component":"Button","child":"saveLabel","action":{"event":{"name":"saveTrip","userMessage":"Save trip","context":{"city":{"@path":"/city"}}}}},{"id":"saveLabel","component":"Text","text":"Save trip"}]}}
+```json {6-7,10,13-15} title="updateComponents.json"
+{
+  "version": "1.0",
+  "updateComponents": {
+    "surfaceId": "pool",
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": ["count", "apply"] },
+      { "id": "count", "component": "Slider",
+        "label": "Workers", "min": 1, "max": 9,
+        "steps": 8, "value": { "@path": "/size" } },
+      { "id": "apply", "component": "Button",
+        "child": "label", "variant": "primary",
+        "action": { "event": {
+          "name": "resize",
+          "context": { "size": { "@path": "/size" } }
+        } } },
+      { "id": "label", "component": "Text",
+        "text": "Apply" }
+    ]
+  }
+}
 ```
 
-The runtime reads the current city when the user presses the button. The outbound action includes the surface ID, source component ID, timestamp, name and resolved context. Route it to the creating agent and validate the selection again on the server.
+The new `root` replaces the slider with a column. Its child `count` reads the same `/size`, so your edit survives the layout change.
+
+</div>
+
+<div data-view="update">
+
+```json {4-6} title="updateDataModel.json"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "pool",
+    "path": "/size",
+    "value": 6
+  }
+}
+```
+
+The agent writes `6` to `/size`. The next press sends `{ "size": 6 }`. The update itself sends no action.
+
+</div>
+
+</ChatGuideDemo>
+
+## Send the frames in order
+
+For a standalone [Angular surface](/docs/angular/a2ui/getting-started/quickstart), pass each object to `runtime.apply`. A JSONL endpoint sends the same objects as one line each. In Threadplane chat, start the assistant reply with `---a2ui_JSON---` on its own line.
+
+```ts {4-6} title="reply.ts"
+import type { Inbound } from '@threadplane/a2ui';
+
+export function chatReply(frames: Inbound[]) {
+  return [
+    '---a2ui_JSON---',
+    ...frames.map(frame => JSON.stringify(frame)),
+  ].join('\n');
+}
+```
+
+Send **Create**, **Button** and **Update** in that order. Each frame is complete JSON, even when the network splits it across chunks. A child ID can point to a component that arrives later. If the stream ends first, the [message inspector](/docs/angular/a2ui/reference/parser-resolver-guards) reports the missing child.
+
+| What changed? | Operation | What to include |
+| --- | --- | --- |
+| A new view | `createSurface` | A unique ID, the catalog and any initial components or data |
+| A component | `updateComponents` | The complete descriptor for each new or changed ID |
+| A value | `updateDataModel` | The path and its next value |
+| The task ended | `deleteSurface` | The surface ID |
+
+## Handle the action
+
+When you press **Apply**, the runtime reads `/size` and builds an [outbound frame](/docs/angular/a2ui/reference/schema). The preview displays the name and context locally. In an app, route the full frame to the agent that created `pool`. Check the user’s permission and the requested worker count before changing capacity.
+
+With `[a2ui]="renderer"`, Angular chat submits actions to the agent by default. See the [chat setup](/docs/angular/a2ui/getting-started/introduction#connect-the-renderer-to-chat). For updates across replies, keep a [surface store](/docs/angular/chat/a2ui/surface-store) for the session.
+
+Once the user is done, remove the surface. Its bindings and pending function calls expire.
+
+```json title="Close the worker pool"
+{ "version": "1.0", "deleteSurface": { "surfaceId": "pool" } }
+```
 
 ## Upgrade Angular from A2UI 0.9 or 0.9.1
 
 Maintaining an older app? Look up the [Threadplane 0.4.0 A2UI APIs](/docs/shared/a2ui/reference/sdk-0-4-0) before updating its bindings and session options.
 
-This is a breaking change. Upgrade `@threadplane/angular`, `@threadplane/a2ui`, any direct `@threadplane/content` dependency and the session adapter together. The runtime rejects legacy and unversioned frames. Changing the version string alone leaves old bindings unresolved.
+[Install matching versions](/docs/angular/a2ui/getting-started/quickstart#install-the-packages) of `@threadplane/angular`, `@threadplane/a2ui`, any direct `@threadplane/content` dependency and the session adapter. The runtime rejects legacy and unversioned frames. Changing the version string alone leaves old bindings unresolved.
 
 ### Update session capabilities
 
@@ -53,7 +145,7 @@ Send plain text when the client does not advertise the required catalog. [Founda
 In chat, bind `a2uiRenderer()` to `[a2ui]`. Keep `[views]` for json-render. For a standalone form, import `A2uiSurfaceComponent` from `@threadplane/angular/a2ui` and bind the live runtime.
 
 ```html
-<a2ui-surface [runtime]="runtime" surfaceId="trip" />
+<a2ui-surface [runtime]="runtime" surfaceId="pool" />
 ```
 
 A detached snapshot is read-only. For edits, create one [runtime](/docs/angular/a2ui/getting-started/quickstart) per session with `createA2uiRuntime({ send })` from `@threadplane/a2ui`. Apply frames in order with `runtime.apply(frame)`, route actions through `send` and call `runtime.dispose()` when the session ends.
@@ -72,6 +164,15 @@ A detached snapshot is read-only. For edits, create one [runtime](/docs/angular/
 ### Check the rollout
 
 1. Run `inspectA2ui(frame)` from `@threadplane/a2ui` on saved examples. It reports issues without modifying the input. Regenerate interactive messages from the original data or keep a text summary.
-2. Replay the trip example in a fresh runtime. Confirm the city changes to Paris and the button sends `action.context.city` equal to `Paris`.
+2. Replay the three frames above. Press **Apply** and check that `action.context.size` is `6`.
 3. Open an old chat message in the built-in renderer. Expect an unavailable notice and no action. Confirm a new Basic form still works with Foundation disabled.
 4. Run a few real prompts against the upgraded agent and count the fields it publishes. [Live Evaluation](/docs/angular/langgraph/guides/live-evaluation) has a test that you can copy.
+
+<CardGroup cols={2}>
+  <Card title="Data model" href="/docs/angular/a2ui/guides/data-model">
+    Edit one row and keep the other row intact.
+  </Card>
+  <Card title="Adapters and validation" href="/docs/angular/a2ui/guides/adapters-and-validation">
+    Connect a form to a JSONL stream.
+  </Card>
+</CardGroup>

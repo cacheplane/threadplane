@@ -8,6 +8,7 @@ import { flightSession, type InspectAction } from './guide-flight-data';
 const AngularFlight = lazy(() => import('./guide-flight-angular'));
 const Catalog = lazy(() => import('./guide-flight-catalog'));
 const Surface = lazy(() => import('./guide-flight-surface'));
+const Starter = lazy(() => import('./guide-a2ui'));
 
 function ReactFlight({ inspect }: { inspect: InspectAction }) {
   const [fake] = useState(() => createFakeAgentSession(flightSession));
@@ -34,7 +35,9 @@ export default function FlightGuide(props: {
 }) {
   const [frame, inspect] = useState<A2uiActionMessage>();
   if (props.guide === 'catalog') return <Catalog {...props} />;
-  if (props.guide !== 'overview') return <Surface {...props} />;
+  if (props.guide === 'surface-component' || props.guide === 'surface-store')
+    return <Surface {...props} />;
+  if (props.guide !== 'overview') return <Starter {...props} />;
 
   const Flight = props.framework === 'angular' ? AngularFlight : ReactFlight;
   return (

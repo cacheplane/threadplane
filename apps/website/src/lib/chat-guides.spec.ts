@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
+import { inspectA2uiMessage } from '@threadplane/a2ui';
+import { examples } from '../../chat-gallery/guide-a2ui-data';
 import { incident, review } from '../../public/quickstart/render/cards';
 import { quieter, spec, surface } from '../../public/quickstart/render/volume';
 import { getChatGuide } from './chat-guides';
@@ -11,7 +13,8 @@ const guides = getNarrativeDocuments().filter(
   ({ id }) =>
     (/^chat\/(guides|concepts|components|a2ui|migrations)\//.test(id) &&
       id !== 'chat/guides/layout-modes') ||
-    (id.startsWith('render/') && id !== 'render/guides/answer-ui')
+    (id.startsWith('render/') && id !== 'render/guides/answer-ui') ||
+    (id.startsWith('a2ui/') && id !== 'a2ui/reference/sdk-0-4-0')
 );
 
 it.each(['angular', 'react'] as const)(
@@ -95,6 +98,19 @@ it.each(['angular', 'react'])(
   }
 );
 
+it.each(Object.entries(examples))(
+  'renders each step of the A2UI %s example with the expected diagnostics',
+  (slug, { steps }) => {
+    const frames = Object.values(steps);
+    for (let i = 0; i < frames.length; i++) {
+      const findings = inspectA2uiMessage(frames.slice(0, i + 1));
+      expect(findings.map(({ code }) => code)).toEqual(
+        slug === 'parser-resolver-guards' && i === 0 ? ['UNDEFINED_CHILD'] : []
+      );
+    }
+  }
+);
+
 it.each(guides)(
   'pairs each $href example with its source and Run mode',
   async (doc) => {
@@ -112,6 +128,18 @@ it.each(guides)(
     );
     for (const [, , body] of views) {
       expect(body).toMatch(/^(?:`{3}|~{3})\w+.*title="/m);
+    }
+    if (
+      guide?.group === 'a2ui' &&
+      guide.section &&
+      guide.slug !== 'quickstart'
+    ) {
+      const { steps } = examples[guide.slug];
+      expect(views.map(([, id]) => id)).toEqual(Object.keys(steps));
+      for (const [, id, body] of views) {
+        const json = body.match(/```json .*\n([\s\S]*?)\n```/)?.[1];
+        expect(JSON.parse(json ?? 'null')).toEqual(steps[id]);
+      }
     }
     const page = await getWebsiteWorkspacePage({
       docsPath: doc.href,

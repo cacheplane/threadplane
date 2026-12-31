@@ -1,42 +1,151 @@
 ---
-description: "Look up the 1.0 message types, component directives and outbound action fields."
+title: Schema
+description: Trace an Angular checkbox from its A2UI 1.0 descriptor to the outbound action. Look up message types and directives.
 ---
 
 # A2UI 1.0 schema
 
-Import the public types from `@threadplane/a2ui`. The wire constant `A2UI_WIRE_VERSION` is `"1.0"`. Use `A2UI_MIME_TYPE` for `application/a2ui+json` and `basicCatalogId` for the canonical Basic catalog URL.
+A button describes an event. The runtime turns it into an action when you press it. The values in `event.context` determine what reaches the agent.
+
+Check **Weekly digest** and press **Save**. The model says `true`, but the action sends `false`. Select **Binding** and save again.
+
+<ChatGuideDemo>
+
+<div data-view="literal">
+
+```json {12,17-18} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "email",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": { "weekly": false },
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": ["digest", "save"] },
+      { "id": "digest", "component": "CheckBox",
+        "label": "Weekly digest",
+        "value": { "@path": "/weekly" } },
+      { "id": "save", "component": "Button",
+        "child": "label", "variant": "primary",
+        "action": { "event": {
+          "name": "subscribe",
+          "context": { "weekly": false }
+        } } },
+      { "id": "label", "component": "Text",
+        "text": "Save" }
+    ]
+  }
+}
+```
+
+The checkbox writes to `/weekly`. The button always sends the literal `false`, even when the box is checked.
+
+</div>
+
+<div data-view="binding">
+
+```json {9-10} title="updateComponents.json"
+{
+  "version": "1.0",
+  "updateComponents": {
+    "surfaceId": "email",
+    "components": [
+      { "id": "save", "component": "Button",
+        "child": "label", "variant": "primary",
+        "action": { "event": {
+          "name": "subscribe",
+          "context": { "weekly": { "@path": "/weekly" } }
+        } } }
+    ]
+  }
+}
+```
+
+The new button descriptor reads `/weekly` on each press. The last action stays visible while you edit the checkbox.
+
+</div>
+
+</ChatGuideDemo>
+
+## Read an outbound action
+
+Here is the full frame for a checked box with **Binding** selected. The preview displays `name` and `context`. The runtime adds the source, surface and time of the press.
+
+```json {4-8} title="Action sent to the agent"
+{
+  "version": "1.0",
+  "action": {
+    "name": "subscribe",
+    "surfaceId": "email",
+    "sourceComponentId": "save",
+    "timestamp": "2027-01-08T15:30:00.000Z",
+    "context": { "weekly": true }
+  }
+}
+```
+
+Use `surfaceId` to find the form and `sourceComponentId` to identify the button. Validate the action and its context on the server. A later edit does not change a sent action.
+
+```ts {4-7} title="subscription.ts"
+import type { Outbound } from '@threadplane/a2ui';
+
+export function readWeekly(frame: Outbound): boolean | undefined {
+  if (!('action' in frame)) return;
+  const { surfaceId, name, context } = frame.action;
+  if (surfaceId !== 'email' || name !== 'subscribe') return;
+  return typeof context.weekly === 'boolean' ? context.weekly : undefined;
+}
+```
+
+`false` means the user opted out. Check for `undefined` before using the result.
 
 ## Messages
 
-| Type | Contents |
-| --- | --- |
-| `Inbound` or `A2uiMessage` | Version and one of the six operations below |
-| `Outbound` | Version and one action, error, agent function call or renderer function response |
-| `A2uiActionMessage` | An action with name, context, timestamp, source component ID and surface ID |
-| `A2uiErrorMessage` | A code and message, optionally identifying the surface, path or function call |
-| `TransportMetadata` | Optional `a2uiRendererDataModel` for explicitly shared models |
-| `Capabilities` | The supported catalog IDs keyed by wire version |
+Import the wire types from `@threadplane/a2ui`. Each frame contains `version: "1.0"` and one operation. The package exports `A2UI_WIRE_VERSION`, `A2UI_MIME_TYPE` (`application/a2ui+json`) and `basicCatalogId`.
 
-| Inbound operation | Purpose |
+| Type | What it carries |
 | --- | --- |
-| `createSurface` | Start a surface with a unique ID, optional default catalog, initial components and data |
-| `updateComponents` | Add or replace flat component descriptors by ID |
-| `updateDataModel` | Replace or delete a value at a path |
-| `deleteSurface` | End the surface and its pending work |
-| `callRendererFunction` | Request an explicitly permitted renderer function |
-| `agentFunctionResponse` | Resolve a pending function call with a value or error |
+| `Inbound` or `A2uiMessage` | An operation from the agent to the renderer |
+| `Outbound` | An action, error, `callAgentFunction` or `rendererFunctionResponse` |
+| `A2uiActionMessage` | The action frame above. Optional action fields include `userMessage`, `catalogId` and `metadata`. |
+| `A2uiErrorMessage` | An error code and message, optionally a surface ID, path or function call ID |
+| `TransportMetadata` | `a2uiRendererDataModel` when the host and surface opt into [model sharing](/docs/angular/a2ui/guides/data-model#what-reaches-the-agent) |
+| `Capabilities` | `supportedCatalogIds` for each advertised wire version |
+
+### Inbound operations
+
+| Operation | Required fields inside the operation |
+| --- | --- |
+| `createSurface` | `surfaceId`. Include `catalogId`, `components` and `dataModel` to render immediately. |
+| `updateComponents` | `surfaceId` and `components`. Supply the full descriptor for each changed ID. |
+| `updateDataModel` | `surfaceId` and `value`. Omit `path` to target the root. |
+| `deleteSurface` | `surfaceId`. Also cancels pending work for that surface. |
+| `callRendererFunction` | `functionCallId` and `callFunction` with a catalog ID and function name. Only registered, permitted calls can run. |
+| `agentFunctionResponse` | `functionCallId` and either `value` or `error` |
+
+A function call needs a live return channel. Threadplane chat ignores function calls and responses in assistant message text.
 
 ## Components
 
-Every descriptor has an `id` and a `component`. The root is named `root`. Use `A2uiCatalogComponent` for the Basic discriminated union. The generic `A2uiComponent` also accepts extension-specific JSON. Runtime schema validation still applies.
+Every descriptor has an `id` and a `component`. Rendering starts at `root`. Use `A2uiCatalogComponent` for Basic controls and `A2uiComponent` for extension descriptors. Both go through runtime validation.
 
-| Directive | Meaning |
+| Directive | Purpose |
 | --- | --- |
 | `@catalogId` | Override the default catalog on this component |
-| `@path` | Bind to data in a dynamic property |
-| `@call` | Resolve a catalog function with optional `args` |
+| `@path` | Bind a dynamic property to a model value |
+| `@call` | Evaluate a catalog function with optional `args` |
 | `@checks` | Evaluate validation rules on this component |
-| `@accessibility` | Supply an accessible name, description, hidden state or live region |
-| `@metadata` | Carry component extension data |
+| `@accessibility` | Set an accessible name, description, hidden state or live region |
+| `@metadata` | Attach extension data to a component |
 
-Use `A2uiNode` for resolved view state. Its instance key, named slots and writable bindings belong to a single runtime generation. Discard old handles after deletion.
+When implementing a [custom Angular view](/docs/angular/chat/a2ui/catalog), read the resolved `A2uiNode`. Its instance key, slots and bindings belong to one surface generation. Discard them when the surface is deleted.
+
+<CardGroup cols={2}>
+  <Card title="Basic components" href="/docs/galleries/a2ui">
+    Inspect each control and its JSON.
+  </Card>
+  <Card title="Inspect a message" href="/docs/angular/a2ui/reference/parser-resolver-guards">
+    Find a missing child in a valid frame.
+  </Card>
+</CardGroup>

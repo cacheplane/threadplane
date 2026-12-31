@@ -45,7 +45,10 @@
     color: #12604a;
   }
 }
-[data-quickstart='chat'][data-docs-section='a2ui']
+[data-quickstart='chat']:is(
+    [data-docs-section='a2ui'],
+    :has(.chat-guide-demo[data-group='a2ui'][data-guide='introduction'])
+  )
   .tp-diagram-figure
   > div
   .tp-diagram-svg {
@@ -54,6 +57,21 @@
 }
 .chat-overview.chat-guide-demo .qs-preview {
   flex-basis: 424px;
+}
+.docs-prose
+  .chat-guide-demo[data-group='a2ui']:is(
+    [data-guide='introduction'],
+    [data-guide='message-protocol'],
+    [data-guide='schema'],
+    [data-guide='parser-resolver-guards']
+  )
+  .qs-preview {
+  flex-basis: 344px;
+}
+.docs-prose
+  .chat-guide-demo[data-group='a2ui'][data-guide='quickstart']
+  .qs-preview {
+  flex-basis: 460px;
 }
 .chat-guide-demo[data-guide='upgrading'] .qs-preview {
   flex-basis: 548px;

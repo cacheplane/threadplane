@@ -1,56 +1,140 @@
 ---
-description: "Follow a flight search from AG-UI to a native Angular form using the A2UI 1.0 Basic catalog."
+title: Introduction
+description: Render Google A2UI messages in Angular. Update a pair of checkboxes, inspect the data model and follow a flight search through AG-UI.
 ---
 
-# A2UI for Angular
+# What is A2UI?
 
-The flight demo lets you edit the route, date and passenger count before asking the agent to search. Choose a flight in the results to send its identifier back to the agent. The agent owns the booking state. The native Angular controls use the Threadplane theme.
+Google A2UI is a protocol for describing a UI in JSON. The agent chooses components from a catalog. Threadplane renders them as native Angular controls.
 
-Try the native controls in the [component gallery](/docs/galleries/a2ui).
+Clear **Build failed**, then select **Update**. **Build passed** turns on. Your edit to **Build failed** stays put.
 
-## Connect the renderer
+<ChatGuideDemo>
 
-Starting with `0.5.0-rc.1`, import both functions from `@threadplane/angular/chat/a2ui` to load the renderer on the first interactive message. For server rendering or `0.5.0-rc.0`, use the eager import from `@threadplane/angular/a2ui`.
+<div data-view="create">
 
-```ts
-import { a2uiRenderer, a2uiRendererCapabilities } from '@threadplane/angular/chat/a2ui';
-
-const renderer = a2uiRenderer();
-const capabilities = a2uiRendererCapabilities();
+```json {6,12,15} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "alerts",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": { "failed": true, "passed": false },
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": ["fail", "pass"] },
+      { "id": "fail", "component": "CheckBox",
+        "label": "Build failed",
+        "value": { "@path": "/failed" } },
+      { "id": "pass", "component": "CheckBox",
+        "label": "Build passed",
+        "value": { "@path": "/passed" } }
+    ]
+  }
+}
 ```
 
-Pass `capabilities` as `a2uiRendererCapabilities` in the AG-UI session options. Expose the renderer on your component and bind `<chat [agent]="agent" [a2ui]="renderer" />`. Without a renderer, chat displays the source as text. The default advertises only Basic. See [catalogs](/docs/angular/chat/a2ui/catalog) for experimental Foundation.
+The two checkboxes share a data model. Each `@path` identifies the value that checkbox reads and writes.
 
-Chat keeps the latest message while the renderer downloads. Ordinary text replies never start the download. To keep Basic out of the initial bundle, let the renderer supply the catalog. Importing `a2uiBasicCatalog()` or a standalone surface in your startup code can pull those dependencies back in.
+</div>
 
-## Streaming and actions
+<div data-view="update">
 
-The classifier recognizes `---a2ui_JSON---` at the start of a message. Each complete JSON line carries a 1.0 operation. The renderer creates a store for that message, applies new lines as they arrive and reads the last line when streaming ends. A replacement source starts over. Malformed or unsupported input disables the message.
+```json {4-6} title="updateDataModel.json"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "alerts",
+    "path": "/passed",
+    "value": true
+  }
+}
+```
 
-<A2uiMessageFlow />
+The runtime finds `alerts` and writes one value. A second surface with a `/passed` path keeps its own value.
 
-A local edit changes the model. A button event resolves its context at activation and submits a structured action to the agent. Supply a custom `runtime.send` in the renderer options to own delivery. For updates across multiple messages, keep a [session store](/docs/angular/chat/a2ui/surface-store) in your application.
+</div>
 
-## Follow the example
+</ChatGuideDemo>
 
-Start with the component schema and envelope writer. The graph builds the form and routes the selected action. Inspect the application configuration to see how the renderer and agent connect.
+## What is a surface?
 
-<ExampleCode file="graph.py" region="component-schema" title="graph.py — the component schema" />
+A **surface** groups a component tree and its data under one ID. In this example, `alerts` identifies the surface, `fail` identifies a checkbox and `/failed` points to its value.
 
-<ExampleCode file="graph.py" region="surface-spec" title="graph.py — the surface spec" />
+| To change… | Send | What the client does |
+| --- | --- | --- |
+| The initial layout | `createSurface` | Looks up the Basic 1.0 catalog and renders the component with ID `root` |
+| A checkbox label | `updateComponents` | Replaces the descriptor with the same component ID |
+| A checked value | `updateDataModel` | Updates the controls bound to that path |
+| Whether the form exists | `deleteSurface` | Removes the surface and its model |
 
-<ExampleCode file="graph.py" region="envelope-wrapping" title="graph.py — the envelope wrapping" />
+You can also send the components after `createSurface`. The renderer fills in missing children as they arrive. Explore the [Basic controls](/docs/galleries/a2ui) or [replace a view with your own Angular component](/docs/angular/chat/a2ui/catalog).
 
-<ExampleCode file="graph.py" region="build-form-node" title="graph.py — the build_form node" />
+## When does the agent hear about an edit?
 
-<ExampleCode file="graph.py" region="route" title="graph.py — the route node" />
+Toggling a checkbox updates the model locally. To send both choices, add a `Button` with an event. The runtime resolves each path when you press the button.
 
-<ExampleCode file="graph.py" region="graph-wiring" title="graph.py — graph wiring" />
+```json {3,5-6} title="Button action"
+{
+  "event": {
+    "name": "saveAlerts",
+    "context": {
+      "failed": { "@path": "/failed" },
+      "passed": { "@path": "/passed" }
+    }
+  }
+}
+```
 
-<ExampleCode file="server.py" title="server.py" />
+After the edit above, the action context contains `{ "failed": false, "passed": true }`. The [quickstart](/docs/angular/a2ui/getting-started/quickstart) shows how to capture an action in your app.
 
-<ExampleCode file="app.config.ts" title="app.config.ts" />
+## Connect the renderer to chat
 
-<ExampleCode file="a2ui.component.ts" title="a2ui.component.ts" />
+For A2UI 1.0 in Threadplane chat, use the [matching prerelease packages](/docs/angular/a2ui/getting-started/quickstart#install-the-packages). Start the assistant message with `---a2ui_JSON---` on its own line, then send one JSON object per line. Chat reads complete lines as they arrive and processes the final line when the stream ends.
 
-For a smaller example, [build a form locally](/docs/angular/a2ui/getting-started/quickstart). For older producers, follow the [migration guide](/docs/angular/a2ui/guides/message-protocol).
+<A2uiMessageFlow framework="angular" />
+
+Use the [Angular chat quickstart](/docs/angular/chat/getting-started/quickstart) to provide an agent. Pass `a2uiRendererCapabilities()` as the `a2uiRendererCapabilities` option when you create the AG-UI session. This tells the agent which catalogs the client supports.
+
+```ts {3,9,12} title="conversation.component.ts"
+import { Component } from '@angular/core';
+import { injectAgent } from '@threadplane/angular';
+import { a2uiRenderer } from '@threadplane/angular/chat/a2ui';
+import { ChatComponent } from '@threadplane/angular/chat';
+
+@Component({
+  selector: 'app-conversation',
+  imports: [ChatComponent],
+  template: `<chat [agent]="agent" [a2ui]="renderer" />`,
+})
+export class ConversationComponent {
+  readonly renderer = a2uiRenderer();
+  readonly agent = injectAgent();
+}
+```
+
+Import both helpers from `@threadplane/angular/chat/a2ui` to load the renderer on the first A2UI reply. For server rendering, use `@threadplane/angular/a2ui`. By default, chat submits button actions to the agent.
+
+Chat keeps the surfaces for a reply together. If a later message needs to update an earlier form, keep a [surface store](/docs/angular/chat/a2ui/surface-store) for the session.
+
+## Follow a flight search
+
+A2UI describes the form. AG-UI carries messages between this app and a Python agent. The **Run** example uses demonstration flights and makes no reservations.
+
+1. Open **Run** and choose **Book LAX → JFK**. The suggestion sends the request.
+2. Change the route to **SFO** → **SEA**. Enter a departure date, set **Passengers** to **3** and choose **Business**.
+3. Press **Search flights**. The `bookingSubmit` action carries the edited route and passenger count.
+4. Choose **Select** to send `flightSelect` with the flight ID. Then choose **Modify search**. Check that the form still shows three passengers.
+
+In **Code**, open `app.config.ts` to see how the app advertises its catalog. In `graph.py`, the agent sends the surface, its components and its data in separate messages.
+
+<ExampleCode file="graph.py" region="envelope-wrapping" title="graph.py · Write the A2UI messages" />
+
+<CardGroup cols={2}>
+  <Card title="Build a guest form" href="/docs/angular/a2ui/getting-started/quickstart">
+    Validate a field and inspect the action locally.
+  </Card>
+  <Card title="Message protocol" href="/docs/angular/a2ui/guides/message-protocol">
+    Follow a stream of A2UI 1.0 messages.
+  </Card>
+</CardGroup>

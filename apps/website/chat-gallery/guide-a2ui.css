@@ -1,0 +1,95 @@
+tp-quickstart-chat > .a2ui-starter.native {
+  --tp-a2ui-on-surface: #15253e;
+  --tp-a2ui-on-surface-variant: #384d68;
+  --tp-a2ui-primary: #15253e;
+  --tp-a2ui-on-primary: white;
+  --tp-a2ui-primary-hover: #294569;
+  --a2ui-button-radius: 10px;
+  display: grid;
+  align-content: safe center;
+  justify-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: auto;
+  padding: clamp(12px, 4cqi, 24px);
+  box-sizing: border-box;
+  color-scheme: light;
+  font: 500 15px/1.45 var(--tplane-chat-font-family);
+  color: #15253e;
+  background: #f4f7fa;
+}
+.a2ui-starter-card {
+  width: min(100%, 350px);
+  padding: clamp(16px, 5cqi, 24px);
+  box-sizing: border-box;
+  border: 1px solid #d4dde6;
+  background: white;
+  border-radius: 16px;
+  box-shadow: 0 6px 15px -10px #162a4930;
+}
+.a2ui-starter-card > strong {
+  display: block;
+  margin-bottom: 16px;
+  font: 620 clamp(19px, 5.5cqi, 22px) / 1.2 var(--tplane-chat-font-family);
+  letter-spacing: -0.035em;
+}
+.a2ui-starter-card > strong::before {
+  content: '';
+  display: block;
+  width: 36px;
+  height: 4px;
+  margin-bottom: 12px;
+  border-radius: 4px;
+  background: #ffbe27;
+}
+.a2ui-starter-card .a2ui-cb {
+  min-height: 36px;
+  cursor: pointer;
+}
+.a2ui-starter-card button {
+  min-height: 44px;
+  width: 100%;
+}
+.a2ui-starter-card input:is([type='text'], [type='date']) {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  font-size: 16px;
+}
+.a2ui-starter-card output {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  background: #f1f5fa;
+  border-radius: 10px;
+  padding: 12px;
+  color: #374e69;
+  overflow-wrap: anywhere;
+  font: 500 13px/1.45 var(--font-mono, monospace);
+}
+.a2ui-starter-card output span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+}
+.a2ui-starter-card output b {
+  min-width: 0;
+  color: #425977;
+  background: #e0e8f1;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.a2ui-starter-card output [data-on='true'] {
+  color: #11604d;
+  background: #d8f1e8;
+}
+.a2ui-starter-card output[data-warning='true'] {
+  color: #7b430b;
+  background: #fff3d5;
+}
+.a2ui-starter-card output[data-warning='false'] {
+  color: #11604d;
+  background: #e5f6ee;
+}

@@ -1,43 +1,139 @@
 ---
-description: "Bind fields to model paths, repeat components and update data without losing unrelated edits."
+title: Data model
+description: Bind a repeated Angular field to a relative path. Change one row without overwriting edits in the other.
 ---
 
-# Bindings and the data model
+# Bind controls to the data model
 
-A surface has a JSON object at its root. In a TextField, `value: { "@path": "/guest/name" }` reads the current guest and writes edits back to that path. A literal value has no writable binding. A display component can read the same path.
+Change **Ada** to **Jo**. Select **Edit one**. The second reviewer changes to **Lin**, and **Jo** stays put. Now select **Replace all**. Both names change.
 
-## Repeat a component
+<ChatGuideDemo>
 
-```ts
-import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
+<div data-view="list">
 
-const runtime = createA2uiRuntime();
-runtime.apply({
-  version: '1.0',
-  createSurface: {
-    surfaceId: 'trip',
-    catalogId: basicCatalogId,
-    dataModel: { guests: [{ name: 'Ada' }, { name: 'Grace' }] },
-    components: [
-      { id: 'root', component: 'Column', children: { path: '/guests', componentId: 'name' } },
-      { id: 'name', component: 'TextField', label: 'Guest', value: { '@path': 'name' } }
+```json {7,12,15} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "review",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": {
+      "people": [{ "name": "Ada" }, { "name": "Grace" }]
+    },
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": {
+          "path": "/people", "componentId": "person"
+        } },
+      { "id": "person", "component": "TextField",
+        "label": "Reviewer", "value": { "@path": "name" } }
     ]
   }
-});
-runtime.apply({
-  version: '1.0',
-  updateDataModel: { surfaceId: 'trip', path: '/guests/1/name', value: 'Lin' }
-});
+}
 ```
 
-The relative binding `name` uses each item’s scope. The second input changes to Lin. An absolute binding such as `/guest/name` always starts at the surface root. A custom renderer should key repeated views by `node.key`, since all instances share the same authored ID.
+The column repeats `person` for each entry in `/people`. Inside each row, `name` is relative to that person.
+
+</div>
+
+<div data-view="edit-one">
+
+```json {5-6} title="updateDataModel.json"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "review",
+    "path": "/people/1/name",
+    "value": "Lin"
+  }
+}
+```
+
+Index `1` is the second person. This update touches one property. It leaves the first row and every other property on the second person alone.
+
+</div>
+
+<div data-view="replace-all">
+
+```json {5-6} title="updateDataModel.json"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "review",
+    "path": "/people",
+    "value": [{ "name": "Kai" }, { "name": "Sam" }]
+  }
+}
+```
+
+Writing to `/people` replaces the array, including unsaved edits in both rows. Select **List** to start again.
+
+</div>
+
+</ChatGuideDemo>
+
+## Which path does a field write?
+
+A surface owns one JSON object. In a repeated component, the runtime resolves a relative `@path` against the current item. A leading slash starts at the surface root.
+
+| `TextField.value` | First row | Second row |
+| --- | --- | --- |
+| `{ "@path": "name" }` | `/people/0/name` | `/people/1/name` |
+| `{ "@path": "/people/0/name" }` | `/people/0/name` | `/people/0/name` |
+| `"Ada"` | Fixed text | Fixed text |
+
+If editing one row changes every row, check the leading slash. Keep `children.path` for the collection and `@path` for the field binding.
+
+## Read the current values
+
+Pass the [runtime](/docs/angular/a2ui/getting-started/quickstart) to the Angular surface. The built-in controls subscribe to changes. To display a count elsewhere in your app, read the model each time the runtime publishes a change.
+
+```ts {7-10,13-14} title="reviewer-count.ts"
+import { DestroyRef, inject, signal } from '@angular/core';
+import type { A2uiRuntime } from '@threadplane/a2ui';
+
+export function reviewerCount(runtime: A2uiRuntime) {
+  const count = signal(0);
+  const refresh = () => {
+    const people = runtime.model('review')?.['people'];
+    count.set(Array.isArray(people) ? people.length : 0);
+  };
+  refresh();
+
+  const unsubscribe = runtime.subscribe(refresh);
+  inject(DestroyRef).onDestroy(unsubscribe);
+  return count.asReadonly();
+}
+```
+
+Call `reviewerCount(this.runtime)` in a component field initializer after creating the runtime. Read the returned signal in the template with `count()`.
+
+`runtime.model('review')` returns a detached copy. To change live data from the agent, apply an `updateDataModel` frame. In a [custom control](/docs/angular/chat/a2ui/catalog), check `node.canEdit(field)` before calling `node.write(field, value)`. Use `node.writeFields` for related changes that must happen together. Key repeated views by `node.key`. Every row shares the descriptor ID `person`.
 
 ## Replace or delete a value
 
-Use a narrow update path to preserve edits in sibling fields. An omitted path or `/` replaces the whole model. The value is required. A null update deletes a named property, clears the root object or leaves an array slot as null without shifting other indices.
+Every update needs a `value`. Use the narrowest path that describes the change.
 
-`runtime.model('trip')` returns a detached copy. Apply a frame to change it, or use `node.write(field, value)` in a trusted custom control after checking `node.canEdit(field)`. Use `node.writeFields` for changes that must happen together, such as clearing the indeterminate state while checking a box.
+| Target | Ordinary value | `null` |
+| --- | --- | --- |
+| `/people/1/name` | Replace the name | Delete the property |
+| `/people/1` | Replace the second item | Leave a null slot at index 1 |
+| `/people` | Replace the list | Delete the list |
+| `/` or omitted path | Replace the model with an object | Clear the model |
 
-## Share data deliberately
+To remove a row and shift the remaining items up, send a replacement array. If the user can edit other rows at the same time, reconcile those edits before replacing it.
 
-Action context and model sharing are independent. By default an agent request for `sendDataModel: true` is rejected. Opt in with `allowDataModel: true` only if the entire model can be disclosed. Send the metadata argument separately from the action. Never store authorization decisions in writable surface fields.
+## What reaches the agent?
+
+Typing updates the local model. A button can send just the fields named in its event context. The runtime resolves those bindings when the user presses it.
+
+Full model sharing requires both `allowDataModel: true` on the host and `sendDataModel: true` on the surface. The default runtime rejects a surface that requests sharing. Opt in only when the agent can read every field. Forward the metadata separately from the action and keep permissions outside the editable model.
+
+<CardGroup cols={2}>
+  <Card title="Validate an action" href="/docs/angular/a2ui/guides/adapters-and-validation">
+    Block an invalid date before it leaves the browser.
+  </Card>
+  <Card title="Action schema" href="/docs/angular/a2ui/reference/schema">
+    Compare a literal with a bound event value.
+  </Card>
+</CardGroup>

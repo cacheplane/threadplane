@@ -2610,7 +2610,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/introduction.mdx",
-        "description": "Follow a flight search from AG-UI to a native Angular form using the A2UI 1.0 Basic catalog.",
+        "description": "Render Google A2UI messages in Angular. Update a pair of checkboxes, inspect the data model and follow a flight search through AG-UI.",
         "lessonId": "ag-ui-a2ui-python",
         "apiEntrypointIds": [
           "a2ui"
@@ -2618,7 +2618,7 @@
       },
       "react": {
         "source": "react/a2ui/getting-started/introduction.mdx",
-        "description": "Edit a Basic 1.0 flight form in the React AG-UI example and follow its data through the session.",
+        "description": "Render Google A2UI messages in React. Update a pair of checkboxes, inspect the data model and follow a flight search through AG-UI.",
         "lessonId": "ag-ui-a2ui-python-react",
         "apiEntrypointIds": [
           "a2ui",
@@ -2638,7 +2638,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/getting-started/quickstart.mdx",
-        "description": "Render an editable Basic 1.0 form in Angular and inspect the action after validation.",
+        "description": "Build a Google A2UI form in Angular without a backend. Validate the guest name, inspect the save action and run the same code in your app.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2650,7 +2650,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Render an editable Basic 1.0 form in React and inspect the action after validation."
+        "description": "Build a Google A2UI form in React without a backend. Validate the guest name, inspect the save action and run the same code in your app."
       }
     }
   },
@@ -2664,7 +2664,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/message-protocol.mdx",
-        "description": "Create a surface, update its components and data, and migrate producers to the 1.0 wire format.",
+        "description": "Stream A2UI 1.0 messages to an Angular slider, replace its layout and read the action it sends. Migrate producers from 0.9.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2676,7 +2676,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Migrate a React agent to 1.0 and send surface, component and data updates."
+        "description": "Stream A2UI 1.0 messages to a React slider, replace its layout and read the action it sends. Migrate producers from 0.9."
       }
     }
   },
@@ -2690,7 +2690,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/data-model.mdx",
-        "description": "Bind fields to model paths, repeat components and update data without losing unrelated edits.",
+        "description": "Bind a repeated Angular field to a relative path. Change one row without overwriting edits in the other.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2700,13 +2700,13 @@
         "apiEntrypointIds": [
           "a2ui"
         ],
-        "description": "Connect React controls to A2UI model paths and keep edits intact across updates."
+        "description": "Bind a repeated React field to a relative path. Change one row without overwriting edits in the other."
       }
     }
   },
   {
     "id": "a2ui/guides/adapters-and-validation",
-    "title": "Validating & Adapting",
+    "title": "Adapters and validation",
     "library": "a2ui",
     "section": "guides",
     "slug": "adapters-and-validation",
@@ -2714,7 +2714,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/guides/adapters-and-validation.mdx",
-        "description": "Stream complete frames, validate a guest name and route actions to the creating agent.",
+        "description": "Validate a pickup date in Angular, send the action to the owning session and apply a streamed reply.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2726,7 +2726,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Wire a React guest form to an agent and validate the input before sending actions."
+        "description": "Validate a pickup date in React, send the action to the owning session and apply a streamed reply."
       }
     }
   },
@@ -2740,7 +2740,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/schema.mdx",
-        "description": "Look up the 1.0 message types, component directives and outbound action fields.",
+        "description": "Trace an Angular checkbox from its A2UI 1.0 descriptor to the outbound action. Look up message types and directives.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2752,7 +2752,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Check the A2UI 1.0 frames, directives and action payloads used by React surfaces."
+        "description": "Trace a React checkbox from its A2UI 1.0 descriptor to the outbound action. Look up message types and directives."
       }
     }
   },
@@ -2766,7 +2766,7 @@
     "variants": {
       "angular": {
         "source": "angular/a2ui/reference/parser-resolver-guards.mdx",
-        "description": "Choose a JSONL reader, inspect an unknown frame and read resolved surface state.",
+        "description": "Diagnose a missing component in Angular, parse JSONL and test complete A2UI replies before they reach chat.",
         "apiEntrypointIds": [
           "a2ui"
         ]
@@ -2778,7 +2778,7 @@
           "content/a2ui",
           "react/a2ui"
         ],
-        "description": "Read JSONL, diagnose invalid frames and inspect resolved nodes in a React session."
+        "description": "Diagnose a missing component in React, parse JSONL and test complete A2UI replies before they reach chat."
       }
     }
   },
@@ -2792,7 +2792,7 @@
     "variants": {
       "shared": {
         "source": "shared/a2ui/reference/sdk-0-4-0.mdx",
-        "description": "Look up Threadplane 0.4.0 bindings, client functions, validation and catalog negotiation before moving to A2UI 1.0."
+        "description": "Choose the right imports for A2UI 0.9 chat or standalone 1.0 forms in Threadplane 0.4.0 and plan an upgrade."
       }
     }
   },

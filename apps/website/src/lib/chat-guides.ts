@@ -152,6 +152,64 @@ const guides = {
     },
   },
   a2ui: {
+    introduction: {
+      section: 'getting-started',
+      label: 'Build notifications',
+      options: [
+        ['create', 'Create'],
+        ['update', 'Update'],
+      ],
+    },
+    quickstart: {
+      section: 'getting-started',
+      label: 'Guest form',
+      options: [
+        ['empty', 'Empty'],
+        ['prefilled', 'Prefilled'],
+      ],
+    },
+    'message-protocol': {
+      section: 'guides',
+      label: 'Worker pool',
+      options: [
+        ['create', 'Create'],
+        ['button', 'Button'],
+        ['update', 'Update'],
+      ],
+    },
+    'data-model': {
+      section: 'guides',
+      label: 'Reviewers',
+      options: [
+        ['list', 'List'],
+        ['edit-one', 'Edit one'],
+        ['replace-all', 'Replace all'],
+      ],
+    },
+    'adapters-and-validation': {
+      section: 'guides',
+      label: 'Pickup date',
+      options: [
+        ['out-of-range', 'Out of range'],
+        ['last-day', 'Last day'],
+      ],
+    },
+    schema: {
+      section: 'reference',
+      label: 'Email preferences',
+      options: [
+        ['literal', 'Literal'],
+        ['binding', 'Binding'],
+      ],
+    },
+    'parser-resolver-guards': {
+      section: 'reference',
+      label: 'Message inspector',
+      options: [
+        ['missing-child', 'Missing child'],
+        ['complete', 'Complete'],
+      ],
+    },
     overview: {
       label: 'Flight search',
       options: [
@@ -242,6 +300,7 @@ const guides = {
 } as const;
 
 export interface ChatGuide {
+  section?: 'getting-started' | 'guides' | 'reference';
   group: keyof typeof guides;
   slug: string;
   label: string;
@@ -251,6 +310,10 @@ export interface ChatGuide {
 const byPath = new Map<string, ChatGuide>();
 for (const group of Object.keys(guides) as ChatGuide['group'][]) {
   for (const [slug, config] of Object.entries(guides[group])) {
+    if (group === 'a2ui' && 'section' in config) {
+      byPath.set(`a2ui/${config.section}/${slug}`, { group, slug, ...config });
+      continue;
+    }
     if (group === 'render') {
       const section = ['introduction', 'quickstart', 'installation'].includes(
         slug
