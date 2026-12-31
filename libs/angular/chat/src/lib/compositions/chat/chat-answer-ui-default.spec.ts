@@ -98,6 +98,20 @@ async function mount(messages: Message[], isRunning = false, inputs: Record<stri
 }
 
 describe('<chat> with no answerUi configuration', () => {
+  it('shows a quoted program as code and runs only the next root block', async () => {
+    const view = await mount([user('u1')], true);
+    const example = '````md\n' + fence() + '\n````';
+    await view.show([user('u1'), writing('a1', example.slice(0, -5))], true);
+    expect(created).toBe(0);
+    expect(view.root.querySelector('pre')?.textContent).toContain('function Answer');
+    await view.show([user('u1'), done('a1', example + '\n\n' + fence())]);
+    expect(view.programs()).toEqual(['a1/0:0']);
+    expect(view.asks()).toHaveLength(0);
+    expect(view.root.querySelector('pre')?.textContent).toContain('function Answer');
+    const chat = view.fixture.componentInstance as unknown as { ownedMarkdownPresentationFor(id: string): { copyText: string } };
+    expect(chat.ownedMarkdownPresentationFor('a1').copyText).toBe(example);
+  });
+
   it('runs the block of a reply that streams in, with the built-in renderer, and keeps it', async () => {
     const view = await mount([user('u1')], true);
     await view.show([user('u1'), writing('a1', 'Before.\n\n' + fence().slice(0, 40))], true);

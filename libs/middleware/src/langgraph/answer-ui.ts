@@ -71,7 +71,7 @@ function incomplete(result: AIMessage): boolean {
 
 // Mirror the line rules of content's scanFences without importing a Markdown renderer.
 // This is only a format hint. No previous source is returned, evaluated or authorized.
-const OPENING = /^( {0,3})(?:(```)(?!`)([^`]*)|(~~~)(?!~)([^]*))$/;
+const OPENING = /^( {0,3})(?:(`{3,})([^`]*)|(~{3,})([^]*))$/;
 
 function hasBlock(content: AIMessage['content']): boolean {
   const parts: string[] = [];
@@ -83,24 +83,25 @@ function hasBlock(content: AIMessage['content']): boolean {
     if (units > 65_536) return false;
     parts.push(text);
   }
-  let mark = '';
+  let marks = '';
   let candidate = false;
   let body = false;
   for (const line of parts.join('').split(/\r\n?|\n/)) {
-    if (!mark) {
+    if (!marks) {
       const match = OPENING.exec(line);
       if (!match) continue;
-      mark = (match[2] ?? match[4])[0];
+      marks = match[2] ?? match[4];
       const language = (match[3] ?? match[5]).trim();
-      candidate = !match[1] && (language === 'answer-ui-v1' || language === 'threadplane-ui-v1');
+      candidate = !match[1] && marks.length === 3 &&
+        (language === 'answer-ui-v1' || language === 'threadplane-ui-v1');
       body = false;
     } else {
       const trimmed = line.trim();
       let n = 0;
-      while (trimmed[n] === mark) n++;
-      if (n >= 3 && n === trimmed.length) {
+      while (trimmed[n] === marks[0]) n++;
+      if (n >= marks.length && n === trimmed.length) {
         if (candidate && body) return true;
-        mark = '';
+        marks = '';
       } else if (trimmed) body = true;
     }
   }

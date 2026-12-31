@@ -135,12 +135,29 @@ describe('answerUiBlocks', () => {
     ]);
   });
 
-  // Known limitation: @cacheplane/partial-markdown does not recognise a fence
-  // of four or more backticks, so it reads the outer fence as prose and the
-  // quoted block as a root block. Pinned here, not fixed.
-  it('still detects a block quoted inside a four-backtick fence', () => {
-    const blocks = locate('````md\n```answer-ui-v1\na\n```\n````', 'complete');
-    expect([...blocks.values()].map((b) => [b.source, b.phase])).toEqual([['a', 'complete']]);
+  it.each(['````', '~~~~~'])('keeps examples inside %s inert at every prefix and interruption', (outer) => {
+    const legacy = fence('example').replace('answer-ui-v1', 'threadplane-ui-v1').replaceAll('`', '~');
+    const content = [
+      '   ' + outer + 'md', fence('example'), outer.slice(1), outer + ' suffix',
+      legacy, outer + outer[0],
+    ].join('\r\n');
+    for (let end = 1; end <= content.length; end++) {
+      const prefix = content.slice(0, end);
+      for (const phase of ['streaming', 'complete'] as const)
+        expect(locate(prefix, phase).size, JSON.stringify(prefix)).toBe(0);
+    }
+  });
+
+  it('counts only real blocks around nested listings, even with identical source', () => {
+    const quoted = ['`````md', '````md', fence('a'), '````', fence('a'), '``````'].join('\n');
+    const content = [fence('a'), quoted, fence('a')].join('\n\n');
+    for (const phase of ['streaming', 'complete'] as const) {
+      const blocks = [...locate(content, phase).values()];
+      expect(blocks.map(({ index, position, source }) => [index, position, source])).toEqual([
+        [0, 0, 'a'],
+        [1, 6, 'a'],
+      ]);
+    }
   });
 
   // The raw line scan sees a fence inside an HTML block and the parser does
@@ -170,6 +187,8 @@ describe('answerUiBlocks', () => {
       () => 'Line one\nline `two`',
       () => '```ts\nconst a = `x`;\n```',
       () => '~~~md\n```answer-ui-v1\nquoted\n```\n~~~',
+      () => '````md\n```answer-ui-v1\nquoted\n```\n````',
+      () => '~~~~md\n```answer-ui-v1\nquoted\n```\n~~~~',
       () => '```answer-ui-v1 title\nnot a block\n```',
       () => '~~~js\u2028title\ncode\n~~~',
       () => '| a | b |\n| - | - |\n| 1 | 2 |',
@@ -238,6 +257,16 @@ describe('answerUiBlocks', () => {
 
   it('skips a fence that has opened without source', () => {
     expect(locate('A\n\n```answer-ui-v1\n', 'streaming').size).toBe(0);
+  });
+
+  it('scans long delimiters without comparing each short line to the whole opener', () => {
+    const marks = '~'.repeat(30_000);
+    const listing = '~~~~\n'.repeat(5_000) + fence('example');
+    const content = [marks, listing, marks, fence('real')].join('\n');
+    expect(scanFences(content).map(({ body, eligible }) => [body, eligible])).toEqual([
+      ['example', false],
+      ['real', true],
+    ]);
   });
 
   it('is quick on a line that once took a time cubic in its length', () => {

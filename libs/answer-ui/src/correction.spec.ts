@@ -7,6 +7,7 @@ import {
   compileMessage,
   correctionRequest,
   createCompiler,
+  createMessageCompiler,
   type GuestEngine,
 } from './compiler-api';
 
@@ -27,6 +28,16 @@ const bad = program('<text>{n * two}</text>');
 const only = (source: string) => checkMessage(block(source)).diagnostics;
 
 describe('checkMessage', () => {
+  test('never compiles or repairs a quoted example, including during streaming', () => {
+    const example = '````md\n' + block(bad) + '\n````';
+    const compiler = createMessageCompiler();
+    for (const token of example) compiler.push(token);
+    expect(compiler.finish()).toEqual([]);
+    expect(checkMessage(example)).toEqual({ blocks: 0, diagnostics: [] });
+    expect(correctionRequest(example)).toBeUndefined();
+    expect(applyCorrection(example + '\n\n' + block(bad), good)).toBe(example + '\n\n' + block(good));
+  });
+
   test('says nothing about a sound message or plain Markdown', () => {
     expect(checkMessage('Hello.\n\n```js\nlet x\n```')).toEqual({
       blocks: 0,

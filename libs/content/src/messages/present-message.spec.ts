@@ -217,9 +217,13 @@ describe('presentMessage', () => {
     expect(presentation.copyText).toBe('Before\n\nAfter');
   });
 
-  it('leaves quoted source alone and removes the real block', () => {
+  it.each(['~~~', '````', '~~~~~'])('copies examples in %s and removes only the real block', (outer) => {
     for (const source of ['x', 'a']) {
-      const quoted = `~~~md\n${fence(source)}\n~~~`;
+      const quoted = `${outer}md\n${fence(source)}\n${outer}`;
+      const cut = quoted.slice(0, -outer.length);
+      const stopped = present(cut, completeDelivery('g1', 'error'), { tracked: true }).presentation;
+      expect(stopped.parts.map((part) => part.type)).toEqual(['markdown']);
+      expect(stopped.copyText).toBe(cut);
       const content = `${quoted}\n\nText\n\n${fence('a')}\n\nEnd`;
       const { presentation } = present(content, done, { tracked: true });
       expect(presentation.parts.map((part) => part.key)).toEqual(['md:0', '0:0', 'md:1']);

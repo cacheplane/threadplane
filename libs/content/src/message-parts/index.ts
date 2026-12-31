@@ -81,8 +81,9 @@ export function createMessageParts(): MessageParts {
  * authorization, keys and epochs; prefer
  * {@link createMessageParts}.
  *
- * Known limitation: the parser does not recognise a fence of four or more
- * backticks, so a block quoted inside one is still found.
+ * Examples inside a longer fence of backticks or tildes stay ordinary code,
+ * even if delivery stops partway through. A line of at least as many matching
+ * marks closes the outer fence so later blocks can run.
  *
  * @experimental
  */

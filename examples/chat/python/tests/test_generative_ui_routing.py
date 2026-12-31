@@ -461,6 +461,8 @@ def test_prior_block_is_a_hint_only_from_the_preceding_complete_assistant_reply(
     assert ui.answer_ui_for_messages([initial, legacy, SystemMessage("private"), user]) == result
     padded = AIMessage("~~~\ufeffanswer-ui-v1\r\nprivate\r\n~~~\ufeff")
     assert ui.answer_ui_for_messages([initial, padded, user]) == result
+    example = AIMessage("````md\n" + _BLOCK + "\n`````\n" + _BLOCK)
+    assert ui.answer_ui_for_messages([initial, example, user]) == result
     assert ui.answer_ui_for_messages([initial, AIMessage("\ufeff" + _BLOCK), user]) != result
     boundary = AIMessage("a" * (65_535 - len(_BLOCK)) + "\n" + _BLOCK)
     assert ui.answer_ui_for_messages([initial, boundary, user]) == result
@@ -480,10 +482,12 @@ def test_prior_block_is_a_hint_only_from_the_preceding_complete_assistant_reply(
     [AIMessage(_BLOCK[:-3])],
     [AIMessage(" " + _BLOCK)],
     [AIMessage("~~~md\n" + _BLOCK + "\n~~~")],
+    [AIMessage("````md\n" + _BLOCK + "\n````")],
+    [AIMessage("~~~~~md\n~~~~\n" + _BLOCK.replace("answer-ui", "threadplane-ui"))],
     [AIMessage("~~~answer-ui-v1\n  \n~~~")],
     [AIMessage("📐" * 32768 + "\n" + _BLOCK)],
 ], ids=["other roles", "superseded", "old turn", "chunk", "tool", "tool result", "truncated", "image", "open",
-        "indented", "quoted", "empty", "over limit"])
+        "indented", "quoted", "long fence", "unclosed long fence", "empty", "over limit"])
 def test_other_content_cannot_claim_a_previous_block(monkeypatch, prior):
     monkeypatch.setattr(ui, "_answer_ui_catalog", lambda: _CONVERSATION)
     messages = [HumanMessage("question"), *prior, HumanMessage("next"), AIMessage(_BLOCK)]

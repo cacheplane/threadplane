@@ -25,9 +25,9 @@ export function prose(
   let cursor = 0;
   let at = 0;
   for (const part of parts) {
-    // The locator passes over an indented fence in the same way.
+    // Leave quoted and indented examples intact even if the source is identical.
     let found = matchFence(fences, at, part.source);
-    while (found !== -1 && !fences[found].flush)
+    while (found !== -1 && !fences[found].eligible)
       found = matchFence(fences, found + 1, part.source);
     if (found === -1) return undefined;
     kept.push(content.slice(cursor, fences[found].start));
