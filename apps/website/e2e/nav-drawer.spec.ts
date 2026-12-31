@@ -1,4 +1,4 @@
-import { test, expect, type Page } from './fixtures/website-test';
+import { covers, test, expect, type Page } from './fixtures/website-test';
 import { browseDocsTrigger } from './fixtures/workspace-controls';
 
 /**
@@ -62,7 +62,8 @@ test.describe('mobile nav drawer', () => {
     });
   });
 
-  test('a click on the Libraries row actually reaches it', async ({ page }) => {
+  const backToRoot = 'pushes into Libraries and pops back to the root rows';
+  test('a click on the Libraries row actually reaches it', covers(backToRoot), async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Open menu' }).click();
 
@@ -105,24 +106,15 @@ test.describe('mobile nav drawer', () => {
     }
     await expect(drawer.getByText('Not sure which one?')).toBeVisible();
     await expect(drawer.getByRole('link', { name: /Choosing an adapter/ })).toBeVisible();
-  });
 
-  test('pushes into Libraries and pops back to the root rows', async ({ page }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Open menu' }).click();
+    await test.step(backToRoot, async () => {
+      await drawer.getByRole('button', { name: 'Back to menu' }).click();
 
-    const drawer = dialog(page);
-    await drawer.getByRole('button', { name: 'Libraries' }).click();
-
-    await expect(drawer.getByRole('button', { name: 'Back to menu' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toBeVisible();
-
-    await drawer.getByRole('button', { name: 'Back to menu' }).click();
-
-    await expect(drawer.getByRole('button', { name: 'Libraries' })).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Docs' })).toBeVisible();
-    await expect(drawer.getByRole('button', { name: 'Solutions' })).toBeVisible();
-    await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toHaveCount(0);
+      await expect(drawer.getByRole('button', { name: 'Libraries' })).toBeVisible();
+      await expect(drawer.getByRole('button', { name: 'Docs' })).toBeVisible();
+      await expect(drawer.getByRole('button', { name: 'Solutions' })).toBeVisible();
+      await expect(drawer.getByRole('link', { name: /^LangGraph/ })).toHaveCount(0);
+    });
   });
 
   test('locks body scroll while open and releases it on close', async ({ page }) => {
