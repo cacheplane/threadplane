@@ -1,54 +1,140 @@
 ---
-title: "Adapters and Validation"
-description: "Wire a React guest form to an agent and validate the input before sending actions."
+title: Adapters and validation
+description: Validate a pickup date in React, send the action to the owning session and apply a streamed reply.
 ---
 
-# Validate forms and transport messages
+# Validate a form and send the action
 
-Use a separate runtime for each session and creating agent. The transport owns delivery and retries. The runtime checks frames, resolves bindings and sends typed results.
+The agent offers pickup from January 2 through January 10. It sends January 11 as the initial date. React shows the value so the user can correct it.
 
-```ts
-import { createA2uiRuntime, createA2uiStream } from '@threadplane/a2ui';
+Select **Last day** and press **Reserve**. Check the `reserve` action below the form. Clear the date and the button disables again.
 
-const runtime = createA2uiRuntime({
-  send(frame, metadata) {
-    if ('action' in frame) console.log(frame.action.name);
-    if ('error' in frame) console.warn(frame.error.code);
-    // Forward frame and metadata through the owning session.
+<ChatGuideDemo>
+
+<div data-view="out-of-range">
+
+```json {11-13,16-20} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "pickup",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": { "day": "2027-01-11" },
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": ["date", "save"] },
+      { "id": "date", "component": "DateTimeInput",
+        "label": "January 2–10, 2027", "enableDate": true,
+        "min": "2027-01-02", "max": "2027-01-10",
+        "value": { "@path": "/day" } },
+      { "id": "save", "component": "Button",
+        "child": "label", "variant": "primary",
+        "@checks": [{
+          "condition": { "@call": "required",
+            "args": { "value": { "@path": "/day" } } },
+          "message": "Choose a pickup date."
+        }],
+        "action": { "event": {
+          "name": "reserve",
+          "context": { "day": { "@path": "/day" } }
+        } } },
+      { "id": "label", "component": "Text",
+        "text": "Reserve" }
+    ]
   }
-});
-const stream = createA2uiStream(runtime);
-stream.push('{"version":"1.0","createSurface":');
-stream.push('{"surfaceId":"trip"}}\n');
-stream.end();
+}
 ```
 
-A malformed line closes the reader. Stop the failing stream and report a safe error. Start a new reader for a new response. Keep the same runtime for follow-up turns from the same agent.
+The Basic `DateTimeInput` enforces inclusive bounds. An action that reads an out-of-range date is blocked. The button’s `required` check also blocks an empty day.
 
-## Block an invalid submission
+</div>
 
-```ts
-const guest = { '@path': '/guest' };
-const checks = [{
-  condition: { '@call': 'required', args: { value: guest } },
-  message: 'Enter a guest name.'
-}];
-const controls = [
-  { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
-  { id: 'save', component: 'Button', child: 'label', '@checks': checks,
-    action: { event: { name: 'saveGuest', context: { guest } } } },
-  { id: 'label', component: 'Text', text: 'Save' }
-];
+<div data-view="last-day">
+
+```json {5-6} title="updateDataModel.json"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "pickup",
+    "path": "/day",
+    "value": "2027-01-10"
+  }
+}
 ```
 
-Reference `name` and `save` from a Column. The field displays its error. The button evaluates its own checks, so it can guard just this step of a longer form. Warnings and information remain visible without blocking. Validate the action and permissions again in the agent.
+January 10 is valid. Pressing **Reserve** resolves `/day` at that moment. The example captures the action locally.
 
-For a Basic `DateTimeInput` bound to the model, `min` and `max` are inclusive. A date outside that range stays visible with an error. The runtime blocks actions that read it, even without button checks. For example, with `max: '2027-01-10'`, a guest can submit January 10 but must correct January 11. Use a `required` check to reject an empty field.
+</div>
 
-If the surface shares its full model, the runtime also blocks its events and omits that model from other surfaces’ event metadata until the value is back in range.
+</ChatGuideDemo>
 
-## Advertise only registered catalogs
+## Which checks belong where?
 
-Pass `a2uiRendererCapabilities: runtime.capabilities` in the LangGraph or AG-UI session options. The Python middleware helper `a2ui_renderer_capabilities(state)` returns the versioned catalog list or `None`. Check membership before emitting a surface. Strands uses the same state key and returns versioned frames inside `a2ui_operations`.
+| Where | What to check |
+| --- | --- |
+| Field | Show the user what to fix. Use `@checks` for rules such as a required name. |
+| Button | Repeat the blocking checks for this step. Warnings and information can stay visible without blocking the action. |
+| Agent | Verify the action name, user permissions, date and current availability before reserving a slot. |
 
-A host can obtain the A2A metadata object with `runtime.a2aMetadata()`. The host is responsible for its transport. A function call crossing the agent boundary needs a registered contract, argument and result checks and the appropriate allowed caller. Avoid installing privileged handlers from agent input.
+The Basic date range has an extra safeguard. A button that reads the invalid date stays disabled even without `@checks`. An unrelated action such as **Cancel** can still run. If the surface [shares its entire model](/docs/react/a2ui/guides/data-model#what-reaches-the-agent), the runtime blocks all its events and omits that model from other surfaces’ metadata until the date is valid.
+
+The [guest form](/docs/react/a2ui/getting-started/quickstart) shows how to put the same check on a field and a button.
+
+## Connect the transport
+
+In React chat, use `onAction` on `A2uiMessageSurfaces` to submit the frame through the session. See the [chat setup](/docs/react/a2ui/getting-started/introduction#connect-the-renderer-to-chat).
+
+For a standalone form, create one runtime per session and agent. Here `send` is your transport callback. It receives the complete outbound frame and separate metadata. Feed each reply into a new reader on the same runtime.
+
+```ts {8,11-13,16} title="surface-session.ts"
+import {
+  createA2uiRuntime,
+  createA2uiStream,
+  type RuntimeOptions,
+} from '@threadplane/a2ui';
+
+export function surfaceSession(send: NonNullable<RuntimeOptions['send']>) {
+  const runtime = createA2uiRuntime({ send });
+
+  async function receive(chunks: AsyncIterable<string>) {
+    const reader = createA2uiStream(runtime);
+    for await (const chunk of chunks) reader.push(chunk);
+    reader.end();
+  }
+
+  return { runtime, receive, dispose: () => runtime.dispose() };
+}
+```
+
+1. Bind `runtime` to `<A2uiSurface>` with `surfaceId="pickup"`. Pass decoded JSONL text chunks to `receive` in order. A direct stream starts with JSON. Strip the chat marker if your transport includes it.
+2. Route `action` and `error` frames to the owning session. Let the transport handle delivery and retries. Await each `receive` before reading the next reply.
+3. Call `dispose()` when the session ends. Use the cleanup function of the effect that owns the session.
+
+A malformed line closes the reader. Catch the rejection at the transport boundary. Earlier frames may already have applied. Inspect the failing reply before retrying a `createSurface` for an existing ID.
+
+## Agree on a catalog
+
+Pass `a2uiRendererCapabilities: runtime.capabilities` to the LangGraph or AG-UI session. Check that the agent sees the Basic catalog under `"1.0"` before returning a Basic surface.
+
+```python {5-7} title="agent.py"
+from threadplane.middleware.langgraph import a2ui_renderer_capabilities
+
+def supports_basic(state):
+    capabilities = a2ui_renderer_capabilities(state) or {}
+    catalogs = capabilities.get("1.0", {}).get("supportedCatalogIds", [])
+    basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+    return basic in catalogs
+```
+
+Fall back to text if the catalog is missing. The Strands integration reads `a2ui_renderer_capabilities` from state and returns versioned frames in `a2ui_operations`.
+
+For A2A, `runtime.a2aMetadata()` supplies the metadata for your transport. Register each cross-agent function in trusted host code, restrict which side can call it and validate its arguments and result.
+
+<CardGroup cols={2}>
+  <Card title="Inspect a reply" href="/docs/react/a2ui/reference/parser-resolver-guards">
+    Find the frame or component that failed.
+  </Card>
+  <Card title="Run a server-backed form" href="/integrations/strands-agents#guest-form">
+    Follow an approval through a Strands session.
+  </Card>
+</CardGroup>

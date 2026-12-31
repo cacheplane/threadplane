@@ -27,6 +27,9 @@ export function ChatGuideDemo({
 }) {
   const name = useId();
   const renderProps = guide.group === 'props';
+  const standalone =
+    guide.group === 'render' ||
+    (guide.group === 'a2ui' && !!guide.section);
   const panel = guide.group === 'panels';
   const tripsOnly = guide.group === 'migrations' && !children;
   const replay = !decision && (renderProps || guide.slug === 'streaming');
@@ -93,14 +96,14 @@ export function ChatGuideDemo({
               type="button"
               data-mdx-chrome
               aria-label={
-                guide.group === 'render'
+                standalone
                   ? 'Reset example'
                   : replay
                   ? 'Replay conversation'
                   : 'Reset conversation'
               }
               onClick={() => {
-                if (guide.group === 'render') select(guide.options[0][0]);
+                if (standalone) select(guide.options[0][0]);
                 reset((n) => n + 1);
               }}
             >

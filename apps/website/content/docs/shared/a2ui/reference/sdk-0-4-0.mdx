@@ -1,16 +1,37 @@
 ---
-description: "Look up Threadplane 0.4.0 bindings, client functions, validation and catalog negotiation before moving to A2UI 1.0."
+description: Choose the right imports for A2UI 0.9 chat or standalone 1.0 forms in Threadplane 0.4.0 and plan an upgrade.
 ---
 
 # A2UI APIs in Threadplane 0.4.0
 
-Use this reference when maintaining a **Threadplane 0.4.0** app that reads **A2UI v0.9** messages. The version of the npm package and the version of the messages are separate. In 0.4.0, standalone Basic 1.0 forms use the `/v1` entry points.
+Check the version on a saved message before choosing an import. Threadplane `0.4.0` ships two A2UI entry points. Its chat renderer reads 0.9 messages. Its standalone renderer supports Basic 1.0.
 
-Moving to native A2UI 1.0? Follow the [Angular migration guide](/docs/angular/a2ui/guides/message-protocol#upgrade-angular-from-a2ui-09-or-091) or the [React migration guide](/docs/react/a2ui/guides/message-protocol#upgrade-react-from-a2ui-09-or-091). A saved v0.9 binding such as `{ path: '/guest' }` needs a new shape, `{ '@path': '/guest' }`, as well as a new frame version.
+| In Threadplane 0.4.0 | Runtime and helpers | Renderer |
+| --- | --- | --- |
+| Chat with A2UI 0.9 | `@threadplane/a2ui` | `@threadplane/angular/a2ui` or `@threadplane/react/a2ui` |
+| Standalone Basic 1.0 | `@threadplane/a2ui/v1` | `@threadplane/angular/a2ui/v1` or `@threadplane/react/a2ui/v1` |
+
+## Standalone Basic 1.0
+
+Import `createA2uiRuntime` and `basicCatalogId` from `@threadplane/a2ui/v1`. Apply the 1.0 frames to the runtime and pass it to the component with the matching surface ID.
+
+**Angular** · Import `A2uiV1SurfaceComponent` from `@threadplane/angular/a2ui/v1`.
+
+```html title="Angular · Threadplane 0.4.0"
+<a2ui-v1-surface [runtime]="runtime" surfaceId="booking" />
+```
+
+**React** · Import `A2uiV1Surface` from `@threadplane/react/a2ui/v1`.
+
+```jsx title="React · Threadplane 0.4.0"
+<A2uiV1Surface runtime={runtime} surfaceId="booking" />
+```
+
+Dispose of the runtime when the session ends. The APIs below apply to **0.9 chat**.
 
 ## Client metadata
 
-These types come from `@threadplane/a2ui` in 0.4.0.
+Import these types from `@threadplane/a2ui`.
 
 | Type | Fields and purpose |
 | --- | --- |
@@ -55,3 +76,16 @@ The `A2uiClientCapabilities` type in `@threadplane/langgraph` accepts a read-onl
 ## React catalogs
 
 In `@threadplane/react/a2ui`, `a2uiClientCapabilities()` returns a new object with the v0.9 Basic catalog ID in `supportedCatalogIds`. For an AG-UI run, put that object in the run state under `a2ui_client_capabilities`.
+
+## Upgrade to native A2UI 1.0
+
+A saved 0.9 binding such as `{ path: '/guest' }` becomes `{ '@path': '/guest' }`. Regenerate old frames from the original data and update the session capabilities before enabling 1.0 in chat.
+
+<CardGroup cols={2}>
+  <Card title="Upgrade Angular" href="/docs/angular/a2ui/guides/message-protocol#upgrade-angular-from-a2ui-09-or-091">
+    Update the session and bind the renderer to chat.
+  </Card>
+  <Card title="Upgrade React" href="/docs/react/a2ui/guides/message-protocol#upgrade-react-from-a2ui-09-or-091">
+    Connect the message renderer and verify the action.
+  </Card>
+</CardGroup>

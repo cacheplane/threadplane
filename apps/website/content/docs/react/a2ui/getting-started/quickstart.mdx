@@ -1,69 +1,193 @@
 ---
-title: "Quickstart"
-description: "Render an editable Basic 1.0 form in React and inspect the action after validation."
+title: Quickstart
+description: Build a Google A2UI form in React without a backend. Validate the guest name, inspect the save action and run the same code in your app.
 ---
 
 # Build a guest form in React
 
-Try A2UI 1.0 without a backend using the **0.5.0-rc.6 prerelease**. Start with an existing React app that meets the [framework requirements](/docs/react/chat/getting-started/installation). Install the matching packages together.
+Enter **Ada** and press **Save guest**. Now change the name. The last action still shows **Ada** until you save again.
 
-```sh
+<ChatGuideDemo>
+
+<div data-view="empty">
+
+```json {5,8-11} title="TextField · Guest"
+{
+  "id": "name",
+  "component": "TextField",
+  "label": "Guest",
+  "value": { "@path": "/guest" },
+  "@checks": [{
+    "condition": {
+      "@call": "required",
+      "args": {
+        "value": { "@path": "/guest" }
+      }
+    },
+    "message": "Enter a guest name."
+  }]
+}
+```
+
+The field starts empty. Both the field and the button check `/guest`. One shows the error and the other blocks submission.
+
+</div>
+
+<div data-view="prefilled">
+
+```json {3,5} title="Button · action"
+{
+  "event": {
+    "name": "saveGuest",
+    "context": {
+      "guest": { "@path": "/guest" }
+    }
+  }
+}
+```
+
+The model starts with `Ada`. Replace it with `Sam` before saving. The event reads `/guest` when you press the button.
+
+</div>
+
+</ChatGuideDemo>
+
+## Install the packages
+
+Start with an existing [React app](/docs/react/chat/getting-started/installation). This example uses the `0.5.0-rc.6` prerelease for A2UI 1.0. Keep all Threadplane packages on the same version, including any adapters.
+
+```sh title="Install · React"
 npm install --save-exact @threadplane/react@0.5.0-rc.6 @threadplane/core@0.5.0-rc.6 @threadplane/content@0.5.0-rc.6 @threadplane/a2ui@0.5.0-rc.6
 ```
 
-If your app already uses other Threadplane packages, including LangGraph or AG-UI, pin them to `0.5.0-rc.6` too. The stable `0.4.0` packages expose standalone Basic 1.0 forms through the `/v1` imports. For the new entry points and Chat, [review the breaking changes](/docs/react/a2ui/guides/message-protocol).
-
-Explore the other native controls in the [component gallery](/docs/galleries/a2ui).
+If your app uses stable `0.4.0`, follow the [standalone `/v1` guide](/docs/shared/a2ui/reference/sdk-0-4-0).
 
 ## Create a local surface
 
-The field and submit button share a required check. The field explains the error and the button prevents an invalid submission.
+Save <a href="/quickstart/a2ui/booking.ts" download="booking.ts">booking.ts</a> and <a href="/quickstart/a2ui/GuestForm.tsx" download="GuestForm.tsx">GuestForm.tsx</a> in the same folder, or copy the two files below.
 
-```tsx
-import { A2uiSurface } from '@threadplane/react/a2ui';
-import '@threadplane/react/a2ui/styles.css';
+`createBooking` creates one runtime and applies a `createSurface` message. The `Column` lists its children by ID. The field, required check and action all reference the same `guest` binding.
+
+```ts {4-9,13-17,24,34} title="booking.ts"
 import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
 
-export function createBooking() {
-  const runtime = createA2uiRuntime({ send: frame => console.log(frame) });
+export function createBooking(initial: string, report: (value: string) => void) {
+  const runtime = createA2uiRuntime({
+    send(frame) {
+      if ('action' in frame) {
+        const { name, context } = frame.action;
+        report(JSON.stringify({ name, context }, null, 2));
+      }
+    },
+  });
+
   const guest = { '@path': '/guest' };
   const checks = [{
     condition: { '@call': 'required', args: { value: guest } },
     message: 'Enter a guest name.',
   }];
+
   runtime.apply({
     version: '1.0',
     createSurface: {
       surfaceId: 'booking',
       catalogId: basicCatalogId,
-      dataModel: { guest: '' },
+      dataModel: { guest: initial },
       components: [
         { id: 'root', component: 'Column', children: ['name', 'save'] },
-        { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
-        { id: 'save', component: 'Button', child: 'title', '@checks': checks,
-          action: { event: { name: 'saveGuest', context: { guest } } } },
+        {
+          id: 'name', component: 'TextField', label: 'Guest',
+          value: guest, '@checks': checks,
+        },
+        {
+          id: 'save', component: 'Button', child: 'title',
+          variant: 'primary', '@checks': checks,
+          action: { event: { name: 'saveGuest', context: { guest } } },
+        },
         { id: 'title', component: 'Text', text: 'Save guest' },
       ],
     },
   });
   return runtime;
 }
+```
 
-export function Booking({ runtime }: { runtime: ReturnType<typeof createBooking> }) {
-  return <A2uiSurface runtime={runtime} surfaceId="booking" />;
+## Render the form in React
+
+React mounts the runtime once for each initial name. Editing the field leaves that runtime in place. Import `@threadplane/react/a2ui/styles.css` once in your app entry point.
+
+```tsx {11-16,20-21} title="GuestForm.tsx"
+'use client';
+
+import { useEffect, useState } from 'react';
+import { A2uiSurface } from '@threadplane/react/a2ui';
+import { createBooking } from './booking';
+
+export function GuestForm({ initial = '' }: { initial?: string }) {
+  const [runtime, setRuntime] = useState<ReturnType<typeof createBooking>>();
+  const [lastAction, report] = useState('No action yet');
+
+  useEffect(() => {
+    const booking = createBooking(initial, report);
+    report('No action yet');
+    setRuntime(booking);
+    return () => booking.dispose();
+  }, [initial]);
+
+  return (
+    <>
+      {runtime && <A2uiSurface runtime={runtime} surfaceId="booking" />}
+      <output style={{ whiteSpace: 'pre-wrap' }}>{lastAction}</output>
+    </>
+  );
 }
 ```
 
-Call `createBooking()` once when starting the session and render `<Booking runtime={runtime} />`. Call `runtime.dispose()` when the session ends. Keep the runtime stable across React renders.
+In `App.tsx`, render the empty form. Use `<GuestForm initial="Ada" />` for the prefilled version.
+
+```tsx title="App.tsx"
+import { GuestForm } from './GuestForm';
+import '@threadplane/react/a2ui/styles.css';
+
+export default function App() {
+  return <GuestForm />;
+}
+```
 
 ## Test the interaction
 
-1. Leave Guest empty. The required check prevents submission.
-2. Enter Ada and press **Save guest**.
-3. Inspect the console. The 1.0 action includes `action.name` equal to `saveGuest` and `action.context.guest` equal to `Ada`.
+Open **Run** or start your app. The readout shows `name` and `context` from the last action.
 
-This form uses only Basic. See [catalogs and overrides](/docs/react/chat/a2ui/catalog) for the experimental Foundation extension.
+1. Leave **Guest** empty. The required check disables **Save guest**.
+2. Enter **Ada** and save. Check the action below the button.
+3. Replace **Ada** with **Sam**. The last action still shows **Ada** until you save again.
 
-With a live agent, route the `send` callback back to the agent that created this surface. Feed subsequent responses to the same runtime using the [message protocol](/docs/react/a2ui/guides/message-protocol).
+```json title="After the second save"
+{
+  "name": "saveGuest",
+  "context": {
+    "guest": "Sam"
+  }
+}
+```
 
-To see a server handle the edited values, [try the Strands guest form](/integrations/strands-agents#guest-form). In the standalone starter, open `/guest-react.html`, edit the meeting details and request approval. Reload during the approval step to check that the same proposal returns.
+The local `send` callback only displays the action. To save a guest on a server, forward the full frame to the session that created the surface. Validate the submitted name on the server and apply any follow-up messages to the same runtime.
+
+## Why is the form still empty?
+
+| Symptom | Check |
+| --- | --- |
+| No controls | The renderer’s `surfaceId` must match `booking` in `createSurface`. Check that `root` references `name` and `save`. |
+| The button stays disabled | Both checks must read the same `/guest` path the input writes. |
+| The action always sends Ada | Bind `context.guest` to `{ "@path": "/guest" }`. A literal string sends the same value on every press. |
+
+To add another field, try the date picker or the checkbox in the [component gallery](/docs/galleries/a2ui).
+
+<CardGroup cols={2}>
+  <Card title="Connect an agent" href="/docs/react/a2ui/guides/adapters-and-validation">
+    Send the action and validate the reply.
+  </Card>
+  <Card title="Try a server-backed form" href="/integrations/strands-agents#guest-form">
+    Open `/guest-react.html` in the Strands starter and resume a meeting approval after a reload.
+  </Card>
+</CardGroup>

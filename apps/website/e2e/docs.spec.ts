@@ -274,7 +274,7 @@ test.describe('a2ui docs', () => {
       for (const [title, slug] of [
         ['Message Protocol', 'message-protocol'],
         ['Data Model', 'data-model'],
-        ['Validating & Adapting', 'adapters-and-validation'],
+        ['Adapters and validation', 'adapters-and-validation'],
       ]) {
         const link = sidebar.getByRole('link', { name: title, exact: true });
         await expect(link).toBeVisible();

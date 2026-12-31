@@ -1,27 +1,80 @@
 ---
-description: "Choose a JSONL reader, inspect an unknown frame and read resolved surface state."
+title: Parsing and inspecting frames
+description: Diagnose a missing component in Angular, parse JSONL and test complete A2UI replies before they reach chat.
 ---
 
 # Parsing and inspecting frames
 
-The package root exposes streaming, single-frame and whole-message APIs. All accept only A2UI 1.0.
+The invoice has a title but no total. The frame is valid. The column points to a child that never arrived.
 
-| API | When to use it |
-| --- | --- |
-| `decodeA2ui(value)` | Check a single unknown value and return an owned frame. Throws for invalid structure. |
-| `inspectA2ui(value)` | Get local diagnostics for a producer, including paths and suggested fixes. |
-| `inspectA2uiMessage(source, options?)` | Check a finished message for what is refused or left undrawn. |
-| `createA2uiMessageParser()` | Consume chunks with `push` and receive arrays of complete typed frames. Flush the final line with `end()`. |
-| `createA2uiStream(runtime)` | Apply newline-delimited frames directly to a runtime. |
-| `negotiateA2ui(peer)` | Check whether the peer advertises 1.0 Basic support. |
+Select **Complete**. The agent sends one more component. The Angular view fills in the amount and `inspectA2uiMessage` clears the warning.
+
+<ChatGuideDemo>
+
+<div data-view="missing-child">
+
+```json {7-10} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "invoice",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": ["title", "total"] },
+      { "id": "title", "component": "Text",
+        "text": "Invoice #872" }
+    ]
+  }
+}
+```
+
+`UNDEFINED_CHILD` points to `root`, the component that references `total`. The missing ID appears in the suggested fix.
+
+</div>
+
+<div data-view="complete">
+
+```json {4-7} title="updateComponents.json"
+{
+  "version": "1.0",
+  "updateComponents": {
+    "surfaceId": "invoice",
+    "components": [
+      { "id": "total", "component": "Text",
+        "text": "$148.00 due" }
+    ]
+  }
+}
+```
+
+The inspector checks both frames together. An `updateComponents` frame on its own would fail because the surface does not exist yet.
+
+</div>
+
+</ChatGuideDemo>
+
+## Choose a parser
+
+Import these functions from `@threadplane/a2ui`. The input determines which check you need.
+
+| Input | API | Result |
+| --- | --- | --- |
+| One unknown value | `decodeA2ui(value)` | An owned 1.0 frame or an exception |
+| One frame to debug | `inspectA2ui(value)` | Paths and suggested fixes |
+| A finished reply | `inspectA2uiMessage(source, options?)` | Rejections and missing UI |
+| JSONL chunks | `createA2uiMessageParser()` | Arrays of typed frames from `push` and `end` |
+| JSONL for a live surface | `createA2uiStream(runtime)` | Applies frames to that runtime in order |
+| Peer capabilities | `negotiateA2ui(peer)` | `"1.0"` for Basic support, otherwise `undefined` |
 
 ## Inspect before applying
 
-```ts
-import { createA2uiRuntime, inspectA2ui } from '@threadplane/a2ui';
+Call `inspectA2ui` to help a producer correct a single frame. Applying it can still fail. For example, only a live runtime knows whether the surface has already been deleted.
 
-const runtime = createA2uiRuntime();
-function receive(input: unknown) {
+```ts {4-6} title="receive.ts"
+import { inspectA2ui, type A2uiRuntime } from '@threadplane/a2ui';
+
+export function receive(runtime: A2uiRuntime, input: unknown) {
   const findings = inspectA2ui(input);
   if (findings.length) return findings;
   runtime.apply(input);
@@ -29,55 +82,42 @@ function receive(input: unknown) {
 }
 ```
 
-The runtime checks the catalog and lifecycle against the current session. A structurally valid frame can still fail, for example when it targets a deleted surface. Handle errors at the transport boundary. JSONL readers limit each line to 1,048,576 UTF-16 code units by default.
+Handle exceptions at the [transport boundary](/docs/angular/a2ui/guides/adapters-and-validation#connect-the-transport). JSONL readers accept up to 1,048,576 UTF-16 code units per line by default. Call `end()` to flush a final line without a newline.
 
 ## Inspect a finished message
 
-`inspectA2uiMessage(source, options?)` answers whether a whole message draws. It applies the message to a private runtime and returns a `MessageFinding[]`. An empty array means that it found no problem, within the limits listed below. Use it in tests, in evaluations and when you debug a saved reply.
+Test the chat marker separately. The inspector accepts plain JSONL, while chat requires `---a2ui_JSON---` at the start of the reply after leading whitespace.
 
-```ts
-import { inspectA2uiMessage, type MessageFinding } from '@threadplane/a2ui';
+```ts {6-7} title="assert-reply.ts"
+import { inspectA2uiMessage, type RuntimeOptions } from '@threadplane/a2ui';
 import { expect } from 'vitest';
 
-export function describeProblems(content: string): string[] {
-  return inspectA2uiMessage(content).map(
-    ({ severity, code, line, fix }: MessageFinding) =>
-      `${severity} ${code}${line ? ` on line ${line}` : ''}: ${fix}`,
-  );
-}
-
-export function expectReplyDraws(content: string) {
-  // Inspection also accepts text without the marker, but a chat does not.
+export function expectReplyDraws(content: string, options?: RuntimeOptions) {
   expect(content).toMatch(/^\s*---a2ui_JSON---/);
-  expect(describeProblems(content)).toEqual([]);
+  const findings = inspectA2uiMessage(content, options);
+  expect(findings).toEqual([]);
 }
 ```
 
-`source` is JSONL text or an array of frame objects. An array of JSONL strings or of content blocks is not an array of frames. When `message.content` is an array of content blocks, pass its text. A source that is neither a string nor an array throws.
+Pass JSONL text or an array of frame objects. If the agent returns content blocks, extract the text first. An array of strings is treated as an array of frames. A source that is neither a string nor an array throws.
 
-Leading whitespace is skipped, and if the text then starts with the `---a2ui_JSON---` marker that the chat looks for, everything after the marker is inspected. A test can therefore pass `message.content` directly when it is a string.
-
-The presence of the marker is not checked. Text without it is still read as JSONL, but a chat only treats content that starts with the marker as A2UI. A reply that drops the marker is shown as text, or read as a render spec when it starts with `{`, even though inspection finds nothing. A test on a whole reply should assert the marker as well, as `expectReplyDraws` does above.
-
-`options` takes the same `RuntimeOptions` as `createA2uiRuntime`. Pass the catalogs, `allowDataModel`, `renderFallbacks` and other settings that your application uses, because they decide what is accepted. Options that cannot create a runtime throw.
-
-The inspection is read-only. Nothing is sent to the agent, no function call or response frame is run and no action is executed. Bindings are still resolved, which evaluates the catalog functions of the host as rendering does.
+Use the same catalogs, `allowDataModel` and `renderFallbacks` settings as the app. Invalid runtime options throw. Inspection uses a private runtime. It evaluates host catalog functions for bindings, sends nothing and runs no actions or RPC frames.
 
 ### Finding fields
 
 | Field | Meaning |
 | --- | --- |
-| `severity` | `'error'` means that the chat does not draw the message, or a whole surface of it. `'warning'` means that the message draws, with something missing, a placeholder or something ignored. |
-| `code` | The code of the rejection, or one of the codes below. |
-| `fix` | A sentence that describes the problem. |
+| `severity` | `error` prevents a message or surface from rendering. With a `warning`, the UI renders with a missing part, a placeholder or an ignored frame. |
+| `code` | The diagnostic identifier listed below. |
+| `fix` | A description of what to correct. |
 | `path` | For a rejected frame, a JSON pointer into that frame where one is known. Otherwise `/`. |
-| `line` | The 1-based number of the frame: its non-empty line in text, counted after the chat marker, when there is one, or its position in an array. Set for rejections and `FUNCTION_CALL_IGNORED`. |
+| `line` | Frame number starting at 1. Skip the marker and blank lines, or count objects in an array. Set for rejections and `FUNCTION_CALL_IGNORED`. |
 | `surfaceId` | The surface, when known. |
 | `componentId` | The component, when known. |
 
 ### Rejections
 
-The first refused frame ends the inspection, and that rejection is the only finding returned, because the chat stops there too. Every rejection is an `error`. These are common codes; the runtime can report others.
+Inspection stops at the first rejected frame and returns that error alone.
 
 | Code | Example cause |
 | --- | --- |
@@ -91,12 +131,12 @@ The first refused frame ends the inspection, and that rejection is the only find
 
 | Code | Severity | Meaning |
 | --- | --- | --- |
-| `NO_SURFACE` | `error` | The message leaves no surface, so nothing is drawn. It creates none, or deletes every surface it creates. |
+| `NO_SURFACE` | `error` | The message creates no surfaces or deletes every surface it creates. |
 | `NO_ROOT` | `error` | A surface has no component with the ID `root`. |
 | `UNKNOWN_COMPONENT_TYPE` | `error` | `root` has a type that no registered catalog defines, so nothing is drawn. |
 | `UNKNOWN_COMPONENT_TYPE` | `warning` | Another component has an unknown type. A placeholder is drawn. |
 | `CYCLIC_REFERENCE` | `warning` | A component contains itself. A placeholder is drawn. |
-| `UNDEFINED_CHILD` | `warning` | A component refers to a child that no message defines. Reported once for each component and missing child it refers to; `componentId` is the referring component. |
+| `UNDEFINED_CHILD` | `warning` | A child ID has no definition. Each parent and missing child pair produces one finding. `componentId` identifies the parent. |
 | `UNATTACHED_COMPONENT` | `warning` | A defined component is not attached to `root`, so it is never drawn. |
 | `FUNCTION_CALL_IGNORED` | `warning` | The message holds a function call or response. Message text never runs function calls, so the frame is ignored. |
 
@@ -110,6 +150,15 @@ The check for unattached components is conservative. A component counts as attac
 
 ## Read a resolved component
 
-`runtime.surface(id)?.root` gives the current root. Read `node.props` for evaluated values, `node.slots` for child groups and `node.errors` for blocking validation messages. Subscribe to runtime changes and read the current view again. Dispose both the subscription and the runtime when the session ends.
+After applying the invoice frames, `runtime.surface('invoice')?.root` gives you the current column. Use `node.props` for evaluated values, `node.slots` for child groups and `node.errors` for blocking validation messages. Re-read the view on each change. Unsubscribe before disposing of the runtime.
 
-For plain model data, the package also exports `getByPointer`, `setByPointer` and `deleteByPointer`. They operate on supplied data. Send an update frame to change a live runtime.
+For plain objects, `getByPointer`, `setByPointer` and `deleteByPointer` operate on the supplied data. To change a live form, send an [update frame](/docs/angular/a2ui/guides/data-model).
+
+<CardGroup cols={2}>
+  <Card title="Debug in chat" href="/docs/angular/chat/components/chat-debug">
+    Inspect a reply while developing your Angular app.
+  </Card>
+  <Card title="Live evaluation" href="/docs/angular/langgraph/guides/live-evaluation">
+    Test replies from a running agent.
+  </Card>
+</CardGroup>

@@ -1,72 +1,157 @@
 ---
-description: "Render an editable Basic 1.0 form in Angular and inspect the action after validation."
+title: Quickstart
+description: Build a Google A2UI form in Angular without a backend. Validate the guest name, inspect the save action and run the same code in your app.
 ---
 
 # Build a guest form in Angular
 
-Try A2UI 1.0 without a backend using the **0.5.0-rc.6 prerelease**. Start with an existing Angular app that meets the [framework requirements](/docs/angular/chat/getting-started/installation). Install the matching packages together.
+Enter **Ada** and press **Save guest**. Now change the name. The last action still shows **Ada** until you save again.
 
-```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/a2ui@0.5.0-rc.6
-```
+<ChatGuideDemo>
 
-If your app already uses other Threadplane packages, including LangGraph or AG-UI, pin them to `0.5.0-rc.6` too. The stable `0.4.0` packages expose standalone Basic 1.0 forms through the `/v1` imports. For the new entry points and Chat, [review the breaking changes](/docs/angular/a2ui/guides/message-protocol).
+<div data-view="empty">
 
-Explore the other native controls in the [component gallery](/docs/galleries/a2ui).
-
-## Create a local surface
-
-The field and submit button share a required check. The field explains the error and the button prevents an invalid submission.
-
-```ts
-import { Component, OnDestroy } from '@angular/core';
-import { A2uiSurfaceComponent } from '@threadplane/angular/a2ui';
-import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
-
-@Component({
-  selector: 'app-booking',
-  standalone: true,
-  imports: [A2uiSurfaceComponent],
-  template: '<a2ui-surface [runtime]="runtime" surfaceId="booking" />'
-})
-export class BookingComponent implements OnDestroy {
-  readonly runtime = createA2uiRuntime({ send: frame => console.log(frame) });
-
-  constructor() {
-    const runtime = this.runtime;
-    const guest = { '@path': '/guest' };
-    const checks = [{
-      condition: { '@call': 'required', args: { value: guest } },
-      message: 'Enter a guest name.',
-    }];
-    runtime.apply({
-      version: '1.0',
-      createSurface: {
-        surfaceId: 'booking',
-        catalogId: basicCatalogId,
-        dataModel: { guest: '' },
-        components: [
-          { id: 'root', component: 'Column', children: ['name', 'save'] },
-          { id: 'name', component: 'TextField', label: 'Guest', value: guest, '@checks': checks },
-          { id: 'save', component: 'Button', child: 'title', '@checks': checks,
-            action: { event: { name: 'saveGuest', context: { guest } } } },
-          { id: 'title', component: 'Text', text: 'Save guest' },
-        ],
-      },
-    });
-  }
-
-  ngOnDestroy() { this.runtime.dispose(); }
+```json {5,8-11} title="TextField · Guest"
+{
+  "id": "name",
+  "component": "TextField",
+  "label": "Guest",
+  "value": { "@path": "/guest" },
+  "@checks": [{
+    "condition": {
+      "@call": "required",
+      "args": {
+        "value": { "@path": "/guest" }
+      }
+    },
+    "message": "Enter a guest name."
+  }]
 }
 ```
 
-Import `BookingComponent` into the parent and add `<app-booking />` to its template. Angular includes the control styles.
+The field starts empty. Both the field and the button check `/guest`. One shows the error and the other blocks submission.
 
-### Load the form on demand
+</div>
 
-If your app also loads Chat at startup, importing both features eagerly can exceed the initial bundle budget. To load the form when someone opens it, keep `BookingComponent` in its own file and replace the eager `<app-booking />` in the parent template with this block.
+<div data-view="prefilled">
 
-```html
+```json {3,5} title="Button · action"
+{
+  "event": {
+    "name": "saveGuest",
+    "context": {
+      "guest": { "@path": "/guest" }
+    }
+  }
+}
+```
+
+The model starts with `Ada`. Replace it with `Sam` before saving. The event reads `/guest` when you press the button.
+
+</div>
+
+</ChatGuideDemo>
+
+## Install the packages
+
+Start with an existing [Angular app](/docs/angular/chat/getting-started/installation). This example uses the `0.5.0-rc.6` prerelease for A2UI 1.0. Keep all Threadplane packages on the same version, including any adapters.
+
+```sh title="Install · Angular"
+npm install --save-exact @threadplane/angular@0.5.0-rc.6 @threadplane/a2ui@0.5.0-rc.6
+```
+
+If your app uses stable `0.4.0`, follow the [standalone `/v1` guide](/docs/shared/a2ui/reference/sdk-0-4-0).
+
+## Create a local surface
+
+Save <a href="/quickstart/a2ui/booking.ts" download="booking.ts">booking.ts</a> and <a href="/quickstart/a2ui/booking.component.ts" download="booking.component.ts">booking.component.ts</a> in the same folder, or copy the two files below.
+
+`createBooking` creates one runtime and applies a `createSurface` message. The `Column` lists its children by ID. The field, required check and action all reference the same `guest` binding.
+
+```ts {4-9,13-17,24,34} title="booking.ts"
+import { basicCatalogId, createA2uiRuntime } from '@threadplane/a2ui';
+
+export function createBooking(initial: string, report: (value: string) => void) {
+  const runtime = createA2uiRuntime({
+    send(frame) {
+      if ('action' in frame) {
+        const { name, context } = frame.action;
+        report(JSON.stringify({ name, context }, null, 2));
+      }
+    },
+  });
+
+  const guest = { '@path': '/guest' };
+  const checks = [{
+    condition: { '@call': 'required', args: { value: guest } },
+    message: 'Enter a guest name.',
+  }];
+
+  runtime.apply({
+    version: '1.0',
+    createSurface: {
+      surfaceId: 'booking',
+      catalogId: basicCatalogId,
+      dataModel: { guest: initial },
+      components: [
+        { id: 'root', component: 'Column', children: ['name', 'save'] },
+        {
+          id: 'name', component: 'TextField', label: 'Guest',
+          value: guest, '@checks': checks,
+        },
+        {
+          id: 'save', component: 'Button', child: 'title',
+          variant: 'primary', '@checks': checks,
+          action: { event: { name: 'saveGuest', context: { guest } } },
+        },
+        { id: 'title', component: 'Text', text: 'Save guest' },
+      ],
+    },
+  });
+  return runtime;
+}
+```
+
+## Render the form in Angular
+
+Angular passes the runtime and the surface ID to `<a2ui-surface>`. The component creates the runtime after Angular sets the initial name and disposes it when the form closes. Angular includes the control styles.
+
+```ts {8-9,17-19} title="booking.component.ts"
+import { Component, input, signal } from '@angular/core';
+import { A2uiSurfaceComponent } from '@threadplane/angular/a2ui';
+import { createBooking } from './booking';
+
+@Component({
+  selector: 'app-booking',
+  imports: [A2uiSurfaceComponent],
+  template: `
+    <a2ui-surface [runtime]="runtime" surfaceId="booking" />
+    <output style="white-space: pre-wrap">{{ lastAction() }}</output>
+  `,
+})
+export class BookingComponent {
+  readonly initial = input('');
+  readonly lastAction = signal('No action yet');
+  runtime!: ReturnType<typeof createBooking>;
+
+  ngOnInit() {
+    this.runtime = createBooking(this.initial(), value => this.lastAction.set(value));
+  }
+
+  ngOnDestroy() {
+    this.runtime.dispose();
+  }
+}
+```
+
+Import `BookingComponent` into the parent component, add it to `imports` and place `<app-booking />` in the template. For the prefilled version, use `<app-booking initial="Ada" />`.
+
+<details className="chat-starter">
+<summary>Load the form on demand</summary>
+
+If the form opens on demand, keep the runtime imports in `booking.component.ts` and replace `<app-booking />` with a deferred block.
+
+```html title="Parent template"
 @defer (on interaction) {
   <app-booking />
 } @placeholder {
@@ -74,18 +159,44 @@ If your app also loads Chat at startup, importing both features eagerly can exce
 }
 ```
 
-Keep the form and its runtime imports inside the deferred component. Run `ng build` and check that the booking code appears under lazy chunks. If you also use [A2UI in Chat](/docs/angular/chat/a2ui/overview), import both `a2uiRenderer` and `a2uiRendererCapabilities` from `@threadplane/angular/chat/a2ui` to keep the renderer out of the initial bundle.
+Run `ng build` and look for the component under lazy chunks. If your app also uses chat, [load the chat renderer on demand](/docs/angular/chat/a2ui/overview).
+
+</details>
 
 ## Test the interaction
 
-If you deferred the form, click **Open booking** first.
+Open **Run** or start your app. The readout shows `name` and `context` from the last action.
 
-1. Leave Guest empty. The required check prevents submission.
-2. Enter Ada and press **Save guest**.
-3. Inspect the console. The 1.0 action includes `action.name` equal to `saveGuest` and `action.context.guest` equal to `Ada`.
+1. Leave **Guest** empty. The required check disables **Save guest**.
+2. Enter **Ada** and save. Check the action below the button.
+3. Replace **Ada** with **Sam**. The last action still shows **Ada** until you save again.
 
-This form uses only Basic. See [catalogs and overrides](/docs/angular/chat/a2ui/catalog) for the experimental Foundation extension.
+```json title="After the second save"
+{
+  "name": "saveGuest",
+  "context": {
+    "guest": "Sam"
+  }
+}
+```
 
-With a live agent, route the `send` callback back to the agent that created this surface. Feed subsequent responses to the same runtime using the [message protocol](/docs/angular/a2ui/guides/message-protocol).
+The local `send` callback only displays the action. To save a guest on a server, forward the full frame to the session that created the surface. Validate the submitted name on the server and apply any follow-up messages to the same runtime.
 
-To see a server handle the edited values, [try the Strands guest form](/integrations/strands-agents#guest-form). In the standalone starter, open `/guest-angular.html`, edit the meeting details and request approval. Reload during the approval step to check that the same proposal returns.
+## Why is the form still empty?
+
+| Symptom | Check |
+| --- | --- |
+| No controls | The renderer’s `surfaceId` must match `booking` in `createSurface`. Check that `root` references `name` and `save`. |
+| The button stays disabled | Both checks must read the same `/guest` path the input writes. |
+| The action always sends Ada | Bind `context.guest` to `{ "@path": "/guest" }`. A literal string sends the same value on every press. |
+
+To add another field, try the date picker or the checkbox in the [component gallery](/docs/galleries/a2ui).
+
+<CardGroup cols={2}>
+  <Card title="Connect an agent" href="/docs/angular/a2ui/guides/adapters-and-validation">
+    Send the action and validate the reply.
+  </Card>
+  <Card title="Try a server-backed form" href="/integrations/strands-agents#guest-form">
+    Open `/guest-angular.html` in the Strands starter and resume a meeting approval after a reload.
+  </Card>
+</CardGroup>

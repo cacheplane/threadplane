@@ -1,99 +1,141 @@
 ---
-title: "Introduction"
-description: "Edit a Basic 1.0 flight form in the React AG-UI example and follow its data through the session."
+title: Introduction
+description: Render Google A2UI messages in React. Update a pair of checkboxes, inspect the data model and follow a flight search through AG-UI.
 ---
 
 # What is A2UI?
 
-A2UI is a protocol an agent can use to describe a user interface and update its data.
-Let's say you ask for a flight to Seattle.
-Wouldn't it be nice to change your departure date without typing the request all over again?
+Google A2UI is a protocol for describing a UI in JSON. The agent chooses components from a catalog. Threadplane renders them as native React controls.
 
-Try the native controls in the [component gallery](/docs/galleries/a2ui).
+Clear **Build failed**, then select **Update**. **Build passed** turns on. Your edit to **Build failed** stays put.
 
-## What's a surface?
+<ChatGuideDemo>
 
-A surface is a group of components and the data they share.
-For a flight search you might have a date picker, a passenger count and a search button.
-Each has an ID and a component name from a catalog.
-A path such as `/date` tells the date picker where to read and write its value.
+<div data-view="create">
 
-The agent can send the layout before it knows every value.
-A [React surface](/docs/react/chat/a2ui/surface-component) fills in children as their descriptors arrive. The default runtime advertises only the 1.0 Basic catalog.
-An input's own `value` can be empty so you can fill it in.
+```json {6,12,15} title="createSurface.json"
+{
+  "version": "1.0",
+  "createSurface": {
+    "surfaceId": "alerts",
+    "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json",
+    "dataModel": { "failed": true, "passed": false },
+    "components": [
+      { "id": "root", "component": "Column",
+        "children": ["fail", "pass"] },
+      { "id": "fail", "component": "CheckBox",
+        "label": "Build failed",
+        "value": { "@path": "/failed" } },
+      { "id": "pass", "component": "CheckBox",
+        "label": "Build passed",
+        "value": { "@path": "/passed" } }
+    ]
+  }
+}
+```
 
-## Which package do I use?
+The two checkboxes share a data model. Each `@path` identifies the value that checkbox reads and writes.
 
-The flight example uses A2UI 1.0. To try the same protocol without a backend, start with the [Basic guest form](/docs/react/a2ui/getting-started/quickstart).
+</div>
 
-For the flight example, use these packages.
+<div data-view="update">
 
-| What you'd like to do | Package |
-| --- | --- |
-| Parse the [message protocol](/docs/react/a2ui/guides/message-protocol) or create a runtime | `@threadplane/a2ui` |
-| Apply updates and keep edits in a [surface store](/docs/react/chat/a2ui/surface-store) | `@threadplane/content/a2ui` |
-| Render a message or a single surface with the [basic catalog](/docs/react/chat/a2ui/catalog) | `@threadplane/react/a2ui` |
-| Recognize an A2UI message in a [conversation](/docs/react/chat/a2ui/overview) | `@threadplane/react/chat` |
+```json {4-6} title="updateDataModel.json"
+{
+  "version": "1.0",
+  "updateDataModel": {
+    "surfaceId": "alerts",
+    "path": "/passed",
+    "value": true
+  }
+}
+```
 
-If you'd like to try a form locally, start with the [A2UI quickstart](/docs/react/a2ui/getting-started/quickstart).
-The flight example below connects to an agent using AG-UI.
+The runtime finds `alerts` and writes one value. A second surface with a `/passed` path keeps its own value.
 
-## What happens when I change the date?
+</div>
 
-Choose **Run** and **Try a flight request**.
-The suggestion fills the composer.
-You can edit it before pressing **Send**.
-That's when the app creates the session.
-Switching between Docs, Code and Run keeps your draft.
-Reloading starts over.
+</ChatGuideDemo>
 
-<ExampleCode file="cockpit/ag-ui/a2ui/react/src/app.tsx" />
+## What is a surface?
 
-<ExampleCode file="cockpit/ag-ui/a2ui/react/src/main.tsx" />
+A **surface** groups a component tree and its data under one ID. In this example, `alerts` identifies the surface, `fail` identifies a checkbox and `/failed` points to its value.
 
-<ExampleCode file="cockpit/ag-ui/a2ui/react/src/connection.ts" />
+| To change… | Send | What the client does |
+| --- | --- | --- |
+| The initial layout | `createSurface` | Looks up the Basic 1.0 catalog and renders the component with ID `root` |
+| A checkbox label | `updateComponents` | Replaces the descriptor with the same component ID |
+| A checked value | `updateDataModel` | Updates the controls bound to that path |
+| Whether the form exists | `deleteSurface` | Removes the surface and its model |
 
-Change a date or the number of passengers.
-Typing stays local.
-**Search**, **Select** and **Modify** send actions to the agent.
-**Modify** restores the values the server sent.
+You can also send the components after `createSurface`. The renderer fills in missing children as they arrive. Explore the [Basic controls](/docs/galleries/a2ui) or [replace a view with your own React component](/docs/react/chat/a2ui/catalog).
 
-The example uses ten views and accepts a limited set of flight details.
-The basic React catalog has 18 components.
-If you'd like to build your own form, you can start with that catalog without writing the flight views.
+## When does the agent hear about an edit?
 
-<ExampleCode file="cockpit/ag-ui/a2ui/react/src/application.ts" />
+Toggling a checkbox updates the model locally. To send both choices, add a `Button` with an event. The runtime resolves each path when you press the button.
 
-<ExampleCode file="cockpit/ag-ui/a2ui/react/src/terminal.ts" />
+```json {3,5-6} title="Button action"
+{
+  "event": {
+    "name": "saveAlerts",
+    "context": {
+      "failed": { "@path": "/failed" },
+      "passed": { "@path": "/passed" }
+    }
+  }
+}
+```
 
-## Why can't I edit an earlier form?
+After the edit above, the action context contains `{ "failed": false, "passed": true }`. The [quickstart](/docs/react/a2ui/getting-started/quickstart) shows how to capture an action in your app.
 
-The example waits for a successful run and checks the conversation against the response before enabling the latest form.
-An older form keeps the edits you saw, but its controls can no longer submit a search.
+## Connect the renderer to chat
 
-<ExampleCode file="libs/cockpit-a2ui-react/src/protocol.ts" />
+For A2UI 1.0 in Threadplane chat, use the [matching prerelease packages](/docs/react/a2ui/getting-started/quickstart#install-the-packages). Start the assistant message with `---a2ui_JSON---` on its own line, then send one JSON object per line. Chat reads complete lines as they arrive and processes the final line when the stream ends.
 
-<ExampleCode file="libs/cockpit-a2ui-react/src/form.ts" />
+<A2uiMessageFlow framework="react" />
 
-<ExampleCode file="libs/cockpit-a2ui-react/src/actions.ts" />
+Inside the [React session provider](/docs/react/chat/getting-started/quickstart), pass the assistant message to `A2uiMessageSurfaces`. Return the promise from `session.submit` so the renderer can wait for the action to finish.
 
-<ExampleCode file="libs/cockpit-a2ui-react/src/views.tsx" />
+```tsx {8-13} title="Conversation.tsx"
+import { useAgentSession } from '@threadplane/react';
+import { Chat, type MessageGenerativeUi } from '@threadplane/react/chat';
+import { A2uiMessageSurfaces } from '@threadplane/react/a2ui';
+import '@threadplane/react/a2ui/styles.css';
 
-Correct a validation error in the current form.
-If you stop a run or the app can't tell whether it finished, choose **New conversation**.
-The old response can't restore its controls.
+export function Conversation() {
+  const session = useAgentSession();
+  const ui: MessageGenerativeUi = {
+    renderA2ui: content => (
+      <A2uiMessageSurfaces content={content}
+        onAction={frame => session.submit(JSON.stringify(frame))} />
+    ),
+  };
+  return <Chat generativeUi={ui} />;
+}
+```
 
-<ExampleCode file="cockpit/ag-ui/a2ui/python/src/graph.py" />
+Chat keeps the surfaces for a reply together. If a later message needs to update an earlier form, keep a [surface store](/docs/react/chat/a2ui/surface-store) for the session.
 
-See [adapters and validation](/docs/react/a2ui/guides/adapters-and-validation) for the difference between receiving a valid message and accepting a traveler's answer.
+## Follow a flight search
 
-## What's next?
+A2UI describes the form. AG-UI carries messages between this app and a Python agent. The **Run** example uses demonstration flights and makes no reservations.
+
+1. Open **Run**, choose **Try a flight request**, then press **Send**. The suggestion only fills the composer.
+2. Change the route to **SFO** → **SEA**. Enter a departure date, set **Passengers** to **3** and choose **Business**.
+3. Press **Search flights**. The `bookingSubmit` action carries the edited route and passenger count.
+4. Choose **Select** to send `flightSelect` with the flight ID. Then choose **Modify search**. Check that the form still shows three passengers.
+
+The flight app adds its own checks before it enables a form. In **Code**, open `protocol.ts`. The app checks five fields, including a positive integer for the passenger count.
+
+<ExampleCode file="libs/cockpit-a2ui-react/src/protocol.ts" region="booking-model" title="protocol.ts · Check the flight data" />
+
+Only the latest confirmed form can submit an action. If you stop a run before the app can confirm the response, choose **New conversation**.
 
 <CardGroup cols={2}>
-  <Card title="Render a form locally" href="/docs/react/a2ui/getting-started/quickstart">
-    Check the fields and actions before connecting an agent.
+  <Card title="Build a guest form" href="/docs/react/a2ui/getting-started/quickstart">
+    Validate a field and inspect the action locally.
   </Card>
-  <Card title="Customize the catalog" href="/docs/react/chat/a2ui/catalog">
-    Supply your own React component for a field.
+  <Card title="Message protocol" href="/docs/react/a2ui/guides/message-protocol">
+    Follow a stream of A2UI 1.0 messages.
   </Card>
 </CardGroup>

@@ -50,16 +50,21 @@ it.each(['angular', 'react'] as const)(
   }
 );
 
-it('keeps the guest form portable between the Angular and React quickstarts', () => {
-  const examples = (['angular', 'react'] as const).map((framework) => {
+it.each(['angular', 'react'] as const)(
+  'shows the shared guest form and the native %s preview source verbatim',
+  (framework) => {
     const doc = quickstart(framework, 'a2ui/getting-started');
-    const form = doc.match(/^( +)const guest = [\s\S]*?^\1\}\);$/m);
-    expect(form?.[0]).toContain('runtime.apply({');
-    expect(form?.[0]).toContain("version: '1.0'");
-    return form?.[0].split('\n').map((line) => line.slice(form[1].length));
-  });
-  expect(examples[0]).toEqual(examples[1]);
-});
+    const view = framework === 'angular' ? 'booking.component.ts' : 'GuestForm.tsx';
+    for (const file of ['booking.ts', view]) {
+      const code = readFileSync(
+        resolve(import.meta.dirname, '../../public/quickstart/a2ui', file),
+        'utf8'
+      ).trimEnd();
+      expect(doc).toContain('title="' + file + '"\n' + code + '\n```');
+      expect(doc).toContain('/quickstart/a2ui/' + file);
+    }
+  }
+);
 
 it('pins the Strands setup command to the standalone starter it links to', () => {
   const path = 'examples/strands/requirements.txt';

@@ -561,7 +561,7 @@ export const docsConfig: DocsLibrary[] = [
           },
           { title: 'Data Model', slug: 'data-model', section: 'guides' },
           {
-            title: 'Validating & Adapting',
+            title: 'Adapters and validation',
             slug: 'adapters-and-validation',
             section: 'guides',
           },
@@ -574,7 +574,7 @@ export const docsConfig: DocsLibrary[] = [
         pages: [
           { title: 'Schema', slug: 'schema', section: 'reference' },
           {
-            title: 'Parser, Resolver, and Guards',
+            title: 'Parsing and inspecting frames',
             slug: 'parser-resolver-guards',
             section: 'reference',
           },
