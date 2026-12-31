@@ -227,14 +227,25 @@ try {
           true
         );
         await page.context().setOffline(false);
+        note('open Print studio');
         await page.getByRole('link', { name: 'Print studio' }).click();
+        // The first frame enables Continue before the framework paints the
+        // slider above it. Wait for that layout before targeting the button.
+        const copies = page.getByRole('slider', { name: 'Copies' });
+        await copies.waitFor({ timeout: 8000 });
+        assert.equal(await copies.inputValue(), '30');
+        const status = page.locator('#status');
+        assert.equal(await status.innerText(), 'Paused');
+        note('continue Print studio');
         await page.getByRole('button', { name: 'Continue stream' }).click();
+        await status.filter({ hasText: /^(Streaming|Complete)$/ }).waitFor({
+          timeout: 5000,
+        });
         await page
           .getByText('Complete', { exact: true })
           .waitFor({ timeout: 10000 });
         const curve = await page.locator('polyline').elementHandle();
         assert.ok(curve);
-        const copies = page.getByRole('slider', { name: 'Copies' });
         await copies.press('End');
         await page
           .getByText('$230', { exact: true })
