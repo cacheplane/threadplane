@@ -12,10 +12,10 @@ export {
 } from './receiver.js';
 export { revision } from './validation.js';
 export type {
-  Binding,
-  Message,
-  Control,
-  Source,
+  ReceiverBinding,
+  ReceiverMessage,
+  ReceiverControl,
+  ReceiverSource,
   VerifiedPrefix,
   ControlStore,
   WorkerStore,

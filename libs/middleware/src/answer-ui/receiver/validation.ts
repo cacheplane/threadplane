@@ -3,9 +3,9 @@ import {
   MAX_BYTES,
   text,
   validBinding,
-  type Control,
-  type Message,
-  type Source,
+  type ReceiverControl,
+  type ReceiverMessage,
+  type ReceiverSource,
   type VerifiedPrefix,
 } from './types.js';
 
@@ -26,7 +26,7 @@ export function revision(markdown: string): string {
 }
 
 interface Eligible {
-  source: Source;
+  source: ReceiverSource;
   age: number;
 }
 
@@ -42,7 +42,7 @@ function eligible(prefix: VerifiedPrefix): Map<string, Eligible> | undefined {
   }
   const history = new Map<
     string,
-    { message: Message; prompt?: string; at: number }
+    { message: ReceiverMessage; prompt?: string; at: number }
   >();
   let users = 0;
   let prompt: string | undefined;
@@ -87,7 +87,7 @@ function eligible(prefix: VerifiedPrefix): Map<string, Eligible> | undefined {
   return found;
 }
 
-function matches(control: Control, value: unknown) {
+function matches(control: ReceiverControl, value: unknown) {
   if (control.kind === 'number') return Number.isFinite(value);
   if (control.kind === 'toggle') return typeof value === 'boolean';
   return (
@@ -132,7 +132,7 @@ function validBlock(block: RecordValue, { source, age }: Eligible) {
 
 function validRendered(
   rendered: unknown,
-  previous: Message | undefined,
+  previous: ReceiverMessage | undefined,
   sources: Map<string, Eligible>
 ) {
   if (

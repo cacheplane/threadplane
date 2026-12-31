@@ -12,7 +12,7 @@ import {
   referencePattern,
   text,
   validBinding,
-  type Binding,
+  type ReceiverBinding,
   type ControlStore,
 } from './types.js';
 
@@ -32,7 +32,7 @@ const ttl = 60_000;
 
 // Same UTF-8 JSON tuple, binary lookup digest and AES-GCM layout as sqlite.py.
 // A stolen database contains neither a usable ticket nor the binding fields.
-function lookup(b: Binding, reference: string): Buffer {
+function lookup(b: ReceiverBinding, reference: string): Buffer {
   return createHash('sha256')
     .update(
       JSON.stringify([
@@ -89,7 +89,7 @@ export class SqliteControlStore implements ControlStore {
     this.#clock = clock;
   }
 
-  #accepts(binding: Binding) {
+  #accepts(binding: ReceiverBinding) {
     return (
       validBinding(binding) &&
       binding.worker === this.#worker &&
@@ -129,7 +129,10 @@ export class SqliteControlStore implements ControlStore {
     }
   }
 
-  async issue(binding: Binding, payload: string): Promise<string | undefined> {
+  async issue(
+    binding: ReceiverBinding,
+    payload: string
+  ): Promise<string | undefined> {
     if (
       !this.#accepts(binding) ||
       typeof payload !== 'string' ||
@@ -159,7 +162,7 @@ export class SqliteControlStore implements ControlStore {
   }
 
   async #take(
-    binding: Binding,
+    binding: ReceiverBinding,
     reference: string
   ): Promise<string | undefined> {
     if (
@@ -208,7 +211,7 @@ export class SqliteControlStore implements ControlStore {
     });
   }
 
-  async redeem(binding: Binding, reference: string): Promise<unknown> {
+  async redeem(binding: ReceiverBinding, reference: string): Promise<unknown> {
     const payload = await this.#take(binding, reference);
     if (payload === undefined) return undefined;
     try {
@@ -218,7 +221,7 @@ export class SqliteControlStore implements ControlStore {
     }
   }
 
-  async revoke(binding: Binding, reference: string): Promise<void> {
+  async revoke(binding: ReceiverBinding, reference: string): Promise<void> {
     await this.#take(binding, reference);
   }
 
