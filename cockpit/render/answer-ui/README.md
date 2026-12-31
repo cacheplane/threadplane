@@ -22,9 +22,11 @@ To change a sample, edit the source in [studio.txt](../../../libs/answer-ui/demo
 ## Verify both clients
 
 ```sh
-npx nx run-many -t e2e --projects=cockpit-render-answer-ui-react,cockpit-render-answer-ui-angular --parallel=1 --grep="stops a streaming answer" --workers=1
+npx nx run-many -t e2e --projects=cockpit-render-answer-ui-react,cockpit-render-answer-ui-angular --parallel=1 --workers=1
 ```
 
-This checks the installed Chromium browser at a narrow viewport. Also test an actual phone on the deployment's worker and Wasm policy. Record the app revision, browser, worker policy, first-frame timing and whether focus returned. Leave prompts, source, values, message IDs and page URLs out of telemetry.
+These Chromium checks exercise keyboard navigation from Restart through the first edit, Stop answer and Source. They also check focus after worker loss, status updates, and a touch edit across two revisions at 320 × 640 in dark mode.
+
+Follow the [phone and screen reader checklist](../../../libs/answer-ui/PHONE.md) for separate device evidence. Also test an actual phone on the deployment's worker and Wasm policy. Record the app revision, browser, worker policy, first-frame timing and whether focus returned. Leave prompts, source, values, message IDs and page URLs out of telemetry.
 
 For stock chat use the [scripted reply and fake session](../../../libs/answer-ui/README.md#one-message-with-a-block). The [rollout guide](../../../libs/answer-ui/REFERENCE.md#roll-back-an-integration) covers both chat switches and saved history. The examples here use a headless stream so they can stop at precise revisions.
