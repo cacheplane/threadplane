@@ -43,6 +43,36 @@ export interface Fence {
 // in its info string. A tilde fence can have anything, even a line separator.
 const OPENING = /^( {0,3})(?:(`{3,})([^`]*)|(~{3,})([^]*))$/;
 
+interface BlockNode {
+  readonly type: string;
+  readonly raw?: string;
+  readonly text?: string;
+  readonly children?: readonly BlockNode[];
+}
+
+// The raw scan can mistake literal text for the start or end of a fence.
+function hidesFence(root: BlockNode): boolean {
+  const nested = root.type === 'list' || root.type === 'blockquote';
+  const pending = [root];
+  for (const { type, raw, text, children } of pending) {
+    if (type === 'html-block' || type === 'math-display') {
+      const literal = type === 'html-block' ? raw : text;
+      if (literal === undefined || /(?:^|\n)[^\S\n]*(?:```|~~~)/.test(literal)) return true;
+    }
+    if (!children) continue;
+    // Inline HTML can fold away line breaks. In a list or quote, marks
+    // between tags can also be split across adjacent text nodes.
+    if (children.some((child) => child.type === 'html-inline')) {
+      const literal = children.map((child) =>
+        child.raw ?? (nested && child.type === 'text' ? child.text : '\n')
+      ).join('');
+      if (/```|~~~/.test(literal)) return true;
+    }
+    for (const child of children) pending.push(child);
+  }
+  return false;
+}
+
 function closes(line: string, opening: string): boolean {
   const trimmed = line.trim();
   if (trimmed.length < opening.length) return false;
@@ -172,14 +202,12 @@ export function readGrowing(): (content: string) => string {
 export function locateBlocks(
   createParser: ParserFactory,
   document: MarkdownDocument,
-  children: readonly {
-    readonly type: string;
+  children: readonly (BlockNode & {
     readonly variant?: string;
     readonly language?: string | null;
     readonly meta?: string | null;
-    readonly text?: string;
     readonly status: string;
-  }[],
+  })[],
   read = readGrowing()
 ): ReadonlyMap<number, AnswerUiBlockPart> {
   const limits = answerUiLimits();
@@ -215,6 +243,9 @@ export function locateBlocks(
   if (scanned !== parsed) return blocks;
   let cursor = 0;
   for (const [position, node] of children.entries()) {
+    // Even with identical block counts a hidden delimiter can make a later
+    // opening fence look like a close. Only earlier blocks are still certain.
+    if (hidesFence(node)) break;
     if (
       node.type !== 'code-block' ||
       node.variant !== 'fenced' ||

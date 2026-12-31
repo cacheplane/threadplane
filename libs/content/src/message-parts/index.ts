@@ -83,7 +83,8 @@ export function createMessageParts(): MessageParts {
  *
  * Examples inside a longer fence of backticks or tildes stay ordinary code,
  * even if delivery stops partway through. A line of at least as many matching
- * marks closes the outer fence so later blocks can run.
+ * marks closes the outer fence so later blocks can run. If a delimiter in
+ * HTML or display math makes that boundary ambiguous, later fences stay code.
  *
  * @experimental
  */

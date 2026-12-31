@@ -196,8 +196,9 @@ export function answerUiMessages({ messages, system, prepared }: {
  * Omit instructions for core only or pass an options object for a trusted planner.
  * Pass static instructions or a resolver receiving up to three recent human messages in
  * chronological order, each limited to its last 8,192 Unicode code points of text.
- * The resolver also receives `{ previousBlock: true }` when the preceding turn's final
- * AI message contained a closed interactive fence.
+ * The resolver also receives `{ previousBlock: true }` when a line scan finds a closed
+ * interactive fence in the preceding turn's final AI message. This format hint can
+ * differ from chat's Markdown parse when HTML or display math contains fence marks.
  * The node rejects an answer that has tool calls, has no text, was truncated, or has no
  * message ID, and returns the model's original message so the streamed ID is preserved.
  *

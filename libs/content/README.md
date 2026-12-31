@@ -206,6 +206,8 @@ To show an example, wrap it in a longer fence of backticks or tildes. The exampl
 
 The locator checks the Markdown parser's root nodes against a scan of the raw lines. When they count a different number of designated fences, as they do when one sits inside an HTML block, no block in that message is interactive and Copy returns the raw content. Pairing different lists could give the wrong fence permission to run.
 
+Even when the counts agree, literal fence marks in HTML or display math can make the start of a later example look like a closing fence. When the locator finds such an ambiguity, it leaves the rest of the message as Markdown. Copy keeps that text, and earlier verified blocks keep their positions.
+
 While a selected message streams, a last fence that may still become a block is withheld from its Markdown slice, so the reader never sees an empty code block, or one labelled `answer`, turn into a block. That covers a last line that is only the fence marks (three backticks or tildes, with or without spaces after them), and an empty fence whose info string is a prefix of the language. Once the opening line ends without the language, or with another one, the fence is ordinary code. A message that is not selected withholds nothing.
 
 Each interactive part includes its `key`, `index`, `position` (its child index in the Markdown root), `epoch`, untrusted JSX source and phase. The key is `${index}:${epoch}`. For each index the tracker keeps the epoch, the longest source seen in it, and whether a snapshot in it finished (`closed` or `complete`) or failed (`incomplete` with reason `unclosed`). A new source keeps the epoch when:

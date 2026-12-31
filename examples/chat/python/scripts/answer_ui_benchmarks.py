@@ -369,7 +369,7 @@ def complete_answer(reply: BaseMessage | None) -> bool:
 
 
 def _has_block(reply: BaseMessage | None) -> bool:
-    """A closed fence in the preceding reply is a hint only. Never copy or run it."""
+    """A format hint only. Literal fences in HTML or math can differ from chat's Markdown parse."""
     if reply is None or not complete_answer(reply):
         return False
 

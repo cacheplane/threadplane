@@ -416,7 +416,10 @@ to compare both implementations against the same offline fixtures.
 Static instructions and custom synchronous resolvers remain supported with
 an optional `compile` callback. A resolver receives the last three user turns,
 oldest first, limited to 8,192 Unicode code points each, and an optional
-`{ previousBlock: true }` hint. Migrate per-question `messageInstructions`
+`{ previousBlock: true }` hint. The hint scans lines without parsing Markdown.
+Fence marks inside HTML or display math can make it disagree with chat.
+Use it only to suggest a format. It cannot establish whether a block ran.
+Migrate per-question `messageInstructions`
 usage to `createAnswerUi` or pass `messageInstructions()` for a static prompt.
 
 The node returns the original assistant message, so the message keeps the ID

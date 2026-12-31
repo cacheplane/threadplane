@@ -160,6 +160,54 @@ describe('answerUiBlocks', () => {
     }
   });
 
+  it.each([
+    ['<!--', '````', '-->', '````'],
+    ['<!--', '~~~js', '-->', '~~~~'],
+    ['<pre>', '  ```js', '</pre>', '````'],
+    ['<?xml', '~~~~', '?>', '~~~~'],
+    ['<!DOCTYPE', '````', '>', '````'],
+    ['<![CDATA[', '~~~js', ']]>', '~~~~'],
+    ['<div>', '````md', '</div>', '````'],
+    ['<custom>', '~~~~', '</custom>', '~~~~'],
+    ['- <!--', '  ````', '  -->', '````'],
+    ['> <!--', '~~~~', '> -->', '~~~~'],
+    ['- <div>', '  ````', '  </div>', '````'],
+    ['> <pre>', '~~~~', '> </pre>', '~~~~'],
+    ['$$', '````', '$$', '````'],
+    ['\\[', '~~~js', '\\]', '~~~~'],
+  ])('never lets a delimiter in %s close the next listing: %s', (start, hidden, end, outer) => {
+    const source = 'function Answer() { return <text>demo</text> }';
+    const before = [start, hidden, end, '', outer, ''].join('\n');
+    const listing = [fence(source), outer].join('\n');
+    for (let at = 1; at <= listing.length; at++) {
+      const content = before + listing.slice(0, at);
+      for (const phase of ['streaming', 'complete'] as const)
+        expect(locate(content, phase).size, JSON.stringify(content)).toBe(0);
+    }
+  });
+
+  it('keeps a real block after HTML examples in ordinary code', () => {
+    for (const example of [
+      '~~~html\n<!--\n````\n-->\n~~~',
+      '    <!--\n    ````\n    -->',
+      '> ```answer-ui-v1\n> code\n> ```',
+    ]) {
+      const content = [example, '````', fence('demo'), '````', fence('real')].join('\n\n');
+      for (const phase of ['streaming', 'complete'] as const)
+        expect([...locate(content, phase).values()].map((part) => part.source)).toEqual(['real']);
+    }
+  });
+
+  it('also checks literal blocks nested under a container in a supplied tree', () => {
+    const content = ['<!--', '````', '-->', '', '````', fence('demo'), '````'].join('\n');
+    const owner = createMarkdown({ generation: 'g', phase: 'complete', content });
+    const { document, root } = owner.getSnapshot();
+    const [literal, ...rest] = root!.children;
+    const list = { type: 'list', status: 'complete', children: [{ type: 'list-item', children: [literal] }] };
+    expect(answerUiBlocks(document, [list, ...rest]).size).toBe(0);
+    owner.dispose();
+  });
+
   // The raw line scan sees a fence inside an HTML block and the parser does
   // not, so the two cannot be paired. Nothing in such a message is a block.
   it.each([

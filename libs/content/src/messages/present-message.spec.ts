@@ -231,6 +231,26 @@ describe('presentMessage', () => {
     }
   });
 
+  it('keeps an example after a hidden fence in Copy, including if interrupted', () => {
+    const example = ['<!--', '~~~js', '-->', '', '~~~~', fence('a'), '~~~~'].join('\n');
+    for (const delivery of [done, streamingDelivery('g1'), completeDelivery('g1', 'error')]) {
+      const content = delivery === done ? example : example.slice(0, -4);
+      const { presentation } = present(content, delivery, { tracked: true });
+      expect(presentation.parts.map((part) => part.type)).toEqual(['markdown']);
+      expect(presentation.copyText).toBe(content);
+    }
+    const mixed = present(fence('a') + '\n\n' + example, done, { tracked: true }).presentation;
+    expect(mixed.parts.map((part) => part.type)).toEqual(['answer-ui', 'markdown']);
+    expect(mixed.copyText).toBe(example);
+  });
+
+  it('still locates and removes real blocks after ordinary HTML', () => {
+    const html = '<!-- use ```` for examples -->\n\n<div>\ncontent\n</div>';
+    const { presentation } = present(html + '\n\n' + fence('a'), done, { tracked: true });
+    expect(presentation.parts.map((part) => part.type)).toEqual(['markdown', 'answer-ui']);
+    expect(presentation.copyText).toBe(html);
+  });
+
   it('removes a block past the limit and a failed block from Copy', () => {
     const content = `${Array.from({ length: 5 }, (_, i) => fence(`b${i}`)).join('\n\n')}\n\nEnd`;
     expect(present(content, done, { tracked: true }).presentation.copyText).toBe('End');
