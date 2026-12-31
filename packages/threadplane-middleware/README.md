@@ -250,6 +250,32 @@ decision model's full input on its own run in LangSmith.
 `pick_many` and `band` are uncalibrated. Check them against labelled examples
 from your own traffic before you rely on them.
 
+## Replay recorded answers locally
+
+Choose a control by its unique label. Use the visible option text for a menu or choice, a Boolean for a checkbox, a string for a text field and a number for a slider. The checks compare final displayed values, so reordering options preserves the selection when its text stays the same.
+
+Install the matching preview of the Answer UI CLI in your test environment. Python sends the answer and checks to the local JavaScript compiler and QuickJS sandbox. Only these test helpers need the command. Pass its path with `cli=` if it is outside PATH.
+
+```python
+from threadplane.middleware.answer_ui.testing import expect_answer_ui
+
+# turns is a sequence of reviewed question and answer dictionaries.
+(
+    expect_answer_ui(turns)
+    .ask("Each box holds 6 mugs. Give me a calculator starting at 4 boxes.")
+    .to_render("input").expect_metric("Mugs", 24)
+    .with_control("Boxes").change_to(7)
+    .expect_output_to_change().expect_metric("Mugs", 42)
+    .follow_up("Keep the calculator and add two spares per order.")
+    .expect_metric("Mugs", 26)
+    .run()
+)
+```
+
+Four boxes plus two spare mugs gives 26. The local edit stays in the first reply. Use `expect_control_state_preserved()` before editing the next block to compare all controls edited in the previous turn. Matching values alone cannot verify the transport.
+
+`record_answer_ui(questions, ask)` calls your supplied synchronous test adapter once per question in sequence. Use a fixture adapter for offline recording. Review the question and answer strings before saving the returned list. The [four starters](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-starters) include runnable checks.
+
 ## Experimental generative UI format selection
 
 This helper is experimental. Its signature may change in a later release.
@@ -399,6 +425,16 @@ back with its next message, and the bridge stores it unchecked. The matching pre
 reads the message from stdin with `answer-ui check-message -`. Run it with
 a process timeout and no shell. This option needs Node at runtime. Without it
 the caller owns compilation, and a broken block is contained on the client.
+
+### Optional control handoff
+
+Interactive answers work with controls kept local. Only declare a verified
+client receiver after checking the deployed ingress and worker for leaks.
+The [receiver guide](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md)
+shows how to strip native LangGraph and AG-UI requests, bind a snapshot to a
+committed reply, and add a private copy at the provider boundary. Install
+`threadplane-middleware[sqlite]` for encrypted, single-use handoff between
+trusted processes on one machine. The receiver is off by default.
 
 ## Development
 

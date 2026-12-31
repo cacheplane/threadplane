@@ -13,7 +13,8 @@ mount=ro
 update=none
 if [[ ${1:-} == update ]]; then
   mount=rw
-  update=all
+  # Keep passing images intact across minute ARM and x86 color differences.
+  update=changed
 fi
 mkdir -p "$gallery/baselines" "$results"
 exec docker run --rm --init --network none \

@@ -284,6 +284,30 @@ for external effects. Do not filter graph history from these records. Two Postgr
 stores using the same database, table, and tenant share ownership. The removed receipt
 helpers have no replacement and no new receipt table is introduced.
 
+## Replay recorded answers locally
+
+Choose a control by its unique label. Use the visible option text for a menu or choice, a Boolean for a checkbox, a string for a text field and a number for a slider. The checks compare final displayed values, so reordering options preserves the selection when its text stays the same.
+
+Use the preview middleware with the matching Answer UI command on your test runner's PATH. The runner sends only the answer and checks to the local compiler and QuickJS sandbox. It never asks a provider to generate a reply.
+
+```ts
+import { expectAnswerUi } from '@threadplane/middleware/answer-ui/testing';
+
+// Each turn is a plain { question, answer } object from a reviewed fixture.
+expectAnswerUi(turns)
+  .ask('Each box holds 6 mugs. Give me a calculator starting at 4 boxes.')
+  .toRender('input').expectMetric('Mugs', 24)
+  .withControl('Boxes').changeTo(7)
+  .expectOutputToChange().expectMetric('Mugs', 42)
+  .followUp('Keep the calculator and add two spares per order.')
+  .expectMetric('Mugs', 26)
+  .run();
+```
+
+The second reply starts at four again because this connection keeps edits local. Use `expectControlStatePreserved()` before editing a subsequent block to check that all edited controls from the preceding reply open with their last values. This compares rendered values. It cannot prove a transport kept data private.
+
+`recordAnswerUi(questions, ask)` calls your supplied test adapter once per question in sequence. Use a fixture adapter for offline recording. Review both strings for sensitive data before saving the returned array. [Run the starter checks](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-starters) to see the same cases in Python.
+
 ## Experimental generative UI format selection
 
 This helper is experimental. Its signature may change in a later release.
@@ -426,6 +450,67 @@ the node returns, and a compilation failure rejects the node. The original Markd
 carries each UI block in a versioned fence. Without `compile`, a broken block is contained
 on the client. With it, a rejected node ends the run with an error after its tokens
 streamed.
+
+### Optional control handoff
+
+Leave `answerUiControls` unset for ordinary endpoints. Only declare a verified
+client receiver after checking the actual ingress, worker, logging, traces,
+callbacks, queue, graph storage, errors and public responses with synthetic
+values. Disable request-body logging before parsing. Installing this package
+leaves synchronization off.
+
+The Node-only `@threadplane/middleware/answer-ui/receiver` entry point requires
+`node:sqlite` (Node 22.13+). An authenticated host owns the thread, deployment,
+worker, mode, exact parent checkpoint and admitted human message ID. Construct
+a `VerifiedPrefix` from authorized history at that parent under a lock, before
+merging input. Include only completed public root writer results and their
+eligible controls. Never derive evidence from client history. The worker
+must establish its own prefix and policy at dequeue.
+
+```ts
+import {
+  SqliteControlStore, queueControls, dequeueControls,
+} from '@threadplane/middleware/answer-ui/receiver';
+
+// Construct separately in each process with the same private host configuration.
+const store = new SqliteControlStore({
+  path: privateDatabasePath, key: workerKey, worker: workerId, deployment: deploymentId,
+});
+
+// Ingress. Serialize inside the callback and reject failed submissions.
+await queueControls(packet, {
+  store, transport, prefix, mode, enabled: syncEnabled, deferred: true,
+}, async () => enqueueAndWaitForAck(packet));
+
+// Worker. Await the entire stream and keep the controls private to this execution.
+await dequeueControls(queuedPacket, {
+  store, transport, prefix: workerPrefix, mode: workerMode, enabled: workerSyncEnabled,
+}, async controls => runBridge(queuedPacket, controls));
+```
+
+Choose `transport` on the server. Native LangGraph uses `'native'` with
+`input.tp_ref` and a pinned checkpoint. AG-UI uses `'agui'` with
+`forwardedProps.tp_ref`. Both helpers strip reserved fields in place, including
+on disabled routes. Keep the reference out of public streams and responses.
+For streaming dispatch omit `deferred` and keep the callback open until
+redemption. Failed dispatches revoke unspent tickets. For a cancelled job
+after successful enqueue use `await store.revoke(binding, reference)`.
+
+For an in-process graph use `receiveControls(packet, options, run)`.
+Use `workerControls(reference, options, run)` when only a private reference
+reaches the writer. Inside the provider adapter, after callbacks and tracing,
+send `controls?.providerMessages(messages) ?? messages` to the provider.
+It copies only the latest matching human message and appends untrusted JSON.
+Keep that copy out of LangChain, telemetry, config and graph state. Models can
+repeat the value. Missing, expired, replayed or invalid controls leave the
+ordinary answer path available.
+
+Use a private local directory on **one host** with a dedicated 32-byte random
+key per worker and deployment, kept outside SQLite. The database holds
+authenticated encrypted snapshots of up to 8,192 bytes, expiring after 60
+seconds. Default capacity is 128 entries per file. Schedule `await store.sweep()`
+to remove expired rows when idle. The [receiver guide](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md)
+covers trusted history, Python interoperability, storage and deployment limits.
 
 ## Peer dependencies
 

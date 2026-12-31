@@ -301,6 +301,12 @@ jobs:
         run: |
           npx nx run answer-ui:check-agent-catalog
           node scripts/react-parity/verify-answer-ui-preparation.mjs
+      - name: Verify the installed SQLite receiver across Python and Node
+        if: matrix.lane == 'native'
+        working-directory: packages/threadplane-middleware
+        env:
+          TP_REQUIRE_SQLITE_INTEROP: '1'
+        run: uv run --locked --no-editable --extra test python -m pytest -q tests/test_sqlite_receiver.py
       - name: Verify native approval with canonical provider
         if: matrix.lane == 'native'
         timeout-minutes: 10
@@ -383,6 +389,18 @@ jobs:
           npx tsc -p examples/answer-ui-integration/tsconfig.json
           npx nx run examples-answer-ui-integration:verify-providers
           npx nx run examples-answer-ui-integration:probe
+      - name: Replay Answer UI starters and check recorded trajectories
+        if: matrix.lane == 'installed'
+        timeout-minutes: 10
+        env:
+          LANGSMITH_TRACING: 'false'
+          LANGCHAIN_TRACING_V2: 'false'
+          LANGGRAPH_CLI_NO_ANALYTICS: '1'
+          AIMOCK_MODE: replay
+        run: |
+          npx nx run examples-answer-ui-starters:typecheck
+          npx nx run examples-answer-ui-starters:test
+          npx nx run examples-answer-ui-starters:verify-trajectory
       - name: Verify the installed LangGraph package
         if: matrix.lane == 'installed'
         run: node scripts/react-parity/verify-langgraph-package.mjs

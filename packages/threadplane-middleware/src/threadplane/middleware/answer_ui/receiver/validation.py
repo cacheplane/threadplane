@@ -145,6 +145,7 @@ def _eligible(prefix: VerifiedPrefix) -> dict[str, tuple[Source, int]]:
             or origin.principal != active.principal
             or origin.thread != active.thread
             or origin.deployment != active.deployment
+            or origin.worker != active.worker
             or origin.branch not in prefix.ancestry
             or source.message not in messages
         ):
