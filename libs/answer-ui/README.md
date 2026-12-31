@@ -158,7 +158,7 @@ If the reply says it cannot load the file, open `/answer.md` on the development 
 
 ### Watch events and turn execution off
 
-This optional step uses `onEvent` and `workers: 'visible'` from the candidate installed above. [Add Answer UI as a direct dependency](#install) because the following code imports it. Keep `answer.md` and `scripted-reply.ts`. Replace just the app component with the version for your framework.
+This optional step uses `onEvent` and `workers: 'visible'` from the version installed above. [Add Answer UI as a direct dependency](#install) because the following code imports it. Keep `answer.md` and `scripted-reply.ts`. Replace just the app component with the version for your framework.
 
 **React** in `src/App.tsx`
 

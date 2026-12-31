@@ -44,7 +44,8 @@ npx nx release changelog "$v" --git-commit=false --git-tag=false --dry-run
 ```
 
 Nx stages the manifests, internal ranges and lockfile. The README command updates
-only Threadplane install commands in the nine package READMEs. Review and stage
+Threadplane install commands and peer versions in the nine package guides and
+the entry-point READMEs listed in each manifest's `files`. Review and stage
 those edits too. Leave the website SDK versions, live installation guides,
 repository README and generated public guides on the last verified npm version.
 
@@ -73,7 +74,7 @@ npx nx release publish --groups=publishable --tag "$(node scripts/verify-release
 
 The default verifier checks the fixed release group, internal dependency versions
 and install commands. `--packed` also runs `npm pack` on each built package and reads
-its manifest and README from the archive. Library CI and Publish both run this
+its manifest and all shipped READMEs from the archive. Library CI and Publish both run this
 check. If it fails, fix the source, rebuild and check again. Never patch `dist`.
 
 `verify-install` builds clean React and Angular apps from the packed library and
