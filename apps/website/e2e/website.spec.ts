@@ -102,7 +102,8 @@ test('every page links the canonical privacy policy from the footer', covers(pri
 
 const pricingLinks = 'pricing page routes software and support CTAs without checkout';
 const enterpriseLinks = 'pricing plan buttons lead to the enterprise contact intent';
-test('pricing page separates free software from three scoped services', covers(pricingLinks, enterpriseLinks), async ({ page }) => {
+const pricingButtons = 'pricing buttons visibly respond to hover and comparison icons retain labels';
+test('pricing page separates free software from three scoped services', covers(pricingLinks, enterpriseLinks, pricingButtons), async ({ page }) => {
   await page.goto('/pricing');
   const plans = page.locator('.pricing-service-card');
   await expect(plans).toHaveCount(3);
@@ -124,6 +125,19 @@ test('pricing page separates free software from three scoped services', covers(p
     await expect(page.getByRole('link', { name: 'Request a conversation' })).toHaveAttribute('href', '/contact?intent=enterprise&entry=pricing_enterprise_band');
     await expect(page.locator('#lead-form')).toHaveCount(0);
   });
+  await test.step(pricingButtons, async () => {
+    for (const name of ['Discuss assurance', 'Take the code', 'Explore Pretable', 'Explore b4.run']) {
+      const button = page.getByRole('link', { name, exact: true });
+      await expect(button).toHaveAttribute('data-ui', 'button');
+      await page.mouse.move(0, 0);
+      const restingColor = await button.evaluate(el => getComputedStyle(el).backgroundColor);
+      await button.hover();
+      await expect.poll(() => button.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(restingColor);
+    }
+    const support = page.getByRole('row', { name: /Private support channel/ });
+    await expect(support.getByRole('img', { name: 'Not included', exact: true })).toHaveCount(1);
+    await expect(support.getByRole('img', { name: 'Included', exact: true })).toHaveCount(2);
+  });
 });
 
 test('pricing page is responsive without page-level horizontal overflow', async ({ page }) => {
@@ -132,21 +146,6 @@ test('pricing page is responsive without page-level horizontal overflow', async 
   await page.goto('/pricing');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow, 'pricing at 1280px').toBeLessThanOrEqual(1);
-});
-
-test('pricing buttons visibly respond to hover and comparison icons retain labels', async ({ page }) => {
-  await page.goto('/pricing');
-  for (const name of ['Discuss assurance', 'Take the code', 'Explore Pretable', 'Explore b4.run']) {
-    const button = page.getByRole('link', { name, exact: true });
-    await expect(button).toHaveAttribute('data-ui', 'button');
-    await page.mouse.move(0, 0);
-    const restingColor = await button.evaluate(el => getComputedStyle(el).backgroundColor);
-    await button.hover();
-    await expect.poll(() => button.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(restingColor);
-  }
-  const support = page.getByRole('row', { name: /Private support channel/ });
-  await expect(support.getByRole('img', { name: 'Not included', exact: true })).toHaveCount(1);
-  await expect(support.getByRole('img', { name: 'Included', exact: true })).toHaveCount(2);
 });
 
 test('contact page submits a lead payload and renders success state', async ({ page }) => {
@@ -487,6 +486,7 @@ test('/llms-full.txt includes generated API reference content', async ({ request
     'core',
     'langgraph',
     'middleware/answer-ui',
+    'middleware/answer-ui/receiver',
     'middleware/answer-ui/testing',
     'middleware/langgraph',
     'react',
@@ -541,14 +541,34 @@ test('docs pages render canonical and social metadata', async ({ page }) => {
   );
 });
 
-test('marketing pages render canonical and page-specific social URLs', async ({ page }) => {
-  for (const route of ['/', '/langgraph', '/ag-ui', '/render', '/chat', '/pricing', '/contact', '/pilot-to-prod', '/solutions', '/solutions/analytics', '/solutions/customer-support', '/solutions/compliance']) {
+const whitepaperGate = 'marketing pages gate the whitepaper PDFs behind the form';
+test('marketing pages render canonical and page-specific social URLs', covers(whitepaperGate), async ({ page }) => {
+  async function checkMetadata(route: string) {
     await page.goto(route);
     const expectedUrl = route === '/' ? 'https://threadplane.ai' : `https://threadplane.ai${route}`;
 
     await expect(page.locator('link[rel="canonical"]'), `${route} canonical`).toHaveAttribute('href', expectedUrl);
     await expect(page.locator('meta[property="og:url"]'), `${route} og:url`).toHaveAttribute('content', expectedUrl);
   }
+
+  for (const route of ['/', '/pricing', '/contact', '/pilot-to-prod', '/solutions', '/solutions/analytics', '/solutions/customer-support', '/solutions/compliance']) {
+    await checkMetadata(route);
+  }
+
+  await test.step(whitepaperGate, async () => {
+    // Keep the files downloadable after signup, with no direct links on these pages.
+    const gated: Record<string, string> = {
+      '/ag-ui': '/whitepaper.pdf',
+      '/langgraph': '/whitepapers/angular.pdf',
+      '/render': '/whitepapers/render.pdf',
+      '/chat': '/whitepapers/chat.pdf',
+    };
+
+    for (const [route, href] of Object.entries(gated)) {
+      await checkMetadata(route);
+      await expect(page.locator(`a[href="${href}"]`), `${route} still links ${href}`).toHaveCount(0);
+    }
+  });
 });
 
 test.describe('representative docs pages do not create page-level horizontal overflow', () => {
@@ -600,24 +620,6 @@ test.describe('representative docs pages do not create page-level horizontal ove
         expect(escaped, `${route} at ${width}px`).toEqual([]);
       });
     }
-  }
-});
-
-test('marketing pages gate the whitepaper PDFs behind the form', async ({ page }) => {
-  // These pages used to link their PDF directly. Every direct-download escape
-  // was removed on request, so the guide is now reachable only by submitting
-  // the form -- the files stay served (see the next test), they are just not
-  // linked. Asserted as absent so re-adding a link is a deliberate act.
-  const gated: Record<string, string> = {
-    '/ag-ui': '/whitepaper.pdf',
-    '/langgraph': '/whitepapers/angular.pdf',
-    '/render': '/whitepapers/render.pdf',
-    '/chat': '/whitepapers/chat.pdf',
-  };
-
-  for (const [route, href] of Object.entries(gated)) {
-    await page.goto(route);
-    await expect(page.locator(`a[href="${href}"]`), `${route} still links ${href}`).toHaveCount(0);
   }
 });
 

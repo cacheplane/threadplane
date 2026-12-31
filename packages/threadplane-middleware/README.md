@@ -426,6 +426,16 @@ reads the message from stdin with `answer-ui check-message -`. Run it with
 a process timeout and no shell. This option needs Node at runtime. Without it
 the caller owns compilation, and a broken block is contained on the client.
 
+### Optional control handoff
+
+Interactive answers work with controls kept local. Only declare a verified
+client receiver after checking the deployed ingress and worker for leaks.
+The [receiver guide](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md)
+shows how to strip native LangGraph and AG-UI requests, bind a snapshot to a
+committed reply, and add a private copy at the provider boundary. Install
+`threadplane-middleware[sqlite]` for encrypted, single-use handoff between
+trusted processes on one machine. The receiver is off by default.
+
 ## Development
 
 ```bash

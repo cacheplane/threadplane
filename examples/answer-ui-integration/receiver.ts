@@ -218,7 +218,7 @@ export async function receiver(
         .strict()
         .parse(data);
       const { value, saidSince } = snapshot.settings[0].controls[0];
-      ref = broker.issue(
+      ref = await broker.issue(
         { ...host.scope, ...position },
         host.kind === 'node' ? { value, saidSince } : snapshot
       );
@@ -234,7 +234,7 @@ export async function receiver(
       parsed.data.settings[0].message === approved
     ) {
       const control = parsed.data.settings[0].controls[0];
-      ref = broker.issue(
+      ref = await broker.issue(
         { ...host.scope, ...position },
         host.kind === 'node' ? control.value : parsed.data
       );
@@ -297,7 +297,7 @@ export async function receiver(
       streams.push(text);
       res.end();
     } finally {
-      if (ref) broker.entries.delete(ref);
+      if (ref) await broker.revoke({ ...host.scope, ...position }, ref);
       broker.skew = 0;
       broker.unavailable = false;
       draining.delete(done);

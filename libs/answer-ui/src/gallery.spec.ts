@@ -15,8 +15,8 @@ test('every public element has an example in the visual gallery', () => {
 
 const runtime = await createRuntime();
 test.each(entries)(
-  '$title produces a complete frame in the shared engine',
-  ({ source }) => {
+  '$title produces its advertised elements in the shared engine',
+  ({ source, tags }) => {
     const guest = runtime.open();
     try {
       const frames = galleryPrograms(source).map((program) =>
@@ -24,6 +24,16 @@ test.each(entries)(
       );
       const frame = validateFrame(frames.at(-1));
       expect(frame.nodes.length).toBeGreaterThan(0);
+      const rendered = new Set<string>(
+        frame.nodes.flatMap((node) =>
+          node.type === 'view' ? node.items.map((item) => item.tag) : []
+        )
+      );
+      // The outer stack becomes frame nodes. Nested stacks are checked in
+      // the browser along with the visibility of every other primitive.
+      expect(
+        tags.filter((tag) => tag !== 'stack' && !rendered.has(tag))
+      ).toEqual([]);
     } finally {
       guest.dispose();
     }

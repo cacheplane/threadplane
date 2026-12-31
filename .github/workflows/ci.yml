@@ -301,6 +301,12 @@ jobs:
         run: |
           npx nx run answer-ui:check-agent-catalog
           node scripts/react-parity/verify-answer-ui-preparation.mjs
+      - name: Verify the installed SQLite receiver across Python and Node
+        if: matrix.lane == 'native'
+        working-directory: packages/threadplane-middleware
+        env:
+          TP_REQUIRE_SQLITE_INTEROP: '1'
+        run: uv run --locked --no-editable --extra test python -m pytest -q tests/test_sqlite_receiver.py
       - name: Verify native approval with canonical provider
         if: matrix.lane == 'native'
         timeout-minutes: 10

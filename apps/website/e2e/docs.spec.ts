@@ -256,31 +256,31 @@ test.describe('Docs slug page', () => {
 });
 
 test.describe('a2ui docs', () => {
-  test('quickstart renders with sidebar + article', async ({ page }) => {
+  const sidebarGuides = 'sidebar lists the new guides';
+  test('quickstart renders with sidebar + article', covers(sidebarGuides), async ({ page }) => {
     await page.goto('/docs/angular/a2ui/getting-started/quickstart');
     await expect(page.locator('aside').first()).toBeVisible();
     await expect(page.locator('article').first()).toBeVisible();
     await expect(page.locator('article h1').first()).toHaveText('Build a guest form in Angular');
-  });
 
-  test('sidebar lists the new guides', async ({ page }) => {
-    await page.goto('/docs/angular/a2ui/getting-started/quickstart');
-    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
-    const sidebar = page.locator('[data-workspace-desktop-navigation]');
-    const guides = sidebar.getByRole('button', { name: 'Guides', exact: true });
-    await expect(guides).toHaveAttribute('aria-expanded', 'false');
-    await guides.click();
-    await expect(guides).toHaveAttribute('aria-expanded', 'true');
-    await expect(sidebar.getByRole('link', { name: 'Component Gallery' })).toHaveAttribute('href', galleries.a2ui.path);
-    for (const [title, slug] of [
-      ['Message Protocol', 'message-protocol'],
-      ['Data Model', 'data-model'],
-      ['Validating & Adapting', 'adapters-and-validation'],
-    ]) {
-      const link = sidebar.getByRole('link', { name: title, exact: true });
-      await expect(link).toBeVisible();
-      await expect(link).toHaveAttribute('href', `/docs/angular/a2ui/guides/${slug}`);
-    }
+    await test.step(sidebarGuides, async () => {
+      await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+      const sidebar = page.locator('[data-workspace-desktop-navigation]');
+      const guides = sidebar.getByRole('button', { name: 'Guides', exact: true });
+      await expect(guides).toHaveAttribute('aria-expanded', 'false');
+      await guides.click();
+      await expect(guides).toHaveAttribute('aria-expanded', 'true');
+      await expect(sidebar.getByRole('link', { name: 'Component Gallery' })).toHaveAttribute('href', galleries.a2ui.path);
+      for (const [title, slug] of [
+        ['Message Protocol', 'message-protocol'],
+        ['Data Model', 'data-model'],
+        ['Validating & Adapting', 'adapters-and-validation'],
+      ]) {
+        const link = sidebar.getByRole('link', { name: title, exact: true });
+        await expect(link).toBeVisible();
+        await expect(link).toHaveAttribute('href', `/docs/angular/a2ui/guides/${slug}`);
+      }
+    });
   });
 });
 

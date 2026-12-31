@@ -32,6 +32,33 @@ export const gallery = {
   'Tide cycle': playback,
   'Triangle area': savedAnswers.area.source,
   'Recipe scaling': savedAnswers.pancakes.source,
+  'Workshop schedule': example(
+    `
+    <input label="Workshop title" type="text" value={title} onChange={setTitle} />
+    <row>
+      <input label="Start time" type="time" value={start} step={15} onChange={setStart} />
+      <input label="Minutes per session" type="number" min={15} max={90} step={15} value={duration} onChange={setDuration} />
+    </row>
+    <input label="Include a 15-minute break" type="checkbox" checked={pause} onChange={setPause} />
+    <stack>
+      <metric label={title || "Workshop"} value={(2 * duration + (pause ? 15 : 0)) + " min"} detail="Two sessions" />
+      <note tone="info">{"The first session starts at " + Math.floor(start / 60) + ":" + (start % 60 < 10 ? "0" : "") + start % 60 + "."}</note>
+    </stack>`,
+    `const [title,setTitle] = useState("Field recording")
+  const [start,setStart] = useState(540)
+  const [duration,setDuration] = useState(45)
+  const [pause,setPause] = useState(true)`
+  ),
+  'Reservoir levels': example(
+    `
+    <chart label="Water in storage" kind="line" unit="ML" labels={["Jan","Feb","Mar","Apr","May"]} series={[["North",north],["South",south]]} mark={i} onMark={setI} />
+    <meter label="Combined storage" kind="dial" unit="ML" value={total} max={200} zones={[[80,"warn"],[200,"good"]]} />
+    <text>{"In " + ["January","February","March","April","May"][i] + " the reservoirs held " + total / 2 + "% of capacity."}</text>`,
+    `const [i,setI] = useState(3)
+  const north = [55,61,77,72,62]
+  const south = [43,60,62,68,84]
+  const total = north[i] + south[i]`
+  ),
   'Reading list': example(
     `
     <choice label="View" options={["Week","Month"]} value={view} onChange={setView} />

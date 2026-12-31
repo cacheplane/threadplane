@@ -6,6 +6,10 @@ import {
   type ServerResponse,
 } from 'node:http';
 import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { SqliteControlStore } from '@threadplane/middleware/answer-ui/receiver';
 import { z } from 'zod';
 
 export const secret = () => randomBytes(32).toString('hex');
@@ -64,31 +68,48 @@ type Binding = Scope & z.infer<typeof position> & { branch: string };
 export class Broker {
   readonly workers = new Map<string, Scope>();
   readonly seen: (z.infer<typeof observed> & Scope)[] = [];
-  readonly entries = new Map<
-    string,
-    Binding & { value: number | object; expires: number }
-  >();
+  readonly directory = mkdtempSync(join(tmpdir(), 'answer-ui-broker-'));
+  private readonly stores = new Map<string, SqliteControlStore>();
   readonly outcomes: number[] = [];
   unavailable = false;
   skew = 0;
   readonly capacity = 16;
 
-  sweep() {
-    for (const [key, entry] of this.entries) {
-      if (entry.expires <= Date.now() + this.skew) this.entries.delete(key);
+  private store({ worker, deployment }: Scope) {
+    let store = this.stores.get(worker);
+    if (!store) {
+      store = new SqliteControlStore({
+        path: join(this.directory, randomUUID() + '.db'),
+        key: randomBytes(32),
+        worker,
+        deployment,
+        capacity: this.capacity,
+        clock: () => Date.now() + this.skew,
+      });
+      this.stores.set(worker, store);
     }
+    return store;
   }
 
-  issue(binding: Binding, value: number | object) {
-    this.sweep();
-    if (this.unavailable || this.entries.size >= this.capacity) return;
-    const ref = secret();
-    this.entries.set(ref, {
-      ...binding,
-      value,
-      expires: Date.now() + this.skew + 60_000,
-    });
-    return ref;
+  async size() {
+    const counts = await Promise.all(
+      [...this.stores.values()].map((store) => store.size())
+    );
+    return counts.reduce((sum, count) => sum + count, 0);
+  }
+
+  close() {
+    rmSync(this.directory, { recursive: true, force: true });
+  }
+
+  async issue(binding: Binding, value: number | object) {
+    if (this.unavailable) return;
+    const payload = typeof value === 'number' ? { value } : { controls: value };
+    return this.store(binding).issue(binding, JSON.stringify(payload));
+  }
+
+  revoke(binding: Binding, reference: string) {
+    return this.store(binding).revoke(binding, reference);
   }
 
   handle = async (req: IncomingMessage, res: ServerResponse) => {
@@ -109,31 +130,16 @@ export class Broker {
       return;
     }
     const { ref, ...position } = request.data;
-    this.sweep();
-    const item = this.entries.get(ref);
-    const expected = { ...position, ...scope };
-    const found =
-      item &&
-      (Object.keys(expected) as (keyof Binding)[]).every(
-        (k) => item[k] === expected[k]
-      );
-    const status = this.unavailable ? 503 : found ? 200 : 404;
+    const result = this.unavailable
+      ? undefined
+      : await this.store(scope).redeem({ ...position, ...scope }, ref);
+    const status = this.unavailable ? 503 : result === undefined ? 404 : 200;
     this.outcomes.push(status);
-    // One atomic step on this single event loop, before any I/O.
-    if (status === 200) this.entries.delete(ref);
     res.writeHead(status, {
       'content-type': 'application/json',
       'cache-control': 'no-store',
     });
-    res.end(
-      status === 200
-        ? JSON.stringify(
-            typeof item?.value === 'number'
-              ? { value: item.value }
-              : { controls: item?.value }
-          )
-        : '{}'
-    );
+    res.end(status === 200 ? JSON.stringify(result) : '{}');
   };
 }
 
@@ -151,7 +157,7 @@ export async function checkBroker(broker: Broker, url: string) {
   const binding = { ...identity, ...scope };
   const owner = 'Bearer ' + secret();
   broker.workers.set(owner, scope);
-  const ref = broker.issue(binding, marker());
+  const ref = await broker.issue(binding, marker());
   const redeem = async (changes = {}, authorization = owner) => {
     const response = await http(url + '/redeem', {
       method: 'POST',
@@ -178,11 +184,10 @@ export async function checkBroker(broker: Broker, url: string) {
   );
   assert.equal(await redeem(), 404);
   for (let i = 0; i < broker.capacity; i++)
-    assert.ok(broker.issue(binding, marker()));
-  assert.equal(broker.issue(binding, marker()), undefined);
+    assert.ok(await broker.issue(binding, marker()));
+  assert.equal(await broker.issue(binding, marker()), undefined);
   broker.skew = 60_000;
-  broker.sweep();
-  assert.equal(broker.entries.size, 0);
+  assert.equal(await broker.size(), 0);
   broker.skew = 0;
   broker.workers.delete(owner);
   console.log(

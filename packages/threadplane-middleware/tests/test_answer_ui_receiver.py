@@ -95,7 +95,7 @@ def test_private_provider_copy_and_expired_scope():
     with receive_controls(packet, transport="agui", **OPTIONS) as controls:
         assert packet["forwardedProps"] == {"ordinary": "keep"}
         assert packet["state"] == {"app": 1}
-        assert "731" not in repr(controls)
+        assert '"value":731' not in repr(controls)
         original["settings"][0]["controls"].clear()
         request = controls.provider_messages(messages)
         assert request[1:] == messages[1:]
@@ -119,6 +119,7 @@ def test_private_provider_copy_and_expired_scope():
         {"prefix": replace(PREFIX, binding=replace(BINDING, principal=""))},
         {"prefix": replace(PREFIX, binding=replace(BINDING, thread="other"))},
         {"prefix": replace(PREFIX, binding=replace(BINDING, deployment="other"))},
+        {"prefix": replace(PREFIX, binding=replace(BINDING, worker="other"))},
         {"prefix": replace(PREFIX, binding=replace(BINDING, turn="other"))},
         {
             "prefix": replace(
@@ -150,6 +151,7 @@ def test_unverified_and_default_off_always_strip(patch):
         lambda p: p["messages"][0].update(subagentRunId="child"),
         lambda p: p["messages"].pop(1),
         lambda p: p.update(resume=[{"value": "yes"}]),
+        lambda p: p.update(resume=False),
         lambda p: p["forwardedProps"].update(command={"resume": False}),
         lambda p: p.update(forwarded_props={PRIVATE: snapshot()}),
         lambda p: p["state"].update(tp_ref="forged"),
@@ -280,7 +282,8 @@ def test_queue_and_authenticated_worker():
         packet = native()
         async with queue_controls(packet, store=store, **OPTIONS) as ref:
             assert ref and len(ref) == 64
-            assert "731" not in repr(packet)
+            # A random hexadecimal reference can itself contain the digits 731.
+            assert "731" not in repr(packet).replace(ref, "")
             assert packet["input"]["tp_ref"] == ref
             assert packet["checkpoint"] == {"checkpoint_id": "head"}
             assert packet["config"]["configurable"] == {"app": 1}

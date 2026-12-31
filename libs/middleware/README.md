@@ -451,6 +451,67 @@ carries each UI block in a versioned fence. Without `compile`, a broken block is
 on the client. With it, a rejected node ends the run with an error after its tokens
 streamed.
 
+### Optional control handoff
+
+Leave `answerUiControls` unset for ordinary endpoints. Only declare a verified
+client receiver after checking the actual ingress, worker, logging, traces,
+callbacks, queue, graph storage, errors and public responses with synthetic
+values. Disable request-body logging before parsing. Installing this package
+leaves synchronization off.
+
+The Node-only `@threadplane/middleware/answer-ui/receiver` entry point requires
+`node:sqlite` (Node 22.13+). An authenticated host owns the thread, deployment,
+worker, mode, exact parent checkpoint and admitted human message ID. Construct
+a `VerifiedPrefix` from authorized history at that parent under a lock, before
+merging input. Include only completed public root writer results and their
+eligible controls. Never derive evidence from client history. The worker
+must establish its own prefix and policy at dequeue.
+
+```ts
+import {
+  SqliteControlStore, queueControls, dequeueControls,
+} from '@threadplane/middleware/answer-ui/receiver';
+
+// Construct separately in each process with the same private host configuration.
+const store = new SqliteControlStore({
+  path: privateDatabasePath, key: workerKey, worker: workerId, deployment: deploymentId,
+});
+
+// Ingress. Serialize inside the callback and reject failed submissions.
+await queueControls(packet, {
+  store, transport, prefix, mode, enabled: syncEnabled, deferred: true,
+}, async () => enqueueAndWaitForAck(packet));
+
+// Worker. Await the entire stream and keep the controls private to this execution.
+await dequeueControls(queuedPacket, {
+  store, transport, prefix: workerPrefix, mode: workerMode, enabled: workerSyncEnabled,
+}, async controls => runBridge(queuedPacket, controls));
+```
+
+Choose `transport` on the server. Native LangGraph uses `'native'` with
+`input.tp_ref` and a pinned checkpoint. AG-UI uses `'agui'` with
+`forwardedProps.tp_ref`. Both helpers strip reserved fields in place, including
+on disabled routes. Keep the reference out of public streams and responses.
+For streaming dispatch omit `deferred` and keep the callback open until
+redemption. Failed dispatches revoke unspent tickets. For a cancelled job
+after successful enqueue use `await store.revoke(binding, reference)`.
+
+For an in-process graph use `receiveControls(packet, options, run)`.
+Use `workerControls(reference, options, run)` when only a private reference
+reaches the writer. Inside the provider adapter, after callbacks and tracing,
+send `controls?.providerMessages(messages) ?? messages` to the provider.
+It copies only the latest matching human message and appends untrusted JSON.
+Keep that copy out of LangChain, telemetry, config and graph state. Models can
+repeat the value. Missing, expired, replayed or invalid controls leave the
+ordinary answer path available.
+
+Use a private local directory on **one host** with a dedicated 32-byte random
+key per worker and deployment, kept outside SQLite. The database holds
+authenticated encrypted snapshots of up to 8,192 bytes, expiring after 60
+seconds. Default capacity is 128 entries per file. Schedule `await store.sweep()`
+to remove expired rows when idle. The [receiver guide](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md)
+covers trusted history, Python interoperability, storage and deployment limits.
+
 ## Peer dependencies
 
 `@langchain/core` and `@langchain/langgraph`. The package has no runtime dependencies of its

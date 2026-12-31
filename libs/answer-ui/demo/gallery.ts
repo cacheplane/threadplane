@@ -2,7 +2,7 @@ import { createComponent, provideZonelessChangeDetection } from '@angular/core';
 import { createApplication } from '@angular/platform-browser';
 import { createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { AnswerUiSources } from '../src/api';
+import type { AnswerUiPart, AnswerUiSources } from '../src/api';
 import type { AnswerUiSource } from '../src/binding';
 import { AnswerUiBlockComponent } from '../src/view/angular';
 import { AnswerUiBlock } from '../src/view/react';
@@ -77,6 +77,15 @@ function sourceFor(source: string, mode: string): AnswerUiSource {
       for (const program of programs) {
         if (signal.aborted) return;
         receive({ type: 'program', program });
+        if (mode === 'partial') {
+          // Hold the first usable revision until another playback is chosen.
+          await new Promise<void>((resolve) => {
+            if (signal.aborted) resolve();
+            else
+              signal.addEventListener('abort', () => resolve(), { once: true });
+          });
+          return;
+        }
         if (mode === 'stream') await delay(600);
       }
       if (!signal.aborted) receive({ type: 'done', revision: programs.length });
@@ -111,12 +120,33 @@ async function main() {
     const url = new URL(location.href);
     url.searchParams.set('example', active.title);
     history.replaceState(null, '', url);
-    angular.setInput('source', sourceFor(active.source, phase.value));
+    // A message without its closing fence is different from a failed delivery.
+    const epoch = ++activation;
+    const part: AnswerUiPart | undefined =
+      phase.value === 'interrupted'
+        ? {
+            type: 'answer-ui',
+            key: '0:' + epoch,
+            epoch,
+            index: 0,
+            position: 0,
+            source: active.source,
+            phase: 'incomplete',
+            reason: 'unclosed',
+          }
+        : undefined;
+    angular.setInput('part', part);
+    angular.setInput(
+      'source',
+      part ? null : sourceFor(active.source, phase.value)
+    );
     angular.changeDetectorRef.detectChanges();
     react.render(
       createElement(AnswerUiBlock, {
-        key: ++activation,
-        source: sourceFor(active.source, phase.value),
+        key: epoch,
+        ...(part
+          ? { part }
+          : { source: sourceFor(active.source, phase.value) }),
         components,
       })
     );

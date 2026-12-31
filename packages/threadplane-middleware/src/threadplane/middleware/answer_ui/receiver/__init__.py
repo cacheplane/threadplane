@@ -11,6 +11,7 @@ import re
 from contextlib import asynccontextmanager, contextmanager, suppress
 from typing import TYPE_CHECKING, AsyncIterator, Iterator, Literal
 
+from .sqlite import SqliteControlStore
 from .store import ControlStore, MemoryControlStore, WorkerStore
 from .validation import Binding, Control, Message, Source, VerifiedPrefix, revision, validated_json
 
@@ -24,9 +25,11 @@ __all__ = [
     "MemoryControlStore",
     "Message",
     "Source",
+    "SqliteControlStore",
     "VerifiedControls",
     "VerifiedPrefix",
     "WorkerStore",
+    "dequeue_controls",
     "queue_controls",
     "receive_controls",
     "revision",
@@ -71,16 +74,16 @@ def _scrub(packet: dict) -> bool:
 
 def _matches_request(packet: dict, transport: str, prefix: VerifiedPrefix) -> bool:
     """Check the actual request against the admitted turn and pre-merge prefix."""
-    if packet.get("resume") or packet.get("command") is not None:
+    if packet.get("resume") is not None or packet.get("command") is not None:
         return False
     binding = prefix.binding
     if transport == "native":
         # A second checkpoint selector can override the parent pinned by
         # ingress. Keep the ordinary request intact but never add a ticket.
-        config = packet.get("config") or {}
+        config = packet.get("config") if packet.get("config") is not None else {}
         if not isinstance(config, dict):
             return False
-        configurable = config.get("configurable") or {}
+        configurable = config.get("configurable") if config.get("configurable") is not None else {}
         if (
             not isinstance(configurable, dict)
             or {"thread_id", "checkpoint_id", "checkpoint_map", "checkpoint_ns"}.intersection(
@@ -217,9 +220,15 @@ async def queue_controls(
     prefix: VerifiedPrefix | None,
     mode: str,
     enabled: bool = False,
+    transport: Literal["native", "agui"] = "native",
+    deferred: bool = False,
 ) -> AsyncIterator[str | None]:
-    """Prepare a native packet in-place. Hold through dispatch and redemption."""
-    payload = _consume(packet, "native", prefix, mode, enabled)
+    """Hold through redemption, or use deferred=True through durable enqueue.
+
+    A deferred submission must raise on failed dispatch. Only a successful
+    context exit leaves a ticket for a later worker.
+    """
+    payload = _consume(packet, transport, prefix, mode, enabled)
     reference = None
     if payload is not None and prefix is not None:
         with suppress(Exception):  # A store outage must not prevent an ordinary answer.
@@ -230,14 +239,19 @@ async def queue_controls(
     if reference is None or prefix is None:
         yield None
         return
-    packet["input"]["tp_ref"] = reference
-    packet["checkpoint"] = {"checkpoint_id": prefix.binding.branch}
+    carrier = packet["input" if transport == "native" else "forwardedProps"]
+    carrier["tp_ref"] = reference
+    if transport == "native":
+        packet["checkpoint"] = {"checkpoint_id": prefix.binding.branch}
+    dispatched = False
     try:
         yield reference
+        dispatched = True
     finally:
-        packet["input"].pop("tp_ref", None)
-        with suppress(Exception):  # Store TTL remains authoritative during an outage.
-            await store.revoke(prefix.binding, reference)
+        carrier.pop("tp_ref", None)
+        if not dispatched or deferred is not True:
+            with suppress(Exception):  # Store TTL remains authoritative during an outage.
+                await store.revoke(prefix.binding, reference)
 
 
 @asynccontextmanager
@@ -262,4 +276,34 @@ async def worker_controls(
         with suppress(Exception):  # A broker failure never falls back to client input.
             payload = validated_json(await store.redeem(prefix.binding, reference), prefix)
     with _scope(prefix, payload) as controls:
+        yield controls
+
+
+@asynccontextmanager
+async def dequeue_controls(
+    packet: dict,
+    *,
+    store: WorkerStore,
+    prefix: VerifiedPrefix | None,
+    mode: str,
+    enabled: bool = False,
+    transport: Literal["native", "agui"] = "native",
+) -> AsyncIterator[VerifiedControls | None]:
+    """Consume a private queue packet before logging, merging or bridging.
+
+    Use the actual authorized worker prefix, independently of any packet fields.
+    For graphs that receive only the reference, use worker_controls instead.
+    """
+    carrier = packet.get("input" if transport == "native" else "forwardedProps")
+    reference = carrier.pop("tp_ref", None) if isinstance(carrier, dict) else None
+    if (
+        _scrub(packet)
+        or prefix is None
+        or not _matches_request(packet, transport, prefix)
+        or (transport == "native" and packet.get("checkpoint") is None)
+    ):
+        reference = None
+    async with worker_controls(
+        reference, store=store, prefix=prefix, mode=mode, enabled=enabled
+    ) as controls:
         yield controls

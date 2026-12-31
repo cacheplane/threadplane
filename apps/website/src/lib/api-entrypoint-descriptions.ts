@@ -35,6 +35,7 @@ const descriptions: Record<string, string> = {
   'core/testing': 'Test utilities for core agent contracts.',
   langgraph: 'Connect Angular and React applications to LangGraph agents.',
   'middleware/answer-ui': 'Prepare Answer UI instructions from capabilities selected by an existing agent.',
+  'middleware/answer-ui/receiver': 'Validate and pass Answer UI control edits to an authorized worker.',
   'middleware/answer-ui/testing': 'Replay recorded Answer UI replies and check edits in the local sandbox.',
   'middleware/langgraph': 'Server middleware for LangGraph agent integration.',
   react: 'React hooks and providers for agent state and runtimes.',
