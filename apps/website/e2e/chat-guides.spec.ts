@@ -1,4 +1,4 @@
-import { expect, test, type Page } from './fixtures/website-test';
+import { covers, expect, test, type Page } from './fixtures/website-test';
 import { selectWorkspaceMode } from './fixtures/workspace-controls';
 
 async function example(page: Page, framework: string, guide: string) {
@@ -181,7 +181,10 @@ test.describe('chat guides', () => {
       expect(await board.evaluate((el) => el.clientHeight)).toBe(height);
     });
 
-    test(`${framework} opens the examples index from a direct Run link`, async ({
+    // Preserve the original coverage identities while checking the composer
+    // and replay controls in their new home in Docs.
+    const composer = `${framework} keeps the composer in view in a short Run panel`;
+    test(`${framework} opens the examples index from a direct Run link`, covers(composer), async ({
       page,
     }) => {
       await page.setViewportSize({ width: 844, height: 390 });
@@ -191,6 +194,14 @@ test.describe('chat guides', () => {
       const panel = page.locator('.docs-examples');
       await expect(panel.getByRole('searchbox')).toBeVisible();
       await expect(panel.locator(`a[href^="/docs/${framework}/"]`).first()).toBeVisible();
+      await test.step(composer, async () => {
+        await selectWorkspaceMode(page, 'Docs');
+        const demo = page.locator('.docs-prose .chat-guide-demo');
+        await demo.getByRole('radio', { name: 'Versions' }).check();
+        const input = demo.locator('textarea:visible');
+        await input.scrollIntoViewIfNeeded();
+        await expect(input).toBeInViewport({ ratio: 1 });
+      });
     });
 
     test(`${framework} changes palette and code without replacing the draft`, async ({
@@ -211,7 +222,8 @@ test.describe('chat guides', () => {
       );
     });
 
-    test(`${framework} streams the card before delivery completes and replays in Docs`, async ({
+    const replay = `${framework} streams the card before delivery completes and replays in Run`;
+    test(`${framework} streams the card before delivery completes and replays in Docs`, covers(replay), async ({
       page,
     }) => {
       await page.setViewportSize({ width: 320, height: 820 });
@@ -230,8 +242,12 @@ test.describe('chat guides', () => {
       await expect(chat.getByRole('status').first()).toContainText('Streaming');
       await chat.getByRole('button', { name: 'Finish' }).click();
       await expect(chat.getByRole('status').first()).toContainText('Complete');
-      await demo.getByRole('button', { name: 'Replay conversation' }).click();
-      await expect(chat.locator('.trip-stop')).toHaveCount(0);
+      await test.step(replay, async () => {
+        await demo.getByRole('button', { name: 'Replay conversation' }).click();
+        await expect(chat.locator('.trip-stop')).toHaveCount(0);
+        await next.click();
+        await expect(chat.locator('.trip-stop strong')).toHaveText('Port');
+      });
       await selectWorkspaceMode(page, 'Run');
       const panel = page.getByRole('region', { name: 'Run workspace panel' });
       await expect(panel.locator('.docs-examples')).toBeVisible();
