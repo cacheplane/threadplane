@@ -1,9 +1,8 @@
 import { test, expect } from './fixtures/website-test';
-
-const SLUGS = ['compliance', 'analytics', 'customer-support'];
+import { expectGrid, gridCoverage, solutionRoutes, responsiveWidths, solutionSlugs } from './fixtures/spacing-grid';
 
 test.describe('Solutions detail pages', () => {
-  for (const slug of SLUGS) {
+  for (const slug of solutionSlugs) {
     test(`/solutions/${slug} renders the new sections`, async ({ page }) => {
       await page.goto(`/solutions/${slug}`);
       // Hero
@@ -34,18 +33,21 @@ test.describe('Solutions detail pages', () => {
 test('overview links to each use case and the shared services offer', async ({ page }) => {
   await page.goto('/solutions');
   await expect(page.locator('.solutions-story')).toHaveCount(3);
-  for (const slug of SLUGS) {
+  for (const slug of solutionSlugs) {
     await expect(page.locator(`.solutions-story a[href="/solutions/${slug}"]`)).toBeVisible();
   }
   await expect(page.getByRole('link', { name: 'Explore our services' })).toHaveAttribute('href', '/pricing#services');
 });
 
-for (const width of [320, 375, 768, 1440]) {
-  test(`Solutions pages fit the viewport and code stays usable at ${width}px`, async ({ page }) => {
+for (const width of responsiveWidths) {
+  test(`Solutions pages fit the viewport and code stays usable at ${width}px`, gridCoverage(solutionRoutes, width), async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ['/solutions', ...SLUGS.map(slug => `/solutions/${slug}`)]) {
-      await page.goto(route);
+    for (const route of solutionRoutes) {
+      const response = await page.goto(route);
+      expect(response?.status(), route).toBe(200);
+      await page.evaluate(() => document.fonts.ready);
+      await expectGrid(page, route, width);
       await expect(page.locator('h1')).toHaveCount(1);
       // The navigation is fixed; leave breathing room below its 64px height.
       expect((await page.locator('h1').boundingBox())?.y, route).toBeGreaterThanOrEqual(112);

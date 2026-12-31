@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/website-test';
+import { expectGrid, gridCoverage, libraryRoutes, responsiveWidths } from './fixtures/spacing-grid';
 
 test('Angular chat demo and local starter are usable from the landing page', async ({
   page,
@@ -101,18 +102,19 @@ test('the four discovery pages have usable, local examples on phones and desktop
   }
 });
 
-const routes = ['langgraph', 'ag-ui', 'chat', 'render', 'answer-ui', 'a2ui'];
-
-for (const width of [320, 375, 768, 1440]) {
-  test(`library pages fit with readable media and forms at ${width}px`, async ({
+for (const width of responsiveWidths) {
+  test(`library pages fit with readable media and forms at ${width}px`, gridCoverage(libraryRoutes, width), async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of routes) {
-      await page.goto(`/${route}`);
+    for (const route of libraryRoutes) {
+      const response = await page.goto(route);
+      expect(response?.status(), route).toBe(200);
       await expect(page.locator('h1')).toHaveCount(1);
       await expect(page.locator('.pd-deck')).toBeVisible();
       await expect(page.locator('.pd-tile').first()).toBeAttached();
+      await page.evaluate(() => document.fonts.ready);
+      await expectGrid(page, route, width);
       await expect(page.locator('#get-started a')).toHaveAttribute(
         'href',
         /^\/docs\//
