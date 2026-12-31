@@ -80,13 +80,17 @@ jobs:
       - name: Lint, test, build middleware
         run: npx nx run-many -t lint,test,build --projects=middleware --skip-nx-cache
 
+      - name: Choose the middleware distribution tag
+        run: |
+          node -e "const {version} = require('./dist/libs/middleware/package.json'); console.log('MIDDLEWARE_TAG=' + (version.includes('-') ? 'next' : 'latest'))" >> "$GITHUB_ENV"
+
       # npm logs a refused trusted-publisher sign-in only at verbose level.
       - name: Publish to npm (dry run)
         if: ${{ inputs.dry_run == true }}
-        run: npm publish dist/libs/middleware --access public --provenance --dry-run --loglevel verbose
+        run: npm publish dist/libs/middleware --tag "$MIDDLEWARE_TAG" --access public --provenance --dry-run --loglevel verbose
 
       - name: Publish to npm (real release — OIDC trusted publishing)
         if: ${{ inputs.dry_run == false }}
-        run: npm publish dist/libs/middleware --access public --provenance
+        run: npm publish dist/libs/middleware --tag "$MIDDLEWARE_TAG" --access public --provenance
         env:
           NPM_CONFIG_PROVENANCE: 'true'

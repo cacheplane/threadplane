@@ -62,10 +62,7 @@ jobs:
 
       - name: Run tests before publishing
         working-directory: packages/threadplane-middleware
-        run: |
-          uv venv
-          uv pip install -e '.[test]'
-          uv run pytest -q
+        run: uv run --locked --no-editable --extra test python -m pytest -q
 
       - name: Build distribution
         working-directory: packages/threadplane-middleware

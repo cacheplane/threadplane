@@ -21,11 +21,11 @@ absent.
 ## Installation
 
 ```bash
-npm install @threadplane/middleware
+npm install --save-exact @threadplane/middleware@0.2.0-rc.0
 # peer deps:
 npm install @langchain/core @langchain/langgraph
 # for model decisions' questions and policy helpers (@threadplane/core/decisions, 0.5.0 or later):
-npm install @threadplane/core@^0.5.0-rc.1
+npm install --save-exact @threadplane/core@0.5.0-rc.8
 ```
 
 ## Usage
@@ -286,9 +286,11 @@ helpers have no replacement and no new receipt table is introduced.
 
 ## Replay recorded answers locally
 
+Install the matching command in your test project with `npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.8`. An npm script adds `node_modules/.bin` to PATH. Outside npm, pass the path to `node_modules/.bin/answer-ui` as `cli`.
+
 Choose a control by its unique label. Use the visible option text for a menu or choice, a Boolean for a checkbox, a string for a text field and a number for a slider. The checks compare final displayed values, so reordering options preserves the selection when its text stays the same.
 
-Use the preview middleware with the matching Answer UI command on your test runner's PATH. The runner sends only the answer and checks to the local compiler and QuickJS sandbox. It never asks a provider to generate a reply.
+The runner sends only the answer and checks to the local compiler and QuickJS sandbox. It never asks a provider to generate a reply.
 
 ```ts
 import { expectAnswerUi } from '@threadplane/middleware/answer-ui/testing';
