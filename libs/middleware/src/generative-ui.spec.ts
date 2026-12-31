@@ -255,14 +255,17 @@ describe('answerUiNode', () => {
   it('ignores examples inside other fences and requires an explicit top-level close', async () => {
     for (const text of [
       '~~~md\n' + block + '\n~~~', ' ' + block, '> ' + block,
+      '````md\n' + block + '\n````', '~~~~~md\n~~~~\n' + block,
+      '`````md\n````` suffix\n' + block.replace('answer-ui', 'threadplane-ui'),
       block.replace('v1', 'v1 example'), block.replace('v1', 'v2'),
       block.slice(0, -3), block.slice(0, -3) + '~~~', block + ' tail',
       block.replace('private source', ' '),
     ]) {
       expect(await callsFor(first, new AIMessage(text), last)).toEqual([[['First', 'Last']]]);
     }
-    expect(await callsFor(first, new AIMessage('~~~js\ncode\n~~~\n' + block), last))
-      .toEqual([[['First', 'Last'], { previousBlock: true }]]);
+    for (const example of ['~~~js\ncode\n~~~', '````md\n' + block + '\n`````'])
+      expect(await callsFor(first, new AIMessage(example + '\n' + block), last))
+        .toEqual([[['First', 'Last'], { previousBlock: true }]]);
   });
 
   it('never reaches back past a missing, nonfinal or ineligible reply', async () => {

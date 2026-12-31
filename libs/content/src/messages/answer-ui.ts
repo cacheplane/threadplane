@@ -33,19 +33,53 @@ export interface Fence {
   /** Offset after the closing line, or the content length when unclosed. */
   readonly end: number;
   readonly closed: boolean;
-  /** The opening line starts at column 0. */
-  readonly flush: boolean;
+  /** The opening line starts at column 0 outside any enclosing fence. */
+  readonly eligible: boolean;
   /** Set only when the info string is exactly the language: the source lines. */
   readonly body?: string;
 }
 
-// The fence rules of the Markdown parser: an opening line is exactly three
-// marks after at most three spaces (a tab is not indentation), and a closing
-// line is three or more of the same mark with any space around it. Everything
-// after the marks is one repeat that takes a Unicode line separator too:
-// repeats side by side that all match a space take a time cubic in the length
-// of the line.
-const OPENING = /^( {0,3})(?:(```)(?!`)([^`]*)|(~~~)(?!~)([^]*))$/;
+// Read the entire run of marks. A backtick fence cannot have another backtick
+// in its info string. A tilde fence can have anything, even a line separator.
+const OPENING = /^( {0,3})(?:(`{3,})([^`]*)|(~{3,})([^]*))$/;
+
+interface BlockNode {
+  readonly type: string;
+  readonly raw?: string;
+  readonly text?: string;
+  readonly children?: readonly BlockNode[];
+}
+
+// The raw scan can mistake literal text for the start or end of a fence.
+function hidesFence(root: BlockNode): boolean {
+  const nested = root.type === 'list' || root.type === 'blockquote';
+  const pending = [root];
+  for (const { type, raw, text, children } of pending) {
+    if (type === 'html-block' || type === 'math-display') {
+      const literal = type === 'html-block' ? raw : text;
+      if (literal === undefined || /(?:^|\n)[^\S\n]*(?:```|~~~)/.test(literal)) return true;
+    }
+    if (!children) continue;
+    // Inline HTML can fold away line breaks. In a list or quote, marks
+    // between tags can also be split across adjacent text nodes.
+    if (children.some((child) => child.type === 'html-inline')) {
+      const literal = children.map((child) =>
+        child.raw ?? (nested && child.type === 'text' ? child.text : '\n')
+      ).join('');
+      if (/```|~~~/.test(literal)) return true;
+    }
+    for (const child of children) pending.push(child);
+  }
+  return false;
+}
+
+function closes(line: string, opening: string): boolean {
+  const trimmed = line.trim();
+  if (trimmed.length < opening.length) return false;
+  for (let i = 0; i < trimmed.length; i++)
+    if (trimmed[i] !== opening[0]) return false;
+  return true;
+}
 
 /**
  * Scans raw lines for fenced regions. It knows fences only, not the blocks
@@ -55,41 +89,44 @@ const OPENING = /^( {0,3})(?:(```)(?!`)([^`]*)|(~~~)(?!~)([^]*))$/;
  */
 export function scanFences(content: string): readonly Fence[] {
   const fences: Fence[] = [];
+  // The parser opens only three-mark fences. Keep those in parser order,
+  // including quoted examples, so even identical programs pair with the
+  // right nodes. Independently track the full Markdown delimiter for eligibility.
+  let outer: string | undefined;
   let open:
-    | { mark: string; start: number; flush: boolean; lines?: string[] }
+    | { marks: string; start: number; eligible: boolean; lines?: string[] }
     | undefined;
   for (let at = 0; at <= content.length; ) {
     const feed = content.indexOf('\n', at);
     const next = feed === -1 ? content.length + 1 : feed + 1;
     const line = content.slice(at, next - 1);
+    const found = !open || !outer ? OPENING.exec(line) : null;
+    const marks = found?.[2] ?? found?.[4];
+    const quoted = !!outer;
+    if (!outer) outer = marks;
+    else if (closes(line, outer)) outer = undefined;
     if (!open) {
-      const found = OPENING.exec(line);
-      if (found)
+      if (found && marks?.length === 3)
         open = {
-          mark: (found[2] ?? found[4])[0],
+          marks,
           start: at,
-          flush: !found[1],
+          eligible: !quoted && !found[1],
           ...(namesAnswerUi((found[3] ?? found[5]).trim(), true) && {
             lines: [],
           }),
         };
-    } else {
-      const trimmed = line.trim();
-      let marks = 0;
-      while (trimmed[marks] === open.mark) marks++;
-      if (marks >= 3 && marks === trimmed.length) {
-        fences.push({
-          start: open.start,
-          end: Math.min(next, content.length),
-          closed: true,
-          flush: open.flush,
-          ...(open.lines && { body: open.lines.join('\n') }),
-        });
-        open = undefined;
-        // The parser joins lines with a line feed and drops leading empty ones.
-      } else if (open.lines && (open.lines.length || line))
-        open.lines.push(line);
-    }
+    } else if (closes(line, open.marks)) {
+      fences.push({
+        start: open.start,
+        end: Math.min(next, content.length),
+        closed: true,
+        eligible: open.eligible,
+        ...(open.lines && { body: open.lines.join('\n') }),
+      });
+      open = undefined;
+      // The parser joins lines with a line feed and drops leading empty ones.
+    } else if (open.lines && (open.lines.length || line))
+      open.lines.push(line);
     at = next;
   }
   if (open)
@@ -97,7 +134,7 @@ export function scanFences(content: string): readonly Fence[] {
       start: open.start,
       end: content.length,
       closed: false,
-      flush: open.flush,
+      eligible: open.eligible,
       ...(open.lines && { body: open.lines.join('\n') }),
     });
   return fences;
@@ -165,14 +202,12 @@ export function readGrowing(): (content: string) => string {
 export function locateBlocks(
   createParser: ParserFactory,
   document: MarkdownDocument,
-  children: readonly {
-    readonly type: string;
+  children: readonly (BlockNode & {
     readonly variant?: string;
     readonly language?: string | null;
     readonly meta?: string | null;
-    readonly text?: string;
     readonly status: string;
-  }[],
+  })[],
   read = readGrowing()
 ): ReadonlyMap<number, AnswerUiBlockPart> {
   const limits = answerUiLimits();
@@ -208,6 +243,9 @@ export function locateBlocks(
   if (scanned !== parsed) return blocks;
   let cursor = 0;
   for (const [position, node] of children.entries()) {
+    // Even with identical block counts a hidden delimiter can make a later
+    // opening fence look like a close. Only earlier blocks are still certain.
+    if (hidesFence(node)) break;
     if (
       node.type !== 'code-block' ||
       node.variant !== 'fenced' ||
@@ -220,7 +258,7 @@ export function locateBlocks(
     const at = matchFence(fences, cursor, node.text);
     if (at === -1) continue;
     cursor = at + 1;
-    if (!fences[at].flush) continue;
+    if (!fences[at].eligible) continue;
     const explicit = check?.root?.children[position];
     let phase: AnswerUiBlockPart['phase'];
     let reason: AnswerUiBlockPart['reason'];

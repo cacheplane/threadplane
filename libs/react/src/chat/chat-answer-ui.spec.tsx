@@ -109,6 +109,21 @@ const blocks = (container: HTMLElement) =>
 const ASKS = 'This interactive block has not run yet.';
 
 describe('Chat with no answerUi configuration', () => {
+  it('shows a quoted program as code and runs only the next root block', async () => {
+    const live = start([user('u1')], true);
+    const view = render(<Chat session={live.session} />);
+    const example = '````md\n' + fence() + '\n````';
+    live.show([user('u1'), writing('a1', example.slice(0, -5))], true);
+    await act(() => vi.dynamicImportSettled());
+    expect(engine.props).toEqual([]);
+    expect(view.container.querySelector('pre')?.textContent).toContain('function Answer');
+    live.show([user('u1'), done('a1', example + '\n\n' + fence())]);
+    await act(() => vi.dynamicImportSettled());
+    expect(engine.runs).toEqual(['a1/0:0']);
+    expect(view.queryByRole('button', { name: 'Run' })).toBeNull();
+    expect(view.container.querySelector('pre')?.textContent).toContain('function Answer');
+  });
+
   it('runs a block of a reply that streams in, with the built-in renderer', async () => {
     const live = start([user('u1')], true);
     const view = render(<Chat session={live.session} />);

@@ -369,7 +369,7 @@ def complete_answer(reply: BaseMessage | None) -> bool:
 
 
 def _has_block(reply: BaseMessage | None) -> bool:
-    """A closed fence in the preceding reply is a hint only. Never copy or run it."""
+    """A format hint only. Literal fences in HTML or math can differ from chat's Markdown parse."""
     if reply is None or not complete_answer(reply):
         return False
 
@@ -388,20 +388,21 @@ def _has_block(reply: BaseMessage | None) -> bool:
         pieces.append(text)
 
     # Track ordinary fences too, so an example inside a code listing is inert.
-    mark = ""
+    marks = ""
     interactive = nonblank = False
     for line in re.split(r"\r\n?|\n", "".join(pieces)):
-        if mark:
+        if marks:
             trimmed = line.strip(_JS_SPACES)
-            if len(trimmed) >= 3 and not trimmed.strip(mark):
+            if len(trimmed) >= len(marks) and not trimmed.strip(marks[0]):
                 if interactive and nonblank:
                     return True
-                mark = ""
+                marks = ""
             elif trimmed:
                 nonblank = True
-        elif opener := re.fullmatch(r"( {0,3})(```(?!`)[^`]*|~~~(?!~).*)", line):
-            mark = opener[2][0]
-            interactive = not opener[1] and opener[2][3:].strip(_JS_SPACES) in ("answer-ui-v1", "threadplane-ui-v1")
+        elif opener := re.fullmatch(r"( {0,3})(?:(`{3,})([^`]*)|(~{3,})(.*))", line):
+            marks = opener[2] or opener[4]
+            language = (opener[3] if opener[2] else opener[5]).strip(_JS_SPACES)
+            interactive = not opener[1] and len(marks) == 3 and language in ("answer-ui-v1", "threadplane-ui-v1")
             nonblank = False
     return False
 
