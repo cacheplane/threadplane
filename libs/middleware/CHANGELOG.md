@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## [0.2.0-rc.0]
+
+### Added
+
+- Use `createAnswerUi` to prepare the capabilities selected by your existing planner or tool. The optional intent field is independent of selection.
+- Replay recorded replies with `@threadplane/middleware/answer-ui/testing` and the `@threadplane/answer-ui@0.5.0-rc.8` command. Check visible results after editing controls and on the following turn.
+- On Node 22.13 or newer, `@threadplane/middleware/answer-ui/receiver` supports native LangGraph and AG-UI. Synchronization requires an explicitly verified endpoint. Its optional SQLite store passes one-use tickets between trusted workers on the same host.
 
 ### Changed
 

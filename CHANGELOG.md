@@ -1,11 +1,28 @@
+## 0.5.0-rc.8 (2026-12-31)
+
+This candidate includes the changes prepared for rc.7. If you use the published rc.6 packages, read both sets of upgrade notes. Keep the nine SDK packages you use on the same candidate. Answer UI remains experimental.
+
+### Use your existing agent
+
+- An existing planner or tool can select capabilities for the answer. The TypeScript and Python middleware validate that selection and prepare only the relevant guidance for the writer. Semantic intent is optional. Missing selections use core instructions or developer-configured defaults. No extra inference request or provider router is needed.
+- Replay a [six-turn agent](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-starters) through native LangGraph or AG-UI in either language. The example compares a local control edit with an explicit follow-up. Test your own recorded answers with `expectAnswerUi` or `expect_answer_ui` and the packaged `answer-ui test-trajectory` command.
+- Angular and React share the same control layout. Paired screenshots cover light and dark themes, narrow screens, tablets and desktop layouts. Caption wrapping no longer offsets adjacent inputs.
+
+### Upgrade and rollout
+
+1. Follow the [renderer migration](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/libs/answer-ui/REFERENCE.md#upgrading-from-050-rc6). Install the matching worker assets and retain the previous files for open tabs.
+2. The optional middleware has its own release cycle. The corresponding previews are `@threadplane/middleware@0.2.0-rc.0` on npm and `threadplane-middleware==0.4.0rc1` on PyPI. Use these versions once published. When testing from source, run the starter and trajectory checks in this revision.
+3. Keep `answerUiControls` unset on ordinary endpoints. Verify authentication, the committed branch, one-use delivery and trace isolation before declaring a supported receiver. With a verified receiver, eligible controls accompany the next explicit Answer UI turn by default. Use `syncControls: false` to keep edits local. A manual settings store stays under application control.
+4. For separate processes on one host, follow the [receiver guide](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/packages/threadplane-middleware/RECEIVER.md). The encrypted SQLite store requires a private directory and a key shared by the authorized processes. A multi-host queue needs its own store. Disable receiver support to roll back control sharing while retaining interactive answers.
+
 ## 0.5.0-rc.7 (2026-12-29)
 
-Pin the Threadplane packages you use together at `0.5.0-rc.7`. Answer UI remains experimental.
+This candidate was prepared on main and remained unpublished. Its changes ship with rc.8.
 
 ### Interactive answers in Angular and React
 
-- **Try a recorded reply.** The [package walkthrough](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/README.md#one-message-with-a-block) streams a local Markdown file into either chat. Change a price, inspect lifecycle events, then disable and restore interactive answers without an API key.
-- **Follow up on the previous example.** An existing planner or tool can use a [version 3 proposal](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/REFERENCE.md#describe-a-follow-up-about-an-existing-example) to explain, inspect, modify or replace the preceding example. Once your host verifies a complete block in the preceding reply, set `previousBlock: true` and pass its ID as `previousMessage` independently of the proposal. Earlier proposal versions still work.
+- **Try a recorded reply.** The [package walkthrough](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/README.md#one-message-with-a-block) streams a local Markdown file into either chat. Change a price, inspect lifecycle events, then disable and restore interactive answers without an API key.
+- **Follow up on the previous example.** An existing planner or tool can use a [version 3 proposal](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/REFERENCE.md#describe-a-follow-up-about-an-existing-example) to explain, inspect, modify or replace the preceding example. Once your host verifies a complete block in the preceding reply, set `previousBlock: true` and pass its ID as `previousMessage` independently of the proposal. Earlier proposal versions still work.
 - **Explore a solid or a call stack.** Rotate a convex polyhedron and move a plane through it with `solid`. Use `frames` to inspect the line and local values of each call in a recorded stack.
 - **Control worker lifetime.** Chat still uses `managed`. Choose `visible` to start a worker when the answer comes into view and release it after about 400 ms off screen. The optional `onEvent` callback reports timing and lifecycle events without message content.
 - **Use the same controls in both chats.** Angular and React share control spacing, table alignment and keyboard focus styles.
@@ -16,15 +33,15 @@ LangGraph reuses unchanged history while a reply streams. Angular chat with meas
 
 ### Upgrade notes
 
-- [Review exhaustive switches and maps](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/REFERENCE.md#upgrading-from-050-rc6) over `WorkerPolicy` and `ViewItem['tag']` for the new cases. Update custom renderers and their worker assets before enabling the new components on the server. Regenerate saved instructions with the matching compiler. A headless binding using `visible` needs a target with layout space.
+- [Review exhaustive switches and maps](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/REFERENCE.md#upgrading-from-050-rc6) over `WorkerPolicy` and `ViewItem['tag']` for the new cases. Update custom renderers and their worker assets before enabling the new components on the server. Regenerate saved instructions with the matching compiler. A headless binding using `visible` needs a target with layout space.
 - Playback stops when the tab hides or the whole answer leaves view under any worker policy. Press Play to resume.
 - If you subclass Angular’s `ChatComponent`, check three protected overrides. `reconcileOwnedMarkdownBodies(agent)` now takes one argument and returns a reader with `length` and `at()`. Use those members in `previousRole` and `editDropsLaterTurns` as well.
 - Both chats use `WeakRef` and `Array.prototype.at` to track new replies. Check support in older embedded browsers and include ES2022 array types if you customize TypeScript’s `lib` setting.
 
 ### Development and testing
 
-- Compare Angular and React side by side in the [gallery snapshots](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/e2e/gallery/README.md). Check [touch interactions](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/PHONE.md), inspect recorded replies and scores offline, and [measure worker use](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/BENCHMARK.md) over a long conversation.
-- Collectors now require an [explicit stage, journal and spending limits](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.7/libs/answer-ui/DEVELOPMENT.md#control-evaluation-costs) for live runs. Use the same journal to resume a run and share its budget across collectors.
+- Compare Angular and React side by side in the [gallery snapshots](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/e2e/gallery/README.md). Check [touch interactions](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/PHONE.md), inspect recorded replies and scores offline, and [measure worker use](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/BENCHMARK.md) over a long conversation.
+- Collectors now require an [explicit stage, journal and spending limits](https://github.com/cacheplane/threadplane/blob/54dfb32cd97eb913eaa39de3a971c355d8b73067/libs/answer-ui/DEVELOPMENT.md#control-evaluation-costs) for live runs. Use the same journal to resume a run and share its budget across collectors.
 
 ## 0.5.0-rc.6 (2026-12-28)
 
