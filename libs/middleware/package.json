@@ -13,6 +13,7 @@
   "exports": {
     "./answer-ui": { "types": "./src/answer-ui/index.d.ts", "default": "./src/answer-ui/index.js" },
     "./answer-ui/receiver": { "types": "./src/answer-ui/receiver/index.d.ts", "default": "./src/answer-ui/receiver/index.js" },
+    "./answer-ui/testing": { "types": "./src/answer-ui/testing.d.ts", "default": "./src/answer-ui/testing.js" },
     "./langgraph": { "types": "./src/langgraph/index.d.ts", "default": "./src/langgraph/index.js" },
     "./README.md": "./README.md"
   },

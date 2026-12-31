@@ -1,0 +1,63 @@
+{
+  "name": "examples-answer-ui-starters",
+  "$schema": "../../node_modules/nx/schemas/project-schema.json",
+  "projectType": "application",
+  "targets": {
+    "native-ts": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig examples/answer-ui-starters/tsconfig.json examples/answer-ui-starters/run.ts native-ts"
+      }
+    },
+    "native-python": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig examples/answer-ui-starters/tsconfig.json examples/answer-ui-starters/run.ts native-python"
+      }
+    },
+    "ag-ui-ts": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig examples/answer-ui-starters/tsconfig.json examples/answer-ui-starters/run.ts ag-ui-ts"
+      }
+    },
+    "ag-ui-python": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig examples/answer-ui-starters/tsconfig.json examples/answer-ui-starters/run.ts ag-ui-python"
+      }
+    },
+    "test": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "tsx --tsconfig examples/answer-ui-starters/tsconfig.json examples/answer-ui-starters/run.ts"
+      }
+    },
+    "verify-trajectory": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "dependsOn": [
+        { "target": "build", "projects": ["middleware", "answer-ui"] }
+      ],
+      "options": {
+        "parallel": false,
+        "commands": [
+          "node examples/answer-ui-starters/verify-trajectory.mjs",
+          "examples/chat/python/.venv/bin/python -B examples/answer-ui-starters/verify_trajectory.py"
+        ]
+      }
+    },
+    "typecheck": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "node node_modules/typescript/bin/tsc --noEmit -p examples/answer-ui-starters/tsconfig.json"
+      }
+    }
+  }
+}

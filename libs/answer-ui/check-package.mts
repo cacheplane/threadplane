@@ -506,6 +506,18 @@ void readAnswerUiStream;void validateFrame;`
     resolve(cwd, 'node_modules/@langchain'),
     'junction'
   );
+  run(process.execPath, [
+    '--input-type=module',
+    '-e',
+    `import assert from 'node:assert/strict';
+     import {expectAnswerUi, recordAnswerUi} from '@threadplane/middleware/answer-ui/testing';
+     import {delimiter, dirname} from 'node:path';
+     process.env.PATH = dirname(process.argv[1]) + delimiter + process.env.PATH;
+     const turns = await recordAnswerUi(['How many?'], () => '42');
+     const report = expectAnswerUi(turns).ask('How many?').toSay('42').run();
+     assert.deepEqual(report, {turns: 1, edits: 0});`,
+    bin,
+  ]);
   // A no-argument function can still satisfy TypeScript's callback type.
   // The formerly documented call must fail before invoking the model.
   run(process.execPath, [

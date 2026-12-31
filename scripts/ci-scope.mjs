@@ -153,6 +153,7 @@ const parityScope = JSON.parse(
 ).scope;
 const PARITY_PREFIXES = [
   'examples/answer-ui-integration/',
+  'examples/answer-ui-starters/',
   'examples/chat/native/',
   'scripts/react-parity/',
   'fixtures/react-parity/',

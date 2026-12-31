@@ -487,6 +487,7 @@ test('/llms-full.txt includes generated API reference content', async ({ request
     'langgraph',
     'middleware/answer-ui',
     'middleware/answer-ui/receiver',
+    'middleware/answer-ui/testing',
     'middleware/langgraph',
     'react',
     'telemetry',

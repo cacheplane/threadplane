@@ -341,10 +341,15 @@ describe('real API Extractor declaration generation', () => {
     expect(() => readFileSync(path.join(output, 'obsolete.json'))).toThrow();
   }, 120000);
 });
-it('reconciles all 10 SDK projects and 58 typed import entrypoints', () => {
-  expect(SDK_ENTRYPOINTS).toHaveLength(58);
+it('reconciles all 10 SDK projects and 59 typed import entrypoints', () => {
+  expect(SDK_ENTRYPOINTS).toHaveLength(59);
   expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'middleware/answer-ui/receiver')).toMatchObject({
     importPath: '@threadplane/middleware/answer-ui/receiver',
+    framework: 'backend',
+    docLibrary: 'middleware',
+  });
+  expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'middleware/answer-ui/testing')).toMatchObject({
+    importPath: '@threadplane/middleware/answer-ui/testing',
     framework: 'backend',
     docLibrary: 'middleware',
   });
