@@ -1,5 +1,13 @@
 import { expect, test } from './fixtures/website-test';
-import { expectGrid, gridCoverage, libraryRoutes, responsiveWidths, solutionRoutes } from './fixtures/spacing-grid';
+import {
+  docsEntryGridRoutes,
+  editorialRoutes,
+  expectGrid,
+  gridCoverage,
+  libraryRoutes,
+  responsiveWidths,
+  solutionRoutes,
+} from './fixtures/spacing-grid';
 import { frameworkControl } from './fixtures/framework-controls';
 
 for (const route of [
@@ -206,7 +214,7 @@ for (const route of ['/docs/angular/chat/getting-started/quickstart', '/docs/api
 
 // Grid audit uses authored/computed values, not used auto margins. A centred
 // fluid column can start at a fractional pixel without violating its spacing.
-const sharedRoutes = [...libraryRoutes, ...solutionRoutes];
+const sharedRoutes = [...libraryRoutes, ...solutionRoutes, ...editorialRoutes, ...docsEntryGridRoutes];
 const ROUTES = [
   '/', '/docs', ...libraryRoutes, '/pricing',
   ...solutionRoutes, '/about', '/contact', '/privacy',
