@@ -191,7 +191,7 @@ async function test(host: Host, path: Path, scenario: Scenario) {
     if (scenario === 'failed') {
       assert.notEqual(await session.submit('Use my setting'), 'success');
       assert.equal(r.references.length, 1);
-      assert.equal(broker.entries.size, 0);
+      assert.equal(await broker.size(), 0);
       assert.equal(broker.outcomes.length, seen);
       r.assertClean();
       return;
@@ -325,7 +325,7 @@ async function matrix(host: Host, path: Path) {
   if (host.kind === 'native') cases.push('error', 'cancel');
   for (const kind of cases) {
     await test(host, path, kind);
-    assert.equal(broker.entries.size, 0);
+    assert.equal(await broker.size(), 0);
   }
   const frameworks = ['angular', 'react'] as const;
   for (const framework of frameworks) {
@@ -368,7 +368,6 @@ async function matrix(host: Host, path: Path) {
 async function main() {
   const service = await listen(broker.handle);
   const original = globalThis.fetch;
-  const timer = setInterval(() => broker.sweep(), 1000);
   globalThis.fetch = async (input, init) => {
     const route = routes.get(
       new URL(input instanceof Request ? input.url : input).origin
@@ -396,11 +395,14 @@ async function main() {
       'three-turn browser journeys in eight combinations.'
     );
     assert.deepEqual(service.failures, []);
-    assert.equal(broker.entries.size, 0);
+    assert.equal(await broker.size(), 0);
   } finally {
     globalThis.fetch = original;
-    clearInterval(timer);
-    await Promise.all([service.close(), closeBrowser()]);
+    try {
+      await Promise.all([service.close(), closeBrowser()]);
+    } finally {
+      broker.close();
+    }
   }
 }
 main().catch((error) => {

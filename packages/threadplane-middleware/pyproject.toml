@@ -17,7 +17,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "langchain-typesafe==0.1.0"]
+sqlite = ["cryptography>=46"]
+test = ["pytest>=8", "langchain-typesafe==0.1.0", "cryptography>=46"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/threadplane"]

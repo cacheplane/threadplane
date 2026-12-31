@@ -18,7 +18,7 @@ class WorkerStore(Protocol):
 
 
 class ControlStore(WorkerStore, Protocol):
-    """Private, non-persistent, bounded application store. Maximum TTL 60 seconds."""
+    """Private, bounded store. No plaintext persistence. Maximum TTL 60 seconds."""
 
     async def issue(self, binding: Binding, payload: str) -> str | None: ...
     async def revoke(self, binding: Binding, reference: str) -> None: ...
