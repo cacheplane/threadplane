@@ -1,3 +1,4 @@
+import { answers } from '../public/quickstart/answer-ui/stepper.component';
 import { Component, input, type ComponentRef } from '@angular/core';
 import { injectAgent } from '@threadplane/angular';
 import {
@@ -30,7 +31,7 @@ import type { ChatView } from '../src/lib/quickstart-example';
       #chat
       [agent]="agent"
       [welcomeDisabled]="hideWelcome()"
-      [answerUi]="renderAnswers() ? undefined : false"
+      [answerUi]="stepper() ? answers : renderAnswers() ? undefined : false"
       conversationLabel="Angular conversation"
     >
       @if (view() === 'welcome') {
@@ -54,6 +55,8 @@ class Conversation {
   readonly session = injectFakeAgentSession();
   readonly view = input<ChatView | 'welcome'>();
   readonly hideWelcome = input(false);
+  readonly answers = answers;
+  readonly stepper = input(false);
   readonly renderAnswers = input(false);
 }
 
@@ -62,11 +65,13 @@ export default function AngularChat({
   view,
   onSession,
   renderAnswers = false,
+  stepper = false,
 }: {
   config: FakeAgentConfig;
   view?: ChatView | 'welcome';
   onSession?: (session: AgentSession) => void;
   renderAnswers?: boolean;
+  stepper?: boolean;
 }) {
   const [providers] = useState(() => provideFakeAgent(config));
   const app = useApplication(providers);
@@ -77,6 +82,7 @@ export default function AngularChat({
     const host = document.createElement('quickstart-conversation');
     container.current.appendChild(host);
     const ref = app.bootstrap(Conversation, host);
+    ref.setInput('stepper', stepper);
     ref.setInput('renderAnswers', renderAnswers);
     if (onSession) {
       ref.setInput('hideWelcome', true);
@@ -87,7 +93,7 @@ export default function AngularChat({
       conversation.current = null;
       ref.destroy();
     };
-  }, [app, onSession, renderAnswers]);
+  }, [app, onSession, renderAnswers, stepper]);
   useLayoutEffect(() => {
     conversation.current?.setInput('view', view);
   }, [app, view]);

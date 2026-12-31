@@ -15,6 +15,7 @@ export {
   LiveEvaluationFlow,
 } from './TeachingFlows';
 export { A2uiMessageFlow } from './A2uiMessageFlow';
+export { AnswerMessageFlow } from './AnswerMessageFlow';
 export { RenderHowItFits } from './RenderHowItFits';
 export { RenderVsA2ui } from './RenderVsA2ui';
 export { MiddlewareHowItFits } from './MiddlewareHowItFits';

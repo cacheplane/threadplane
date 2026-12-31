@@ -48,17 +48,17 @@ const notes: Record<Product, { title: string; topics: Note[] }> = {
       [
         'Can a saved conversation run code on open?',
         'Chat asks before running an unfamiliar restored block. Use accepts to make that decision for each message if your app can verify the source. User messages and tool results stay inert.',
-        'render/guides/answer-ui#which-blocks-run-by-themselves',
+        'answer-ui/guides/chat-history',
       ],
       [
         'Can I serve the engine from my own origin?',
         'Copy the runtime assets into your public directory with the Answer UI CLI and configure the asset location. Refresh the files when you upgrade so the worker and engine match.',
-        'render/guides/answer-ui#serve-the-engine-files-yourself',
+        'answer-ui/reference/runtime-and-limits#serve-the-engine-yourself',
       ],
       [
         'What should an older client receive?',
         'Check which formats the client supports before prompting the model. Return Markdown when the client can’t render answer-ui-v1. A savings answer can still give the monthly deposit and time to reach the goal.',
-        'render/guides/answer-ui#prompt-and-validate-on-the-server',
+        'answer-ui/guides/prompting-and-validation',
       ],
     ],
   },

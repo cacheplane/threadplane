@@ -409,7 +409,7 @@ it.each([
   expect(SDK_ENTRYPOINTS.find((entry) => entry.id === id)).toMatchObject({
     importPath: `@threadplane/${id}`,
     framework,
-    docLibrary: 'render',
+    docLibrary: 'answer-ui',
     status: 'published',
   });
 });

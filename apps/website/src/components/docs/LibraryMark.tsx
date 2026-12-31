@@ -10,6 +10,7 @@ const MARKS: Record<LibraryId, MarkEntry> = {
   langgraph: { kind: 'logo', src: '/logos/langgraph.svg' },
   'ag-ui': { kind: 'logo', src: '/logos/ag-ui.svg' },
   a2ui: { kind: 'logo', src: '/logos/providers/google.svg' },
+  'answer-ui': { kind: 'logo', src: '/brand/logo-180.png' },
   render: { kind: 'logo', src: '/logos/surface/vercel.svg' },
   chat: { kind: 'glyph', glyph: 'chat' },
   middleware: { kind: 'glyph', glyph: 'middleware' },

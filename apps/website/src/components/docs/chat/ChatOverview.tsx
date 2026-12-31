@@ -70,44 +70,19 @@ export function ChatReleaseDemo(props: ExampleProps) {
   return <ChatExample {...props} mode="answers" />;
 }
 
-export function LocalChatRun({
-  framework,
-  initialReply,
-}: Pick<ExampleProps, 'framework'> & {
-  initialReply: LocalReply | 'answers';
-}) {
-  return (
-    <div className="chat-local-run" data-quickstart="chat">
-      {initialReply === 'answers' ? (
-        <ChatReleaseDemo framework={framework} />
-      ) : (
-        <ChatExample
-          framework={framework}
-          mode="local"
-          initialReply={initialReply}
-        />
-      )}
-    </div>
-  );
-}
-
 function ChatExample({
   framework,
   children,
   mode,
-  initialReply,
 }: ExampleProps & {
   mode: keyof typeof examples;
-  initialReply?: LocalReply;
 }) {
   const name = useId();
   const local = mode === 'local' || mode === 'prompts';
   const codeFirst = mode === 'prompts' || mode === 'answers';
   const { className, title, legend, options } = examples[mode];
   const tabs = Object.entries(options);
-  const [selected, setSelected] = useState(
-    initialReply ? tabs.findIndex(([key]) => key === initialReply) : 0
-  );
+  const [selected, setSelected] = useState(0);
   const [generation, setGeneration] = useState(0);
   const key = tabs[selected][0];
   // Keep the highlighted, copyable examples in the Markdown export as well.

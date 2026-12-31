@@ -1,0 +1,135 @@
+---
+title: Prompting and validation
+description: Give a model instructions for React chat and check its Markdown on the server before delivery.
+---
+
+# Check the answer before you send it
+
+Thirteen mugs need **three boxes**. Switch to **Wrong total**. Both replies pass the compiler. One rounds down and leaves a mug behind.
+
+<ChatGuideDemo>
+
+<div data-view="boxes">
+
+~~~md {11-12} title="boxes.md"
+A box holds **six mugs**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(13)
+  return (
+    <stack>
+      <input type="range" label="Mugs"
+        min={1} max={30}
+        value={n} onChange={setN} />
+      <metric label="Boxes"
+        value={Math.ceil(n / 6)} />
+    </stack>
+  )
+}
+```
+
+Count a partially filled box as a whole box.
+~~~
+
+Twelve mugs fit in two boxes. The thirteenth needs a third.
+
+</div>
+
+<div data-view="wrong">
+
+~~~md {11-12} title="wrong.md"
+A box holds **six mugs**.
+
+```answer-ui-v1
+function Answer() {
+  const [n, setN] = useState(13)
+  return (
+    <stack>
+      <input type="range" label="Mugs"
+        min={1} max={30}
+        value={n} onChange={setN} />
+      <metric label="Boxes"
+        value={Math.floor(n / 6)} />
+    </stack>
+  )
+}
+```
+
+Count a partially filled box as a whole box.
+~~~
+
+This block also compiles. Rounding down leaves one mug without a box.
+
+</div>
+
+</ChatGuideDemo>
+
+## Give the model the rule
+
+Write the unit, rounding rule and a boundary case into the system message. Add the compiler’s instructions to the model call that writes the final reply. Keep them out of saved conversation history.
+
+Install `@threadplane/answer-ui@0.5.0-rc.6` on the server. `messageInstructions` and `compileMessage` come from the `/compiler` entry.
+
+```ts {6,10-12} title="packing.ts"
+import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
+
+export const system = [
+  'Each box holds six mugs. Round up to whole boxes.',
+  'Give the answer first, then one quantity slider. 13 mugs need 3 boxes.',
+  messageInstructions(),
+].join('\n\n');
+
+export function checkedQuote(markdown: string) {
+  const blocks = compileMessage(markdown);
+  if (blocks.length !== 1) throw new Error('Expected one calculator');
+  return markdown;
+}
+```
+
+Pass the final assistant text to `checkedQuote`. If a block is invalid or the message is over a limit, `compileMessage` rejects the whole message. Plain Markdown is valid and returns zero regions. The extra check enforces this particular route’s requirement.
+
+## When should I validate?
+
+| Delivery | What you can guarantee |
+| --- | --- |
+| Buffer, validate, then send | Withhold the entire reply if it fails |
+| Stream and check at completion | Detect failure after the reader has already seen some text and possibly used a control |
+
+`compileMessage` returns the programs. `checkedQuote` returns the text. Send the original Markdown to React chat. For a bad reply, return a plain explanation or ask the model for a correction in a separate call.
+
+## Test the calculation
+
+| Mugs | Expected boxes | Rounding down |
+| --- | --- | --- |
+| 1 | 1 | 0 |
+| 6 | 1 | 1 |
+| 7 | 2 | 1 |
+| 13 | 3 | 2 |
+
+An exact multiple hides the bug. Keep a case on each side of a boundary. If the result authorizes a shipment, calculate it again in your service.
+
+## Use another server language
+
+Generate the instructions during your build. Refresh the file whenever you upgrade the compiler.
+
+```sh
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 instructions --message > answer-ui.txt
+```
+
+Read the file as UTF-8 and include it in the system message. To check a fixture from any stack, save [boxes.md](/quickstart/answer-ui/boxes.md) and run the CLI.
+
+```sh
+npx --yes @threadplane/answer-ui@0.5.0-rc.6 check-message boxes.md
+```
+
+If your agent already uses [Threadplane middleware](/docs/shared/middleware/guides/answer-ui), let it prepare the instructions for the turn. Avoid appending the same guidance twice.
+
+<CardGroup cols={2}>
+  <Card title="Choose instructions per turn" href="/docs/shared/middleware/guides/answer-ui">
+    Use the current question to select a smaller prompt.
+  </Card>
+  <Card title="Inspect a partial reply" href="/docs/react/answer-ui/guides/streaming">
+    See what the reader can edit while the model writes.
+  </Card>
+</CardGroup>

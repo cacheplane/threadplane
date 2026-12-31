@@ -274,9 +274,11 @@ describe('DocsContextContent', () => {
     ).toEqual(LIBRARY_TITLES);
   });
 
-  it.each(['angular', 'react'] as const)('selects Answer UI within the %s Render guides', framework => {
-    route.pathname = `/docs/${framework}/render/guides/answer-ui`;
-    render(<DocsContextContent activeLibrary="render" activeSection="guides" activeSlug="answer-ui" scope={framework} />);
+  it.each(['angular', 'react'] as const)('opens the %s Answer UI library with its own quickstart', framework => {
+    route.pathname = `/docs/${framework}/answer-ui/getting-started/introduction`;
+    render(<DocsContextContent activeLibrary="answer-ui" activeSection="getting-started" activeSlug="introduction" scope={framework} />);
+    expect(screen.getByRole('link', { name: 'Quickstart', exact: true }).getAttribute('href'))
+      .toBe(`/docs/${framework}/answer-ui/getting-started/quickstart`);
     fireEvent.click(screen.getByRole('button', { name: 'Intelligent Answer UI' }));
     const current = screen.getByRole('menuitemradio', { checked: true });
     expect(current.textContent).toBe('Intelligent Answer UI');

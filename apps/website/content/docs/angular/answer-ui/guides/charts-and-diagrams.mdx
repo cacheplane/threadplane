@@ -1,0 +1,100 @@
+---
+title: Charts and diagrams
+description: Compare response times in a chart and trace a cache hit in a sequence diagram inside Angular chat.
+---
+
+# Show the numbers and the request path
+
+A cache hit brings p95 latency down from 240 ms to 60 ms. Clear **Cache hit** to see the cost of a miss. In **Request path**, step through the calls that produced the faster response.
+
+<ChatGuideDemo>
+
+<div data-view="latency">
+
+~~~md {8-12} title="latency.md"
+Look at **p95 latency** in milliseconds.
+
+```answer-ui-v1
+function Answer() {
+  const [hit, setHit] = useState(true)
+  return (
+    <stack>
+      <input type="checkbox" label="Cache hit"
+        checked={hit} onChange={setHit} />
+      <chart kind="bar" label="Request time"
+        unit="ms" labels={["Before", "After"]}
+        values={[240, hit ? 60 : 260]} />
+    </stack>
+  )
+}
+```
+
+A miss adds a **20 ms** lookup.
+~~~
+
+Clear Cache hit. The second bar rises from 60 ms to 260 ms. The baseline stays at 240 ms.
+
+</div>
+
+<div data-view="sequence">
+
+~~~md {8-13} title="sequence.md"
+The API can skip the database.
+
+```answer-ui-v1
+function Answer() {
+  const [i, setI] = useState(0)
+  return (
+    <sequence label="Cache hit"
+      actors={["App", "API", "Cache"]}
+      messages={[[0, 1, "GET"],
+        [1, 2, "Read"],
+        [2, 1, "Hit", "reply"],
+        [1, 0, "200", "reply"]]}
+      mark={i} onMark={setI} />
+  )
+}
+```
+
+The API returns the cached value.
+~~~
+
+Each arrow points from the first actor index to the second. Use Next to follow the response.
+
+</div>
+
+</ChatGuideDemo>
+
+## Pick a figure
+
+| Question | Primitive | Data |
+| --- | --- | --- |
+| Which request took longer? | `chart kind="bar"` | A label and value per category |
+| How did latency change over time? | `chart kind="line"` | Ordered samples with a common unit |
+| Which service replied? | `sequence` | Actors and directed messages |
+| Which services depend on the cache? | `graph` | Nodes and edges |
+
+## Keep the scale honest
+
+Use numbers for `values`. Put the unit in `unit`. In the example, both bars use milliseconds and only the second value changes. With several data sets, use `series` with a name and a value array for each one.
+
+The renderer calculates the scale. To compare the two outcomes, read the values as well as the bar lengths. A cache hit saves **180 ms**. A miss costs **20 ms** more than the original request.
+
+## Follow an arrow
+
+`actors` assigns the positions 0, 1 and 2 to App, API and Cache. Each message contains a sender, a receiver and a label. A fourth value of `"reply"` marks the return trip.
+
+Select **Request path** and press **Next** twice. The third message is `[2, 1, "Hit", "reply"]`. The cache has responded to the API, but the app is still waiting. `onMark` receives the zero-based position and updates `mark`.
+
+## Let the reader change the data
+
+In the [release schedule](/docs/angular/answer-ui/getting-started/introduction), choose **Schedule**. That bar chart accepts edits. Its `onChange` handler receives the changed index, the value and the full adjusted array. Store the array so the three bars still add up to eight hours.
+
+<CardGroup cols={2}>
+  <Card title="Explore the primitives" href="/docs/angular/answer-ui/reference/primitives">
+    Find the right view for a formula, a process or a data set.
+  </Card>
+  <Card title="Stream a calculation" href="/docs/angular/answer-ui/guides/streaming">
+    Edit a slider before the result arrives.
+  </Card>
+</CardGroup>

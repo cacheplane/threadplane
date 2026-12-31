@@ -189,25 +189,6 @@
   outline: 2px solid #345f9d;
   outline-offset: 4px;
 }
-.chat-local-run {
-  container: quickstart / inline-size;
-  height: 100%;
-  max-width: 840px;
-  margin-inline: auto;
-  padding: clamp(12px, 2vw, 24px);
-}
-.chat-local-run .chat-local {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  height: 100%;
-  min-height: 456px;
-  margin: 0;
-  border-radius: 20px;
-}
-.chat-local-run .qs-example {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-}
 .local-state {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

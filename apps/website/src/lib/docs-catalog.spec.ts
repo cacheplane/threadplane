@@ -49,7 +49,7 @@ describe('explicit narrative document catalog', () => {
     }
     expect(new Set(documentCatalog.map(doc => doc.id)).size).toBe(documentCatalog.length);
     const variants = getNarrativeDocuments();
-    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(121);
+    expect(variants.filter(doc => doc.scope === 'react')).toHaveLength(133);
     expect(getDocumentVariant('runtimes/aws-strands/agentcore', 'react')?.href)
       .toBe('/docs/react/runtimes/aws-strands/agentcore');
     expect(getDocumentVariant('chat/components/chat', 'react')?.title).toBe('Chat');
@@ -122,9 +122,10 @@ describe('explicit narrative document catalog', () => {
       ...['introduction', 'quickstart'].map(slug => `ag-ui/getting-started/${slug}`),
       'ag-ui/concepts/architecture',
       ...['introduction', 'quickstart'].map(slug => `render/getting-started/${slug}`),
+      ...['introduction', 'quickstart'].map(slug => `answer-ui/getting-started/${slug}`),
       ...['events', 'lifecycle'].map(slug => `render/guides/${slug}`),
     ];
-    expect(topics).toHaveLength(26);
+    expect(topics).toHaveLength(28);
     for (const topic of topics) {
       const angular = getDocumentVariant(topic, 'angular')!;
       const react = getDocumentVariant(topic, 'react')!;

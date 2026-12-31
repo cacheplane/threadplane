@@ -9,6 +9,18 @@ import { getWebsiteDocumentResolution } from './workspace-page';
 import { getWorkspacePresentation } from '@threadplane/cockpit-shell';
 
 describe('docs example directory', () => {
+  it.each(['angular', 'react'])(
+    'finds the %s Answer UI recording under its own library',
+    (framework) => {
+      const href = `/docs/${framework}/render/guides/answer-ui?mode=run`;
+      expect(getDocsExamples().find((row) => row.href === href)).toMatchObject({
+        framework,
+        library: 'answer-ui',
+        libraryLabel: 'Intelligent Answer UI',
+      });
+    }
+  );
+
   it('lists unique runnable destinations in both frameworks, never docs-only pages', () => {
     const examples = getDocsExamples();
     expect(examples.some((item) => item.framework === 'angular')).toBe(true);

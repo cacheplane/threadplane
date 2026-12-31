@@ -4,8 +4,8 @@ import {
   resolveDocsWorkspace,
 } from '@threadplane/cockpit-registry';
 import { getNarrativeDocuments } from './docs-catalog';
-import { getLibraryConfig, type LibraryId } from './docs-config';
-import type { DocsExample } from './docs-examples-wire';
+import { getLibraryConfig } from './docs-config';
+import { exampleLibrary, type DocsExample } from './docs-examples-wire';
 
 export type { DocsExample } from './docs-examples-wire';
 
@@ -37,6 +37,7 @@ function buildDocsExamples(): DocsExample[] {
       const key = `${document.scope}:${descriptor.runtimeUrl}`;
       if (seen.has(key)) return [];
       seen.add(key);
+      const library = exampleLibrary(document) ?? resolution.identity.product;
       return [
         {
           href: `${document.href}?mode=run`,
@@ -46,10 +47,8 @@ function buildDocsExamples(): DocsExample[] {
           ),
           description: document.description,
           framework: document.scope,
-          library: document.library ?? resolution.identity.product,
-          libraryLabel:
-            getLibraryConfig(document.library as LibraryId)?.title ??
-            resolution.identity.product,
+          library,
+          libraryLabel: getLibraryConfig(library)?.title ?? resolution.identity.product,
         },
       ];
     })

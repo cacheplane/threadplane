@@ -19,6 +19,7 @@ function answerChatInstall(framework: 'angular' | 'react') {
   return `${UI_CANDIDATE_COMMANDS[framework]['answer-ui']} @threadplane/ag-ui@${UI_CANDIDATE_VERSION}`;
 }
 const answerUiGuide = join('render', 'guides', 'answer-ui.mdx');
+const answerUiQuickstart = join('answer-ui', quickstart);
 
 it('pins Answer UI and A2UI to the verified release candidate', () => {
   expect(UI_CANDIDATE_VERSION).toBe('0.5.0-rc.6');
@@ -30,6 +31,7 @@ it.each(['angular', 'react'] as const)('matches the %s UI guides to the candidat
   expect(lines(a2uiQuickstart)).toContain(UI_CANDIDATE_COMMANDS[framework].a2ui);
   expect(lines(quickstart)).toContain(answerChatInstall(framework));
   const answerUi = lines(answerUiGuide);
+  expect(lines(answerUiQuickstart)).toContain(UI_CANDIDATE_COMMANDS[framework]['answer-ui']);
   expect(answerUi).toContain(UI_CANDIDATE_COMMANDS[framework]['answer-ui']);
   expect(answerUi).toContain(`npm install --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
 });
@@ -58,7 +60,7 @@ it.each([
         line === 'npm install --save-exact @threadplane/chat@0.3.7 @threadplane/langgraph@0.3.7'
       ) continue;
       for (const [spec, name] of line.matchAll(/(@threadplane\/[\w-]+)(?:@\S+)?/g)) {
-        const candidate = file === a2uiQuickstart || file === answerUiGuide ||
+        const candidate = file === a2uiQuickstart || file === answerUiGuide || file.startsWith(join('answer-ui', 'getting-started')) ||
           (file === quickstart && line === answerChatInstall(framework));
         const expected = candidate ? UI_CANDIDATE_VERSION : version;
         expect(spec, `${file}: ${line}`).toBe(`${name}@${expected}`);

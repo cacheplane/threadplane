@@ -93,15 +93,18 @@ it('compiles each React guide example independently against the public APIs', ()
         }
         continue;
       }
-      if (page === join('a2ui', quickstart)) {
+      if (page === join('a2ui', quickstart) || page === join('answer-ui', quickstart)) {
         const files = new Map<string, string>();
         for (const block of source.matchAll(fences)) {
           const title = block[3].match(/\btitle="([^"]+)"/)?.[1];
           if (!title) throw new Error(`Missing file name in ${page}`);
           files.set(title, block[4]);
         }
-        expect([...files.keys()]).toEqual(['booking.ts', 'GuestForm.tsx', 'App.tsx']);
-        writeApp(join(directory, 'a2ui-quickstart'), files);
+        const library = page.split(sep)[0];
+        expect([...files.keys()]).toEqual(library === 'a2ui'
+          ? ['booking.ts', 'GuestForm.tsx', 'App.tsx']
+          : ['scripted-reply.ts', 'App.tsx', 'prompt.ts']);
+        writeApp(join(directory, library + '-quickstart'), files);
         continue;
       }
       const app = new Map<string, string>();
@@ -184,9 +187,9 @@ it('compiles each React guide example independently against the public APIs', ()
         files.push(file);
       }
     }
-    // Starter, three adapters, client tool, tool card, three replies, four render prop variants, two plans, five render guides and the A2UI form.
+    // Starter, three adapters, client tool, tool card, three replies, four render prop variants, two plans, five render guides, A2UI and Answer UI.
     expect(files.filter((file) => basename(file) === 'App.tsx')).toHaveLength(
-      21
+      22
     );
     for (const name of ['react-a2ui.tsx', 'react-json-render.tsx']) {
       files.push(join(repo, 'apps/website/public/quickstart', name));

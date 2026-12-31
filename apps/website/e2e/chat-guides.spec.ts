@@ -27,6 +27,24 @@ async function openExample(page: Page, framework: string, path: string) {
 
 test.describe('chat guides', () => {
   for (const framework of ['angular', 'react']) {
+    test(`${framework} keeps the editable answer in Docs and opens the cockpit directory in Run`, async ({
+      page,
+    }) => {
+      await page.goto(`/docs/${framework}/answer-ui/guides/streaming`);
+      const demo = page.locator('.docs-prose .chat-guide-demo');
+      const size = demo.getByRole('slider', { name: /File size/ });
+      for (let i = 0; i < 5; i++) await size.press('ArrowRight');
+      await demo.getByRole('button', { name: 'Finish reply' }).click();
+      await expect(demo.getByText('15', { exact: true })).toBeVisible();
+      await selectWorkspaceMode(page, 'Run');
+      const directory = page.locator('.docs-examples');
+      await directory.getByRole('searchbox').fill('Intelligent Answer UI');
+      await expect(directory.getByRole('link')).toHaveAttribute(
+        'href',
+        `/docs/${framework}/render/guides/answer-ui?mode=run`
+      );
+    });
+
     test(`${framework} chat upgrade restores each thread across adapter examples`, async ({
       page,
     }) => {
@@ -66,11 +84,7 @@ test.describe('chat guides', () => {
       await task.check();
       await expect(task).toBeChecked();
       await selectWorkspaceMode(page, 'Run');
-      const run = page.locator('.chat-local-run');
-      await expect(run.locator('textarea')).toBeVisible();
-      await expect(run.getByRole('radio')).toHaveCount(0);
-      await run.getByRole('button', { name: 'Seattle' }).click();
-      await expect(run).toContainText('Take the ferry from Bainbridge Island.');
+      await expect(page.locator('.docs-examples')).toBeVisible();
     });
 
     test(`${framework} suggestions fill a draft and send only the edited question`, async ({
@@ -100,7 +114,7 @@ test.describe('chat guides', () => {
       await demo.getByRole('button', { name: 'Reset conversation' }).click();
       await expect(chat).not.toContainText(question);
       await selectWorkspaceMode(page, 'Run');
-      await expect(page.locator('.chat-local-run textarea')).toBeVisible();
+      await expect(page.locator('.docs-examples')).toBeVisible();
     });
 
     test(`${framework} shows the same message with two possible delivery outcomes`, async ({
@@ -167,18 +181,16 @@ test.describe('chat guides', () => {
       expect(await board.evaluate((el) => el.clientHeight)).toBe(height);
     });
 
-    test(`${framework} keeps the composer in view in a short Run panel`, async ({
+    test(`${framework} opens the examples index from a direct Run link`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 844, height: 390 });
       await page.goto(
         `/docs/${framework}/chat/guides/edit-and-versions?mode=run`
       );
-      const panel = page.locator('.chat-local-run');
-      await expect(
-        panel.getByRole('radio', { name: 'Versions' })
-      ).toBeInViewport({ ratio: 1 });
-      await expect(panel.locator('textarea')).toBeInViewport({ ratio: 1 });
+      const panel = page.locator('.docs-examples');
+      await expect(panel.getByRole('searchbox')).toBeVisible();
+      await expect(panel.locator(`a[href^="/docs/${framework}/"]`).first()).toBeVisible();
     });
 
     test(`${framework} changes palette and code without replacing the draft`, async ({
@@ -199,7 +211,7 @@ test.describe('chat guides', () => {
       );
     });
 
-    test(`${framework} streams the card before delivery completes and replays in Run`, async ({
+    test(`${framework} streams the card before delivery completes and replays in Docs`, async ({
       page,
     }) => {
       await page.setViewportSize({ width: 320, height: 820 });
@@ -222,11 +234,8 @@ test.describe('chat guides', () => {
       await expect(chat.locator('.trip-stop')).toHaveCount(0);
       await selectWorkspaceMode(page, 'Run');
       const panel = page.getByRole('region', { name: 'Run workspace panel' });
-      await panel.getByRole('button', { name: 'Next chunk' }).click();
-      await expect(panel.locator('tp-quickstart-chat')).toContainText(
-        'Portland'
-      );
-      await expect(panel.locator('.chat-guide-demo pre')).toHaveCount(0);
+      await expect(panel.locator('.docs-examples')).toBeVisible();
+      await expect(panel.locator('tp-quickstart-chat')).toHaveCount(0);
     });
 
     test(`${framework} checks the existing booking without submitting it twice`, async ({

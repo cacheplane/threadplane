@@ -31,8 +31,9 @@ export function ChatGuideDemo({
     guide.group === 'render' ||
     (guide.group === 'a2ui' && !!guide.section);
   const panel = guide.group === 'panels';
-  const tripsOnly = guide.group === 'migrations' && !children;
-  const replay = !decision && (renderProps || guide.slug === 'streaming');
+  const replay =
+    !decision &&
+    (renderProps || guide.slug === 'streaming' || guide.group === 'answer-ui');
   const [selected, select] = useState(
     renderProps ? 'result' : guide.options[0][0]
   );
@@ -45,12 +46,7 @@ export function ChatGuideDemo({
           child.props['data-view'] === selected
       );
   return (
-    <div
-      className={
-        children ? undefined : panel ? 'chat-layout-run' : 'chat-local-run'
-      }
-      data-quickstart="chat"
-    >
+    <div data-quickstart="chat">
       <figure
         className={
           panel
@@ -64,16 +60,12 @@ export function ChatGuideDemo({
             ? 'Choose a forecast'
             : renderProps
             ? 'React render props'
-            : tripsOnly
-            ? 'Saved trips'
             : guide.label
         }
       >
         <div className="qs-bar">
           {decision ? (
             <span>City selection</span>
-          ) : tripsOnly ? (
-            <span>Saved trips</span>
           ) : (
             <fieldset>
               <legend className="sr-only">{guide.label}</legend>

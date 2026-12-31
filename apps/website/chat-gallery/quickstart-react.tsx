@@ -1,3 +1,4 @@
+import { answers } from '../public/quickstart/answer-ui/Stepper';
 import { useEffect, useState } from 'react';
 import {
   createFakeAgentSession,
@@ -30,11 +31,13 @@ export default function ReactChat({
   view,
   onSession,
   renderAnswers = false,
+  stepper = false,
 }: {
   config: FakeAgentSessionInit;
   view?: ChatView | 'welcome';
   onSession?: (session: AgentSession) => void;
   renderAnswers?: boolean;
+  stepper?: boolean;
 }) {
   const [session] = useState(() => createFakeAgentSession(config).session);
   useEffect(() => () => void session.dispose(), [session]);
@@ -63,7 +66,7 @@ export default function ReactChat({
             }
           }
           conversationLabel="React conversation"
-          generativeUi={renderAnswers ? undefined : generativeUi}
+          generativeUi={stepper ? { answerUi: answers } : renderAnswers ? undefined : generativeUi}
         />
       )}
     </div>

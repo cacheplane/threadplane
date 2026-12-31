@@ -57,9 +57,7 @@ export function Setup({
     ? UI_CANDIDATE_COMMANDS[fw][slug]
     : commands[slug === 'ag-ui' ? 'ag_ui' : slug === 'langgraph' ? 'langgraph' : 'fake'];
   const path =
-    slug === 'answer-ui'
-      ? 'render/guides/answer-ui'
-      : slug === 'chat'
+    slug === 'chat'
       ? 'chat/getting-started/try-without-a-backend'
       : slug + '/getting-started/quickstart';
   const name = fw === 'angular' ? 'Angular' : 'React';
@@ -76,7 +74,7 @@ export function Setup({
         <div className="pd-actions">
           <a href={'/docs/' + fw + '/' + path}>
             Open {name}{' '}
-            {slug === 'chat' || slug === 'answer-ui' ? 'guide' : 'quickstart'} ↗
+            {slug === 'chat' ? 'guide' : 'quickstart'} ↗
           </a>
           <CopyExample
             label="prompt"

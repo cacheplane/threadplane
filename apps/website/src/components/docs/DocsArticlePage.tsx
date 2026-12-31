@@ -126,6 +126,7 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
   const entryReading =
     library === 'render' ||
     library === 'a2ui' ||
+    library === 'answer-ui' ||
     section === 'getting-started' ||
     (library === 'chat' &&
       (section === 'guides' ||
@@ -141,7 +142,8 @@ export async function DocsArticlePage({ pathname }: { pathname: string }) {
       data-docs-section={section}
       data-docs-framework={scope}
       data-quickstart={
-        (library === 'chat' || library === 'render' || library === 'a2ui') && entryReading
+        (library === 'chat' || library === 'render' || library === 'a2ui' ||
+          library === 'answer-ui') && entryReading
           ? 'chat'
           : document.id === 'getting-started/quickstart' || undefined
       }

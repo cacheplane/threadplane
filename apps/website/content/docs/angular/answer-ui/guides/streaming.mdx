@@ -1,0 +1,116 @@
+---
+title: Streaming
+description: Change an input before the rest of a Angular answer arrives. Follow the revisions, then interrupt the stream.
+---
+
+# Edit an answer while it streams
+
+The reply pauses after the file size slider. Set **File size** to 60 MB, then press **Finish reply**. The duration should appear as **15 seconds**. The calculation uses your edit instead of the original 40 MB.
+
+<ChatGuideDemo>
+
+<div data-view="stream">
+
+~~~md {8-10,11} title="stream.md"
+The connection sends **4 MB per second**.
+
+```answer-ui-v1
+function Answer() {
+  const [mb, setMb] = useState(40)
+  return (
+    <stack>
+      <input type="range" label="File size (MB)"
+        min={4} max={80} step={4}
+        value={mb} onChange={setMb} />
+      <metric label="Seconds" value={mb / 4} />
+    </stack>
+  )
+}
+```
+
+This estimate excludes connection setup.
+~~~
+
+The first chunk contains a complete slider. The next one finishes the metric and closes the block.
+
+</div>
+
+<div data-view="cut">
+
+~~~md {8-10,11} title="stream.md"
+The connection sends **4 MB per second**.
+
+```answer-ui-v1
+function Answer() {
+  const [mb, setMb] = useState(40)
+  return (
+    <stack>
+      <input type="range" label="File size (MB)"
+        min={4} max={80} step={4}
+        value={mb} onChange={setMb} />
+      <metric label="Seconds" value={mb / 4} />
+    </stack>
+  )
+}
+```
+
+This estimate excludes connection setup.
+~~~
+
+Stop before the metric arrives. Chat marks the open block as incomplete.
+
+</div>
+
+</ChatGuideDemo>
+
+## What arrives when?
+
+| Point in the stream | What the reader can do |
+| --- | --- |
+| The opening paragraph arrives | Read the upload rate |
+| The compiler accepts the input | Move the slider while the reply is open |
+| The metric arrives | See the duration calculated from the current value |
+| The fence closes | Keep editing while the remaining Markdown streams |
+
+The preview holds the second chunk until you press the button. In your app, stream ordinary assistant text through `<chat>`. Keep one message ID across the deltas. The chat integration handles the compiler and worker.
+
+## What if the connection drops?
+
+Choose **Interrupt**, move the slider and press **Stop reply**. The opening paragraph remains. The unfinished block shows a notice. If an earlier block was already complete, it keeps its controls.
+
+**Replay** starts a new session at 40 MB.
+
+## Inspect revisions on a server
+
+Use one message compiler per reply. It accepts the full Markdown stream, including both paragraphs. The callback can report progress before the message passes final validation.
+
+```ts {4-6,8-9,11} title="inspect-stream.ts"
+import { createMessageCompiler } from '@threadplane/answer-ui/compiler';
+
+export async function inspectStream(chunks: AsyncIterable<string>) {
+  const compiler = createMessageCompiler((block, program) => {
+    console.log(block, program.revision);
+  });
+  try {
+    for await (const text of chunks) compiler.push(text);
+    return compiler.finish();
+  } finally {
+    compiler.dispose();
+  }
+}
+```
+
+Call `finish()` only on normal completion. On cancellation, make the iterator throw or exit before that call. A revision is provisional until the whole reply passes.
+
+## Render outside chat
+
+For a single source region, `createCompiler` emits programs and source offsets. A trusted server can send those programs to `injectAnswerUi` in an Angular injection context. Use [the recording’s source](/docs/angular/render/guides/answer-ui?mode=code) to see the frame bindings. Only accept compiled programs from a compiler you control.
+
+<CardGroup cols={2}>
+  <Card title="Open Print studio" href="/docs/angular/render/guides/answer-ui?mode=run">
+    Pause a recorded stream and inspect the changed components.
+  </Card>
+  <Card title="Handle a failure" href="/docs/angular/answer-ui/reference/runtime-and-limits">
+    Distinguish a cut-off reply from a worker error.
+  </Card>
+</CardGroup>

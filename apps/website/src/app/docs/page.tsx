@@ -122,7 +122,7 @@ function GuideIndex() {
             {frameworks.map(({ id, name }) => (
               <Link
                 key={id}
-                href={`/docs/${id}/render/guides/answer-ui`}
+                href={`/docs/${id}/answer-ui/getting-started/introduction`}
                 aria-label={`${name} guide to Answer UI`}
               >
                 {name} guide

@@ -55,18 +55,17 @@ const LIBRARY_GROUPS: { id: LibraryGroup; label: string }[] = [
   { id: 'library', label: 'Libraries' },
 ];
 
-type PickerId = LibraryId | 'answer-ui';
 type PickerItem = Pick<DocsLibrary, 'title' | 'group' | 'tagline'> & {
-  id: PickerId;
+  id: LibraryId;
   href: string;
 };
-const pickerLabels: Partial<Record<PickerId, string>> = libraryLabels;
+const pickerLabels: Partial<Record<LibraryId, string>> = libraryLabels;
 const pickerOrder = Object.keys(libraryLabels);
-function pickerRank(id: PickerId) {
+function pickerRank(id: LibraryId) {
   return pickerLabels[id] ? pickerOrder.indexOf(id) : pickerOrder.length;
 }
 
-function PickerMark({ id }: { id: PickerId }) {
+function PickerMark({ id }: { id: LibraryId }) {
   return (
     <span className="docs-picker-mark" aria-hidden="true">
       {id === 'answer-ui' ? <PlaneMark /> : <LibraryMark library={id} size={20} />}
@@ -83,12 +82,6 @@ function pickerItems(libraries: DocsLibrary[], framework: DocsFramework) {
     href: libraryIntroPath(id, framework),
   }));
 
-  // Answer UI has its own menu entry but shares Render's section tree.
-  const answer = libraries.find(({ id }) => id === 'render')?.sections
-    .find(({ id }) => id === 'guides')?.pages.find(({ slug }) => slug === 'answer-ui');
-  if (answer?.href) {
-    items.push({ id: 'answer-ui', group: 'library', title: libraryLabels['answer-ui'], href: answer.href });
-  }
   return items.sort((a, b) => pickerRank(a.id) - pickerRank(b.id));
 }
 
@@ -102,7 +95,7 @@ function LibraryDropdown({
 }: {
   framework: DocsFramework;
   libraries: DocsLibrary[];
-  activeLibrary: PickerId | null;
+  activeLibrary: LibraryId | null;
   compact?: boolean;
   onNavigate?: () => void;
   resolveHref?: (href: string) => string;
@@ -396,7 +389,7 @@ export function DocsNavigation({
       <LibraryDropdown
         libraries={libraries}
         framework={framework}
-        activeLibrary={activeLibrary === 'render' && activeSlug === 'answer-ui' ? 'answer-ui' : activeLibrary}
+        activeLibrary={activeLibrary}
         compact={compact}
         onNavigate={onNavigate}
         resolveHref={resolveHref}

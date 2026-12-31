@@ -107,13 +107,7 @@ test('React render props resume a forecast and open Run on mobile', async ({
   await expect(bend).toBeEnabled();
 
   await selectWorkspaceMode(page, 'Run');
-  const panel = page.getByRole('region', { name: 'Run workspace panel' });
-  const demo = panel.getByRole('figure', { name: 'React render props' });
-  await expect(demo.locator('.trip-forecast')).toBeVisible();
-  await expect(demo.locator('pre:visible')).toHaveCount(0);
-  await demo.getByRole('radio', { name: 'Activity' }).check();
-  await expect(demo.locator('.trip-forecast')).toHaveCount(0);
-  await expect(demo.getByText(/Bring a light jacket/)).toBeVisible();
+  await expect(page.locator('.docs-examples')).toBeVisible();
 });
 
 for (const framework of ['angular', 'react'] as const) {
@@ -193,15 +187,7 @@ for (const framework of ['angular', 'react'] as const) {
     await expect(trip.getByText(/Haystack Rock/)).toBeVisible();
 
     await selectWorkspaceMode(page, 'Run');
-    const panel = page.getByRole('region', { name: 'Run workspace panel' });
-    await expect(panel.locator('iframe')).toHaveAttribute(
-      'data-framework',
-      framework
-    );
-    await panel.getByRole('radio', { name: 'Embedded' }).check();
-    await expect(
-      panel.frameLocator('iframe').locator('textarea')
-    ).toBeVisible();
+    await expect(page.locator('.docs-examples')).toBeVisible();
   });
 
   test(`${framework} chat layout modes keep drafts on close and show the selected itinerary`, async ({
@@ -254,8 +240,7 @@ for (const framework of ['angular', 'react'] as const) {
     await demo.getByRole('button', { name: 'Reset conversation' }).click();
     await expect(run).toBeVisible();
     await selectWorkspaceMode(page, 'Run');
-    const panel = page.getByRole('region', { name: 'Run workspace panel' });
-    await expect(panel.getByRole('slider', { name: /Coffees/ })).toBeVisible();
+    await expect(page.locator('.docs-examples')).toBeVisible();
   });
 
   test(`${framework} chat installation keeps the commands and app in sync`, async ({
@@ -313,8 +298,7 @@ for (const framework of ['angular', 'react'] as const) {
       chat.getByRole('status', { name: 'Session state' })
     ).toContainText('idle');
     await selectWorkspaceMode(page, 'Run');
-    const run = page.getByRole('region', { name: 'Run workspace panel' });
-    await expect(run.getByRole('radio', { name: 'Instant' })).toBeChecked();
+    await expect(page.locator('.docs-examples')).toBeVisible();
   });
 
   test(`${framework} coding agent prompts match the exported walkthrough and chat`, async ({
@@ -357,12 +341,7 @@ for (const framework of ['angular', 'react'] as const) {
       await expect.poll(clipboard).toBe(prompts[i + tasks.length]);
     }
     await selectWorkspaceMode(page, 'Run');
-    const run = page.getByRole('region', { name: 'Run workspace panel' });
-    await expect(run.getByRole('radio', { name: 'Instant' })).toBeChecked();
-    await expect(run.locator('tp-quickstart-chat')).toHaveAttribute(
-      'data-framework',
-      framework
-    );
+    await expect(page.locator('.docs-examples')).toBeVisible();
   });
 
   test(`${framework} chat without a backend shows stopped, complete and failed replies`, async ({
@@ -399,17 +378,7 @@ for (const framework of ['angular', 'react'] as const) {
     await expect(send).toBeVisible();
 
     await selectWorkspaceMode(page, 'Run');
-    const run = page.getByRole('region', { name: 'Run workspace panel' });
-    await expect(run.locator('tp-quickstart-chat')).toHaveAttribute(
-      'data-framework',
-      framework
-    );
-    await run.getByRole('radio', { name: 'Instant' }).check();
-    await run.getByRole('button', { name: 'Plan a day in Portland' }).click();
-    await expect(
-      run.getByRole('status', { name: 'Session state' })
-    ).toContainText('success');
-    await expect(run.locator('iframe')).toHaveCount(0);
+    await expect(page.locator('.docs-examples')).toBeVisible();
   });
 
   test(`${framework} quickstart sends, edits, stops and resets a scripted reply`, async ({
