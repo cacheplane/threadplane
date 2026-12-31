@@ -1,6 +1,6 @@
 ---
 title: Upgrade an existing application
-description: Replace checkout imports with the React 0.4.0 packages. Check session cleanup and restore saved threads with LangGraph or AG-UI.
+description: Move React chat from a checkout to stable 0.4.0. Test Answer UI and A2UI 1.0 in the 0.5 preview and rehearse a rollback with saved threads.
 ---
 
 # Upgrade React chat
@@ -177,45 +177,21 @@ The composer can stay mounted across a session change. Store drafts by thread ID
 
 ## Test the 0.5.0 candidate from 0.4.0
 
-Keep your session provider. Pin the Threadplane client packages you use, including your adapter, to `0.5.0-rc.8` in one install. React now depends on `@json-render/core@0.24.0`. Match that version if you import it directly. Check the result with `npm ls @json-render/core`.
+Keep your session provider. **0.4.0 is stable.** Stay on it if you need to render existing A2UI 0.9 or 0.9.1 messages unchanged. To try the preview, keep a copy of your working build, lockfile and server configuration. Save a test thread with the original Markdown and the data behind any forms.
 
-### Upgrade from RC.6
+With React and React DOM `^19.2.4`, choose the command for your adapter. If you use A2UI, append `@threadplane/a2ui@0.5.0-rc.8` to that command. Omit `@json-render/core@0.24.0` if you only use it through React chat.
 
-1. Deploy the RC.8 renderer, worker and WebAssembly files together before your server sends new blocks. Keep the old files available for open tabs. In custom renderers, handle `'visible'` in `WorkerPolicy` and `'solid'` and `'frames'` in `ViewItem['tag']`.
-2. Replace `messageInstructions(questions)` with `messageInstructions()` for static instructions. Passing questions now throws. For per-turn guidance, [reuse your agent’s plan](/docs/shared/middleware/guides/answer-ui#reuse-an-existing-plan). The optional middleware has its own version.
-3. Leave `answerUiControls` unset until you [verify the receiver](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified). On a verified connection, use `answerUi({ syncControls: false })` to keep edits local. If you supply a `settings` store, you still control when to send its values.
-4. Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScript’s `lib` explicitly, include ES2022 array types.
-
-### Interactive answers
-
-`Chat` runs `answer-ui-v1` blocks in new assistant replies by default. Reopen a saved reply and choose **Run**. Earlier `threadplane-ui-v1` blocks in history still work. [Try both states](/docs/react/chat/getting-started/changelog#050-rc6).
-
-If you tried an earlier candidate, rename `generativeUi.intelligentUi` to `generativeUi.answerUi`. To keep showing the source as code, opt out explicitly.
-
-```diff title="TripChat.tsx"
-- <Chat />
-+ <Chat generativeUi={{ answerUi: false }} />
+```sh title="LangGraph · preview"
+npm install --save-exact @threadplane/react@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8 @threadplane/langgraph@0.5.0-rc.8 @json-render/core@0.24.0
 ```
 
-For a custom content pipeline or a standalone `MessageList`, authorize blocks with [`createMessageContent({ answerUi })`](/docs/react/render/guides/answer-ui). If you build the rows yourself, project them again when `content.subscribe` fires so blocks appear once the renderer loads.
+```sh title="AG-UI · preview"
+npm install --save-exact @threadplane/react@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8 @threadplane/ag-ui@0.5.0-rc.8 @json-render/core@0.24.0
+```
 
-If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy).
+Pin any other Threadplane SDK packages you import directly to `0.5.0-rc.8` in the same install. Check the lockfile for mixed SDK versions and run `npm ls @json-render/core` to catch a leftover 0.16 dependency. The [optional server middleware](/docs/shared/middleware/guides/answer-ui#install-the-preview) has separate TypeScript and Python releases.
 
-### A2UI 1.0
-
-Upgrade the producer and renderer together. Send `version: "1.0"` with the Basic catalog ID from `basicCatalogId`. Regenerate older surfaces from their source data or keep them as text.
-
-<div className="chat-upgrade-table">
-
-| In 0.4.0 | In RC.8 |
-| --- | --- |
-| `a2uiClientCapabilities` | `a2uiRendererCapabilities` |
-| `a2ui_client_capabilities` | `a2ui_renderer_capabilities` with `supportedCatalogIds` under `"1.0"` |
-| Legacy bindings, functions and checks | `@path`, `@call` and `@checks` |
-
-</div>
-
-Use a Text child for a button’s label. Set `action.event.userMessage` for the message that appears in the transcript. [Test the action round trip](/docs/react/a2ui/guides/message-protocol) with a new surface and a saved one.
+Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScript’s `lib` explicitly, include ES2022 array types.
 
 <details className="chat-starter">
 <summary>Custom message rows, saved events and Markdown overrides</summary>
@@ -227,9 +203,62 @@ Use a Text child for a button’s label. Set `action.event.userMessage` for the 
 
 </details>
 
+### Interactive answers
+
+In the preview, `Chat` runs `answer-ui-v1` blocks in new assistant replies by default. To test the SDK upgrade first, turn off execution and leave `answerUiControls` unset. The blocks stay visible as code. Preserve your other `generativeUi` options, including `registry` and `renderA2ui`.
+
+```diff title="TripChat.tsx"
+- <Chat />
++ <Chat generativeUi={{ answerUi: false }} />
+```
+
+For a custom content pipeline or a standalone `MessageList`, authorize blocks with [`createMessageContent({ answerUi })`](/docs/react/render/guides/answer-ui). If you build the rows yourself, project them again when `content.subscribe` fires so blocks appear once the renderer loads.
+
+Open your saved thread in a fresh browser session. Stream a Markdown reply. If you use JSON Render, edit a value and check that the right view updates. The browser should request no Answer UI worker or Wasm file. If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy) before enabling execution.
+
+Deploy the matching renderer, worker and Wasm files together before enabling new blocks on the server. Remove the opt-out for a small group and replay the [coffee calculator](/docs/react/chat/getting-started/changelog#050-rc6) as a new assistant reply.
+
+1. Set **Coffees** to 5. The total should reach $20 without another model request.
+2. Reopen the thread in a fresh session. The calculator should wait for **Run**, then show the original $8.
+3. Repeat with the old `threadplane-ui-v1` spelling. Expect the same behavior. Unknown versions such as `answer-ui-v2` stay code.
+4. Block the runtime in a test browser. Check that the surrounding prose stays readable and you can send the next message.
+
+Leave control sharing off until you [verify the receiver](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) on the deployment.
+
+### A2UI 1.0
+
+Upgrade the producer and renderer together. When the client advertises the 1.0 Basic catalog, send `version: "1.0"` with the catalog ID from `basicCatalogId`. For older clients, keep the old producer available or return plain text. Regenerate saved surfaces from their source data. Changing the version string alone leaves old bindings unresolved.
+
+<div className="chat-upgrade-table">
+
+| In 0.4.0 | In RC.8 |
+| --- | --- |
+| `a2uiClientCapabilities` | `a2uiRendererCapabilities` |
+| `a2ui_client_capabilities` | `a2ui_renderer_capabilities` with `supportedCatalogIds` under `"1.0"` |
+| Legacy bindings, functions and checks | `@path`, `@call` and `@checks` |
+
+</div>
+
+Use a Text child for a button’s label. Set `action.event.userMessage` for the message that appears in the transcript. [Test the action round trip](/docs/react/a2ui/guides/message-protocol) with a new form and a regenerated one. Clear a field required by the submit button’s `@checks` and confirm that the button becomes disabled. Enter a valid value and submit once. Expect one action with the edited value.
+
 ### Server-rendered apps
 
 If you use React Server Components, put `'use client'` at the top of `TripChat.tsx`. Open a saved thread by URL. Check the browser console for hydration errors. Send two messages and switch threads. Each reply should appear once, in the conversation where you sent it.
+
+### Upgrade from RC.6
+
+1. In custom renderers, handle the new `'visible'` value in `WorkerPolicy` and `'solid'` and `'frames'` in `ViewItem['tag']`. Keep the RC.6 assets available for open tabs.
+2. Replace `messageInstructions(questions)` with `messageInstructions()` for static instructions. Passing questions now throws. For per-turn guidance, [reuse your agent’s plan](/docs/shared/middleware/guides/answer-ui#reuse-an-existing-plan).
+3. On a verified connection, use `answerUi({ syncControls: false })` to keep edits local. If you supply a `settings` store, you still control when to send its values.
+
+If you tried an earlier candidate, rename `generativeUi.intelligentUi` to `generativeUi.answerUi`.
+
+### Roll back to 0.4.0
+
+1. Set `answerUi: false` in every mounted chat’s `generativeUi` object. Stop sending Answer UI instructions on the server. Cancel pending runs and tool work separately. Check that active controls disappear and late blocks remain code.
+2. If you enabled sharing, disable it on existing clients and omit `answerUiControls` on new sessions. Keep stripping control envelopes from cached clients at ingress. Stop workers from redeeming tickets and revoke any outstanding tickets.
+3. Restore the tested 0.4.0 build, lockfile and server configuration together, including your previous A2UI producer. Keep versioned assets available for open tabs. Preserve the original Markdown and form data.
+4. Check an open tab and a fresh session. Reopen the saved thread, send plain text and try your previous forms and JSON Render views. On 0.4.0 the calculator should appear as code.
 
 ## Verify the user journey after upgrading
 
