@@ -12,7 +12,7 @@ import { dashOf, layWords, shapeFill } from './ground.js';
 import { tallness } from './group.js';
 import { matchItems } from './match.js';
 import { drawMetric } from './metric.js';
-import { makeup, motionIn, placeShape } from './motion.js';
+import { makeup, motionIn, placeShape, stopMotion } from './motion.js';
 import { focusBlock } from './focus.js';
 import { fitNames, markNames, sizeNames } from './names.js';
 import { note } from './note.js';
@@ -134,13 +134,19 @@ export function besideItem(host: HTMLElement, i: number): Element | undefined {
   return el?.querySelector(':is(.bar-row,.handle):focus-within') ?? el;
 }
 
+function leave(tag: ViewItem['tag'], el: Element) {
+  if (tag === 'chart') stopMotion(el);
+  parts[tag]?.leave?.(el as HTMLElement);
+}
+
 /** Remove what a host rendered and end its range overrides. */
 export function clearItems(host: HTMLElement) {
+  stopMotion(host);
   const last = previous.get(host);
   if (!last) return;
   for (const range of last.ranges.values()) range.destroy();
   for (const [i, el] of last.elements.entries())
-    parts[last.items[i].tag]?.leave?.(el as HTMLElement);
+    leave(last.items[i].tag, el);
   silence(host);
   previous.delete(host);
   host.replaceChildren();
@@ -183,7 +189,7 @@ export function renderItems(
       }
       silence(el);
       last.ranges.get(i)?.destroy();
-      parts[last.items[i].tag]?.leave?.(el as HTMLElement);
+      leave(last.items[i].tag, el);
       dropShape(el);
     }
   } else host.replaceChildren();

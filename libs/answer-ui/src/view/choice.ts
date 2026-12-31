@@ -1,7 +1,7 @@
 import { viewChange } from './codes.js';
 import { disable, fillSelect, type Part } from './part.js';
 
-const watched = new WeakSet<Element>();
+const watched = new WeakMap<Element, () => void>();
 const pieces = (el: Element) =>
   Array.from(el.children) as [HTMLElement, HTMLElement, HTMLSelectElement];
 const radios = (group: Element) =>
@@ -28,17 +28,22 @@ function fit(el: HTMLElement) {
 /** Look again when there is more or less room. */
 function watch(el: HTMLElement) {
   if (watched.has(el) || typeof ResizeObserver === 'undefined') return;
-  watched.add(el);
-  const watch = new ResizeObserver(() =>
+  let frame: number | undefined;
+  const observer = new ResizeObserver(() => {
     // Not in here: what changes its own size is told about it again.
-    requestAnimationFrame(() => {
+    frame ??= requestAnimationFrame(() => {
+      frame = undefined;
       if (el.isConnected) return fit(el);
-      // It has left the page.
-      watched.delete(el);
-      watch.disconnect();
-    })
-  );
-  watch.observe(el);
+      stop();
+    });
+  });
+  function stop() {
+    if (frame !== undefined) cancelAnimationFrame(frame);
+    observer.disconnect();
+    watched.delete(el);
+  }
+  watched.set(el, stop);
+  observer.observe(el);
 }
 
 /**
@@ -47,6 +52,7 @@ function watch(el: HTMLElement) {
  * for when they are many or long.
  */
 export const choice: Part = {
+  leave: (el) => watched.get(el)?.(),
   make() {
     const el = document.createElement('div');
     el.className = 'choice';

@@ -10,7 +10,7 @@ benchmark(
       turns.map((turn) => (
         <article key={turn.id}>
           <p>{turn.prompt}</p>
-          {chat.render({ part: turn.part, message: turn, labels })}
+          {turn.part && chat.render({ part: turn.part, message: turn, labels })}
         </article>
       ))
     ),
