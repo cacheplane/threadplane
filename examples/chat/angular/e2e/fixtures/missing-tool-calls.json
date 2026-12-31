@@ -1,0 +1,38 @@
+{
+  "fixtures": [
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "Review which archives need approval before cleanup. Ask me before making changes."
+      },
+      "response": {
+        "content": "Archive cleanup review"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "Review which archives need approval before cleanup. Ask me before making changes."
+      },
+      "response": {
+        "content": "I can outline the review steps. I haven't requested approval or changed any archives."
+      }
+    },
+    {
+      "match": {
+        "systemMessage": "In 3-5 words, summarize",
+        "userMessage": "Ask the research assistant to summarize the history of web components."
+      },
+      "response": {
+        "content": "Web components history"
+      }
+    },
+    {
+      "match": {
+        "userMessage": "Ask the research assistant to summarize the history of web components."
+      },
+      "response": {
+        "content": "I couldn't delegate that request. I can summarize the topic here if you like."
+      }
+    }
+  ]
+}

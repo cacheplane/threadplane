@@ -10,6 +10,12 @@ npx nx e2e examples-chat-angular
 
 Replay-only. No `OPENAI_API_KEY` needed. Reads committed fixtures from `fixtures/`.
 
+## Check tool calls and plain replies
+
+Run `AIMOCK_MODE=replay npx playwright test --config examples/chat/angular/e2e/playwright.config.ts --grep @drift` from the workspace root. The approval and research cases require the requested tool. The companion cases in `missing-tool-calls.spec.ts` replay a plain response and send another turn. They fail if the UI invents an approval or delegation.
+
+For existing recordings, `npx nx run examples-chat-angular:drift` compares `e2e/.aimock-recordings` with committed fixtures. A title, a tool selection and the answer after an interrupt can all have the same prompt. The report uses request selectors to distinguish repeated steps. Review `ambiguous` groups by hand when a recording lacks the selectors to pair them. The report cannot establish how often a live model will call a tool.
+
 ## Layout
 
 - `aimock-runner.ts` — programmatic boot of the mock server.

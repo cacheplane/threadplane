@@ -41,6 +41,44 @@ test('diffFixtures: kind change is reported', () => {
   assert.match(d.changed[0].reason, /kind/);
 });
 
+test('diffFixtures: title and approval stages survive reordering and a missing tool call', () => {
+  const title = { ...text('plan', 'Plan'), match: { userMessage: 'plan', systemMessage: 'summarize' } };
+  const list = tool('plan', ['list_backups']);
+  const after = (entry: FixtureEntry, result: string): FixtureEntry => ({
+    ...entry, match: { ...entry.match, hasToolResult: true, toolResultContains: result },
+  });
+  const approval = after(tool('plan', ['request_approval']), 'older_than_days');
+  const final = after(text('plan', 'Done'), 'Human response:');
+  const committed = [title, list, approval, final];
+  assert.equal(diffFixtures(committed, [...committed].reverse()).changed.length, 0);
+  const short = diffFixtures(committed, [list, final]);
+  assert.deepEqual(short.unmatchedCommitted, ['plan||', 'plan||tr']);
+  const d = diffFixtures(committed, [after(text('plan', 'I cannot proceed.'), 'older_than_days'), final, list, title]);
+  assert.deepEqual(d.changed.map((c) => c.committed.toolNames), [['request_approval']]);
+  assert.equal(d.unmatchedCommitted.length, 0);
+  assert.equal(d.unmatchedRecorded.length, 0);
+});
+
+test('diffFixtures: indistinguishable recordings never override each other or manufacture drift', () => {
+  const list = tool('plan', ['research']);
+  const reply = text('plan', 'Title');
+  for (const entries of [[list, reply], [reply, list]]) {
+    const d = diffFixtures([list], entries);
+    assert.deepEqual(d.changed, []);
+    assert.deepEqual(d.ambiguous, [{ key: 'plan||', committed: 1, recorded: 2 }]);
+  }
+});
+
+test('diffFixtures: recorder turn indexes distinguish repeated requests', () => {
+  const at = (turnIndex: number, e: FixtureEntry) => ({ ...e, match: { ...e.match, turnIndex } });
+  const first = at(0, tool('plan', ['research']));
+  const second = at(1, text('plan', 'Here it is'));
+  const d = diffFixtures([first, second], [second, at(0, text('plan', ''))]);
+  assert.deepEqual(d.changed, []);
+  assert.deepEqual(d.ambiguous, []);
+  assert.deepEqual(d.incompleteRecordings, ['plan||']);
+});
+
 test('diffFixtures: incomplete recording is reported separately, not as drift', () => {
   // The aimock recorder emits { content: "" } when it cannot parse tool-call
   // deltas from a stream; that is a recorder artifact, not model drift.

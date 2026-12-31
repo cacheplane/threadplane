@@ -46,10 +46,26 @@ async function navigate(page: Page, path: string) {
   expect(response?.request().redirectedFrom()).toBeNull();
   expect(page.url()).toBe(website + path);
   if (path.startsWith('/docs/')) {
-    await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
-      'data-hydrated',
-      'true'
-    );
+    const shell = page.locator('[data-workspace-shell]');
+    try {
+      await expect(shell).toHaveAttribute('data-hydrated', 'true');
+    } catch (failure) {
+      // A 200 can be a different document or a shell that failed to boot.
+      // Keep protected responses, request URLs and browser error text private.
+      const html = await response?.text().catch(() => undefined);
+      const requests = await page.requests().catch(() => []);
+      const errors = await page.pageErrors().catch(() => []);
+      const details = {
+        shellInResponse: html?.includes('data-workspace-shell'),
+        mountedShells: await shell.count().catch(() => undefined),
+        failedScriptRequests: requests.filter(
+          (request) => request.resourceType() === 'script' && request.failure()
+        ).length,
+        pageErrors: errors.length,
+      };
+      console.error('Docs hydration failed', details);
+      throw failure;
+    }
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       'href',
       'https://threadplane.ai' + path

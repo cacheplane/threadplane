@@ -30,6 +30,8 @@ export interface DriftReport {
    * tool definitions moved underneath the fixture — not model drift. Only
    * reported when BOTH sides carry the hash. Independent of `changed`. */
   promptChanged: Array<{ key: string; reason: string; committed: EntrySummary; recorded: EntrySummary }>;
+  /** Several requests share the same prompt and lack a common step identifier. */
+  ambiguous: Array<{ key: string; committed: number; recorded: number }>;
   unmatchedCommitted: string[];
   unmatchedRecorded: string[];
   /** Recorded entries the recorder itself marked as possibly incomplete
@@ -80,15 +82,58 @@ export function summarizeEntry(e: FixtureEntry): EntrySummary {
   return summary;
 }
 
+// The title and main reply reuse a prompt. Approval and resume can both
+// have a tool result. A recording can omit the hand-written match hints.
+// Pair repeated requests by explicit selectors only, never by file order or
+// the response we are trying to evaluate.
+function group(list: FixtureEntry[], keyFor: (entry: FixtureEntry) => string) {
+  const groups = new Map<string, FixtureEntry[]>();
+  for (const entry of list) {
+    const key = keyFor(entry);
+    const rows = groups.get(key);
+    if (rows) rows.push(entry);
+    else groups.set(key, [entry]);
+  }
+  return groups;
+}
+
+function stepKey({ match }: FixtureEntry): string {
+  return JSON.stringify([match.systemMessage, match.toolResultContains, match.turnIndex, match.context]);
+}
+
 export function diffFixtures(committed: FixtureEntry[], recorded: FixtureEntry[]): DriftReport {
-  const byKey = (list: FixtureEntry[]) => new Map(list.map((e) => [entryKey(e), summarizeEntry(e)]));
-  const c = byKey(committed);
-  const r = byKey(recorded);
-  const report: DriftReport = { changed: [], promptChanged: [], unmatchedCommitted: [], unmatchedRecorded: [], incompleteRecordings: [] };
-  for (const [key, cs] of c) {
-    const rs = r.get(key);
-    if (!rs) { report.unmatchedCommitted.push(key); continue; }
-    if (rs.incomplete) { report.incompleteRecordings.push(key); continue; }
+  const c = group(committed, entryKey);
+  const r = group(recorded, entryKey);
+  const report: DriftReport = { changed: [], promptChanged: [], ambiguous: [], unmatchedCommitted: [], unmatchedRecorded: [], incompleteRecordings: [] };
+  for (const key of new Set([...c.keys(), ...r.keys()])) {
+    const left = c.get(key) ?? [];
+    const right = r.get(key) ?? [];
+    if (left.length === 1 && right.length === 1) {
+      compare(key, left[0], right[0]);
+      continue;
+    }
+    const before = group(left, stepKey);
+    const after = group(right, stepKey);
+    let paired = 0;
+    for (const [step, entries] of before) {
+      const matches = after.get(step);
+      if (entries.length !== 1 || matches?.length !== 1) continue;
+      compare(key, entries[0], matches[0]);
+      paired++;
+    }
+    if (paired < left.length && paired < right.length) {
+      report.ambiguous.push({ key, committed: left.length - paired, recorded: right.length - paired });
+    } else {
+      for (let i = paired; i < left.length; i++) report.unmatchedCommitted.push(key);
+      for (let i = paired; i < right.length; i++) report.unmatchedRecorded.push(key);
+    }
+  }
+  return report;
+
+  function compare(key: string, previous: FixtureEntry, current: FixtureEntry) {
+    const cs = summarizeEntry(previous);
+    const rs = summarizeEntry(current);
+    if (rs.incomplete) { report.incompleteRecordings.push(key); return; }
     const reasons: string[] = [];
     if (cs.kind !== rs.kind) reasons.push(`kind: ${cs.kind} -> ${rs.kind}`);
     if (cs.toolNames.join(',') !== rs.toolNames.join(',')) reasons.push(`toolNames: [${cs.toolNames}] -> [${rs.toolNames}]`);
@@ -103,6 +148,4 @@ export function diffFixtures(committed: FixtureEntry[], recorded: FixtureEntry[]
       promptReasons.push(`toolsHash: ${cs.toolsHash} -> ${rs.toolsHash}`);
     if (promptReasons.length) report.promptChanged.push({ key, reason: promptReasons.join('; '), committed: cs, recorded: rs });
   }
-  for (const key of r.keys()) if (!c.has(key)) report.unmatchedRecorded.push(key);
-  return report;
 }
