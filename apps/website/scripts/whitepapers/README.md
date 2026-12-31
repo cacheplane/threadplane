@@ -7,8 +7,8 @@ The four papers are authored in `apps/website/content/whitepapers`. Their HTML a
 `evidence.json` records the **14 December 2026** external review for the overview and the **7 November 2026** review for the other three papers. The 0.4.0 installation commands and example versions were checked against `8f912379e` on **18 December 2026**.
 Each paper record lists the source URLs and the hash of the current Markdown.
 
-On **31 December 2026** we checked the package manifests and lockfile for the `0.5.0-rc.8` candidate.
-All nine packages in the release group use `0.5.0-rc.8`. React requires that exact version of core and content and declares A2UI as an optional peer at the same version. React and Angular both depend on Answer UI at that version.
+On **31 December 2026** we checked the package manifests and lockfile for the `0.5.0-rc.9` candidate.
+All nine packages in the release group use `0.5.0-rc.9`. React requires that exact version of core and content and declares A2UI as an optional peer at the same version. React and Angular both depend on Answer UI at that version.
 The independently versioned `@threadplane/middleware` package is at `0.2.0-rc.0`.
 The React examples use locally built packages. The ledger checks versions in the checkout. It doesn't verify availability on npm.
 This package review leaves the external research dates unchanged.
