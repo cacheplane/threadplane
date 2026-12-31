@@ -372,6 +372,8 @@ describe('decisions compatibility gate', () => {
     'fixtures/generative-ui/turns.json',
     'examples/answer-ui-integration/probe.ts',
     'examples/answer-ui-integration/native/server.py',
+    'examples/answer-ui-starters/turns.json',
+    'examples/answer-ui-starters/verify_trajectory.py',
     'examples/ag-ui/python/src/streaming/edit_forking_agent.py',
     'examples/ag-ui/python/pyproject.toml',
     'examples/ag-ui/python/uv.lock',

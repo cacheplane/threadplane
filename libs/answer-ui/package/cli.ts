@@ -14,12 +14,14 @@ import {
 } from '../src/compiler-api';
 import { createRuntime } from '../src/runtime';
 import { browserFiles } from './browser-files';
+import { testTrajectory } from './test-trajectory';
 
 // One source for the numbers: the compiler, both chat libraries and this text.
 const limits = answerUiLimits();
 const help = [
   'Usage: answer-ui instructions [--message]',
   '       answer-ui check-message [--json] <file|->',
+  '       answer-ui test-trajectory <file|->',
   '       answer-ui correct-message <file|->',
   '       answer-ui <check|compile> <file|->',
   '       answer-ui assets <directory>',
@@ -35,6 +37,7 @@ const help = [
   'check-message --json    Print the number of blocks and, for each one that is',
   '                        refused, its index, line and message. Warnings name a',
   '                        control that does nothing in a block that is shown.',
+  'test-trajectory         Check recorded answers and control edits from JSON.',
   'correct-message         Read {"message"} as JSON and print the model request that',
   '                        would correct its first refused block, or else the',
   '                        first with a warning, or null. Read {"message",',
@@ -90,13 +93,13 @@ async function main() {
   if (
     !path ||
     extra.length ||
-    !['check', 'compile', 'check-message', 'correct-message'].includes(command)
+    !['check', 'compile', 'check-message', 'correct-message', 'test-trajectory'].includes(command)
   )
     throw Error(help);
   const input = path === '-' ? process.stdin : createReadStream(path);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   // JSON may spell a character as six, and a reply is a message of its own.
-  const most = limits.messageUnits * (command === 'correct-message' ? 12 : 1);
+  const most = limits.messageUnits * (command === 'test-trajectory' ? 48 : command === 'correct-message' ? 12 : 1);
   let source = '';
   for await (const bytes of input) {
     source += decoder.decode(bytes, { stream: true });
@@ -104,6 +107,13 @@ async function main() {
   }
   source += decoder.decode();
   const engine = await createRuntime();
+  if (command === 'test-trajectory') {
+    let turns: unknown;
+    try { turns = JSON.parse(source); }
+    catch { throw Error('Invalid Answer UI trajectory'); }
+    console.log(JSON.stringify(testTrajectory(turns, engine)));
+    return;
+  }
   if (command === 'correct-message') {
     console.log(JSON.stringify(correct(source, engine)));
     return;

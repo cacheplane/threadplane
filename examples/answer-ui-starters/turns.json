@@ -1,0 +1,79 @@
+[
+  {
+    "question": "Each box holds 6 mugs. Give me a calculator starting at 4 boxes.",
+    "answer": "```answer-ui-v1\nfunction Answer() {\n  const [boxes, setBoxes] = useState(4)\n  return <stack>\n    <input type=\"range\" label=\"Boxes\" min={1} max={12} step={1} value={boxes} onChange={setBoxes} />\n    <metric label=\"Mugs\" value={boxes * 6} />\n  </stack>\n}\n```",
+    "expected": {
+      "source": "core",
+      "capabilities": [],
+      "blocks": 1
+    }
+  },
+  {
+    "question": "Keep the calculator and add two spares per order.",
+    "after": 0,
+    "answer": "```answer-ui-v1\nfunction Answer() {\n  const [boxes, setBoxes] = useState(4)\n  return <stack>\n    <input type=\"range\" label=\"Boxes\" min={1} max={12} step={1} value={boxes} onChange={setBoxes} />\n    <metric label=\"Mugs\" value={boxes * 6 + 2} />\n  </stack>\n}\n```",
+    "expected": {
+      "source": "core",
+      "capabilities": [],
+      "blocks": 1
+    }
+  },
+  {
+    "question": "I need 7 boxes plus those spares. Just the number of mugs.",
+    "after": 1,
+    "answer": "44",
+    "expected": {
+      "source": "core",
+      "capabilities": [],
+      "blocks": 0
+    }
+  },
+  {
+    "question": "Show a calculator for 7 boxes of 6 mugs without spares.",
+    "plan": {
+      "task": "calculator",
+      "answerUi": {
+        "capabilities": ["quantities"]
+      }
+    },
+    "answer": "```answer-ui-v1\nfunction Answer() {\n  const [boxes, setBoxes] = useState(7)\n  return <stack>\n    <input type=\"range\" label=\"Boxes\" min={1} max={12} step={1} value={boxes} onChange={setBoxes} />\n    <metric label=\"Mugs\" value={boxes * 6} />\n  </stack>\n}\n```",
+    "expected": {
+      "source": "plan",
+      "capabilities": ["quantities"],
+      "blocks": 1
+    }
+  },
+  {
+    "question": "Use the packing tool for 7 boxes, no spares. Only the number.",
+    "tool": {
+      "name": "pack",
+      "args": {
+        "boxes": 7
+      },
+      "output": "42"
+    },
+    "answer": "42",
+    "expected": {
+      "source": "tool",
+      "capabilities": ["quantities"],
+      "blocks": 0
+    }
+  },
+  {
+    "question": "How many mugs are in a box? Just the number.",
+    "after": 4,
+    "plan": {
+      "task": "count",
+      "answerUi": {
+        "capabilities": "quantities"
+      }
+    },
+    "answer": "6",
+    "expected": {
+      "source": "core",
+      "capabilities": [],
+      "blocks": 0,
+      "rejections": ["malformed"]
+    }
+  }
+]

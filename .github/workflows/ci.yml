@@ -383,6 +383,18 @@ jobs:
           npx tsc -p examples/answer-ui-integration/tsconfig.json
           npx nx run examples-answer-ui-integration:verify-providers
           npx nx run examples-answer-ui-integration:probe
+      - name: Replay Answer UI starters and check recorded trajectories
+        if: matrix.lane == 'installed'
+        timeout-minutes: 10
+        env:
+          LANGSMITH_TRACING: 'false'
+          LANGCHAIN_TRACING_V2: 'false'
+          LANGGRAPH_CLI_NO_ANALYTICS: '1'
+          AIMOCK_MODE: replay
+        run: |
+          npx nx run examples-answer-ui-starters:typecheck
+          npx nx run examples-answer-ui-starters:test
+          npx nx run examples-answer-ui-starters:verify-trajectory
       - name: Verify the installed LangGraph package
         if: matrix.lane == 'installed'
         run: node scripts/react-parity/verify-langgraph-package.mjs

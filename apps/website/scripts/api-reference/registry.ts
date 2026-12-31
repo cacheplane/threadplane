@@ -57,6 +57,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['core/testing', 'shared', 'src/testing/index.ts'],
   ['langgraph', 'shared', 'src/public-api.ts'],
   ['middleware/answer-ui', 'backend', 'src/answer-ui/index.ts'],
+  ['middleware/answer-ui/testing', 'backend', 'src/answer-ui/testing.ts'],
   ['middleware/langgraph', 'backend', 'src/langgraph/index.ts'],
   ['react', 'react', 'src/index.ts'],
   ['react/a2ui/v1', 'react', 'src/a2ui/v1/index.tsx'],

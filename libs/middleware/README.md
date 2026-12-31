@@ -284,6 +284,30 @@ for external effects. Do not filter graph history from these records. Two Postgr
 stores using the same database, table, and tenant share ownership. The removed receipt
 helpers have no replacement and no new receipt table is introduced.
 
+## Replay recorded answers locally
+
+Choose a control by its unique label. Use the visible option text for a menu or choice, a Boolean for a checkbox, a string for a text field and a number for a slider. The checks compare final displayed values, so reordering options preserves the selection when its text stays the same.
+
+Use the preview middleware with the matching Answer UI command on your test runner's PATH. The runner sends only the answer and checks to the local compiler and QuickJS sandbox. It never asks a provider to generate a reply.
+
+```ts
+import { expectAnswerUi } from '@threadplane/middleware/answer-ui/testing';
+
+// Each turn is a plain { question, answer } object from a reviewed fixture.
+expectAnswerUi(turns)
+  .ask('Each box holds 6 mugs. Give me a calculator starting at 4 boxes.')
+  .toRender('input').expectMetric('Mugs', 24)
+  .withControl('Boxes').changeTo(7)
+  .expectOutputToChange().expectMetric('Mugs', 42)
+  .followUp('Keep the calculator and add two spares per order.')
+  .expectMetric('Mugs', 26)
+  .run();
+```
+
+The second reply starts at four again because this connection keeps edits local. Use `expectControlStatePreserved()` before editing a subsequent block to check that all edited controls from the preceding reply open with their last values. This compares rendered values. It cannot prove a transport kept data private.
+
+`recordAnswerUi(questions, ask)` calls your supplied test adapter once per question in sequence. Use a fixture adapter for offline recording. Review both strings for sensitive data before saving the returned array. [Run the starter checks](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-starters) to see the same cases in Python.
+
 ## Experimental generative UI format selection
 
 This helper is experimental. Its signature may change in a later release.

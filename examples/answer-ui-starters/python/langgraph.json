@@ -1,0 +1,6 @@
+{
+  "graphs": { "chat": "./agent.py:graph" },
+  "dependencies": ["."],
+  "disable_persistence": true,
+  "python_version": "3.12"
+}

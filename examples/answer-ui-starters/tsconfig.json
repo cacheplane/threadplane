@@ -1,0 +1,26 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom", "dom.iterable", "dom.asynciterable"],
+    "types": ["node"],
+    "strict": true,
+    "noEmit": true,
+    "composite": false,
+    "declarationMap": false,
+    "emitDeclarationOnly": false,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "paths": {
+      "@threadplane/ag-ui": ["libs/ag-ui/src/public-api.ts"],
+      "@threadplane/answer-ui/compiler": ["libs/answer-ui/src/compiler-api.ts"],
+      "@threadplane/content": ["libs/content/src/index.ts"],
+      "@threadplane/content/*": ["libs/content/src/*/index.ts"],
+      "@threadplane/core": ["libs/core/src/index.ts"],
+      "@threadplane/core/*": ["libs/core/src/*/index.ts"],
+      "@threadplane/langgraph": ["libs/langgraph/src/public-api.ts"],
+      "@threadplane/middleware/*": ["libs/middleware/src/*/index.ts"]
+    }
+  },
+  "include": ["*.ts", "typescript/*.ts"]
+}
