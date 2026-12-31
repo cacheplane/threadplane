@@ -26,17 +26,43 @@ async function open(page: Page, title: string) {
 
 async function capture(page: Page, title: string, files: string[]) {
   const panels = page.locator('.panels');
-  for (const theme of ['light', 'dark']) {
+  for (const [index, theme] of ['light', 'dark'].entries()) {
     await page.locator('#theme').selectOption(theme);
     await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
     const file =
       title.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + theme + '.png';
     files.push(file);
-    await expect.soft(panels, title + ' ' + theme).toHaveScreenshot(file, {
+    // The first locator screenshot lets mobile controls settle at capture
+    // size. Re-scrolling a tall locator between subsequent captures can
+    // change SVG antialiasing, so align it once and reuse a document crop.
+    const clip = await panels.evaluate((node, first) => {
+      if (first || node.clientHeight <= innerHeight) return null;
+      node.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const rect = node.getBoundingClientRect();
+      const x = Math.floor(rect.left + scrollX);
+      const y = Math.floor(rect.top + scrollY);
+      return {
+        x,
+        y,
+        width: Math.ceil(rect.right + scrollX) - x,
+        height: Math.ceil(rect.bottom + scrollY) - y,
+      };
+    }, index === 0);
+    const options = {
       animations: 'disabled',
       threshold: 0.1,
       maxDiffPixels: 0,
-    });
+    } as const;
+    const description = title + ' ' + theme;
+    if (clip) {
+      await expect.soft(page, description).toHaveScreenshot(file, {
+        ...options,
+        fullPage: true,
+        clip,
+      });
+    } else {
+      await expect.soft(panels, description).toHaveScreenshot(file, options);
+    }
   }
 }
 
