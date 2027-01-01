@@ -32,7 +32,7 @@ const formInstructions = {
   reuse:
     'In Markdown only, tell the reader how to set each relevant control by name. Give the target settings and resulting values. Do not repeat the widget.',
   extend:
-    'Give a working example that extends the existing controls. Keep each label, selection and full range of options. For sliders use a uniform step in original units reaching all old and requested values. Keep outputs live and fixed comparisons in prose.',
+    'Extend the block. Seed useState by label from current readings unless asked to set that field. Default only new fields. Keep each label, unit and option. Uniform steps must reach all old and requested values. Keep results live. Compare in prose.',
 };
 
 export const controlGuidance = {

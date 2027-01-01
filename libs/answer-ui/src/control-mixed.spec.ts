@@ -69,16 +69,27 @@ const prefix = {
   ],
 } as const;
 
-test.each(['native', 'agui'] as const)(
-  '%s preserves edited siblings from the renderer through both provider steps',
-  async (transport) => {
+test.each([
+  [
+    'native',
+    'Could I fit up to eight rows on the larger sheet?',
+    'raise the row limit',
+  ],
+  [
+    'agui',
+    'The printer has a Medium size too. How would that work?',
+    'add a size',
+  ],
+] as const)(
+  '%s carries edited siblings into an extension without a reminder to keep them',
+  async (transport, question, change) => {
     const data = capture(reply, edits);
     expect(data.rendered.controls).toEqual(['number', 'choice', 'toggle']);
     expect(data.settings[0].controls).toHaveLength(4);
     const next = {
       id: 'next',
       role: 'user' as const,
-      content: 'Can I also try a Medium size? Keep my selections.',
+      content: question,
     };
     const messages = [
       new HumanMessage(first),
@@ -107,7 +118,7 @@ test.each(['native', 'agui'] as const)(
               subject: 'layout',
               benefit: {
                 action: 'extend',
-                change: 'add a size',
+                change,
                 observe: 'print count',
               },
               answerUi: null,
@@ -115,9 +126,13 @@ test.each(['native', 'agui'] as const)(
           },
           async write(input) {
             calls.push('write');
-            expect(input[0].text).toContain(
-              'Keep each label, selection and full range of options'
+            const instructions = input[0].text;
+            expect(instructions).toContain(
+              'useState by label from current readings'
             );
+            expect(instructions).toContain('Default only new fields');
+            expect(instructions).toContain('all old and requested values');
+            expect(instructions).not.toContain(change);
             const parts = input.at(-1)?.content;
             if (!Array.isArray(parts) || typeof parts[1]?.text !== 'string')
               throw Error('Missing readings');

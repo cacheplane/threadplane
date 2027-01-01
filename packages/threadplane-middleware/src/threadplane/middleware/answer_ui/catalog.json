@@ -119,10 +119,10 @@
         "example": "Include a working example the reader can change to see the effect. Explain it when useful.",
         "direct": "Answer directly in Markdown without an interactive block. Use the current readings when relevant.",
         "reuse": "In Markdown only, tell the reader how to set each relevant control by name. Give the target settings and resulting values. Do not repeat the widget.",
-        "extend": "Give a working example that extends the existing controls. Keep each label, selection and full range of options. For sliders use a uniform step in original units reaching all old and requested values. Keep outputs live and fixed comparisons in prose.",
+        "extend": "Extend the block. Seed useState by label from current readings unless asked to set that field. Default only new fields. Keep each label, unit and option. Uniform steps must reach all old and requested values. Keep results live. Compare in prose.",
         "replace": "Give a working example with the new controls and outputs requested. Keep unchanged settings at their current values."
       }
     }
   },
-  "digest": "4c07d6d5a28403523b315acb12456da62cc67954656904cc3e39add615f9ffbb"
+  "digest": "cd96bd017afd5f08cc1e2b637515223b62f67aa83dfb780642b1d4c010c1f3ba"
 }
