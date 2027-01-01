@@ -21,6 +21,9 @@ export function providerFor(history: BaseMessage[]) {
         return turn.plan;
       }),
     check(diagnostics: PreparedAnswerUi['diagnostics']) {
+      assert.equal(diagnostics.catalogVersion, 1);
+      assert.equal(diagnostics.digest.length, 64);
+      assert.ok(diagnostics.instructionBytes > 0);
       assert.equal(diagnostics.source, expected.source);
       assert.equal(diagnostics.selectionCalls, 0);
       assert.deepEqual(diagnostics.capabilities, expected.capabilities);

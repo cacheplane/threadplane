@@ -50,6 +50,8 @@ def provider_for(history):
 
     def check(diagnostics):
         expected = turn["expected"]
+        assert diagnostics["catalogVersion"] == 1 and len(diagnostics["digest"]) == 64
+        assert diagnostics["instructionBytes"] > 0
         assert diagnostics["source"] == expected["source"]
         assert diagnostics["selectionCalls"] == 0
         assert list(diagnostics["capabilities"]) == expected["capabilities"]

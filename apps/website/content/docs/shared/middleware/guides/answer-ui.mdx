@@ -7,6 +7,17 @@ description: Prepare interactive replies in a LangGraph tool loop or planner and
 
 An agent that explains a spreadsheet can use a table for the result, a calculator to explore inputs, or a sentence for a simple total. Keep that choice in the existing answer call. Threadplane prepares the instructions locally. The agent keeps its model, tools and provider configuration.
 
+Start with [one recorded answer](#replay-a-recorded-answer) to check how edits affect the displayed result. Then choose the integration that matches your graph.
+
+| Your agent already has | Start here |
+| --- | --- |
+| A writer that can call tools | [Prepare the input and keep the current router](#use-the-existing-tool-loop) |
+| A final writer without tools | [Wrap the model in an answer node](#use-the-existing-tool-loop) |
+| A structured planning step | [Extend the plan once](#reuse-an-existing-plan) |
+| A follow-up that depends on a local edit | [Verify the receiving endpoint first](#keep-control-values-local-until-verified) |
+
+Rendering needs no control sharing. A reader can change four boxes to seven and see 42 mugs immediately. Without sharing, “Add two spares” still refers to four boxes. “Use seven boxes and add two spares” gives the agent all it needs to answer **44**.
+
 ## Install the preview
 
 Use the middleware for your existing LangGraph agent. For TypeScript, the peer dependencies are `@langchain/core` and `@langchain/langgraph` 1.x.
@@ -57,6 +68,8 @@ reply = await bound_model.ainvoke(inputs, config=config)
 
 Return the original reply to your graph. Let the existing router handle any tool calls. Save only messages your graph normally keeps. A dedicated final writer can use `answerUiNode(model)` or `answer_ui_node(model)` with an unbound model. It rejects tool calls because there is no next tool step in that node.
 
+Both transports carry the assistant's Markdown and message ID. Preserve that ID when returning the completed message. On an AG-UI bridge, disable raw event forwarding and return a fixed public error message so a failed call cannot expose private inputs.
+
 ## Reuse an existing plan
 
 When a planning call already exists, extend the application's plan schema and validate its business fields as usual. In TypeScript, `Plan` is your Zod 4 schema and `z` is the Zod namespace. In Python, `Plan` is your Pydantic model. The example's `existingPlanner` and `existing_planner` are the application's current planning calls.
@@ -80,6 +93,17 @@ Use the prepared result in the writer above. Both planners use `answerUi.capabil
 The allowlist limits which additional instructions can reach the writer. Optional intent observations describe the task independently and never select capabilities. Check the preparation diagnostics for the catalog version, rejected selections and instruction size. Every extra instruction consumes input tokens.
 
 Keep the raw plan and selection private to this invocation. Disable planner streaming if clients would see private fields. Only store a validated business result when the planner had no private readings. Never trust a selection sent in a browser message or read one from an earlier turn.
+
+### Diagnose a missing calculator
+
+Inspect `prepared.diagnostics` in your server test. The answer node exposes the same information through `onPrepare` in TypeScript and `on_prepare` in Python.
+
+| Question | Check |
+| --- | --- |
+| Did the optional selection survive validation? | Read `source`, `capabilities` and `rejections`. A malformed selection can still yield a valid business plan. |
+| Are both workers using the same instructions? | Compare `catalogVersion` and `digest`, then check which capabilities each worker chose. |
+| Did preparation add a model call? | `selectionCalls` is zero. Use `instructionBytes` to track prompt growth in UTF-8 bytes. |
+| Did the writer actually make a working control? | Replay a complete answer and check its displayed output after an edit. |
 
 ## Replay a recorded answer
 
@@ -120,7 +144,9 @@ turns = json.loads(Path("turns.json").read_text(encoding="utf-8"))[:2]
 )
 ```
 
-Replay checks the recorded text and local interaction. The [six-turn starters](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-starters) also exercise the graph and transport with scripted replies. Neither check verifies a deployed receiver.
+The two-turn test returns `{ turns: 2, edits: 1 }` in TypeScript and the equivalent dictionary in Python. To test a plain reply, increase the slice to three. Before `.run()`, add `.followUp(turns[2].question).toSay('44')` or `.follow_up(turns[2]["question"]).to_say("44")`.
+
+The [six-turn starters](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-starters) exercise both graph languages over native LangGraph and AG-UI with scripted replies. Replay checks the recorded text and local interaction. Neither check verifies a deployed receiver.
 
 ## Keep control values local until verified
 
@@ -142,14 +168,21 @@ For rendering, opt-out and migration from a manual settings store, see [Angular 
 ## Answer a follow-up about an edit
 
 <Callout type="warning" title="Experimental, available from source only">
-The control agents and server replay below are unpublished. Build the middleware and `@threadplane/answer-ui` from the same checkout. The [published previews](#install-the-preview) do not include these APIs.
+The control agents, replay helpers and extended checks below are unpublished. Build the middleware and `@threadplane/answer-ui` from the same checkout. The [published previews](#install-the-preview) do not include these APIs.
 </Callout>
 
 Suppose the reader sets **Coffees** to 5 at $4 each, then asks “How much for a week at this setting?” With consent, the server can replay the edit and give your existing planner and writer the count and the $20 daily total. The writer can answer “$140” in Markdown. No extra model call is needed.
 
 First [verify your receiver](#keep-control-values-local-until-verified). Ask before sharing edits with the model provider. On the client, use `syncControls: ({ mode }) => mode === 'answer-ui' && consent()`. Check consent again on the server. Replay checks the original Markdown and recomputes supported measurements in an isolated guest. It cannot establish consent or authorize the thread.
 
-These examples use a native LangGraph endpoint with an in-process agent. Your server builds `prefix` from the authorized history at the parent checkpoint. The receiver strips the envelope from `packet` before your message loader combines that history with the new user message. Preserve the message IDs and await the entire turn inside the receiver scope.
+These examples use an in-process agent. Your server builds `prefix` from the authorized history at the parent checkpoint. The receiver strips the envelope from `packet` before your message loader combines that history with the new user message. Preserve the message IDs and await the entire turn inside the receiver scope.
+
+| Route | Receiver transport | What the receiver checks |
+| --- | --- | --- |
+| Native LangGraph | `'native'` | The new user turn in `input.messages` against the authorized parent |
+| AG-UI | `'agui'` | The submitted transcript against committed history and the new user turn, with settings in `forwardedProps` |
+
+Take the transport from the server route. For AG-UI, change the receiver transport below to `'agui'` and load the verified history plus the final user message without duplicating the submitted transcript. Intercept the packet **before** it enters the bridge.
 
 `provider.plan` and `provider.write` are your existing private async calls. Keep both requests and the entire plan out of traces, framework callbacks, logs, streams and checkpoints. Return only the writer’s reply.
 
@@ -186,28 +219,20 @@ const reply = await receiveControls(
 
 ### Python
 
-Put the matching `answer-ui` CLI on the server’s `PATH`. The adapter runs this synchronous replay function in a worker thread. The CLI reads JSON on stdin and returns readings or `null`.
+Put the matching `answer-ui` CLI on the server’s `PATH` or pass its trusted executable path as `cli=`. The adapter runs the synchronous replay in a worker thread. The helper sends JSON on stdin and returns readings or `None`. The default timeout is five seconds. You can also supply your own synchronous `replay(previous, claim)`.
 
 ```python
-import json
-import subprocess
 from pydantic import BaseModel
 from threadplane.middleware.answer_ui.receiver import receive_controls
-from threadplane.middleware.langgraph import create_answer_ui, create_control_agent
+from threadplane.middleware.langgraph import create_answer_ui, create_control_agent, create_control_replay
 
 class Plan(BaseModel, extra="forbid"):
     task: str
 
-def replay(previous, claim):
-    result = subprocess.run(
-        ["answer-ui", "replay-controls", "-"],
-        input=json.dumps({"previous": previous, "claim": claim}),
-        capture_output=True, encoding="utf-8", check=True, timeout=5,
-    )
-    return json.loads(result.stdout)
-
 ui = create_answer_ui(strict=True, allowed_capabilities=["quantities"])
-answer = create_control_agent(ui=ui, planner=ui.extend_plan(Plan), replay=replay)
+answer = create_control_agent(
+    ui=ui, planner=ui.extend_plan(Plan), replay=create_control_replay(),
+)
 
 async def write(messages, business, diagnostics):
     return await provider.write(messages, business.task if business else None)
@@ -229,3 +254,48 @@ The planner returns the raw structured object. The adapter adds `answerUi` and `
 Replay supports **one completed block in the immediately preceding assistant reply**, with up to four labeled numbers, fixed choices or checkboxes. Both calls get a private copy of the messages with eligible readings marked as `untrusted_controls`. Treat them as data.
 
 If replay is omitted, fails or cannot verify the edits, planning and writing continue without readings. If the scope expires or the answer changes during planning, the writer receives ordinary history, default instructions and no business plan (`undefined` or `None`). Even a validated plan could repeat a private value.
+
+### Check a follow-up from source
+
+In the control agent’s writer callback, inspect `diagnostics.presentation` (Python `diagnostics["presentation"]`). `controlContext` reports `verified` when the request includes verified readings, `absent` when no handle was supplied, or `fallback` when a supplied handle could not be used. `suggestedAction` describes the guidance the writer received. A suggestion to reuse a control still needs a test against the rendered answer.
+
+Try the [recorded fixture](#replay-a-recorded-answer) from a source build with the matching CLI on your path. Take just the first and fourth turns. The fourth question explicitly asks for seven boxes without spares. Its calculator should open at seven, keep the original range and display 42. This checks what the reader sees without sending an edit to a provider.
+
+```ts
+import { readFileSync } from 'node:fs';
+import { expectAnswerUi } from '@threadplane/middleware/answer-ui/testing';
+
+const rows = JSON.parse(readFileSync('turns.json', 'utf8'));
+expectAnswerUi([rows[0], rows[3]])
+  .ask(rows[0].question)
+  .withControl('Boxes').changeTo(7)
+  .followUp(rows[3].question)
+  .expectControlStatePreserved(['Boxes'])
+  .expectControlRangePreserved('Boxes')
+  .expectControlValue('Boxes', 7)
+  .expectMetric('Mugs', 42)
+  .run();
+```
+
+```python
+import json
+from pathlib import Path
+from threadplane.middleware.answer_ui.testing import expect_answer_ui
+
+rows = json.loads(Path("turns.json").read_text(encoding="utf-8"))
+(
+    expect_answer_ui([rows[0], rows[3]])
+    .ask(rows[0]["question"])
+    .with_control("Boxes").change_to(7)
+    .follow_up(rows[3]["question"])
+    .expect_control_state_preserved(["Boxes"])
+    .expect_control_range_preserved("Boxes")
+    .expect_control_value("Boxes", 7)
+    .expect_metric("Mugs", 42)
+    .run()
+)
+```
+
+Replace both references to `rows[3]` with `rows[1]` to see the preservation assertion fail. The second calculator resets to four.
+
+To check a separate worker, use the [local ingress and worker examples](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-integration#verify-the-planner-and-writer-in-separate-workers). They run both transports with synthetic controls, including cancelled and expired turns. Repeat those checks on your deployment before enabling sharing.
