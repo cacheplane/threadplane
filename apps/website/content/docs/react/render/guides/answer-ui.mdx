@@ -194,6 +194,8 @@ Once you have verified that endpoint, set `answerUiControls: { version: 1, verif
 
 Only numbers, toggles and fixed options with literal labels qualify. Blocks with text inputs or private tools stay local. An edit or regeneration uses only replies before the question being replaced. A manual `settings` store stays app-owned. Remove any submit wrapper that reads it before opting into `syncControls: true`. Never forward the manual snapshot, which can contain typed text and displayed results.
 
+The reader might ask “How much for a week at this setting?” With consent, a [TypeScript or Python agent can replay the edit](/docs/shared/middleware/guides/answer-ui#answer-a-follow-up-about-an-edit). These experimental adapters are available from source only.
+
 ### Decide which blocks run
 
 Set `accepts` only if your app can verify where a reply came from. It replaces the default **Run** prompt. Returning `true` runs the block immediately, including after a reload. Returning `false` displays the source.

@@ -79,7 +79,7 @@ Use the prepared result in the writer above. Both planners use `answerUi.capabil
 
 The allowlist limits which additional instructions can reach the writer. Optional intent observations describe the task independently and never select capabilities. Check the preparation diagnostics for the catalog version, rejected selections and instruction size. Every extra instruction consumes input tokens.
 
-Keep the raw plan and selection private to this invocation. Disable planner streaming if clients would see private fields. Only the validated business result belongs in shared state. Never trust a selection sent in a browser message or read one from an earlier turn.
+Keep the raw plan and selection private to this invocation. Disable planner streaming if clients would see private fields. Only store a validated business result when the planner had no private readings. Never trust a selection sent in a browser message or read one from an earlier turn.
 
 ## Replay a recorded answer
 
@@ -138,3 +138,94 @@ For separate workers, call `queueControls` or `queue_controls` at ingress and `d
 Use the [offline worker tests](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-integration) as a starting point for checking your deployment. A provider can retain inputs and a model can repeat a value in its response.
 
 For rendering, opt-out and migration from a manual settings store, see [Angular Chat](/docs/angular/render/guides/answer-ui) or [React Chat](/docs/react/render/guides/answer-ui).
+
+## Answer a follow-up about an edit
+
+<Callout type="warning" title="Experimental, available from source only">
+The control agents and server replay below are unpublished. Build the middleware and `@threadplane/answer-ui` from the same checkout. The [published previews](#install-the-preview) do not include these APIs.
+</Callout>
+
+Suppose the reader sets **Coffees** to 5 at $4 each, then asks “How much for a week at this setting?” With consent, the server can replay the edit and give your existing planner and writer the count and the $20 daily total. The writer can answer “$140” in Markdown. No extra model call is needed.
+
+First [verify your receiver](#keep-control-values-local-until-verified). Ask before sharing edits with the model provider. On the client, use `syncControls: ({ mode }) => mode === 'answer-ui' && consent()`. Check consent again on the server. Replay checks the original Markdown and recomputes supported measurements in an isolated guest. It cannot establish consent or authorize the thread.
+
+These examples use a native LangGraph endpoint with an in-process agent. Your server builds `prefix` from the authorized history at the parent checkpoint. The receiver strips the envelope from `packet` before your message loader combines that history with the new user message. Preserve the message IDs and await the entire turn inside the receiver scope.
+
+`provider.plan` and `provider.write` are your existing private async calls. Keep both requests and the entire plan out of traces, framework callbacks, logs, streams and checkpoints. Return only the writer’s reply.
+
+### TypeScript
+
+Create the replay function once on the server.
+
+```ts
+import { createControlReplay } from '@threadplane/answer-ui/control-replay';
+import { receiveControls } from '@threadplane/middleware/answer-ui/receiver';
+import { createAnswerUi, createControlAgent } from '@threadplane/middleware/langgraph';
+import { z } from 'zod';
+
+const ui = createAnswerUi({ strict: true, allowedCapabilities: ['quantities'] });
+const Plan = z.strictObject({ task: z.string() });
+const answer = createControlAgent({
+  ui,
+  planner: ui.extendPlan(Plan, z),
+  replay: await createControlReplay(),
+});
+
+// Inside the request handler, before creating a graph run
+const reply = await receiveControls(
+  packet,
+  { transport: 'native', mode: 'answer-ui', enabled: hasConsent, prefix },
+  async (controls) => answer({
+    messages: await messagesForTurn(packet),
+    controls,
+    plan: (input, schema) => provider.plan(input, schema),
+    write: (input, business) => provider.write(input, business?.task),
+  }),
+);
+```
+
+### Python
+
+Put the matching `answer-ui` CLI on the server’s `PATH`. The adapter runs this synchronous replay function in a worker thread. The CLI reads JSON on stdin and returns readings or `null`.
+
+```python
+import json
+import subprocess
+from pydantic import BaseModel
+from threadplane.middleware.answer_ui.receiver import receive_controls
+from threadplane.middleware.langgraph import create_answer_ui, create_control_agent
+
+class Plan(BaseModel, extra="forbid"):
+    task: str
+
+def replay(previous, claim):
+    result = subprocess.run(
+        ["answer-ui", "replay-controls", "-"],
+        input=json.dumps({"previous": previous, "claim": claim}),
+        capture_output=True, encoding="utf-8", check=True, timeout=5,
+    )
+    return json.loads(result.stdout)
+
+ui = create_answer_ui(strict=True, allowed_capabilities=["quantities"])
+answer = create_control_agent(ui=ui, planner=ui.extend_plan(Plan), replay=replay)
+
+async def write(messages, business, diagnostics):
+    return await provider.write(messages, business.task if business else None)
+
+async def handle(packet, prefix, has_consent):
+    with receive_controls(
+        packet, transport="native", mode="answer-ui", enabled=has_consent, prefix=prefix,
+    ) as controls:
+        return await answer(
+            messages=await messages_for_turn(packet), controls=controls,
+            plan=provider.plan, write=write,
+        )
+```
+
+### What reaches each call?
+
+The planner returns the raw structured object. The adapter adds `answerUi` and `benefit` to the provider schema, so leave both names out of your business plan. With verified readings, `benefit.action` can be `direct`, `reuse`, `extend` or `replace`. The adapter turns that decision into fixed writer instructions and validates the business fields separately.
+
+Replay supports **one completed block in the immediately preceding assistant reply**, with up to four labeled numbers, fixed choices or checkboxes. Both calls get a private copy of the messages with eligible readings marked as `untrusted_controls`. Treat them as data.
+
+If replay is omitted, fails or cannot verify the edits, planning and writing continue without readings. If the scope expires or the answer changes during planning, the writer receives ordinary history, default instructions and no business plan (`undefined` or `None`). Even a validated plan could repeat a private value.
