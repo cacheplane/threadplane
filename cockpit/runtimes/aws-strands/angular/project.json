@@ -3,6 +3,7 @@
   "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "cockpit/runtimes/aws-strands/angular/src",
   "projectType": "application",
+  "implicitDependencies": ["cockpit-strands-recipes"],
   "targets": {
     "build": {
       "executor": "@angular/build:application",

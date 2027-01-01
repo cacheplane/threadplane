@@ -3,7 +3,7 @@
 import { expect, it, vi } from 'vitest';
 import type { Session } from '@threadplane/ag-ui';
 import type { CompleteOutcome } from '@threadplane/core';
-import { EventType as E } from '@ag-ui/client';
+import { EventType as E, type AGUIEvent } from '@ag-ui/client';
 import { createStrandsApplication } from './application';
 import {
   running,
@@ -12,8 +12,9 @@ import {
   type Snapshot,
   literal,
   human,
+  meeting,
 } from './fixtures.spec-helper';
-function harness() {
+function harness(options: { omitResult?: boolean; invertChoice?: boolean } = {}) {
   let native: Snapshot = {
     status: 'idle',
     state: {},
@@ -21,12 +22,19 @@ function harness() {
     subagents: [],
   };
   let notify = () => undefined as void;
+  let raw: (event: AGUIEvent) => void = () => undefined;
+  const releaseRaw = vi.fn(),
+    releaseSnapshot = vi.fn();
   let settle!: (value: CompleteOutcome) => void;
   const session: Session = {
     getSnapshot: vi.fn(() => native),
     subscribe: vi.fn((fn) => {
       notify = fn;
-      return vi.fn();
+      return releaseSnapshot;
+    }),
+    onRawEvent: vi.fn((listener) => {
+      raw = listener;
+      return releaseRaw;
     }),
     submit: vi.fn(() => {
       native = running();
@@ -35,7 +43,7 @@ function harness() {
         settle = resolve;
       });
     }),
-    resume: vi.fn(() => {
+    resume: vi.fn<Session['resume']>(([response]) => {
       const p = paused();
       native = {
         ...p,
@@ -43,10 +51,22 @@ function harness() {
         run: { id: 'resume' },
         decision: {
           ...p.decision!,
-          attempt: { runId: 'resume', responses: [] },
+          attempt: {
+            runId: 'resume',
+            responses: [
+              {
+                interruptId: response.interruptId,
+                status: response.status,
+                payload: options.invertChoice
+                  ? { approved: false }
+                  : response.value,
+              },
+            ],
+          },
         },
       } as Snapshot;
       notify();
+      raw({ type: E.RUN_STARTED, threadId: 'thread', runId: 'resume' });
       return new Promise<CompleteOutcome>((resolve) => {
         settle = resolve;
       });
@@ -65,8 +85,26 @@ function harness() {
     session,
     factory,
     uuid,
+    releaseRaw,
+    releaseSnapshot,
     notify: () => notify(),
     update(s: Snapshot) {
+      if (s.run?.id === 'resume' && !options.omitResult) {
+        for (const row of s.transcript) {
+          if (
+            row.role === 'tool' &&
+            row.toolCallId === 'book-call' &&
+            typeof row.content === 'string'
+          )
+            raw({
+              type: E.TOOL_CALL_RESULT,
+              messageId: row.id,
+              toolCallId: row.toolCallId,
+              content: row.content,
+              role: 'tool',
+            });
+        }
+      }
       native = s;
       notify();
     },
@@ -364,6 +402,7 @@ it('Stop synchronously clears a previously confirmed result', async () => {
   await pending;
   const stopped = h.app.stop();
   expect(h.app.getSnapshot().result).toBeNull();
+  expect(h.app.getSnapshot().receipt).toBeNull();
   expect(h.app.getSnapshot().canSend).toBe(false);
   await stopped;
 });
@@ -704,7 +743,36 @@ it.each([true, false])(
     h.settle('success');
     await pending;
     expect(h.app.getSnapshot().result).toBe(literal(approved));
+    expect(h.app.getSnapshot().receipt).toEqual({
+      ...meeting,
+      decisionId: 'book-call',
+      status: approved ? 'booked' : 'declined',
+      reservation: approved ? 'demo-book-call' : null,
+    });
     expect(h.app.getSnapshot().canSend).toBe(true);
+  }
+);
+it.each(['missing result', 'contradictory choice'])(
+  'keeps the decision locked after %s despite an apparent success',
+  async (failure) => {
+    const h = harness({
+      omitResult: failure === 'missing result',
+      invertChoice: failure === 'contradictory choice',
+    });
+    const a = await h.pause();
+    const executing = h.app.decide(a, 'approve');
+    h.update(completed());
+    h.settle('success');
+    await executing;
+    expect(h.app.getSnapshot()).toMatchObject({
+      status: 'unconfirmed',
+      receipt: null,
+      result: null,
+      canSend: false,
+      canRespond: false,
+    });
+    await h.app.decide(a, 'approve');
+    expect(h.session.resume).toHaveBeenCalledTimes(1);
   }
 );
 it('requires New after missing terminal even if settled success', async () => {
@@ -776,7 +844,7 @@ it('New waits for replacement cleanup and disposed application never revives', a
   expect(h.factory).toHaveBeenCalledTimes(1);
 });
 
-it.each(['getSnapshot', 'subscribe', 'resume'] as const)(
+it.each(['getSnapshot', 'subscribe', 'resume', 'onRawEvent'] as const)(
   'candidate %s getter revocation prevents authority or allocation reentry',
   async (name) => {
     const h = harness(),
@@ -806,6 +874,42 @@ it('a throwing native method getter cleans the incomplete candidate', async () =
   expect(h.session.submit).not.toHaveBeenCalled();
   expect(h.session.dispose).toHaveBeenCalledTimes(1);
 });
+it.each(['missing', 'throwing', 'invalid release'])(
+  'refuses to send when raw event registration is %s',
+  async (mode) => {
+    const h = harness();
+    const release = vi.fn();
+    vi.mocked(h.session.subscribe).mockReturnValue(release);
+    if (mode === 'missing') delete h.session.onRawEvent;
+    else h.session.onRawEvent = () => {
+      if (mode === 'throwing') throw Error('registration failed');
+      return undefined as never;
+    };
+    await h.app.submit('Book');
+    await h.app.dispose();
+    expect(h.session.submit).not.toHaveBeenCalled();
+    expect(h.session.dispose).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledTimes(mode === 'missing' ? 0 : 1);
+  }
+);
+it.each([true, false])(
+  'releases both listeners exactly once when snapshot release throws (%s)',
+  async (throws) => {
+    const h = harness();
+    h.releaseSnapshot.mockImplementation(() => {
+      if (throws) throw Error('release');
+    });
+    await h.pause();
+    await h.app.newConversation();
+    expect(h.app.getSnapshot().status).toBe(throws ? 'cleanup-failed' : 'ready');
+    const after = h.app.getSnapshot();
+    h.update(completed());
+    expect(h.app.getSnapshot()).toBe(after);
+    await h.app.dispose();
+    expect(h.releaseSnapshot).toHaveBeenCalledTimes(1);
+    expect(h.releaseRaw).toHaveBeenCalledTimes(1);
+  }
+);
 it('requires the distinct native resume attempt before accepting settled completion', async () => {
   const h = harness(),
     a = await h.pause();

@@ -51,12 +51,12 @@ test.describe('native Strands Website', () => {
       expect(response?.status()).toBe(200);
       await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true', { timeout: 30000 });
       await expect(page.getByRole('heading', { name: 'Schedule a meeting with AWS Strands', exact: true })).toBeVisible();
-      await expect(page.locator('[data-example-file="cockpit/runtimes/aws-strands/react/src/approval-policy.ts"]:visible')).toBeVisible();
+      await expect(page.locator('[data-example-file="cockpit/runtimes/aws-strands/shared/approval-policy.ts"]:visible')).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath('docs.png') });
       await mode(page, 'Code');
       const tree = page.getByRole('complementary', { name: 'File tree' });
-      const files = ['app.tsx', 'application.ts', 'approval-policy.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css', 'project.json', 'agent.py', 'server.py', 'subagent_emitter.py', 'aws-strands.md'];
+      const files = ['app.tsx', 'application.ts', 'approval-policy.ts', 'receipt.ts', 'recovery.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css', 'project.json', 'agent.py', 'server.py', 'subagent_emitter.py', 'aws-strands.md'];
       if (width === 390) {
         const tab = (file: string) => page.getByRole('tab').filter({ has: page.locator(`[data-tab-close][aria-label="Close ${file}"]`) });
         for (const file of files) await expect(tab(file)).toHaveCount(1);
@@ -105,6 +105,9 @@ test.describe('native Strands Website', () => {
       const result = frame.getByRole('region', { name: 'Observed backend result' }).locator('pre');
       await expect(result).toHaveText(literal);
       await fits(result);
+      await frame.getByText('Booking receipt', { exact: true }).click();
+      const receipt = frame.getByRole('region', { name: 'Observed backend result' }).locator('details');
+      await expect(receipt).toContainText('Tuesday 10:00');
       await page.screenshot({ path: info.outputPath('result.png') });
       await selectExampleView(frame, 'Chat');
       for (const control of [frame.getByRole('textbox', { name: 'Message', exact: true }), frame.getByRole('button', { name: 'Send', exact: true }), frame.getByRole('button', { name: 'New conversation', exact: true }), frame.getByRole('status')]) await fits(control);
@@ -125,6 +128,8 @@ test.describe('native Strands Website', () => {
       expect(JSON.parse(results[0].content)).toMatchObject({ decisionId: bookingCall.id, status });
       await selectExampleView(frame, 'Schedule');
       await expect(frame.getByRole('region', { name: 'Last observed schedule' })).toContainText('Observed booking status: ' + status);
+      await expect(receipt.getByText(bookingCall.id, { exact: true })).toBeVisible();
+      await expect(receipt.getByText(decision === 'Approve' ? 'demo-' + bookingCall.id : 'None', { exact: true })).toBeVisible();
       const calls = await model(request);
       expect(calls).toHaveLength(3);
       const toolResults = calls.at(-1).body.messages.filter((row: { role: string; tool_call_id?: string }) => row.role === 'tool' && row.tool_call_id === bookingCall.id);

@@ -5,7 +5,8 @@
   "projectType": "application",
   "implicitDependencies": [
     "cockpit-runtimes-aws-strands-angular",
-    "cockpit-runtimes-aws-strands-python"
+    "cockpit-runtimes-aws-strands-python",
+    "cockpit-strands-recipes"
   ],
   "tags": [
     "scope:cockpit-examples",

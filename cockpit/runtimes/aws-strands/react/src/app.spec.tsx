@@ -4,8 +4,8 @@ import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { StrandsDemo, MEETING_PRESET } from './app';
 import type { StrandsSnapshot } from './application';
-import { captureApproval, captureTurn } from './approval-policy';
-import { paused, running, literal } from './fixtures.spec-helper';
+import { captureApproval, captureTurn } from '../../shared/approval-policy';
+import { paused, running, literal, meeting } from './fixtures.spec-helper';
 const factory = vi.hoisted(() => vi.fn());
 vi.mock('./connection', () => ({ createConnectedApplication: factory }));
 afterEach(() => {
@@ -23,6 +23,7 @@ function store() {
     schedule: undefined,
     approval: undefined,
     result: null,
+    receipt: null,
     status: 'ready',
     error: null,
   };
@@ -117,22 +118,35 @@ it('separates observed snapshot, canonical approval and decoded backend result',
   expect(
     h.view.getByRole('region', { name: 'Meeting approval' }).textContent
   ).not.toContain('Different observed topic');
+  expect(h.view.queryByText('Booking receipt')).toBeNull();
   fireEvent.click(h.view.getByRole('button', { name: 'Decline' }));
   expect(h.app.decide).toHaveBeenCalledWith(a, 'decline', 4);
   act(() =>
     h.update({
-      status: 'approved',
+      status: 'declined',
       canSend: true,
       canRespond: false,
       approval: undefined,
-      result: literal(true),
+      result: literal(false),
+      receipt: {
+        ...meeting,
+        decisionId: 'book-call',
+        status: 'declined',
+        reservation: null,
+      },
     })
   );
   expect(
     h.view
       .getByRole('region', { name: 'Observed backend result' })
       .querySelector('pre')?.textContent
-  ).toBe(literal(true));
+  ).toBe(literal(false));
+  const summary = h.view.getByText('Booking receipt');
+  fireEvent.click(summary);
+  expect(summary.closest('details')?.open).toBe(true);
+  expect(summary.closest('details')?.textContent).toContain('book-call');
+  expect(summary.closest('details')?.textContent).toContain('None');
+  expect(summary.closest('details')?.textContent).not.toContain('Friday');
   expect(
     h.view.getByRole('region', { name: 'Last observed schedule' }).textContent
   ).toContain('pending');

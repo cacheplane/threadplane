@@ -133,20 +133,21 @@ export function same(left: unknown, right: unknown): boolean {
   }
   return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));
 }
-function rootRows(s: NativeSnapshot): Transcript | undefined {
-  if (!Array.isArray(s.transcript) || !Array.isArray(s.subagents)) return;
+export function rootRows(s: NativeSnapshot): Transcript | undefined {
+  if (!Array.isArray(s.transcript) || !Array.isArray(s.subagents))
+    return undefined;
   const ids = new Set<string>(),
     calls = new Set<string>();
   for (const message of s.transcript) {
     const m = record(message);
     if (!m || typeof m['id'] !== 'string' || !m['id'] || ids.has(m['id']))
-      return;
+      return undefined;
     ids.add(m['id']);
     if (
       m['subagentRunId'] !== undefined &&
       (typeof m['subagentRunId'] !== 'string' || !m['subagentRunId'])
     )
-      return;
+      return undefined;
     const roles =
       typeof m['subagentRunId'] === 'string'
         ? [
@@ -159,9 +160,10 @@ function rootRows(s: NativeSnapshot): Transcript | undefined {
             'reasoning',
           ]
         : ['user', 'assistant', 'tool'];
-    if (!roles.includes(m['role'] as string)) return;
+    if (!roles.includes(m['role'] as string)) return undefined;
     if (m['toolCalls'] !== undefined) {
-      if (m['role'] !== 'assistant' || !Array.isArray(m['toolCalls'])) return;
+      if (m['role'] !== 'assistant' || !Array.isArray(m['toolCalls']))
+        return undefined;
       for (const call of m['toolCalls']) {
         const c = record(call),
           f = record(c?.['function']);
@@ -175,7 +177,7 @@ function rootRows(s: NativeSnapshot): Transcript | undefined {
           typeof f['name'] !== 'string' ||
           typeof f['arguments'] !== 'string'
         )
-          return;
+          return undefined;
         calls.add(c['id']);
       }
     }
@@ -188,7 +190,8 @@ function rootRows(s: NativeSnapshot): Transcript | undefined {
       for (const call of m.toolCalls ?? []) rootCalls.add(call.id);
     else if (m.role === 'tool') {
       // A result can only belong to a root declaration already observed before it.
-      if (!rootCalls.has(m.toolCallId) || results.has(m.toolCallId)) return;
+      if (!rootCalls.has(m.toolCallId) || results.has(m.toolCallId))
+        return undefined;
       results.add(m.toolCallId);
     }
   }
@@ -205,7 +208,7 @@ function semantic(message: Transcript[number]) {
     })),
   };
 }
-function history(past: Transcript, current: Transcript) {
+export function history(past: Transcript, current: Transcript) {
   let next = 0;
   for (const message of current) {
     if (next === past.length) break;
@@ -240,7 +243,7 @@ export function captureTurn(
     rows.length !== prefix.length + 1 ||
     !history(prefix, rows)
   )
-    return;
+    return undefined;
   const human = rows.at(-1);
   if (
     !human ||
@@ -249,7 +252,7 @@ export function captureTurn(
     !human.content.trim() ||
     !valid()
   )
-    return;
+    return undefined;
   return Object.freeze({
     threadId,
     runId: s.run.id,
@@ -257,7 +260,7 @@ export function captureTurn(
     prefix: Object.freeze([...prefix]),
   });
 }
-function parse(value: string): unknown {
+export function parse(value: string): unknown {
   try {
     return JSON.parse(value);
   } catch {
@@ -275,14 +278,14 @@ export function meetingValue(value: unknown): Meeting | undefined {
     !boundedText(m['topic']) ||
     !boundedText(m['slot'])
   )
-    return;
+    return undefined;
   return Object.freeze({ topic: m['topic'], slot: m['slot'] });
 }
-function lookupArgs(value: unknown) {
+export function lookupArgs(value: unknown) {
   const a = record(value);
   return !!a && Object.keys(a).length === 1 && boundedText(a['day']);
 }
-function submitCalls(rows: Transcript) {
+export function submitCalls(rows: Transcript) {
   return rows.flatMap((m) => (m.role === 'assistant' ? m.toolCalls ?? [] : []));
 }
 function nativeInterrupt(value: unknown, now: number) {
@@ -295,7 +298,7 @@ function nativeInterrupt(value: unknown, now: number) {
     i['responseSchema'] !== undefined ||
     i['subagentRunId'] !== undefined
   )
-    return;
+    return undefined;
   const expiry = i['expiresAt'];
   if (
     expiry !== undefined &&
@@ -303,9 +306,10 @@ function nativeInterrupt(value: unknown, now: number) {
       !Number.isFinite(Date.parse(expiry)) ||
       Date.parse(expiry) <= now)
   )
-    return;
+    return undefined;
   return i;
 }
+// region pending-meeting
 export function captureApproval(
   snapshot: NativeSnapshot,
   turn: OwnedTurn,
@@ -313,7 +317,7 @@ export function captureApproval(
 ): MeetingApproval | undefined {
   const s = ownSnapshot(snapshot, valid),
     rows = s && rootRows(s);
-  if (!s || !rows || !turn) return;
+  if (!s || !rows || !turn) return undefined;
   const d = s.decision,
     r = s.run,
     t = r?.terminal;
@@ -324,6 +328,7 @@ export function captureApproval(
     d?.kind !== 'native' ||
     !boundedText(d.id, 4000) ||
     d.attempt ||
+    d.command ||
     d.sourceRunId !== turn.runId ||
     !Array.isArray(d.interrupts) ||
     d.interrupts.length !== 1 ||
@@ -336,13 +341,14 @@ export function captureApproval(
     t.outcome.interrupts.length !== 1 ||
     !history([...turn.prefix, turn.human], rows)
   )
-    return;
+    return undefined;
   const i = nativeInterrupt(d.interrupts[0], Date.now()),
     end = nativeInterrupt(t.outcome.interrupts[0], Date.now());
-  if (!i || !end || !same(i, end)) return;
+  if (!i || !end || !same(i, end)) return undefined;
   const metadata = record(i['metadata']),
     meeting = meetingValue(metadata?.['reason']);
-  if (!meeting) return;
+  if (!meeting) return undefined;
+  // endregion
   const previousCalls = submitCalls(turn.prefix),
     calls = submitCalls(rows).filter(
       (c) => !previousCalls.some((p) => p.id === c.id)
@@ -356,7 +362,7 @@ export function captureApproval(
       calls.some((current) => current.id === c.id)
     )
   )
-    return;
+    return undefined;
   if (
     books.length !== 1 ||
     lookups.length > 1 ||
@@ -374,20 +380,20 @@ export function captureApproval(
     ) ||
     !valid()
   )
-    return;
+    return undefined;
   try {
     const original = Object.getOwnPropertyDescriptor(
       snapshot,
       'decision'
     )?.value;
-    if (!valid()) return;
+    if (!valid()) return undefined;
     const pause =
       original &&
       (Object.getOwnPropertyDescriptor(original, 'id')?.value as Extract<
         DecisionState,
         { kind: 'native' }
       >['id']);
-    if (!valid() || pause !== d.id) return;
+    if (!valid() || pause !== d.id) return undefined;
     return Object.freeze({
       threadId: turn.threadId,
       sourceRunId: turn.runId,
@@ -399,7 +405,7 @@ export function captureApproval(
       observation: s,
     });
   } catch {
-    return;
+    return undefined;
   }
 }
 export function sameApproval(a: MeetingApproval, b: MeetingApproval): boolean {
@@ -415,100 +421,18 @@ export function sameApproval(a: MeetingApproval, b: MeetingApproval): boolean {
     same(a.observation.run, b.observation.run)
   );
 }
-export function confirmResume(
+
+// region prepare-decision
+export function prepareDecision(
   snapshot: NativeSnapshot,
-  approval: MeetingApproval,
-  runId: string,
+  turn: OwnedTurn,
+  shown: MeetingApproval,
   approved: boolean,
-  valid = () => true
-): { readonly transcript: Transcript; readonly result: string } | undefined {
-  const s = ownSnapshot(snapshot, valid),
-    rows = s && rootRows(s);
-  if (
-    !s ||
-    !rows ||
-    !approval ||
-    !runId ||
-    runId === approval.sourceRunId ||
-    s.status !== 'idle' ||
-    s.decision ||
-    s.run?.id !== runId ||
-    s.run.outcome !== 'success'
-  )
-    return;
-  const t = s.run.terminal;
-  if (
-    t?.type !== 'RUN_FINISHED' ||
-    record(t)?.['subagentRunId'] !== undefined ||
-    t.threadId !== approval.threadId ||
-    t.runId !== runId ||
-    (t.outcome !== undefined && t.outcome.type !== 'success') ||
-    (t.outcome?.type === 'success' && !!t.outcome.pendingToolCallIds?.length) ||
-    !history(approval.transcript, rows)
-  )
-    return;
-  const ownedCalls = submitCalls(approval.transcript),
-    calls = submitCalls(rows),
-    results = rows.filter(
-      (m) => m.role === 'tool' && m.toolCallId === approval.toolCallId
-    ),
-    pending = ownedCalls.filter(
-      (c) =>
-        c.id !== approval.toolCallId &&
-        !approval.transcript.some(
-          (m) => m.role === 'tool' && m.toolCallId === c.id
-        )
-    );
-  if (pending.length > 1) return;
-  for (const call of pending) {
-    const lookup = rows.filter(
-      (m) => m.role === 'tool' && m.toolCallId === call.id
-    );
-    if (
-      call.function.name !== 'check_availability' ||
-      !lookupArgs(parse(call.function.arguments)) ||
-      lookup.length !== 1 ||
-      lookup[0].role !== 'tool' ||
-      lookup[0].error ||
-      !boundedText(lookup[0].content, 100000)
-    )
-      return;
-  }
-  const receipt =
-    results.length === 1 &&
-    results[0].role === 'tool' &&
-    typeof results[0].content === 'string'
-      ? record(parse(results[0].content))
-      : undefined;
-  const expected = approved
-    ? `Meeting booked for ${approval.meeting.slot}: ${approval.meeting.topic}`
-    : `The human declined. Meeting NOT booked: ${approval.meeting.topic}`;
-  if (
-    results.length !== 1 ||
-    results[0].role !== 'tool' ||
-    results[0].error ||
-    typeof results[0].content !== 'string' ||
-    !receipt ||
-    receipt['decisionId'] !== approval.toolCallId ||
-    receipt['topic'] !== approval.meeting.topic ||
-    receipt['slot'] !== approval.meeting.slot ||
-    receipt['status'] !== (approved ? 'booked' : 'declined') ||
-    receipt['reservation'] !==
-      (approved ? 'demo-' + approval.toolCallId : null) ||
-    rows.some(
-      (m) =>
-        m.role === 'user' && !approval.transcript.some((p) => p.id === m.id)
-    ) ||
-    rows.some(
-      (m) =>
-        m.role === 'tool' &&
-        m.toolCallId !== approval.toolCallId &&
-        !approval.transcript.some((p) => p.id === m.id) &&
-        !pending.some((c) => c.id === m.toolCallId)
-    ) ||
-    calls.some((c) => !ownedCalls.some((p) => p.id === c.id)) ||
-    !valid()
-  )
-    return;
-  return Object.freeze({ transcript: rows, result: expected });
+  valid: () => boolean
+) {
+  if (!valid() || typeof approved !== 'boolean') return undefined;
+  const fresh = captureApproval(snapshot, turn, valid);
+  if (!fresh || !sameApproval(fresh, shown) || !valid()) return undefined;
+  return Object.freeze({ approval: shown, approved });
 }
+// endregion

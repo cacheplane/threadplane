@@ -13,10 +13,12 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { checkTypes } from '../react-parity/verify-langgraph-package.mjs';
 import { reactCockpitConfiguration } from './configuration.mjs';
+import { copyStrandsRecipes } from './copy-strands-recipes.mjs';
 import { copyPreparedConsumer, preparationProfile, prepareFreshConsumer } from './consumer-preparation.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const { appPath, base, adapter, topic } = reactCockpitConfiguration(process.argv[2]);
+const configuration = reactCockpitConfiguration(process.argv[2]);
+const { appPath, base, adapter, topic } = configuration;
 const nativeA2ui = topic === 'a2ui';
 const nativeAgUi = adapter === 'ag-ui';
 const staticRender = adapter === 'none';
@@ -28,13 +30,13 @@ const temporary = realpathSync(
   mkdtempSync(join(tmpdir(), 'threadplane-react-cockpit-'))
 );
 try {
-  const configuration = reactCockpitConfiguration(process.argv[2]);
   const store = process.env.WEBSITE_RUNTIME_PREPARATION;
   const { consumer, installed, emission } = store
     ? copyPreparedConsumer({ root, store, temporary, profile: preparationProfile(configuration) })
     : prepareFreshConsumer(root, temporary, configuration);
   const app = join(consumer, appPath);
   mkdirSync(app, { recursive: true });
+  copyStrandsRecipes(root, consumer, configuration);
   mkdirSync(join(consumer, 'cockpit/shared'), { recursive: true });
   for (const file of ['adaptive.css', 'example-info.ts']) {
     const path = join('libs/example-layouts/src/lib', file);

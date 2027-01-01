@@ -29,6 +29,12 @@ export interface RegisteredCapabilityModule {
   readonly devPort?: number;
 }
 
+const strandsRecipes = [
+  'cockpit/runtimes/aws-strands/shared/approval-policy.ts',
+  'cockpit/runtimes/aws-strands/shared/recovery.ts',
+  'cockpit/runtimes/aws-strands/shared/receipt.ts',
+];
+
 const capabilityModuleData: RegisteredCapabilityModule[] = [
   {
     id: 'langgraph-streaming-python',
@@ -1015,6 +1021,8 @@ const capabilityModuleData: RegisteredCapabilityModule[] = [
     codeAssetPaths: [
       'cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts',
       'cockpit/runtimes/aws-strands/angular/src/app/app.config.ts',
+      'cockpit/runtimes/aws-strands/angular/src/app/meeting-session.ts',
+      ...strandsRecipes,
     ],
     backendAssetPaths: [
       'cockpit/runtimes/aws-strands/python/src/agent.py',
@@ -1300,7 +1308,8 @@ const strandsReact = (() => {
     ...canonical, id: 'runtimes-aws-strands-react', frontend: 'react',
     title: 'AWS Strands meetings (React)',
     codeAssetPaths: [
-      ...['app.tsx', 'application.ts', 'approval-policy.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/aws-strands/react/src/${file}`),
+      ...['app.tsx', 'application.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/aws-strands/react/src/${file}`),
+      ...strandsRecipes,
       'cockpit/runtimes/aws-strands/react/project.json',
       ...canonical.promptAssetPaths,
     ],

@@ -14,7 +14,7 @@ import {
   createConnectedApplication,
   type strandsConnection,
 } from './connection';
-import type { Meeting } from './approval-policy';
+import type { Meeting } from '../../shared/approval-policy';
 
 export const MEETING_PRESET =
   'This is a fictional demo meeting. Check availability for Tuesday, then book Q3 roadmap review for Tuesday 10:00 after my approval.';
@@ -81,6 +81,7 @@ function StrandsPresentation({
   const snapshot = useAgent(application);
   const generation = snapshot.generation;
   const approval = snapshot.approval;
+  const receipt = snapshot.receipt;
   const rows = projectTextTranscript(snapshot.rows);
   // Answered approvals stay in the transcript as one-line records.
   const [records, setRecords] = useState<readonly ApprovalRecordEntry[]>([]);
@@ -138,11 +139,7 @@ function StrandsPresentation({
             className="observed-schedule"
           >
             <h2>Last observed schedule</h2>
-            <p>
-              The last snapshot the backend published. It shows the decision
-              once the meeting tool returns. The separate backend result is what
-              confirms it.
-            </p>
+            <p>Check the booking receipt below to confirm the outcome.</p>
             {snapshot.schedule?.availability ? (
               <p>
                 Availability · {snapshot.schedule.availability.day}:{' '}
@@ -164,14 +161,28 @@ function StrandsPresentation({
               <p>No booking observed yet.</p>
             )}
           </section>
-          {snapshot.result !== null && (
+          {receipt && snapshot.result !== null && (
             <section
               aria-label="Observed backend result"
               className="backend-result"
             >
               <h2>Observed backend result</h2>
-              <p>Confirmed from the meeting receipt</p>
               <pre>{snapshot.result}</pre>
+              <details>
+                <summary>Booking receipt</summary>
+                <dl className="meeting-details">
+                  <dt>Topic</dt>
+                  <dd>{receipt.topic}</dd>
+                  <dt>Slot</dt>
+                  <dd>{receipt.slot}</dd>
+                  <dt>Status</dt>
+                  <dd>{receipt.status}</dd>
+                  <dt>Decision ID</dt>
+                  <dd>{receipt.decisionId}</dd>
+                  <dt>Reservation</dt>
+                  <dd>{receipt.reservation ?? 'None'}</dd>
+                </dl>
+              </details>
             </section>
           )}
         </>

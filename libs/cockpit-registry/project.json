@@ -44,6 +44,7 @@
       "{workspaceRoot}/cockpit/render/answer-ui/*",
       "{workspaceRoot}/libs/answer-ui/demo/**",
       "{workspaceRoot}/cockpit/**/react/src/**",
+      "{workspaceRoot}/cockpit/runtimes/aws-strands/shared/**/*.ts",
       "{workspaceRoot}/libs/cockpit-a2ui-react/src/**",
       "{workspaceRoot}/cockpit/**/python/src/**",
       "{workspaceRoot}/cockpit/**/python/skills/**",

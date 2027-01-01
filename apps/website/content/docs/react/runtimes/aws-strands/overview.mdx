@@ -1,75 +1,64 @@
 ---
 title: Overview
-description: "Review a proposed meeting with a Strands agent, then choose whether to continue."
+description: Approve or decline a fictional meeting in React, inspect the Strands tool receipt and see what happens if the reply is lost.
 ---
 
 # Schedule a meeting with AWS Strands
 
-[Connect your own Strands agent to Angular or React](/docs/angular/runtimes/aws-strands/quickstart) or follow the scheduler walkthrough below.
+Can the team meet on Tuesday? Try the scheduler in **Run**, then open **Code** to see how React checks the answer. The fictional schedule is local to this thread. No calendar changes or invitations leave the demo.
 
-Can I fit a roadmap review into my afternoon?
-Let's follow a meeting from the first message to the result of `book_meeting`.
+## Try both decisions
 
-## Try it out
+1. In **Run**, select **Q3 roadmap review**. The suggestion fills the composer. Choose **Send** to start a thread.
+2. On **Meeting approval**, check the topic and slot. Choose **Approve**.
+3. Under **Observed backend result**, expand **Booking receipt**. On a phone, open **Schedule** first. Look for `booked` and a reservation beginning with `demo-`.
+4. Choose **New conversation** and send the same request. This time choose **Decline**. The receipt should say `declined` and show **None** for the reservation.
 
-1. Choose **Run** and select **Q3 roadmap review**.
-   Edit the suggestion. We haven't sent anything yet.
-2. Choose **Send**. The app creates a thread on the first submission.
-3. Review the proposed meeting and choose **Approve**.
-4. Compare **Observed backend result** with the assistant's answer.
+The assistant can describe a meeting even when the browser missed its result. The receipt is how you can check what the tool actually returned.
 
-<ExampleCode file="cockpit/runtimes/aws-strands/react/src/app.tsx" />
+## Review the proposal
 
-## What if I change my mind?
+Open **Code** and look at `agent.py`. The scheduler can check availability and propose a booking in the same turn. The call to `tool_context.interrupt` pauses `book_meeting` before it records a decision.
 
-Choose **New conversation** and repeat the exercise.
-This time, choose **Decline**.
-The agent gets an answer and can tell you what happened.
-**Stop** ends the current interaction and disables the decision controls.
+<ExampleCode file="cockpit/runtimes/aws-strands/python/src/agent.py" region="book-meeting" title="agent.py — propose a meeting" />
 
-The fictional schedule is local to this thread. The last observed schedule changes from pending to booked or declined when the tool returns.
-Confirm the outcome using the matching tool result and successful resumed run. If the connection breaks, check the backend before starting another conversation.
+In `app.tsx` the approval card renders the topic and slot from that proposal. Before accepting a click, the app reads the session again. It checks that the pause, meeting and pending tool call still match the card. [Angular](/docs/angular/runtimes/aws-strands/overview) uses this same check.
 
-<ExampleCode file="cockpit/runtimes/aws-strands/react/src/connection.ts" />
+<ExampleCode file="cockpit/runtimes/aws-strands/shared/approval-policy.ts" region="prepare-decision" title="approval-policy.ts — check the card again" />
+
+## Answer once
+
+`application.ts` disables the buttons before sending the decision. Both choices resolve the interrupt. **Decline** sends `approved: false`. To leave a card unanswered, choose **New conversation**. **Stop** is available while a request is running. Stopping after a click cannot undo the decision.
+
+<ExampleCode file="cockpit/runtimes/aws-strands/react/src/application.ts" region="answer" title="application.ts — resume the original pause" />
+
+## Read the receipt
+
+Compare the **Decision ID** with the ID of the `book_meeting` tool call. The interrupt ID routes your answer to Strands. The tool call ID lets the app find the result for that meeting. The shared recipe checks the topic, slot, decision and reservation before React displays them.
+
+<ExampleCode file="cockpit/runtimes/aws-strands/shared/receipt.ts" region="booking-receipt" title="receipt.ts — check the returned fields" />
+
+## If the reply is lost
+
+A successful run alone cannot prove a booking. The app listens for the tool result on the answering run, then matches its message ID and content to the final transcript. If the stream ends early or the two disagree, you’ll see **Meeting unconfirmed**. The app keeps the decision closed.
+
+<ExampleCode file="cockpit/runtimes/aws-strands/shared/recovery.ts" region="settle" title="recovery.ts — decide whether to show a receipt" />
+
+**New conversation** starts another thread. It cannot check or undo the previous booking. For a working example of recovery after a reload, run the [local starter](/integrations/strands-agents#local). Its **Check receipt** button reads a stored result without sending the decision again.
 
 ## What happens to my draft?
 
-Docs, Code, and Run retain the same iframe and unsent draft.
-Leaving the page or switching frontend disposes the session.
-If cleanup fails, reload the page before sending another request.
-The example never retries a decision for you.
+You can switch between **Docs**, **Code** and **Run** while editing. Leaving the page or switching frameworks closes the session. If cleanup fails, reload the page before starting a new request.
 
 ## Run the example locally
 
-The project defines the build and browser test targets used in the [quickstart](/docs/react/runtimes/aws-strands/quickstart).
-
-<ExampleCode file="cockpit/runtimes/aws-strands/react/project.json" />
-
-## Follow the decision through the code
-
-Open the approval policy first.
-What identifies the pending tool call?
-Then follow the answer through the application and compare the result with the response from the server.
-
-<ExampleCode file="cockpit/runtimes/aws-strands/react/src/approval-policy.ts" />
-
-<ExampleCode file="cockpit/runtimes/aws-strands/react/src/application.ts" />
-
-<ExampleCode file="cockpit/runtimes/aws-strands/react/src/schedule-projection.ts" />
-
-<ExampleCode file="cockpit/runtimes/aws-strands/python/src/agent.py" />
-
-<ExampleCode file="cockpit/runtimes/aws-strands/python/src/server.py" />
-
-<ExampleCode file="cockpit/runtimes/aws-strands/python/src/subagent_emitter.py" />
-
-## What's next?
+Follow the [React quickstart](/docs/react/runtimes/aws-strands/quickstart) for the session factory and browser tests. In **Code**, `connection.ts` selects the endpoint, `schedule-projection.ts` reads the latest snapshot and `server.py` mounts the same Python scheduler used by Angular.
 
 <CardGroup cols={2}>
-  <Card title="Quickstart" href="/docs/react/runtimes/aws-strands/quickstart">
-    Connect your React app to AWS Strands.
-  </Card>
   <Card title="How it connects" href="/docs/react/runtimes/aws-strands/how-it-connects">
-    Trace the interrupt and check the result of book_meeting.
+    Follow the interrupt ID and the booking ID through the two requests.
+  </Card>
+  <Card title="Connect your own Strands agent" href="/docs/angular/runtimes/aws-strands/quickstart">
+    Expose your Python agent over AG-UI and choose a client.
   </Card>
 </CardGroup>

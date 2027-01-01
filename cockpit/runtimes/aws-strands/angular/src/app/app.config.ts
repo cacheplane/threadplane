@@ -2,6 +2,7 @@ import { injectCockpitRuntimeConnection } from '@threadplane/cockpit-telemetry';
 import { ApplicationConfig } from '@angular/core';
 import { provideAgent } from '@threadplane/angular';
 import { createSession } from '@threadplane/ag-ui';
+import { observeMeeting } from './meeting-session';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -12,14 +13,16 @@ export const appConfig: ApplicationConfig = {
       }
       return {
         createSession: async (context) =>
-          createSession({
-            url: connection.url,
-            threadId: context.threadId,
-            onThreadId: context.onThreadId,
-            reportOperationFailure: context.reportOperationFailure,
-            developmentRuntime: context.developmentRuntime,
-            developmentTools: context.developmentTools,
-          }),
+          observeMeeting(
+            createSession({
+              url: connection.url,
+              threadId: context.threadId,
+              onThreadId: context.onThreadId,
+              reportOperationFailure: context.reportOperationFailure,
+              developmentRuntime: context.developmentRuntime,
+              developmentTools: context.developmentTools,
+            })
+          ),
       };
     }),
   ],
