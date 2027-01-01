@@ -29,6 +29,7 @@ const formPolicy: PublicFormPolicy = {
     whitepaper: 'Whitepaper disclosure',
   },
 };
+const footer = <SiteFooter formPolicy={formPolicy} copyrightYear={2027} />;
 
 afterEach(() => {
   pathname.current = '/';
@@ -42,7 +43,7 @@ describe('SiteFooter', () => {
   it('retires Examples without changing the active footer destinations or demos', () => {
     pathname.current = '/';
 
-    render(<SiteFooter formPolicy={formPolicy} />);
+    render(footer);
 
     expect(screen.queryByRole('link', { name: 'Examples' })).toBeNull();
     expect(
@@ -89,7 +90,7 @@ describe('SiteFooter', () => {
     (route) => {
       pathname.current = route;
 
-      const { container } = render(<SiteFooter formPolicy={formPolicy} />);
+      const { container } = render(footer);
 
       expect(container.querySelector('footer')).toBeTruthy();
     }
@@ -104,7 +105,7 @@ describe('SiteFooter', () => {
     (route) => {
       pathname.current = route;
 
-      const { container } = render(<SiteFooter formPolicy={formPolicy} />);
+      const { container } = render(footer);
 
       expect(container.querySelector('footer')).toBeNull();
       expect(
@@ -118,7 +119,7 @@ describe('SiteFooter', () => {
     (route) => {
       pathname.current = route;
 
-      render(<SiteFooter formPolicy={formPolicy} />);
+      render(footer);
 
       const disclosure = screen.getByText(formPolicy.disclosures.newsletter);
       expect(
@@ -133,7 +134,7 @@ describe('SiteFooter', () => {
     'hides the newsletter form on homepage alias %s, whose field report form is the one form',
     (route) => {
       pathname.current = route;
-      render(<SiteFooter formPolicy={formPolicy} />);
+      render(footer);
       expect(screen.queryByRole('button', { name: /subscribe/i })).toBeNull();
       expect(screen.queryByText(formPolicy.disclosures.newsletter)).toBeNull();
       expect(document.querySelector('footer')).not.toBeNull();
@@ -141,26 +142,32 @@ describe('SiteFooter', () => {
   );
 
   it('hydrates the internal /index homepage as public / without a markup mismatch', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2027-01-01T13:00:00Z'));
     pathname.current = '/index';
     const container = document.createElement('div');
-    container.innerHTML = renderToString(<SiteFooter formPolicy={formPolicy} />);
+    container.innerHTML = renderToString(footer);
     document.body.appendChild(container);
     const recoverableErrors: unknown[] = [];
     let root: Root | undefined;
 
     try {
+      // Simulate a client clock in the previous calendar year.
+      vi.setSystemTime(new Date('2026-12-31T09:00:00Z'));
       pathname.current = '/';
       await act(async () => {
-        root = hydrateRoot(container, <SiteFooter formPolicy={formPolicy} />, {
+        root = hydrateRoot(container, footer, {
           onRecoverableError: (error) => recoverableErrors.push(error),
         });
       });
 
       expect(recoverableErrors).toEqual([]);
+      expect(container.textContent).toContain('© 2027 Threadplane');
       expect(container.querySelector('footer')).not.toBeNull();
       expect(container.querySelector('.footer-signup')).toBeNull();
       expect(container.textContent).not.toContain(formPolicy.disclosures.newsletter);
     } finally {
+      vi.useRealTimers();
       await act(async () => root?.unmount());
       container.remove();
     }

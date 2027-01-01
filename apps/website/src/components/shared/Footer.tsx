@@ -153,9 +153,11 @@ function NewsletterForm({ formPolicy }: { formPolicy: PublicFormPolicy }) {
 
 export function Footer({
   formPolicy,
+  copyrightYear,
   showNewsletter = true,
 }: {
   formPolicy: PublicFormPolicy;
+  copyrightYear: number;
   showNewsletter?: boolean;
 }) {
   /**
@@ -461,7 +463,7 @@ export function Footer({
         {/* Bottom bar */}
         <div className="footer-bottom-bar">
           <span>
-            &copy; {new Date().getFullYear()} Threadplane. All rights reserved.
+            &copy; {copyrightYear} Threadplane. All rights reserved.
           </span>
           <span className="footer-legal-links">
             <Link
