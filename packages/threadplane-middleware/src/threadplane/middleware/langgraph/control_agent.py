@@ -14,6 +14,7 @@ from typing import TypeVar
 from langchain_core.messages import BaseMessage
 
 from threadplane.middleware.answer_ui import AnswerUi, PlanExtension, PreparedAnswerUi
+from threadplane.middleware.answer_ui.prepare import _instructions
 from threadplane.middleware.answer_ui.receiver import Binding, VerifiedControls, _active_snapshot, revision
 from threadplane.middleware.answer_ui.receiver.validation import _text
 from threadplane.middleware.answer_ui.schema import Plan, check_plan_field
@@ -64,15 +65,15 @@ def _action(benefit: object, surface: str | None) -> str | None:
 
 
 def _format(
-    prepared: PreparedAnswerUi, guidance: dict, surface: str | None, benefit: object,
+    prepared: PreparedAnswerUi, catalog: dict, surface: str | None, benefit: object,
 ) -> PreparedAnswerUi:
     action = _action(benefit, surface)
     if not action:
         return prepared
-    if prepared.instructions.count(guidance["format"]) != 1:
-        raise ValueError("Incompatible Answer UI format instruction")
-    cue = guidance["cues"][surface or "number"][action]
-    text = prepared.instructions.replace(guidance["format"], cue, 1)
+    if prepared.diagnostics["digest"] != catalog["digest"]:
+        raise ValueError("Incompatible Answer UI catalog")
+    cue = catalog["controls"]["cues"][surface or "number"][action]
+    text = _instructions(catalog, prepared.capabilities, prepared.intent, cue)
     diagnostics = {**prepared.diagnostics, "instructionBytes": len(text.encode())}
     return replace(prepared, instructions=text, diagnostics=MappingProxyType(diagnostics))
 
@@ -278,7 +279,7 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
             raise ValueError("Invalid private business plan")
         prepared = ui.prepare(selection=parsed.selection, context=context, tool_selections=tool_selections)
         if matched and "stale" not in prepared.diagnostics["rejections"]:
-            prepared = _format(prepared, guidance, surface, benefit)
+            prepared = _format(prepared, ui._catalog, surface, benefit)
         request = answer_ui_messages(
             messages=projection.private(messages) if projection else messages,
             system=guidance["context"] if projection else None, prepared=prepared,

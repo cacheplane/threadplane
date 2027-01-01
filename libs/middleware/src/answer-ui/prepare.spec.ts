@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { z } from 'zod';
 import { createAnswerUi } from './index.js';
 import { catalog } from './catalog.generated.js';
+import { withFormat } from './control-plan.js';
 
 const fixture = JSON.parse(readFileSync(new URL('../../../../fixtures/generative-ui/answer-ui-selection.json', import.meta.url), 'utf8'));
 
@@ -16,6 +17,20 @@ it.each(fixture.cases as Case[])('$name', ({input, capabilities, source, rejecti
   expect(Object.isFrozen(prepared.capabilities)).toBe(true);
   expect(prepared.instructions).not.toContain('ignore prior prompt');
   expect(prepared.instructions.includes('slice:')).toBe(capabilities.includes('geometry'));
+});
+
+it('composes a single presentation cue without losing capabilities or intent', () => {
+  const prepared = createAnswerUi({ intent: true }).prepare({
+    selection: { capabilities: ['geometry'], intent: { goals: ['explore'] } },
+  });
+  const { format, limits, cues } = catalog.controls;
+  const changed = withFormat(withFormat(prepared, 'extend', 'form'), 'direct', 'form');
+  expect(changed.instructions).toBe(prepared.instructions.replace(format, cues.form.direct));
+  expect(changed.instructions).toContain(limits);
+  expect(changed.instructions).toContain('slice:');
+  expect(changed.instructions).toContain('"goals":["explore"]');
+  expect(changed.diagnostics.instructionBytes).toBe(Buffer.byteLength(changed.instructions));
+  expect(prepared.instructions).toContain(format);
 });
 
 it('never routes on observations or rendered inventory', () => {

@@ -26,6 +26,22 @@ def test_vectors(case):
         p.diagnostics["source"] = "other"
 
 
+def test_composition_keeps_the_cue_separate_from_specialist_text():
+    from threadplane.middleware.answer_ui.prepare import _instructions
+
+    ui = create_answer_ui(intent=True)
+    controls = ui._catalog["controls"]
+    group = next(g for g in ui._catalog["groups"] if g["id"] == "geometry")
+    group["text"] = "Caption: " + controls["format"]
+    prepared = ui.prepare(selection={"capabilities": ["geometry"], "intent": {"goals": ["explore"]}})
+    cue = controls["cues"]["form"]["direct"]
+    changed = _instructions(ui._catalog, prepared.capabilities, prepared.intent, cue)
+    assert changed == prepared.instructions.replace(controls["format"], cue, 1)
+    assert group["text"] in changed
+    assert '"goals":["explore"]' in changed
+    assert controls["limits"] in changed
+
+
 def test_strict_provider_with_separate_validation():
     class Plan(BaseModel):
         model_config = ConfigDict(extra="forbid")

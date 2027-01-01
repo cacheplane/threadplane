@@ -86,8 +86,8 @@ test('a blank proposal preserves the default instruction and a changed catalog i
   expect(result.combined).toBe(result.uncued);
   expect(() =>
     withInteractionBenefit(
-      { ...result.uncued, instructions: 'New format choices' },
+      { ...result.uncued, diagnostics: { ...result.uncued.diagnostics, digest: 'stale' } },
       true
     )
-  ).toThrow(/format instruction/);
+  ).toThrow(/catalog/);
 });

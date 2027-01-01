@@ -1,5 +1,5 @@
 import { catalog } from './catalog.generated.js';
-import type { PreparedAnswerUi } from './prepare.js';
+import { composeInstructions, type PreparedAnswerUi } from './prepare.js';
 import { record } from './receiver/validation.js';
 
 const cues = catalog.controls;
@@ -73,12 +73,13 @@ export function withFormat(
   action: Action,
   surface: Surface = 'number'
 ): PreparedAnswerUi {
-  const [before, after, ...extra] = prepared.instructions.split(cues.format);
-  if (after === undefined || extra.length)
-    throw Error(
-      'Expected exactly one format instruction in the comparison catalog.'
-    );
-  const instructions = before + cues.cues[surface][action] + after;
+  if (prepared.diagnostics.digest !== catalog.digest)
+    throw Error('Incompatible Answer UI catalog');
+  const instructions = composeInstructions(
+    prepared.capabilities,
+    prepared.intent,
+    cues.cues[surface][action]
+  );
   const diagnostics = Object.freeze({
     ...prepared.diagnostics,
     instructionBytes: Buffer.byteLength(instructions),
