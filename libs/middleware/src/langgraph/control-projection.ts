@@ -27,7 +27,7 @@ interface Readings {
   otherInteractions?: true;
 }
 
-/** Trusted host renderer, normally createControlReplay() from @threadplane/answer-ui/control-replay. */
+/** Trusted host renderer, normally `createControlReplay()` from `@threadplane/answer-ui/control-replay`. */
 export type ControlReplay = (
   previous: { id: string; content: string },
   claim: Claim

@@ -11,7 +11,7 @@ export interface SdkEntrypoint extends ApiEntrypoint {
   source: string;
   allowEmpty?: boolean;
 }
-const definitions: [string, ApiFramework, string, string?][] = [
+const definitions: [string, ApiFramework, string, 'development'?][] = [
   ['a2ui', 'shared', 'src/index.ts'],
   ['a2ui/v1', 'shared', 'src/v1/index.ts'],
   ['a2ui/foundation', 'shared', 'src/foundation/index.ts'],
@@ -36,6 +36,7 @@ const definitions: [string, ApiFramework, string, string?][] = [
   ['answer-ui/angular', 'angular', 'src/angular.ts'],
   ['answer-ui/angular/chat', 'angular', 'src/angular-chat.ts'],
   ['answer-ui/compiler', 'shared', 'src/compiler-api.ts'],
+  ['answer-ui/control-replay', 'backend', 'src/control-replay.ts', 'development'],
   ['answer-ui/effect', 'shared', 'src/effect.ts'],
   ['answer-ui/effects', 'shared', 'src/effects.ts'],
   ['answer-ui/messages', 'shared', 'src/messages.ts'],
@@ -81,7 +82,7 @@ const workspace = path.resolve(
   '../../../..'
 );
 export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
-  ([id, framework, source]) => {
+  ([id, framework, source, status]) => {
     const project = id.split('/')[0];
     const manifest = JSON.parse(
       fs.readFileSync(
@@ -125,7 +126,7 @@ export const SDK_ENTRYPOINTS: SdkEntrypoint[] = definitions.map(
       importPath: `@threadplane/${id}`,
       packageName: manifest.name,
       version: manifest.version,
-      status: manifest.private ? 'development' : 'published',
+      status: status ?? (manifest.private ? 'development' : 'published'),
       docLibrary,
       ...(['content', 'content/testing', 'core/testing'].includes(id)
         ? { allowEmpty: true }
