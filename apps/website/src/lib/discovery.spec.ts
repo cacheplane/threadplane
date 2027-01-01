@@ -11,6 +11,16 @@ import { getAllPosts } from './blog';
 import { REACT_INSTALL_GUIDE } from './installation';
 
 describe('Cross-framework discovery', () => {
+  it('pairs the Answer UI compiler with both middleware previews in the text guides', async () => {
+    for (const get of [summary, reference]) {
+      const text = await (await get()).text();
+      expect(text).toContain('@threadplane/answer-ui@0.5.0-rc.10');
+      expect(text).toContain('@threadplane/middleware@0.2.0-rc.1');
+      expect(text).toContain('threadplane-middleware==0.4.0rc2');
+      expect(text).toContain('/docs/shared/middleware/guides/answer-ui');
+    }
+  });
+
   it('identifies the product and both setup paths before framework-specific instructions', async () => {
     const guides = ['AGENTS.md', 'CLAUDE.md'].map((name) =>
       readFileSync(join(resolveWebsiteDir(), 'public', name), 'utf8')

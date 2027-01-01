@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { INTERRUPT_GUIDANCE } from '../../lib/interrupt-guidance';
-import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE } from '../../lib/installation';
+import { REACT_INSTALL_GUIDE, ANGULAR_INSTALL_GUIDE, ANSWER_UI_PREVIEW_GUIDE } from '../../lib/installation';
 import { readApiIndex, readApiSymbol, apiSymbolMarkdown } from '../../lib/api-reference';
 
 function loadApiDocs(): string {
@@ -46,6 +46,7 @@ export async function GET() {
     'React hooks and examples at https://threadplane.ai/docs/react/langgraph/concepts/react-hooks and https://threadplane.ai/docs/react/chat/getting-started/coding-agents',
     '',
     '## Angular installation\n\n' + ANGULAR_INSTALL_GUIDE,
+    ANSWER_UI_PREVIEW_GUIDE,
     '## API Reference (API Extractor)\n\n' + loadApiDocs(),
     '## Prompt Recipes\n\n' + loadAllPrompts(),
     INTERRUPT_GUIDANCE,

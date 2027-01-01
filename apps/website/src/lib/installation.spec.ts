@@ -32,7 +32,7 @@ const answerUiGuide = join('render', 'guides', 'answer-ui.mdx');
 const answerUiQuickstart = join('answer-ui', quickstart);
 
 it('pins Answer UI and A2UI to the verified release candidate', () => {
-  expect(UI_CANDIDATE_VERSION).toBe('0.5.0-rc.8');
+  expect(UI_CANDIDATE_VERSION).toBe('0.5.0-rc.10');
 });
 
 it('pairs the middleware previews with the published Answer UI compiler and fixture', () => {
@@ -40,10 +40,14 @@ it('pairs the middleware previews with the published Answer UI compiler and fixt
     join(resolveWebsiteDir(), 'content/docs/shared/middleware/guides/answer-ui.mdx'),
     'utf8',
   );
-  expect(guide).toContain('npm install --save-exact @threadplane/middleware@0.2.0-rc.0');
-  expect(guide).toContain('python -m pip install "threadplane-middleware==0.4.0rc1"');
+  expect(guide).toContain('npm install --save-exact @threadplane/middleware@0.2.0-rc.1');
+  expect(guide).toContain('python -m pip install "threadplane-middleware==0.4.0rc2"');
+  expect(guide).toContain('threadplane-middleware[sqlite]==0.4.0rc2');
+  expect(guide).toContain(`npm install --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
   expect(guide).toContain(`npm install --save-dev --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
   expect(guide).toContain(`/blob/v${UI_CANDIDATE_VERSION}/examples/answer-ui-starters/turns.json`);
+  expect(guide).toContain(`/tree/v${UI_CANDIDATE_VERSION}/examples/answer-ui-integration#verify-the-planner-and-writer-in-separate-workers`);
+  expect(guide).not.toMatch(/unpublished|from source only/);
 });
 
 it.each(['angular', 'react'] as const)('matches the %s UI guides to the candidate install commands', framework => {
@@ -56,6 +60,7 @@ it.each(['angular', 'react'] as const)('matches the %s UI guides to the candidat
   expect(chat).toContain(answerChatInstall(framework));
   expect(chat).toContainEqual(expect.stringContaining(`npx --yes ${compiler} instructions --message`));
   const answerUi = lines(answerUiGuide);
+  expect(answerUi.join('\n')).not.toContain('from source only');
   expect(lines(answerUiQuickstart)).toContain(UI_CANDIDATE_COMMANDS[framework]['answer-ui']);
   for (const [page, command] of [
     ['guides/message-format.mdx', 'check-message'],

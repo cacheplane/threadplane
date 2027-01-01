@@ -23,16 +23,16 @@ Rendering needs no control sharing. A reader can change four boxes to seven and 
 Use the middleware for your existing LangGraph agent. For TypeScript, the peer dependencies are `@langchain/core` and `@langchain/langgraph` 1.x.
 
 ```sh
-npm install --save-exact @threadplane/middleware@0.2.0-rc.0
+npm install --save-exact @threadplane/middleware@0.2.0-rc.1
 ```
 
 For Python 3.11 or later, install the wheel in the agent’s environment.
 
 ```sh
-python -m pip install "threadplane-middleware==0.4.0rc1"
+python -m pip install "threadplane-middleware==0.4.0rc2"
 ```
 
-Pair either with [Angular Chat](/docs/angular/render/guides/answer-ui#install-the-matching-packages) or [React Chat](/docs/react/render/guides/answer-ui#install-the-matching-packages) `0.5.0-rc.8`. Both native LangGraph and AG-UI can stream `answer-ui-v1` blocks without a control receiver.
+Pair either with [Angular Chat](/docs/angular/render/guides/answer-ui#install-the-matching-packages) or [React Chat](/docs/react/render/guides/answer-ui#install-the-matching-packages) `0.5.0-rc.10`. Both native LangGraph and AG-UI can stream `answer-ui-v1` blocks without a control receiver.
 
 ## Use the existing tool loop
 
@@ -107,11 +107,13 @@ Inspect `prepared.diagnostics` in your server test. The answer node exposes the 
 
 ## Replay a recorded answer
 
-Test the rendered result without calling a model. Install the local compiler in your test project and save the [packing assistant fixture](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/examples/answer-ui-starters/turns.json) as `turns.json` in that directory.
+Test the rendered result without calling a model. Install the local compiler in your test project and save the [packing assistant fixture](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/examples/answer-ui-starters/turns.json) as `turns.json` in that directory.
 
 ```sh
-npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.8
+npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.10
 ```
+
+The examples use the macOS and Linux executable path. On Windows, pass the path to a directly executable CLI as `cli`.
 
 The first two recorded answers show what happens when edits stay local. Seven boxes hold 42 mugs. The next reply starts at the original four boxes and adds two spares, for a total of 26.
 
@@ -146,7 +148,7 @@ turns = json.loads(Path("turns.json").read_text(encoding="utf-8"))[:2]
 
 The two-turn test returns `{ turns: 2, edits: 1 }` in TypeScript and the equivalent dictionary in Python. To test a plain reply, increase the slice to three. Before `.run()`, add `.followUp(turns[2].question).toSay('44')` or `.follow_up(turns[2]["question"]).to_say("44")`.
 
-The [six-turn starters](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-starters) exercise both graph languages over native LangGraph and AG-UI with scripted replies. Replay checks the recorded text and local interaction. Neither check verifies a deployed receiver.
+The [six-turn starters](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.10/examples/answer-ui-starters) exercise both graph languages over native LangGraph and AG-UI with scripted replies. Replay checks the recorded text and local interaction. Neither check verifies a deployed receiver.
 
 ## Keep control values local until verified
 
@@ -157,23 +159,25 @@ Moving a slider runs locally. Leave `answerUiControls` unset on ordinary endpoin
 3. Use synthetic values to check requests, callback traces, pending writes, saved state, history, errors and browser streams. Test cancellation, failed sends and stale branches. Leave unsupported routes disabled.
 4. Declare `answerUiControls: { version: 1, verified: true }` only for the deployment you verified. This declaration is an application assertion. The SDK does no handshake. Keep stripping envelopes from cached clients if you turn off sharing.
 
-Use the [TypeScript receiver](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/libs/middleware/README.md#optional-control-handoff) from `@threadplane/middleware/answer-ui/receiver` (Node 22.13+) or the [Python receiver](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/packages/threadplane-middleware/RECEIVER.md) from `threadplane.middleware.answer_ui.receiver`. Installing a receiver leaves synchronization off.
+Use the [TypeScript receiver](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/libs/middleware/README.md#optional-control-handoff) from `@threadplane/middleware/answer-ui/receiver` (Node 22.13+) or the [Python receiver](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/packages/threadplane-middleware/RECEIVER.md) from `threadplane.middleware.answer_ui.receiver`. Installing a receiver leaves synchronization off.
 
-For separate workers, call `queueControls` or `queue_controls` at ingress and `dequeueControls` or `dequeue_controls` in the worker. Each process must independently verify the authorized history. The encrypted SQLite store supports trusted processes on one host. In Python, install `threadplane-middleware[sqlite]==0.4.0rc1` for that store.
+For separate workers, call `queueControls` or `queue_controls` at ingress and `dequeueControls` or `dequeue_controls` in the worker. Each process must independently verify the authorized history. The encrypted SQLite store supports trusted processes on one host. In Python, install `threadplane-middleware[sqlite]==0.4.0rc2` for that store.
 
-Use the [offline worker tests](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.8/examples/answer-ui-integration) as a starting point for checking your deployment. A provider can retain inputs and a model can repeat a value in its response.
+Use the [offline worker tests](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.10/examples/answer-ui-integration) as a starting point for checking your deployment. A provider can retain inputs and a model can repeat a value in its response.
 
 For rendering, opt-out and migration from a manual settings store, see [Angular Chat](/docs/angular/render/guides/answer-ui) or [React Chat](/docs/react/render/guides/answer-ui).
 
 ## Answer a follow-up about an edit
 
-<Callout type="warning" title="Experimental, available from source only">
-The control agents, replay helpers and extended checks below are unpublished. Build the middleware and `@threadplane/answer-ui` from the same checkout. The [published previews](#install-the-preview) do not include these APIs.
-</Callout>
-
 Suppose the reader sets **Coffees** to 5 at $4 each, then asks “How much for a week at this setting?” With consent, the server can replay the edit and give your existing planner and writer the count and the $20 daily total. The writer can answer “$140” in Markdown. No extra model call is needed.
 
 First [verify your receiver](#keep-control-values-local-until-verified). Ask before sharing edits with the model provider. On the client, use `syncControls: ({ mode }) => mode === 'answer-ui' && consent()`. Check consent again on the server. Replay checks the original Markdown and recomputes supported measurements in an isolated guest. It cannot establish consent or authorize the thread.
+
+Install the [middleware preview](#install-the-preview) for your agent and add the matching replay package to the server’s runtime dependencies. TypeScript imports its Node entry point. Python uses its local CLI.
+
+```sh
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
+```
 
 These examples use an in-process agent. Your server builds `prefix` from the authorized history at the parent checkpoint. The receiver strips the envelope from `packet` before your message loader combines that history with the new user message. Preserve the message IDs and await the entire turn inside the receiver scope.
 
@@ -188,7 +192,7 @@ Take the transport from the server route. For AG-UI, change the receiver transpo
 
 ### TypeScript
 
-Create the replay function once on the server.
+Create the replay function once on the server. This example uses Zod 4 for the planner schema.
 
 ```ts
 import { createControlReplay } from '@threadplane/answer-ui/control-replay';
@@ -219,7 +223,9 @@ const reply = await receiveControls(
 
 ### Python
 
-Put the matching `answer-ui` CLI on the server’s `PATH` or pass its trusted executable path as `cli=`. The adapter runs the synchronous replay in a worker thread. The helper sends JSON on stdin and returns readings or `None`. The default timeout is five seconds. You can also supply your own synchronous `replay(previous, claim)`.
+Put the matching `answer-ui` CLI on the server’s `PATH` or pass its trusted executable path as `cli=`. The adapter runs the synchronous replay in a worker thread. The helper sends JSON on stdin and returns readings or `None`. You can also supply your own synchronous `replay(previous, claim)`.
+
+The default timeout is five seconds. On macOS and Linux, a timeout stops the CLI’s process group. On Windows it stops only the process it starts, so configure a direct executable.
 
 ```python
 from pydantic import BaseModel
@@ -255,18 +261,18 @@ Replay supports **one completed block in the immediately preceding assistant rep
 
 If replay is omitted, fails or cannot verify the edits, planning and writing continue without readings. If the scope expires or the answer changes during planning, the writer receives ordinary history, default instructions and no business plan (`undefined` or `None`). Even a validated plan could repeat a private value.
 
-### Check a follow-up from source
+### Check a recorded follow-up
 
 In the control agent’s writer callback, inspect `diagnostics.presentation` (Python `diagnostics["presentation"]`). `controlContext` reports `verified` when the request includes verified readings, `absent` when no handle was supplied, or `fallback` when a supplied handle could not be used. `suggestedAction` describes the guidance the writer received. A suggestion to reuse a control still needs a test against the rendered answer.
 
-Try the [recorded fixture](#replay-a-recorded-answer) from a source build with the matching CLI on your path. Take just the first and fourth turns. The fourth question explicitly asks for seven boxes without spares. Its calculator should open at seven, keep the original range and display 42. This checks what the reader sees without sending an edit to a provider.
+Use the [recorded fixture and local CLI](#replay-a-recorded-answer) from your test project. Take just the first and fourth turns. The fourth question explicitly asks for seven boxes without spares. Its calculator should open at seven, keep the original range and display 42. This checks what the reader sees without sending an edit to a provider.
 
 ```ts
 import { readFileSync } from 'node:fs';
 import { expectAnswerUi } from '@threadplane/middleware/answer-ui/testing';
 
 const rows = JSON.parse(readFileSync('turns.json', 'utf8'));
-expectAnswerUi([rows[0], rows[3]])
+expectAnswerUi([rows[0], rows[3]], { cli: './node_modules/.bin/answer-ui' })
   .ask(rows[0].question)
   .withControl('Boxes').changeTo(7)
   .followUp(rows[3].question)
@@ -284,7 +290,7 @@ from threadplane.middleware.answer_ui.testing import expect_answer_ui
 
 rows = json.loads(Path("turns.json").read_text(encoding="utf-8"))
 (
-    expect_answer_ui([rows[0], rows[3]])
+    expect_answer_ui([rows[0], rows[3]], cli="./node_modules/.bin/answer-ui")
     .ask(rows[0]["question"])
     .with_control("Boxes").change_to(7)
     .follow_up(rows[3]["question"])
@@ -298,4 +304,8 @@ rows = json.loads(Path("turns.json").read_text(encoding="utf-8"))
 
 Replace both references to `rows[3]` with `rows[1]` to see the preservation assertion fail. The second calculator resets to four.
 
-To check a separate worker, use the [local ingress and worker examples](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-integration#verify-the-planner-and-writer-in-separate-workers). They run both transports with synthetic controls, including cancelled and expired turns. Repeat those checks on your deployment before enabling sharing.
+Range checks need directly bound controls with fixed bounds or literal options. The [TypeScript](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/libs/middleware/README.md#replay-recorded-answers-locally) and [Python](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/packages/threadplane-middleware/README.md#replay-recorded-answers-locally) examples also check new defaults and elapsed time.
+
+On a Node server, [`await createControlContinuityCheck()`](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/libs/answer-ui/README.md#checking-a-follow-up) returns a function that checks the generated reply against verified readings. It can try an edit and verify its effect on a named output. Your application decides how to handle the result.
+
+To check a separate worker, use the [local ingress and worker examples](https://github.com/cacheplane/threadplane/tree/v0.5.0-rc.10/examples/answer-ui-integration#verify-the-planner-and-writer-in-separate-workers). They run both transports with synthetic controls, including cancelled and expired turns. Repeat those checks on your deployment before enabling sharing.

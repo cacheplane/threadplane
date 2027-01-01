@@ -39,7 +39,13 @@ function installExact(version: string, ...packages: string[]) {
 }
 
 // These examples use APIs that are not in the stable SDK.
-export const UI_CANDIDATE_VERSION = '0.5.0-rc.8';
+export const UI_CANDIDATE_VERSION = '0.5.0-rc.10';
+export const ANSWER_UI_PREVIEW_GUIDE = `## Answer UI preview
+
+For interactive answers in Angular or React, pin the Threadplane SDK packages together at ${UI_CANDIDATE_VERSION}. Use \`@threadplane/answer-ui@${UI_CANDIDATE_VERSION}\` for the local compiler and replay CLI.
+
+To integrate an existing agent, use \`@threadplane/middleware@0.2.0-rc.1\` for TypeScript or \`threadplane-middleware==0.4.0rc2\` for Python. Keep control edits local until the user opts in and you verify the receiver and worker. See https://threadplane.ai/docs/shared/middleware/guides/answer-ui.`;
+
 export const UI_CANDIDATE_COMMANDS = {
   angular: {
     'answer-ui': installExact(UI_CANDIDATE_VERSION, 'angular', 'core', 'content'),

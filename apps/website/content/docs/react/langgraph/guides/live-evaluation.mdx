@@ -98,7 +98,7 @@ npm install --save-exact @threadplane/langgraph@0.4.0 @threadplane/a2ui@0.4.0
 npm install --save-dev vitest
 ~~~
 
-If your app already uses the [0.5.0-rc.8 packages](/docs/react/a2ui/getting-started/quickstart), pin these two to `0.5.0-rc.8` as well.
+If your app already uses the [0.5.0-rc.10 packages](/docs/react/a2ui/getting-started/quickstart), pin these two to `0.5.0-rc.10` as well.
 The tests on this page run on both versions.
 
 ## How do I set up the suite?
@@ -287,8 +287,8 @@ The [Angular version of this guide](/docs/angular/langgraph/guides/live-evaluati
 
 ### How can I check what the renderer draws?
 
-<Callout type="info" title="Available in 0.5.0-rc.8">
-`@threadplane/a2ui@0.5.0-rc.8` exports `inspectA2uiMessage`. On stable `0.4.0`, keep the test above and skip this step.
+<Callout type="info" title="Available in 0.5.0-rc.10">
+`@threadplane/a2ui@0.5.0-rc.10` exports `inspectA2uiMessage`. On stable `0.4.0`, keep the test above and skip this step.
 </Callout>
 
 Our test knows that every line parses, and that there's a `root`.
@@ -617,7 +617,7 @@ Start with the kind of failure, because each one points somewhere else:
 | The outcome isn't `success` | The agent didn't answer: it isn't running, or its own model call failed. | Read the agent's terminal first. |
 | `lines.length` is 0 | The model answered in prose, or the tool failed. | Print the messages, and look at the prompt that tells the agent when to build UI. |
 | The parser throws | The model wrote a line that isn't A2UI 1.0. | Print the line. Fix the schema or the examples in the agent's prompt. |
-| `inspectA2uiMessage` returns a finding (0.5.0-rc.8) | The model wrote something that `Chat` won't draw, or won't draw whole. | Read its `fix`, which says what's wrong. Fix the schema or the examples in the agent's prompt. |
+| `inspectA2uiMessage` returns a finding (0.5.0-rc.10) | The model wrote something that `Chat` won't draw, or won't draw whole. | Read its `fix`, which says what's wrong. Fix the schema or the examples in the agent's prompt. |
 | The count is off | The model added or left out a field. | Run it again. If it happens twice, it's a finding, and not noise. |
 | `extras` fails | The judge thinks there's a field nobody asked for. | Print `answers.extras.evidence`, which holds the passages it relied on. |
 | The judge answered `404` | raven-1 isn't turned on, or the model name is wrong. | See the [errors](/docs/shared/langgraph/guides/trajectory-judge#what-goes-wrong-and-what-does-it-look-like) on the judge page. |

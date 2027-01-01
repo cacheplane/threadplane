@@ -75,7 +75,7 @@ Start at 30 copies. Check **Ready tomorrow** for $78, then move to 35 for $88. T
 Start in a Vite app with TypeScript. Use `^19.2.4` for React and React DOM. Answer UI is experimental. Pin the Threadplane client packages together.
 
 ```sh
-npm install --save-exact @threadplane/react@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8
+npm install --save-exact @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
 ```
 
 `<Chat>` includes Answer UI and enables it by default in this version. Stable `0.4.0` displays the block as code. [Check your installation](/docs/react/answer-ui/getting-started/installation) if you already have chat.
@@ -149,12 +149,12 @@ The only change was the assistant message. The same React component renders both
 
 ## Connect a model
 
-Replace the fake `createSession` with your session factory. Keep `AgentProvider` and `<Chat>`. For LangGraph, use the [React factory example](/docs/react/chat/getting-started/quickstart#connect-the-chat) with your server URL and assistant ID. Install `@threadplane/langgraph@0.5.0-rc.8` to match the chat packages here.
+Replace the fake `createSession` with your session factory. Keep `AgentProvider` and `<Chat>`. For LangGraph, use the [React factory example](/docs/react/chat/getting-started/quickstart#connect-the-chat) with your server URL and assistant ID. Install `@threadplane/langgraph@0.5.0-rc.10` to match the chat packages here.
 
 Install the compiler in your Node server project. It supplies instructions for your existing model call.
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.8
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
 ```
 
 ```ts {4-7} title="prompt.ts"
@@ -189,7 +189,7 @@ If you use [Threadplane middleware](/docs/shared/middleware/guides/answer-ui#use
 Check the complete message from your chat app’s root directory.
 
 ```sh
-npx --yes @threadplane/answer-ui@0.5.0-rc.8 check-message public/answer.md
+npx --yes @threadplane/answer-ui@0.5.0-rc.10 check-message public/answer.md
 ```
 
 Expect one interactive region. Check the totals separately. A valid program can still apply the fee twice.
