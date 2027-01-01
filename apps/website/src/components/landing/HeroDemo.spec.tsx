@@ -254,6 +254,27 @@ describe('HeroDemo', () => {
     expect(post).toHaveBeenCalledWith({ type: 'tplane-hero', visible: true, theme: 'dark' }, 'https://demo.threadplane.ai');
   });
 
+  it('pauses the mounted demo during installation, including late ready messages', async () => {
+    installEnv();
+    const { HeroDemo, HERO_DEMO_ORIGIN } = await import('./HeroDemo');
+    const { container, rerender } = render(<HeroDemo />);
+    act(() => ioCallback?.([{ isIntersecting: true }]));
+    const frame = container.querySelector('iframe') as HTMLIFrameElement;
+    const post = stubContentWindow(frame);
+    fireEvent.load(frame);
+
+    rerender(<HeroDemo paused />);
+    const paused = { type: 'tplane-hero', visible: false, theme: 'dark' };
+    expect(post).toHaveBeenLastCalledWith(paused, HERO_DEMO_ORIGIN);
+    post.mockClear();
+    act(() => frameReady());
+    expect(post).toHaveBeenLastCalledWith(paused, HERO_DEMO_ORIGIN);
+
+    rerender(<HeroDemo />);
+    expect(container.querySelector('iframe')).toBe(frame);
+    expect(post).toHaveBeenLastCalledWith({ ...paused, visible: true }, HERO_DEMO_ORIGIN);
+  });
+
   it('ignores ready from a foreign origin and falls back after the timeout', async () => {
     installEnv();
     const { HeroDemo } = await import('./HeroDemo');

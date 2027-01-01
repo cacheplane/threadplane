@@ -86,6 +86,48 @@ test.describe('homepage hero', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('the demo cannot take keyboard focus from the mobile install dialog', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.route(heroUrl, (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<input aria-label="Message"><dialog><button>Cancel</button></dialog>',
+      })
+    );
+    await page.goto('/');
+    const demo = page.locator('[data-hero-demo]');
+    const frame = demo.locator('iframe').contentFrame();
+    const composer = frame.locator('input');
+    await composer.evaluate(
+      (_, origin) => window.parent.postMessage({ type: 'tplane-hero', state: 'ready' }, origin),
+      new URL(page.url()).origin
+    );
+    await expect(demo).toHaveAttribute('data-state', 'ready');
+    const trigger = page.getByRole('button', { name: 'Install Threadplane' });
+    await trigger.click();
+    const dialog = page.getByRole('dialog', { name: 'Install Threadplane' });
+    const option = dialog.getByRole('radio', { name: 'LangGraph' });
+    await option.click();
+    await expect(demo.locator('img')).toBeVisible();
+
+    const focusComposer = () =>
+      composer.evaluate((input: HTMLInputElement) => input.focus());
+    await focusComposer();
+    await expect(option).toBeFocused();
+    const approval = frame.locator('dialog');
+    await approval.evaluate((el: HTMLDialogElement) => el.showModal());
+    await expect(option).toBeFocused();
+    await approval.evaluate((el: HTMLDialogElement) => el.close());
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(demo.locator('img')).toHaveCSS('transition-duration', '0s');
+    await expect(demo.locator('iframe')).toBeVisible();
+    await focusComposer();
+    await expect(composer).toBeFocused();
+  });
+
   test('poster renders before the frame and the frame mounts on desktop', async ({
     page,
   }) => {
