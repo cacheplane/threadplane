@@ -32,6 +32,7 @@ def _catalog():
         digest = payload.pop("digest")
         if (payload["version"] == 1 and payload["fence"] == "answer-ui-v1"
                 and payload["compiler"] == "threadplane-jsx-1"
+                and isinstance(payload["controls"]["limits"], str) and payload["controls"]["limits"].strip()
                 and hashlib.sha256(_json(payload).encode()).hexdigest() == digest):
             return {**payload, "digest": digest}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):

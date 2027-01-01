@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -89,6 +90,18 @@ def test_resource_missing_or_incompatible_fails_only_at_setup(monkeypatch, tmp_p
         create_answer_ui()
     (tmp_path / "catalog.json").write_text('{"version": 99, "digest": "invalid"}')
     with pytest.raises(ValueError, match="version 1"):
+        create_answer_ui()
+
+
+def test_catalog_without_the_output_constraints_fails_before_the_first_turn(monkeypatch, tmp_path):
+    from threadplane.middleware.answer_ui import prepare
+
+    payload = prepare._catalog()
+    del payload["digest"], payload["controls"]["limits"]
+    payload["digest"] = hashlib.sha256(prepare._json(payload).encode()).hexdigest()
+    (tmp_path / "catalog.json").write_text(json.dumps(payload))
+    monkeypatch.setattr(prepare, "files", lambda _: tmp_path)
+    with pytest.raises(ValueError, match="incompatible"):
         create_answer_ui()
 
 
