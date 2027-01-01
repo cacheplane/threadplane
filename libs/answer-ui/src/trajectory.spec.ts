@@ -76,6 +76,18 @@ test.each([
   expect(result.compiler).toBe('pass');
 });
 
+test('reports a catalog revision separately from a changed writer prompt', async () => {
+  const expected = manifest('trace-sum');
+  const rows = await replay(expected);
+  const diagnostics = rows[0].diagnostics;
+  if (!diagnostics) throw new Error('Expected preparation diagnostics');
+  rows[0].diagnostics = { ...diagnostics, digest: 'older' };
+  rows[1].prompt = 'Different writer instructions';
+  const [catalog, prompt] = score(expected, rows);
+  expect(catalog.failures).toEqual(['catalog']);
+  expect(prompt.failures).toEqual(['prompt']);
+});
+
 test('checks extra prose, the raw selection, prepared prompt and exact request count separately', async () => {
   const expected = manifest('trace-sum');
   const script = structuredClone(scripts);
