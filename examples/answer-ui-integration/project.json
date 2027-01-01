@@ -3,6 +3,16 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "projectType": "application",
   "targets": {
+    "control-workers": {
+      "executor": "nx:run-commands",
+      "dependsOn": [
+        { "target": "build", "projects": ["answer-ui", "middleware"] }
+      ],
+      "cache": false,
+      "options": {
+        "command": "node --import tsx examples/answer-ui-integration/control-workers.ts"
+      }
+    },
     "rollback": {
       "executor": "nx:run-commands",
       "dependsOn": [

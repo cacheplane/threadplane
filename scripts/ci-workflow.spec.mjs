@@ -226,6 +226,7 @@ it('runs every package proof in exactly one Library lane, after the builds it ne
     ['-t type-tests --projects=langgraph,ag-ui,middleware --parallel=1', foundations],
     ['native-conversation-react:provider-test', foundations, python], ['native-conversation-react:summary-provider-test', foundations, python],
     ['verify-native-mastra.ts', foundations], ['verify-tool-claims.ts', 'prepare-postgres-image.sh'],
+    ['examples-answer-ui-integration:control-workers', foundations, libraries, python],
     ['nx test langgraph --coverage', foundations], ['-t test --projects=ag-ui,a2ui,telemetry,middleware --coverage', foundations],
     ['verify-release-versions.mjs --packed', foundations, libraries], ['angular:test-devtools-bundle', foundations],
     ['chat-a2ui-native-probe.spec.mjs', foundations, libraries, python], ['review-native-ag-ui.mjs --verify', foundations, 'chromium'],
