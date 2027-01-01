@@ -17,13 +17,19 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 
 ## Install
 
-Install the same version of the Angular and AG-UI packages. In an existing app, keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
+Use matching versions of the AG-UI client adapter and Threadplane core. The commands below track this package build. For versions available on npm stable, see the [standalone setup](https://threadplane.ai/integrations/strands-agents#connect).
+
+```bash
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.9 @threadplane/core@0.5.0-rc.9
+```
+
+For Angular, install the matching binding. Keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
 
 ```bash
 npm install --save-exact @threadplane/angular@0.5.0-rc.9 @threadplane/ag-ui@0.5.0-rc.9
 ```
 
-For a standalone session, omit `@threadplane/angular`. See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
+See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
 
 **Peer dependencies:**
 
@@ -37,13 +43,14 @@ RxJS is the stream type of the AG-UI client itself. This package uses it only fo
 
 ## Strands Agents
 
-[Connect an existing Python agent](https://threadplane.ai/integrations/strands-agents#connect) or run the [local TypeScript, Angular and React example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) without model credentials. The example uses Strands 1.70.0, ag-ui-strands 1.2.0 and matching versions of the Threadplane packages.
+[Connect an existing Python agent](https://threadplane.ai/integrations/strands-agents#connect) or run the [local TypeScript, Angular and React example](https://github.com/cacheplane/threadplane/tree/main/examples/strands) without model credentials. The example uses Strands 1.72.0, ag-ui-strands 1.2.1 and matching versions of the Threadplane packages.
 
-```bash
-npm install --save-exact @threadplane/ag-ui@0.5.0-rc.9 @threadplane/core@0.5.0-rc.9
-```
+The Python bridge exposes the agent over AG-UI. Use the same `createSession` client in each framework. The [approval walkthrough](https://threadplane.ai/integrations/strands-agents#approval) shows how the starter handles a paused tool.
 
-For a paused tool, capture the original pause ID from `interruptSession(session.getSnapshot())`. Answer each interrupt once on the same thread. Verify the matching tool result after a successful resumed run. If the response breaks, check the server receipt before repeating the action.
+1. **Review.** The [Strands tool](https://github.com/cacheplane/threadplane/blob/main/examples/strands/server.py) calls `tool_context.interrupt`. Read `interruptSession(session.getSnapshot())` and validate the pending interrupt against its tool call. The starter matches the slot and decision ID in `metadata.reason`.
+2. **Resume.** Recheck the proposal on click. Save the decision ID before sending. Pass the original opaque pause ID to `session.resume` and resolve the interrupt by its own ID. The [client](https://github.com/cacheplane/threadplane/blob/main/examples/strands/src/approval.ts) sends the tool’s decision payload in a new run on the same thread.
+3. **Restore.** Persist the thread ID and [session record](https://github.com/cacheplane/threadplane/blob/main/examples/strands/src/session.ts) in the app and the Strands checkpoint on the server. Wait for `session.ready` before rendering a recovered proposal.
+4. **Verify.** Check the successful resumed run and matching tool result. If a decision was sent and the response was lost, read the application’s receipt by thread and decision ID. A missing receipt leaves the outcome unknown. Never automatically resend the decision.
 
 ## Quick start
 

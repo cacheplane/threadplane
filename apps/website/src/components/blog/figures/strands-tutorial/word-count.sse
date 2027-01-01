@@ -4,25 +4,25 @@ data: {"type":"STATE_SNAPSHOT","snapshot":{}}
 
 data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."}]}
 
-data: {"type":"TOOL_CALL_START","toolCallId":"e7871544-af21-45d9-9863-c9cff1a8317d","toolCallName":"word_count","parentMessageId":"72f2ebff-81d3-45ac-8916-f285d89fa746"}
+data: {"type":"TOOL_CALL_START","toolCallId":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24","toolCallName":"word_count","parentMessageId":"19b41aa4-d474-49d5-82b5-f31b7d45c38a"}
 
-data: {"type":"TOOL_CALL_ARGS","toolCallId":"e7871544-af21-45d9-9863-c9cff1a8317d","delta":"{\"text\": \"Angular agents need a clear protocol boundary.\"}"}
+data: {"type":"TOOL_CALL_ARGS","toolCallId":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24","delta":"{\"text\": \"Angular agents need a clear protocol boundary.\"}"}
 
-data: {"type":"TOOL_CALL_END","toolCallId":"e7871544-af21-45d9-9863-c9cff1a8317d"}
+data: {"type":"TOOL_CALL_END","toolCallId":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24"}
 
-data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."},{"id":"72f2ebff-81d3-45ac-8916-f285d89fa746","role":"assistant","content":"","toolCalls":[{"id":"e7871544-af21-45d9-9863-c9cff1a8317d","type":"function","function":{"name":"word_count","arguments":"{\"text\":\"Angular agents need a clear protocol boundary.\"}"}}]}]}
+data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."},{"id":"19b41aa4-d474-49d5-82b5-f31b7d45c38a","role":"assistant","content":"","toolCalls":[{"id":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24","type":"function","function":{"name":"word_count","arguments":"{\"text\":\"Angular agents need a clear protocol boundary.\"}"}}]}]}
 
-data: {"type":"TOOL_CALL_RESULT","messageId":"f8c6aa8c-f91a-41d0-b484-ffea7ba76a8f","toolCallId":"e7871544-af21-45d9-9863-c9cff1a8317d","content":"7"}
+data: {"type":"TOOL_CALL_RESULT","messageId":"ceca78b1-1db9-43bc-aef0-4d0678d0b4d5","toolCallId":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24","content":"7"}
 
-data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."},{"id":"72f2ebff-81d3-45ac-8916-f285d89fa746","role":"assistant","content":"","toolCalls":[{"id":"e7871544-af21-45d9-9863-c9cff1a8317d","type":"function","function":{"name":"word_count","arguments":"{\"text\":\"Angular agents need a clear protocol boundary.\"}"}}]},{"id":"f8c6aa8c-f91a-41d0-b484-ffea7ba76a8f","role":"tool","content":"7","toolCallId":"e7871544-af21-45d9-9863-c9cff1a8317d"}]}
+data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."},{"id":"19b41aa4-d474-49d5-82b5-f31b7d45c38a","role":"assistant","content":"","toolCalls":[{"id":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24","type":"function","function":{"name":"word_count","arguments":"{\"text\":\"Angular agents need a clear protocol boundary.\"}"}}]},{"id":"ceca78b1-1db9-43bc-aef0-4d0678d0b4d5","role":"tool","content":"7","toolCallId":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24"}]}
 
-data: {"type":"TEXT_MESSAGE_START","messageId":"c1019a52-6680-472e-9445-6aaa8d0d0f26","role":"assistant"}
+data: {"type":"TEXT_MESSAGE_START","messageId":"c3d857ac-683c-4a63-8c52-52b4840aad67","role":"assistant"}
 
-data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"c1019a52-6680-472e-9445-6aaa8d0d0f26","delta":"That sentence has 7 words."}
+data: {"type":"TEXT_MESSAGE_CONTENT","messageId":"c3d857ac-683c-4a63-8c52-52b4840aad67","delta":"That sentence has 7 words."}
 
-data: {"type":"TEXT_MESSAGE_END","messageId":"c1019a52-6680-472e-9445-6aaa8d0d0f26"}
+data: {"type":"TEXT_MESSAGE_END","messageId":"c3d857ac-683c-4a63-8c52-52b4840aad67"}
 
-data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."},{"id":"72f2ebff-81d3-45ac-8916-f285d89fa746","role":"assistant","content":"","toolCalls":[{"id":"e7871544-af21-45d9-9863-c9cff1a8317d","type":"function","function":{"name":"word_count","arguments":"{\"text\":\"Angular agents need a clear protocol boundary.\"}"}}]},{"id":"f8c6aa8c-f91a-41d0-b484-ffea7ba76a8f","role":"tool","content":"7","toolCallId":"e7871544-af21-45d9-9863-c9cff1a8317d"},{"id":"c1019a52-6680-472e-9445-6aaa8d0d0f26","role":"assistant","content":"That sentence has 7 words."}]}
+data: {"type":"MESSAGES_SNAPSHOT","messages":[{"id":"message-1","role":"user","content":"Count the words in: Angular agents need a clear protocol boundary."},{"id":"19b41aa4-d474-49d5-82b5-f31b7d45c38a","role":"assistant","content":"","toolCalls":[{"id":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24","type":"function","function":{"name":"word_count","arguments":"{\"text\":\"Angular agents need a clear protocol boundary.\"}"}}]},{"id":"ceca78b1-1db9-43bc-aef0-4d0678d0b4d5","role":"tool","content":"7","toolCallId":"3d1bebdf-1e86-44d2-84fc-9bb81f488f24"},{"id":"c3d857ac-683c-4a63-8c52-52b4840aad67","role":"assistant","content":"That sentence has 7 words."}]}
 
 data: {"type":"STATE_SNAPSHOT","snapshot":{}}
 

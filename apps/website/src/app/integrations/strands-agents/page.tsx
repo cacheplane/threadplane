@@ -3,6 +3,7 @@ import { Button } from '../../../components/ui/Button';
 import { Container } from '../../../components/ui/Container';
 import { createPageMetadata } from '../../../lib/site-metadata';
 import '../../../styles/discovery.css';
+import { ApprovalDemo } from './ApprovalDemo';
 import styles from './strands.module.css';
 
 export const metadata = createPageMetadata({
@@ -15,8 +16,9 @@ export const metadata = createPageMetadata({
 
 const starter =
   'https://github.com/cacheplane/threadplane/tree/main/examples/strands';
-const source =
-  'https://github.com/cacheplane/threadplane/blob/main/examples/strands/src/';
+const exampleFiles =
+  'https://github.com/cacheplane/threadplane/blob/main/examples/strands/';
+const source = exampleFiles + 'src/';
 const clients = [
   [
     'TypeScript',
@@ -53,27 +55,7 @@ export default function StrandsPage() {
             </Button>
           </div>
         </div>
-        <figure className="workflow-frame">
-          <div className="workflow-demo">
-            <div className="workflow-label">
-              Meeting approval · Example trace
-            </div>
-            <h2>Design review</h2>
-            <p>Tuesday at 10:00</p>
-            <div className="workflow-row">
-              Tool paused <strong>reserve</strong>
-            </div>
-            <div className="workflow-row">
-              Human decision <b>Approve</b>
-            </div>
-            <div className="workflow-row">
-              Verified receipt <b>Booked</b>
-            </div>
-          </div>
-          <figcaption className="workflow-note">
-            The local example uses a fictional calendar.
-          </figcaption>
-        </figure>
+        <ApprovalDemo />
       </div>
       <ol className="discovery-steps">
         {clients.map(([name, body, href], index) => (
@@ -152,8 +134,8 @@ npm run dev`}</code>
           </p>
           <pre tabIndex={0} aria-label="Install the bridge">
             <code>
-              uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0
-              ag-ui-protocol==1.0.0 fastapi==0.168.4 uvicorn==0.58.0
+              uv pip install strands-agents==1.72.0 ag-ui-strands==1.2.1
+              ag-ui-protocol==1.0.1 fastapi==0.170.9 uvicorn==0.58.0
             </code>
           </pre>
           <pre tabIndex={0} aria-label="FastAPI server.py">
@@ -190,11 +172,57 @@ await session.submit('What can you help me with?');
           </pre>
           <p>
             Look for a streaming POST with RUN_STARTED and RUN_FINISHED. To
-            pause for approval, your tool must call{' '}
-            <code>tool_context.interrupt</code>. The standalone clients expect
-            the example’s reserve tool and receipt format. Adapt{' '}
-            <a href={source + 'approval.ts'}>the decision checks</a> to your
-            tool.
+            pause for approval, call <code>tool_context.interrupt</code> inside
+            your Strands tool.
+          </p>
+        </div>
+      </section>
+      <section id="approval" className={styles.section}>
+        <h2>Resume a tool once</h2>
+        <div>
+          <h3>Match the proposal</h3>
+          <p>
+            The <a href={exampleFiles + 'server.py'}>reserve tool</a> puts the
+            slot and tool call ID in the interrupt reason. Read the pending
+            decision with <code>interruptSession(session.getSnapshot())</code>.
+            Match the interrupt’s <code>metadata.reason</code> to the original
+            tool call before showing the buttons. Repeat that check on click.
+          </p>
+          <h3>Send the decision</h3>
+          <p>
+            The <a href={source + 'approval.ts'}>approval client</a> saves the
+            decision ID before sending. It passes the original pause ID and
+            interrupt ID to the same session. AG-UI starts a new run on the same
+            thread. The payload here belongs to the reserve tool.
+          </p>
+          <pre tabIndex={0} aria-label="Resume the validated reservation">
+            <code>{`const outcome = await session.resume(
+  [{
+    interruptId: proposal.interruptId,
+    status: 'resolved',
+    value: { approved, decisionId: proposal.decisionId }
+  }],
+  { pause: proposal.pause }
+);`}</code>
+          </pre>
+          <h3>Recover after a reload</h3>
+          <p>
+            The <a href={source + 'session.ts'}>session store</a> keeps the
+            thread ID and session record in the tab. The server keeps a Strands
+            checkpoint. After <code>await session.ready</code>, restore the
+            pending proposal only if no decision was sent.
+          </p>
+          <p>
+            A successful resume still needs a matching tool result. If the
+            stream breaks after sending, read{' '}
+            <code>
+              GET /receipt/{'{thread}'}/{'{decision}'}
+            </code>
+            . Check the thread, decision, slot and result. A missing receipt
+            means the outcome is unknown. Never replay the decision
+            automatically. The starter stores each receipt with the booking in
+            one transaction. Your application supplies this endpoint and
+            controls access to it.
           </p>
         </div>
       </section>
@@ -214,9 +242,10 @@ await session.submit('What can you help me with?');
           </p>
           <h3>The response ended early</h3>
           <p>
-            Choose <strong>Check receipt</strong> before retrying. Confirm only
-            a matching tool result on a successful resumed run or a verified
-            server receipt. A pending snapshot cannot prove the outcome.
+            Choose <strong>Check receipt</strong> to read the stored outcome.
+            Confirm only a matching tool result on a successful resumed run or a
+            verified server receipt. A pending snapshot cannot prove the
+            outcome.
           </p>
           <h3>An A2UI form is missing</h3>
           <p>

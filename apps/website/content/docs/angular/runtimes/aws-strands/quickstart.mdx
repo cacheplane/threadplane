@@ -12,10 +12,10 @@ For a local example without an API key, [run the TypeScript, React or Angular st
 ## Expose an existing agent
 
 In a Python 3.12+ environment, install the versions from the [standalone starter requirements](https://github.com/cacheplane/threadplane/blob/main/examples/strands/requirements.txt).
-Keep the model provider dependencies your agent already uses. The [1.x bridge](https://pypi.org/project/ag-ui-strands/1.2.0/) requires Strands 1.55.0 or newer. Test saved sessions and interrupt recovery before upgrading the pair.
+Keep the model provider dependencies your agent already uses. The [1.x bridge](https://pypi.org/project/ag-ui-strands/1.2.1/) requires Strands 1.55.0 or newer. Test saved sessions and interrupt recovery before upgrading the pair.
 
 ```bash
-uv pip install strands-agents==1.70.0 ag-ui-strands==1.2.0 ag-ui-protocol==1.0.0 fastapi==0.168.4 uvicorn==0.58.0
+uv pip install strands-agents==1.72.0 ag-ui-strands==1.2.1 ag-ui-protocol==1.0.1 fastapi==0.170.9 uvicorn==0.58.0
 ```
 
 Create `server.py`. Replace the `my_agent` import with your configured Strands `Agent` instance.
