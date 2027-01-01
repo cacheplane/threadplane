@@ -1,166 +1,98 @@
 ---
 title: Overview
-description: How the AWS Strands example books meetings over AG-UI, and why its shared-state support is measured as partial.
+description: Approve or decline a fictional meeting in Angular, inspect the Strands tool receipt and see how the scheduler handles a lost reply.
 ---
 
-# AWS Strands Overview
+# Schedule a meeting with AWS Strands
 
-[Connect your own Strands agent to Angular or React](/docs/angular/runtimes/aws-strands/quickstart) or follow the scheduler walkthrough below.
+Can the team meet on Tuesday? Try the scheduler in **Run** and follow the booking from the Angular approval card to the Python tool. No real meeting is booked. You can try the [same scheduler in React](/docs/react/runtimes/aws-strands/overview).
 
-[AWS Strands](https://strandsagents.com) is an open-source Python agent SDK from AWS. Its AG-UI bridge, `ag-ui-strands`, turns a Strands `Agent` into an AG-UI event stream, which is all `@threadplane/ag-ui` needs in order to bind it to `<chat>`. The running example is a meeting scheduler that looks up open slots, pauses for human approval before it books anything, and delegates research to a specialist, and this page walks the files that make it work. The Angular component it renders is the same UI code the LangGraph-backed examples use; only the provider and the backend behind it differ.
+## Try both decisions
 
-## What the demo does
+1. In **Run**, select **Book the Q3 roadmap review**. Angular sends the request immediately.
+2. On **Booking approval required**, check the topic and slot. Choose **Approve**.
+3. Find **Booking receipt** under the schedule. On a phone, open **Schedule** first. Look for `booked` and a reservation beginning with `demo-`.
+4. Choose **New conversation** and repeat the request. This time choose **Cancel**. The receipt should say `declined` and show **None** for the reservation.
 
-The Run tab shows the prebuilt `<chat>` composition in front of a Strands agent served over AG-UI, with a side panel titled "Shared state — schedule" to the right of the transcript. Two welcome suggestions set it up: "Book the Q3 roadmap review" asks for a Tuesday meeting with the platform team, and "Book a design critique" runs the same two steps for the web team on Thursday.
+The schedule can show a pending booking before you answer. The receipt appears only after the app verifies the tool result.
 
-The agent calls `check_availability` for the requested weekday, and that day and its open slots appear in the side panel. Then it calls `book_meeting`, the run stops, and an approval panel titled "Booking approval required" appears at the end of the conversation with the topic and the chosen slot above two buttons, Approve and Cancel. Approve resumes the run and the agent confirms the booking in one sentence; Cancel resumes it with a rejection and nothing is booked. The Angular presentation uses the agent's confirmation sentence for final status. The wire also carries the canonical booking tool result. The last schedule snapshot may remain pending after a sequential booking, or become final when a later batch availability lookup publishes state; it is an observation, not a required final-state hook.
+## Review the proposal
 
-Delegation is the third thing to try. Type a research request instead, for example "Find a slot for Ada and Grace next week — research their availability first", and the agent calls `research_availability`. That call renders as a subagent card carrying the specialist's own answer, streamed token by token inside the card rather than into the parent bubble.
+Open **Code** and look at `agent.py`. The scheduler can check availability and propose a booking in the same turn. The call to `tool_context.interrupt` pauses `book_meeting` and supplies the topic and slot for review.
 
-## React
+<ExampleCode file="cockpit/runtimes/aws-strands/python/src/agent.py" region="book-meeting" title="agent.py — propose a meeting" />
 
-[Follow this example in React](/docs/react/runtimes/aws-strands/overview).
+In `aws-strands.component.ts` the interrupt template places the card at the end of the conversation.
 
-## How it is built
+<ExampleCode file="cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts" region="approval-card" title="aws-strands.component.ts — review the meeting" />
 
-Five files carry the example: a Python module holding the Strands agent and its tools, a FastAPI server that mounts it, an application config that registers the agent, and a component that renders the state panel and the approval card. Open the Code tab to read them in place. `subagent_emitter.py`, also included in the Code tab, holds the translation from the specialist's stream into the protocol's subagent events.
+`meeting-session.ts` observes the original request and remembers its pause. On a click, the app reads the session again. The Angular and React examples share this check that the meeting and unresolved tool call still belong to the displayed card.
 
-### An ordinary backend tool
+<ExampleCode file="cockpit/runtimes/aws-strands/shared/approval-policy.ts" region="prepare-decision" title="approval-policy.ts — check the card again" />
 
-`check_availability` is a plain Strands `@tool`. It executes server-side and never pauses, so on the wire it is a tool call with a result and nothing else. The function under it is the state hook that mirrors the lookup into shared state, registered against the tool further down.
+## Answer once
 
-<ExampleCode file="agent.py" region="availability-tool" title="agent.py — availability lookup" />
+Both choices resolve the interrupt. **Cancel** tells this tool that you declined by sending `approved: false`. The app passes the original pause ID so a click on an old card cannot answer a later request.
 
-The hook reads the tool result from `context.result_data` and tolerates the string form, because a result that has round-tripped through JSON arrives as text.
+<ExampleCode file="cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts" region="answer" title="aws-strands.component.ts — resume the original pause" />
 
-### Pausing for a human decision
+## Read the receipt
 
-`book_meeting` is a context tool: Strands hands it a `ToolContext`, and `tool_context.interrupt(...)` parks the tool mid-execution. The first argument is the name the client sees on the pending interrupt, and `reason` is the payload the approval card renders.
+Compare the **Decision ID** with the ID of the `book_meeting` tool call. The interrupt ID routes your answer to Strands. The tool call ID lets the app find the result for that meeting. The shared recipe checks the topic, slot, decision and reservation before Angular displays them.
 
-<ExampleCode file="agent.py" region="book-meeting" title="agent.py — the interrupting tool" />
+<ExampleCode file="cockpit/runtimes/aws-strands/shared/receipt.ts" region="booking-receipt" title="receipt.ts — check the returned fields" />
 
-When the human answers, the call returns the decision and the rest of the function runs to completion in the resumed run.
+## If the reply is lost
 
-<Callout type="info" title="Two interrupt conventions, one session">
-AWS Strands signals an interrupt only through the protocol-standard `RUN_FINISHED` outcome, `{ type: 'interrupt', interrupts: [...] }`, never through the LangGraph bridge's `CUSTOM` event named `on_interrupt`. It reads the decision back from the protocol-standard top-level `resume` array, one `{ interruptId, status, payload }` entry per interrupt. A session answers that outcome by default and sends the shape the runtime reads, so the example sets no `interruptTransport`, and the component is the same kind of code every other AG-UI example uses.
-</Callout>
+The scheduler listens for the tool result on the answering run and matches its message ID and content to the final transcript. If the stream breaks or the two disagree, the example shows **Outcome unknown**. The app keeps the decision closed, even if the assistant sounds certain.
 
-### Delegating to a specialist
+<ExampleCode file="cockpit/runtimes/aws-strands/shared/recovery.ts" region="settle" title="recovery.ts — decide whether to show a receipt" />
 
-`research_availability` is an async-generator tool. It re-yields every event the specialist emits, keeps the text deltas as it passes them along, and yields the joined text last, because Strands takes the last yielded value as the tool result. Each yielded value crosses the bridge as a `tool_stream_event`, which is the seam the subagent emitter listens on.
+**New conversation** starts another thread. It cannot check or undo the previous booking. To try recovery after a reload, run the [local starter](/integrations/strands-agents#local). Its **Check receipt** button reads a saved result without resending the decision.
 
-<ExampleCode file="agent.py" region="delegation-tool" title="agent.py — the delegation tool" />
+## Connect Angular to the scheduler
 
-The specialist itself is an ordinary Strands `Agent` with its own system prompt and no tools of its own.
+`server.py` mounts the Strands agent on a FastAPI route that streams AG-UI events.
 
-<ExampleCode file="agent.py" region="specialist" title="agent.py — the specialist" />
+<ExampleCode file="server.py" title="server.py — serve the agent" />
 
-### Registering the per-tool behaviors
+`provideAgent` registers the session factory. The demo gets its endpoint from the host. The Angular component tracks each meeting through the injected agent. For your own agent, the [quickstart](/docs/angular/runtimes/aws-strands/quickstart) starts with a fixed URL.
 
-Everything that makes this example more than streamed text is registered in one place. `StrandsAgentConfig.tool_behaviors` maps a tool name to a `ToolBehavior`: `state_from_result` for the availability lookup, `state_from_args` and `state_from_result` for the booking, and `tool_stream_event_handler` for the delegation tool. Registering a stream handler for a tool gives that handler the whole child stream.
+<ExampleCode file="app.config.ts" title="app.config.ts — create the Angular session" />
 
-<ExampleCode file="agent.py" region="agent-config" title="agent.py — the agent and its tool behaviors" />
+## Follow the schedule
 
-The orchestrator binds all three tools and the `StrandsAgent` wrapper is what the server mounts.
+Try **Book a design critique** for a Thursday meeting. Watch the available times and the pending booking in the side panel. `injectAgent()` exposes `agent.state()` as a signal. The component reads availability and booking separately.
 
-### Serving the agent over AG-UI
+<ExampleCode file="aws-strands.component.ts" region="shared-state" title="aws-strands.component.ts — read the latest snapshot" />
 
-The backend is a FastAPI application. `add_strands_fastapi_endpoint` from the `ag-ui-strands` package mounts the wrapped agent at a path that speaks the AG-UI event stream.
+The bridge sends a complete `STATE_SNAPSHOT` for tools that opt in. Each snapshot replaces the previous one. The demo keeps both the availability and the booking in a bounded cache per thread so updating one preserves the other.
 
-<ExampleCode file="server.py" title="server.py" />
+<ExampleCode file="agent.py" region="demo-state" title="agent.py — assemble the whole schedule" />
 
-### Providing the agent
+`state_from_args` publishes the pending booking. `state_from_result` updates the panel after the decision. These hooks explain why shared state is listed as partial in the [adapter comparison](/docs/choosing-an-adapter). The bridge sends snapshots for selected tools and no incremental `STATE_DELTA` events.
 
-`provideAgent()` from `@threadplane/angular` registers the agent once for the whole application, and it is the only provider the `<chat>` composition requires. Its `createSession` factory builds the AG-UI session. The example wraps the config in a factory because it resolves its endpoint at runtime from the host that serves the demo. Your own application does not need the outer factory.
+<ExampleCode file="agent.py" region="booking-state" title="agent.py — publish the booking snapshots" />
 
-<ExampleCode file="app.config.ts" title="app.config.ts" />
+## Ask a specialist
 
-Pass the URL of your AG-UI endpoint directly:
+Send “Find a slot for Ada and Grace next week — research their availability first”. The agent calls `research_availability`. A subagent card shows the specialist’s answer as it streams.
 
-```typescript
-import { provideAgent } from '@threadplane/angular';
-import { createSession } from '@threadplane/ag-ui';
+<ExampleCode file="agent.py" region="delegation-tool" title="agent.py — stream the specialist’s work" />
 
-provideAgent({
-  createSession: async (context) =>
-    createSession({
-      ...context,
-      url: 'https://your-backend.example.com/agent',
-    }),
-});
-```
+In **Code**, open `subagent_emitter.py`. It turns the specialist’s stream into `SUBAGENT_STARTED`, text deltas carrying `subagentRunId` and `SUBAGENT_FINISHED`. Angular uses those IDs to keep the specialist’s text inside the card. The [wire capture](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md) shows the events before and after the handler.
 
-### Reading shared state in the component
+<ExampleCode file="agent.py" region="agent-config" title="agent.py — register the lookup, booking and specialist" />
 
-`injectAgent()` returns the provided agent, and `agent.state()` is the Signal the snapshots land on. The component narrows that object into two computed Signals, treating a half-filled entry as absent so the panel does not render an empty row.
+## Run the example locally
 
-<ExampleCode file="aws-strands.component.ts" region="shared-state" title="aws-strands.component.ts — state signals" />
-
-The panel itself is plain Angular template code reading those two Signals, with a placeholder line for the empty case.
-
-### The approval card
-
-`<chat-approval-card>` shows an inline panel at the end of the transcript whenever the agent has a pending interrupt, and the `#body` template names what is being approved. This one renders the topic and the slot.
-
-<ExampleCode file="aws-strands.component.ts" region="approval-card" title="aws-strands.component.ts — the approval card" />
-
-The class supplies that body from the pending interrupt and maps the card's two buttons onto resume responses. The card checks `agent.decision()` against the current run, thread and unresolved tool arguments. It passes the original opaque pause ID to `resume` and verifies the receipt after a successful continuation.
-
-<ExampleCode file="aws-strands.component.ts" region="approval-wiring" title="aws-strands.component.ts — approval wiring" />
-
-A disconnected stream leaves the outcome unknown. Check the server before repeating an action.
-
-## What the integration demonstrates
-
-| Surface | Status | How |
-|---|---|---|
-| Messages | Supported | Streamed assistant text from a Strands `Agent`. |
-| Tool calls | Supported | `check_availability` executes server-side with no pause. |
-| Shared state | Partial | Snapshot-only, and opt-in per tool. See below. |
-| Interrupts | Supported | `book_meeting` parks in `tool_context.interrupt(...)`. |
-| Subagents | Supported (streaming) | An in-tree emitter rides the bridge's tool-stream handler and forwards the specialist's streamed tokens as `SUBAGENT_*` events. |
-
-## Shared state is partial, and the reason matters
-
-The Strands bridge never emits `STATE_DELTA`. Outbound state exists only where a tool opts in through a per-tool `ToolBehavior` hook, which is why the example registers `state_from_result` on `check_availability` and both `state_from_args` and `state_from_result` on `book_meeting` and gets nothing from `research_availability`.
-
-Because the session applies a `STATE_SNAPSHOT` as a full replacement, every hook has to return the **complete** state object. A hook that returns only the keys it changed clobbers its siblings, so the example keeps a bounded display cache keyed by thread and emits a fresh snapshot at each step.
-
-<ExampleCode file="agent.py" region="demo-state" title="agent.py — the complete state object" />
-
-The booking hook shows what that costs in practice. It fires on the tool-call arguments, before the interrupt pauses the run, so the side panel can show the pending booking — and it still has to return both keys, not just the one it touched.
-
-<ExampleCode file="agent.py" region="booking-state" title="agent.py — the booking hooks" />
-
-The second hook in that region fires on the tool's result. The tool records `booked` or `declined` itself, but the bridge emits state only from a hook, so without the result hook the panel would keep the pending snapshot after the decision.
-
-Shared state does work on Strands. It is snapshot-only, it is opt-in per tool, and it puts the burden of assembling the whole object on each hook. That is a real constraint to design around, not a rounding error, which is why the measured matrix records it as partial rather than green.
-
-## How subagents surface
-
-Strands wraps every value an async-generator tool yields as a `tool_stream_event`, and the bridge dispatches those events to a per-tool `ToolBehavior.tool_stream_event_handler`. Natively the bridge forwards only the inner tool-call lifecycle, so a delegated run reaches the browser as one opaque result string with no child text at all.
-
-The handler registered on `research_availability` closes that gap. `subagent_emitter.py` translates the specialist's stream into `SUBAGENT_STARTED`, attributed `TEXT_MESSAGE_*` deltas carrying `subagentRunId`, and `SUBAGENT_FINISHED`, deriving every identifier from the tool call identifier the bridge already put on the wire. The session keeps those attributed events as the child agent's own records instead of adding them to the parent transcript, which is why the card streams the specialist's tokens live.
-
-The wire capture behind that matrix cell is committed beside the backend at [`docs/wire-capture-subagents.md`](https://github.com/cacheplane/threadplane/blob/main/cockpit/runtimes/aws-strands/python/docs/wire-capture-subagents.md), before and after the emitter. The example uses the published `ag-ui-strands` 1.2.0 bridge.
-
-## Model access
-
-By default, Strands' native OpenAI provider is used on a plain `OPENAI_API_KEY`, and no AWS credentials are involved despite the runtime's name. Setting `STRANDS_MODEL_PROVIDER=bedrock` runs the same agent on Amazon Bedrock; see [Bedrock and AgentCore](/docs/angular/runtimes/aws-strands/agentcore). `OPENAI_BASE_URL` is honored when it is set, which is how the end-to-end harness replays recorded model calls against this backend.
-
-## What's Next
+Follow the [Angular quickstart](/docs/angular/runtimes/aws-strands/quickstart) to use the default OpenAI provider or replay recorded requests without a model key. The same Python scheduler also supports [Bedrock and AgentCore](/docs/angular/runtimes/aws-strands/agentcore).
 
 <CardGroup cols={2}>
   <Card title="How it connects" href="/docs/angular/runtimes/aws-strands/how-it-connects">
-    The measured AG-UI wire behavior for this runtime.
-  </Card>
-  <Card title="Choosing an adapter" href="/docs/choosing-an-adapter">
-    The same matrix with the cause analysis behind each partial cell.
+    Trace the two requests and check the booking receipt.
   </Card>
   <Card title="Subagents" href="/docs/angular/ag-ui/guides/subagents">
-    How the session attributes a delegated run to the tool call that spawned it.
-  </Card>
-  <Card title="AWS Strands quickstart" href="/docs/angular/runtimes/aws-strands/quickstart">
-    Run this backend locally and point an Angular application at it.
+    See how Angular associates the specialist with its parent tool call.
   </Card>
 </CardGroup>

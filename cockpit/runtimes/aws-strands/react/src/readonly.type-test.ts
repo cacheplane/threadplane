@@ -2,7 +2,7 @@ import type {
   MeetingApproval,
   OwnedTurn,
   NativeSnapshot,
-} from './approval-policy';
+} from '../../shared/approval-policy';
 import type { StrandsSnapshot } from './application';
 import type { ScheduleSnapshot } from './schedule-projection';
 function readonlyContract(
@@ -28,5 +28,7 @@ function readonlyContract(
   if (schedule.booking) schedule.booking.status = 'booked';
   // @ts-expect-error Observed availability is readonly.
   if (schedule.availability) schedule.availability.slots.push('spoof');
+  // @ts-expect-error Only the verified result can supply the reservation.
+  if (view.receipt) view.receipt.reservation = 'spoof';
 }
 void readonlyContract;

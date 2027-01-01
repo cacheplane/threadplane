@@ -266,8 +266,12 @@ describe('React approvals figures scenario', () => {
     expect(post).toContain('with the `pause` option');
     expect(post).toContain("Keep the pending decision's `id` from `agent.decision()`");
     const strands = read('cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts');
-    expect(strands).toContain('const decision = this.agent.decision();');
-    expect(strands).toContain('return { pause: decision.id,');
+    const observer = read('cockpit/runtimes/aws-strands/angular/src/app/meeting-session.ts');
+    const policy = read('cockpit/runtimes/aws-strands/shared/approval-policy.ts');
+    expect(observer).toContain('prepareDecision(');
+    expect(policy).toContain('pause !== d.id');
+    expect(policy).toContain('a.pause === b.pause');
+    expect(policy).toContain('sameApproval(fresh, shown)');
     expect(strands).toContain('{ pause: p.pause }');
     // stale-pause.spec.ts proves the refusal against a real session.
   });

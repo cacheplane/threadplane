@@ -287,6 +287,16 @@ for (const scenario of ['approval', 'batch'])
           }`
         );
         await withinViewport(result.locator('pre'));
+        const receipt = result.locator('details');
+        await receipt.getByText('Booking receipt', { exact: true }).click();
+        await expect(receipt.locator('dd')).toHaveText([
+          'Q3 roadmap review',
+          'Tuesday 10:00',
+          decision === 'Approve' ? 'booked' : 'declined',
+          book.id,
+          decision === 'Approve' ? 'demo-' + book.id : 'None',
+        ]);
+        await withinViewport(receipt.locator('dd').last());
         await result.screenshot({
           path: test.info().outputPath('literal-result-region.png'),
         });
@@ -351,6 +361,7 @@ for (const scenario of ['approval', 'batch'])
         ).toBe(true);
       });
 const corruptions: Record<string, unknown[]> = {
+  'missing-tool-result': [{ type: 'TOOL_CALL_RESULT', op: 'drop' }],
   'missing-terminal': [{ type: 'RUN_FINISHED', op: 'drop' }],
   'wrong-terminal': [
     { type: 'RUN_FINISHED', op: 'patch', set: { runId: 'negative-wrong-run' } },
@@ -378,9 +389,8 @@ for (const scenario of Object.keys(corruptions))
     await expect(
       page.getByRole('button', { name: 'Approve', exact: true })
     ).toBeEnabled();
-    // Injected data: the proxy corrupts the resumed run's real terminal on
-    // its way to the browser (dropped, another run's id, or a child-only
-    // terminal); the real server still finishes the run.
+    // Corrupt just the delivered stream. The real backend still finishes
+    // the booking, even when the browser cannot confirm the result.
     expect(
       (
         await request.post('/__stream/edit', {
@@ -413,7 +423,11 @@ for (const scenario of Object.keys(corruptions))
       resumed.sent.some(
         (e) => e.type === 'RUN_FINISHED' && e.runId === resumed.body.runId
       )
-    ).toBe(false);
+    ).toBe(scenario === 'missing-tool-result');
+    if (scenario === 'missing-tool-result') {
+      expect(resumed.sent.some((e) => e.type === 'TOOL_CALL_RESULT')).toBe(false);
+      expect(resumed.sent.some((e) => e.type === 'MESSAGES_SNAPSHOT')).toBe(true);
+    }
     // The real booking still completed upstream.
     expect(
       resumed.events.some(

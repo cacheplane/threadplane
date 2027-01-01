@@ -5,7 +5,7 @@ description: The AG-UI wire conventions measured for AWS Strands: outcome interr
 
 # How AWS Strands Connects
 
-This page records the AG-UI wire behavior measured for the Strands bridge on 2026-08-31. It describes what the runtime emitted, not what the protocol permits in general. The captured Server-Sent Events are committed at [`libs/ag-ui/fixtures/runtime-transcripts/`](https://github.com/cacheplane/threadplane/tree/main/libs/ag-ui/fixtures/runtime-transcripts) and replayed by the package's test suite on every run.
+Open the [Angular scheduler](/docs/angular/runtimes/aws-strands/overview) and select **Run**. Open your browser’s Network panel and filter for `agent`. Choose **Book the Q3 roadmap review**, then **Cancel**. Follow the two requests below. The example IDs are shortened.
 
 ## Transport
 
@@ -16,39 +16,65 @@ The example serves a single AG-UI endpoint from FastAPI.
 | `/agent` | `POST` | `RunAgentInput` JSON in, Server-Sent Events out. |
 | `/ok` | `GET` | Health check. No route in the local example is authenticated; the token gate belongs to the shared deployment, not to the FastAPI app. |
 
-In your own application that is an ordinary `createSession({ url: '/agent' })` inside the `provideAgent()` session factory. The example in this repository wraps the config in a factory, only because it resolves its endpoint at runtime. Nothing about the session configuration is Strands-specific either way.
+In your app, pass `createSession({ url: '/agent' })` through the `provideAgent()` session factory. The example gets its URL from the host and attaches an observer for the current meeting. See [app.config.ts and the meeting observer](/docs/angular/runtimes/aws-strands/overview#connect-angular-to-the-scheduler).
 
 ## Interrupts use the outcome convention
 
-Strands signals an interrupt through the protocol-standard run outcome and never through a `CUSTOM` event:
+The first request can include a `check_availability` lookup alongside `book_meeting`. The scheduler pauses on the booking. Compare `metadata.reason` with the pending tool’s arguments before displaying the card.
 
 ```json
 {
   "type": "RUN_FINISHED",
+  "threadId": "thread-1",
+  "runId": "proposal-1",
   "outcome": {
     "type": "interrupt",
-    "interrupts": [{ "interruptId": "...", "value": { } }]
+    "interrupts": [{
+      "id": "review-1",
+      "reason": "book_meeting",
+      "metadata": {
+        "reason": { "topic": "Q3 roadmap review", "slot": "Tuesday 10:00" }
+      }
+    }]
   }
 }
 ```
 
-This is the opposite of the LangGraph bridge, which signals interrupts only through a `CUSTOM` event named `on_interrupt` and never sets an outcome. The outcome is what a session answers by default, so the Strands example sets no `interruptTransport`; in `auto` mode the outcome takes precedence over a notice in the same run.
-
-The package originally keyed interrupts on `on_interrupt` alone, which meant a Strands run finalized as a success with a dangling approval call and no pending interrupt. That was a defect in the package, and it is fixed.
+This is the default AG-UI interrupt transport. The scheduler needs no custom event handler to receive the pause.
 
 ## Resume uses top-level entries
 
-Strands reads resume data from the protocol-standard top-level `resume` array, one entry per interrupt, keyed by `interruptId`:
+The second POST keeps the thread and starts a new run. **Cancel** declines this meeting. It resolves the interrupt with a Boolean answer so Strands can finish the tool. Here are the relevant fields from the request.
 
 ```json
 {
+  "threadId": "thread-1",
+  "runId": "answer-1",
   "resume": [
-    { "interruptId": "...", "status": "resolved", "payload": { } }
+    { "interruptId": "review-1", "status": "resolved", "payload": { "approved": false } }
   ]
 }
 ```
 
-Application code does not assemble that. You call the core `resume(responses)` with one response per pending interrupt, and the session sends each response's `value` as the entry's `payload`. For Mastra, explicitly select `mastra-command`: the decision goes in `forwardedProps.command.resume` alongside the correlation fields in `command.interruptEvent`. The LangGraph bridge uses `forwardedProps.command.resume`, which `auto` or `legacy-command` selects.
+Angular calls `agent.resume` with the answer in `value`. The session writes `payload` on the wire. [See the call in the running app](/docs/angular/runtimes/aws-strands/overview#answer-once).
+
+## Match the receipt to the request
+
+| ID | Where it comes from | What to check |
+| --- | --- | --- |
+| Pause ID | The session’s current native decision | Pass it as `options.pause` so an old card cannot answer a new pause. |
+| Interrupt ID | `outcome.interrupts[0].id` | Use it as `interruptId` on the resolved response. |
+| Tool call ID | The pending `book_meeting` call | Match the result’s `toolCallId` and the receipt’s `decisionId` to this call. |
+
+Wait for a new root run on the same thread. Its `TOOL_CALL_RESULT` must match one successful tool row in the final transcript by message ID, call ID and content. The root `RUN_FINISHED` must report success with no pending tools. The request must settle and leave no pending decision.
+
+Decode the tool row once. Check the original topic and slot. For an approval, the demo returns `booked` with a reservation of `demo-` followed by the call ID. For a decline it returns `declined` with a null reservation. Another tool can define a different receipt.
+
+### Recover after an interrupted response
+
+If the stream ends before the result can be verified, keep the decision disabled. A schedule snapshot or a sentence from the assistant cannot settle the booking. Starting another thread cannot recover the old one.
+
+The [local starter](/integrations/strands-agents#local) demonstrates a different case. Its `reserve` tool stores a receipt in SQLite. Reload after declining, then inspect the network requests. The browser checks `GET /receipt/{thread}/{decision}` without another POST. A missing receipt leaves the outcome unknown. The scheduler in **Run** has no receipt lookup.
 
 ## State is snapshot-only
 

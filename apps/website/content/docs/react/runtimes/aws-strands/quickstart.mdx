@@ -9,7 +9,7 @@ For an offline setup, [run the standalone clients](/integrations/strands-agents#
 If you already have a Python agent, [mount the bridge and connect your app](/docs/angular/runtimes/aws-strands/quickstart) instead.
 
 <Callout type="tip" title="Just want to try it?">
-You can use **Run** without setting up a server.
+Open the [React scheduler](/docs/react/runtimes/aws-strands/overview) and select **Run**. Choose **Q3 roadmap review**, then **Send**. While the card is waiting, switch to **Code** to inspect `approval-policy.ts`. Return to **Run** to answer.
 </Callout>
 
 To follow along in your own app, [install the React and AG-UI packages](/docs/react/chat/getting-started/installation).
@@ -80,6 +80,6 @@ npx nx build cockpit-runtimes-aws-strands-react
 npx nx e2e cockpit-runtimes-aws-strands-react
 ~~~
 
-Try both answers on separate requests.
-Then stop while a decision is pending and start over.
-The previous card should no longer accept a click.
+In **Run**, choose **Approve**. Expand **Booking receipt** under **Observed backend result**. Check the slot and reservation. Then choose **New conversation** and repeat with **Decline**. Look for `declined` and **None** for the reservation.
+
+To leave a pending proposal unanswered, choose **New conversation**. The old card should disappear. **Stop** is available during an active request. It cannot undo an answer you already sent. The [local starter](/integrations/strands-agents#local) lets you test a separate recovery case by reloading after a decision and reading the stored receipt.

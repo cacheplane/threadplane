@@ -93,12 +93,13 @@ export default [
       ],
     },
   },
-  // Both AG-UI demos use the same local provenance policy and browser checks.
-  // These shared files belong to the parent example and have no package entry.
+  // These shared files belong to their examples and have no package entry.
   ...[
     ['examples/ag-ui/angular/src/app/client-tools.ts', '^\\.\\./\\.\\./\\.\\./answer-ui-provenance$'],
     ['examples/ag-ui/angular/e2e/answer-ui.spec.ts', '^\\.\\./\\.\\./answer-ui\\.e2e$'],
     ['examples/react-e2e/conversation.spec.ts', '^\\.\\./ag-ui/answer-ui\\.e2e$'],
+    ['cockpit/runtimes/aws-strands/angular/src/app/*.ts', '^\\.\\./\\.\\./\\.\\./shared/(approval-policy|receipt|recovery)$'],
+    ['cockpit/runtimes/aws-strands/react/src/*.{ts,tsx}', '^\\.\\./\\.\\./shared/(approval-policy|receipt|recovery)$'],
   ].map(([file, source]) => ({
     files: [file],
     rules: {

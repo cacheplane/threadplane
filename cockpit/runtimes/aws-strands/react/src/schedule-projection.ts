@@ -1,4 +1,9 @@
-import { boundedText, ownData, record, type Meeting } from './approval-policy';
+import {
+  boundedText,
+  ownData,
+  record,
+  type Meeting,
+} from '../../shared/approval-policy';
 export interface ScheduleSnapshot {
   readonly availability?: {
     readonly day: string;

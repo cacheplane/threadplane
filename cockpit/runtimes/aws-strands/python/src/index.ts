@@ -31,6 +31,10 @@ export const runtimesAwsStrandsPythonModule: CockpitCapabilityModule = {
   codeAssetPaths: [
     'cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts',
     'cockpit/runtimes/aws-strands/angular/src/app/app.config.ts',
+    'cockpit/runtimes/aws-strands/angular/src/app/meeting-session.ts',
+    'cockpit/runtimes/aws-strands/shared/approval-policy.ts',
+    'cockpit/runtimes/aws-strands/shared/recovery.ts',
+    'cockpit/runtimes/aws-strands/shared/receipt.ts',
   ],
   backendAssetPaths: [
     'cockpit/runtimes/aws-strands/python/src/agent.py',

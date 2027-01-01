@@ -2,14 +2,16 @@ import type { Session } from '@threadplane/ag-ui';
 import {
   captureApproval,
   captureTurn,
-  confirmResume,
   ownSnapshot,
+  prepareDecision,
   same,
   sameApproval,
   type MeetingApproval,
   type NativeSnapshot,
   type OwnedTurn,
-} from './approval-policy';
+} from '../../shared/approval-policy';
+import type { BookingReceipt } from '../../shared/receipt';
+import { createRecovery } from '../../shared/recovery';
 import { projectSchedule, type ScheduleSnapshot } from './schedule-projection';
 export interface StrandsSnapshot {
   readonly generation: number;
@@ -21,6 +23,7 @@ export interface StrandsSnapshot {
   readonly schedule: ScheduleSnapshot | undefined;
   readonly approval: MeetingApproval | undefined;
   readonly result: string | null;
+  readonly receipt: BookingReceipt | null;
   readonly status:
     | 'ready'
     | 'running'
@@ -39,6 +42,7 @@ type Owner = {
   readonly threadId: string;
   readonly methods: Methods;
   readonly seenRuns: Set<string>;
+  readonly recovery: ReturnType<typeof createRecovery>;
   closed: boolean;
   release?: () => void;
   turn?: OwnedTurn;
@@ -46,8 +50,6 @@ type Owner = {
   transcript: NativeSnapshot['transcript'];
   previous?: string;
   intent?: 'submit' | 'resume';
-  resumeRunId?: string;
-  approved?: boolean;
   unsafe: boolean;
 };
 /** Owns admission, observation and lifetime. Native Session alone executes the protocol. */
@@ -73,6 +75,7 @@ export function createStrandsApplication(options: {
     schedule: undefined,
     approval: undefined,
     result: null,
+    receipt: null,
     status: 'ready',
     error: null,
   });
@@ -81,6 +84,7 @@ export function createStrandsApplication(options: {
     canRespond: false,
     approval: undefined,
     result: null,
+    receipt: null,
     status: 'cleanup-failed',
     error:
       'The conversation could not close safely. Reload the example to continue.',
@@ -171,6 +175,7 @@ export function createStrandsApplication(options: {
   }
   function close(p: Owner) {
     p.closed = true;
+    p.recovery.abandon();
     const release = p.release;
     p.release = undefined;
     return cleanupCandidate(p.candidate, p.methods, release);
@@ -180,6 +185,7 @@ export function createStrandsApplication(options: {
     let prepared: (() => void) | undefined;
     if (p) {
       p.unsafe = true;
+      p.recovery.abandon();
       p.approval = undefined;
       if (bootstrap) {
         primary = undefined;
@@ -198,6 +204,7 @@ export function createStrandsApplication(options: {
       canRespond: false,
       approval: undefined,
       result: null,
+      receipt: null,
       status: 'unconfirmed',
       error:
         'The meeting outcome could not be confirmed. Start a new conversation.',
@@ -242,35 +249,10 @@ export function createStrandsApplication(options: {
         }
       }
     }
-    if (
-      p.intent === 'resume' &&
-      !p.resumeRunId &&
-      p.approval &&
-      native.status === 'running' &&
-      typeof native.run?.id === 'string' &&
-      native.run.id !== p.approval.sourceRunId &&
-      native.decision?.kind === 'native' &&
-      native.decision.id === p.approval.pause &&
-      native.decision.sourceRunId === p.approval.sourceRunId &&
-      native.decision.attempt?.runId === native.run?.id
-    ) {
-      if (p.seenRuns.has(native.run.id)) p.unsafe = true;
-      else {
-        p.resumeRunId = native.run.id;
-        p.seenRuns.add(native.run.id);
-      }
-    }
+    if (p.intent === 'resume' && !p.unsafe) p.recovery.observe(native);
     const approval =
       p.intent === 'submit' && p.turn && !p.unsafe
         ? captureApproval(native, p.turn, valid)
-        : undefined;
-    const confirmed =
-      p.intent === 'resume' &&
-      p.approval &&
-      p.resumeRunId &&
-      typeof p.approved === 'boolean' &&
-      !p.unsafe
-        ? confirmResume(native, p.approval, p.resumeRunId, p.approved, valid)
         : undefined;
     return valid()
       ? {
@@ -280,7 +262,6 @@ export function createStrandsApplication(options: {
           ),
           schedule: projectSchedule(native.state),
           approval,
-          confirmed,
         }
       : undefined;
   }
@@ -321,6 +302,7 @@ export function createStrandsApplication(options: {
       canRespond: false,
       approval: undefined,
       result: null,
+      receipt: null,
       status,
       error: null,
     });
@@ -376,6 +358,7 @@ export function createStrandsApplication(options: {
       for (const name of [
         'getSnapshot',
         'subscribe',
+        'onRawEvent',
         'submit',
         'resume',
         'stop',
@@ -399,11 +382,13 @@ export function createStrandsApplication(options: {
           enumerable: true,
         });
       }
+      const seenRuns = new Set<string>();
       p = {
         candidate,
         threadId,
         methods: methods as Methods,
-        seenRuns: new Set(),
+        seenRuns,
+        recovery: createRecovery(seenRuns),
         closed: false,
         transcript: Object.freeze([]),
         unsafe: false,
@@ -415,6 +400,31 @@ export function createStrandsApplication(options: {
       if (typeof result !== 'function')
         throw TypeError('A callable release is required');
       release = result;
+      if (!valid()) {
+        p.closed = true;
+        void cleanupCandidate(candidate, methods, release);
+        return;
+      }
+      const onRawEvent = p.methods.onRawEvent;
+      if (!onRawEvent) throw TypeError('Raw event evidence is required');
+      const releaseRaw = onRawEvent.call(candidate, (event) => {
+        if (!current(selected) || selected.intent !== 'resume' || selected.unsafe)
+          return;
+        try {
+          selected.recovery.event(event);
+        } catch {
+          fail(selected);
+        }
+      });
+      if (typeof releaseRaw !== 'function')
+        throw TypeError('A callable raw event release is required');
+      release = () => {
+        try {
+          result();
+        } finally {
+          releaseRaw();
+        }
+      };
       if (!valid()) {
         p.closed = true;
         void cleanupCandidate(candidate, methods, release);
@@ -536,26 +546,32 @@ export function createStrandsApplication(options: {
     try {
       if (!ownedValid()) return;
       const native = read(p, ownedValid),
-        fresh = native && captureApproval(native, p.turn, ownedValid);
+        intent = native && prepareDecision(
+          native,
+          p.turn,
+          approval,
+          action === 'approve',
+          ownedValid
+        );
       if (!ownedValid()) return;
-      if (!fresh || !sameApproval(fresh, approval)) {
+      if (p.unsafe || !intent || !p.recovery.begin(intent)) {
         fail(p);
         return;
       }
       p.intent = 'resume';
-      p.resumeRunId = undefined;
-      p.approved = action === 'approve';
+      // region answer
       const pending = p.methods.resume.call(
         p.candidate,
         [
           {
             interruptId: approval.interruptId,
             status: 'resolved',
-            value: { approved: p.approved },
+            value: { approved: intent.approved },
           },
         ],
         { pause: approval.pause, signal: controller.signal }
       );
+      // endregion
       void pending.catch(() => undefined);
       if (!ownedValid()) return;
       observe(p);
@@ -563,11 +579,16 @@ export function createStrandsApplication(options: {
       if (!ownedValid()) return;
       const result = capture(p, ownedValid);
       if (!ownedValid()) return;
-      if (outcome !== 'success' || !result?.confirmed || p.unsafe) {
+      const confirmed = result && !p.unsafe
+        ? p.recovery.finish(outcome, result.native, ownedValid)
+        : undefined;
+      if (!ownedValid()) return;
+      if (!result || !confirmed || p.unsafe) {
         fail(p);
         return;
       }
-      p.transcript = result.confirmed.transcript;
+      p.intent = undefined;
+      p.transcript = confirmed.transcript;
       p.approval = undefined;
       publish({
         rows: result.rows,
@@ -575,8 +596,9 @@ export function createStrandsApplication(options: {
         approval: undefined,
         canRespond: false,
         canSend: true,
-        status: p.approved ? 'approved' : 'declined',
-        result: result.confirmed.result,
+        status: confirmed.receipt.status === 'booked' ? 'approved' : 'declined',
+        result: confirmed.result,
+        receipt: confirmed.receipt,
         error: null,
       });
     } catch {
@@ -613,6 +635,7 @@ export function createStrandsApplication(options: {
       schedule: replacing ? undefined : snapshot.schedule,
       approval: undefined,
       result: null,
+      receipt: null,
       canRespond: false,
       canSend: false,
       status: replacing ? 'replacing' : 'unconfirmed',
@@ -657,6 +680,7 @@ export function createStrandsApplication(options: {
       canRespond: false,
       approval: undefined,
       result: null,
+      receipt: null,
       status: 'disposed',
     });
     listeners.clear();

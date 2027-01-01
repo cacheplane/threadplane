@@ -4,10 +4,10 @@ import { expect, it } from 'vitest';
 import {
   captureTurn,
   captureApproval,
-  confirmResume,
   ownSnapshot,
   same,
-} from './approval-policy';
+} from '../../shared/approval-policy';
+import { confirmResume } from '../../shared/receipt';
 import {
   paused,
   running,

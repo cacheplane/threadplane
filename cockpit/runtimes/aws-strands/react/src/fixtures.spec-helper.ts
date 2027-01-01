@@ -124,6 +124,11 @@ export const completed = (approved = true, batch = false): Snapshot => ({
   run: {
     id: 'resume',
     outcome: 'success',
-    terminal: { type: E.RUN_FINISHED, threadId: 'thread', runId: 'resume' },
+    terminal: {
+      type: E.RUN_FINISHED,
+      threadId: 'thread',
+      runId: 'resume',
+      outcome: { type: 'success' },
+    },
   },
 });

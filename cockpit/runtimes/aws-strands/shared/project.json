@@ -1,0 +1,6 @@
+{
+  "name": "cockpit-strands-recipes",
+  "$schema": "../../../../node_modules/nx/schemas/project-schema.json",
+  "sourceRoot": "cockpit/runtimes/aws-strands/shared",
+  "projectType": "library"
+}

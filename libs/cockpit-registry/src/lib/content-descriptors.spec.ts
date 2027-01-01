@@ -41,6 +41,7 @@ import { chatThemingPythonModule } from '../../../../cockpit/chat/theming/python
 import { chatA2uiPythonModule } from '../../../../cockpit/chat/a2ui/python/src/index';
 import { runtimesMicrosoftAgentFrameworkPythonModule } from '../../../../cockpit/runtimes/microsoft-agent-framework/python/src/index';
 import { runtimesAwsStrandsPythonModule } from '../../../../cockpit/runtimes/aws-strands/python/src/index';
+import { runtimesAwsStrandsAngularModule } from '../../../../cockpit/runtimes/aws-strands/angular/src/index';
 import { runtimesMastraAngularModule } from '../../../../cockpit/runtimes/mastra/angular/src/index';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
@@ -291,6 +292,19 @@ const legacyCapabilityModules = [
 ];
 
 describe('registry content descriptors', () => {
+  it('shows the Angular scheduler and all three meeting recipes in the canonical Strands view', () => {
+    const canonical = capabilityModules.find(entry => entry.id === 'runtimes-aws-strands-python');
+    expect(canonical?.codeAssetPaths).toEqual(runtimesAwsStrandsAngularModule.codeAssetPaths);
+    expect(canonical?.codeAssetPaths).toEqual([
+      'cockpit/runtimes/aws-strands/angular/src/app/aws-strands.component.ts',
+      'cockpit/runtimes/aws-strands/angular/src/app/app.config.ts',
+      'cockpit/runtimes/aws-strands/angular/src/app/meeting-session.ts',
+      'cockpit/runtimes/aws-strands/shared/approval-policy.ts',
+      'cockpit/runtimes/aws-strands/shared/recovery.ts',
+      'cockpit/runtimes/aws-strands/shared/receipt.ts',
+    ]);
+  });
+
   it('has no production imports from Cockpit applications or leaf projects', () => {
     const source = readFileSync(
       new URL('./content-descriptors.ts', import.meta.url),

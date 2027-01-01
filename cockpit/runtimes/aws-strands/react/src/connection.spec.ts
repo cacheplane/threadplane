@@ -59,6 +59,7 @@ it('allocates only on valid explicit Send and passes only threadId and URL', asy
       subagents: [],
     }),
     subscribe: () => () => undefined,
+    onRawEvent: () => () => undefined,
     submit: vi.fn(async () => 'success'),
     resume: vi.fn(),
     stop: vi.fn(),

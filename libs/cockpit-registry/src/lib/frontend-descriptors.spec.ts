@@ -46,7 +46,10 @@ it('registers bounded native Strands React with canonical Python backend and exa
   expect(getCockpitFrontends().find(entry => entry.project === 'cockpit-runtimes-aws-strands-react')).toMatchObject({ port: 4643, runtimePath: 'runtimes/aws-strands/react', buildOutput: 'dist/cockpit/runtimes/aws-strands/react' });
   expect(react).toMatchObject({ runtimeAdapter: 'ag-ui', runtimeUrl: 'runtimes/aws-strands/react', devPort: 4643, backendAssetPaths: canonical?.backendAssetPaths, promptAssetPaths: canonical?.promptAssetPaths });
   expect(react?.codeAssetPaths).toEqual([
-    ...['app.tsx', 'application.ts', 'approval-policy.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/aws-strands/react/src/${file}`),
+    ...['app.tsx', 'application.ts', 'schedule-projection.ts', 'connection.ts', 'main.tsx', 'styles.css'].map(file => `cockpit/runtimes/aws-strands/react/src/${file}`),
+    'cockpit/runtimes/aws-strands/shared/approval-policy.ts',
+    'cockpit/runtimes/aws-strands/shared/recovery.ts',
+    'cockpit/runtimes/aws-strands/shared/receipt.ts',
     'cockpit/runtimes/aws-strands/react/project.json',
     ...(canonical?.promptAssetPaths ?? []),
   ]);
