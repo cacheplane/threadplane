@@ -66,7 +66,7 @@ try {
   // Both the Node and Python adapters use this same isolated replay engine.
   run(process.execPath, [
     '--input-type=module', '-e',
-    `import { createControlReplay } from '@threadplane/answer-ui/control-replay';
+    `import { createControlReplay, createControlContinuityCheck } from '@threadplane/answer-ui/control-replay';
      import { createHash } from 'node:crypto';
      import { execFileSync } from 'node:child_process';
      import assert from 'node:assert/strict';
@@ -82,6 +82,11 @@ try {
      const expected = replay(previous, claim);
      assert.equal(expected.controls[0].value, 4);
      assert.deepEqual(expected.outputs, [{label:'Dots',value:'12'}]);
+     const check = await createControlContinuityCheck();
+     assert.equal(check(expected, previous.content).preserved, false);
+     assert.equal(check(expected, previous.content.replace('useState(2)', 'useState(4)'), {
+       probes: [{ label: 'Rows', value: 5, output: 'Dots', expected: 15 }],
+     }).pass, true);
      const run = () => JSON.parse(execFileSync(process.argv[1], ['replay-controls','-'], {
        input: JSON.stringify({previous,claim}), encoding:'utf8',
      }));
