@@ -8,11 +8,11 @@ from collections.abc import Awaitable, Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
 from types import MappingProxyType
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 from langchain_core.messages import BaseMessage
 
-from threadplane.middleware.answer_ui import AnswerUi, PlanExtension, PreparedAnswerUi
+from threadplane.middleware.answer_ui import AnswerUi, AnswerUiPresentation, PlanExtension, PreparedAnswerUi
 from threadplane.middleware.answer_ui.prepare import _instructions
 from threadplane.middleware.answer_ui.control_replay import Replay, _matches, _MAX_READINGS
 from threadplane.middleware.answer_ui.presentation import _ACTIONS, _action
@@ -49,12 +49,19 @@ def _schema(planner: PlanExtension, guidance: dict, surface: str | None) -> dict
     return schema
 
 
+def _writer_diagnostics(
+    prepared: PreparedAnswerUi,
+    control_context: Literal["verified", "absent", "fallback"],
+    suggested_action: AnswerUiPresentation | None,
+) -> Mapping:
+    """Report only the guidance offered to the private writer."""
+    presentation = MappingProxyType({"suggestedAction": suggested_action, "controlContext": control_context})
+    return MappingProxyType({**prepared.diagnostics, "presentation": presentation})
+
+
 def _format(
-    prepared: PreparedAnswerUi, catalog: dict, surface: str | None, benefit: object,
+    prepared: PreparedAnswerUi, catalog: dict, surface: str | None, action: AnswerUiPresentation,
 ) -> PreparedAnswerUi:
-    action = _action(benefit, surface)
-    if not action:
-        return prepared
     if prepared.diagnostics["digest"] != catalog["digest"]:
         raise ValueError("Incompatible Answer UI catalog")
     cue = catalog["controls"]["cues"][surface or "number"][action]
@@ -187,17 +194,20 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
 
         async def fallback() -> Reply:
             prepared = ui.prepare()
-            return await write(answer_ui_messages(messages=messages, prepared=prepared), None, prepared.diagnostics)
+            return await write(
+                answer_ui_messages(messages=messages, prepared=prepared), None,
+                _writer_diagnostics(prepared, "fallback", None),
+            )
 
         # The business result can echo a private reading. Check before and
         # after application validators, which can also change the scope.
         if expired():
             return await fallback()
         benefit = None
-        if isinstance(raw, dict):
-            raw = raw.copy()
-            benefit = raw.pop("benefit", None)
         try:
+            if isinstance(raw, dict):
+                raw = dict.copy(raw)
+                benefit = raw.pop("benefit", None)
             parsed = planner.parse(raw)
         except Exception:
             if not projection:
@@ -210,12 +220,19 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
         if parsed is None:
             raise ValueError("Invalid private business plan")
         prepared = ui.prepare(selection=parsed.selection, context=context, tool_selections=tool_selections)
+        action = None
         if matched and "stale" not in prepared.diagnostics["rejections"]:
-            prepared = _format(prepared, ui._catalog, surface, benefit)
+            action = _action(benefit, surface)
+        if action:
+            prepared = _format(prepared, ui._catalog, surface, action)
         request = answer_ui_messages(
             messages=projection.private(messages) if projection else messages,
             system=guidance["context"] if projection else None, prepared=prepared,
         )
-        return await write(request, parsed.plan, prepared.diagnostics)
+        control_context = "verified" if projection else "fallback" if controls is not None else "absent"
+        diagnostics = _writer_diagnostics(prepared, control_context, action)
+        if expired():
+            return await fallback()
+        return await write(request, parsed.plan, diagnostics)
 
     return answer

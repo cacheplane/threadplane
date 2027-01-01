@@ -6,6 +6,9 @@ export type Surface = keyof typeof catalog.controls.descriptions;
 /** A local presentation suggestion, independent of capability selection. */
 export type AnswerUiPresentation = 'example' | (typeof controlActions)[number];
 
+// eslint-disable-next-line no-control-regex -- Match Python's four additional whitespace separators.
+const nonblank = /[^\s\u001c-\u001f\u0085]/u;
+
 /**
  * Only the host's verified replay supplies a surface. An ordinary planner can
  * propose a new example but cannot claim existing controls. Keep no free text.
@@ -27,9 +30,9 @@ export function controlAction(
     return change === null && observe === null ? 'direct' : undefined;
   if (
     typeof change !== 'string' ||
-    !/[^\s\u0085]/u.test(change) ||
+    !nonblank.test(change) ||
     typeof observe !== 'string' ||
-    !/[^\s\u0085]/u.test(observe)
+    !nonblank.test(observe)
   )
     return;
   if (!surface) return 'example';

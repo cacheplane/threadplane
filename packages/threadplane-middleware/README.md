@@ -447,6 +447,15 @@ reply. Both callbacks are async. Keep their input and the plan out of
 traces, graph state and events. Return only the reply. You can also pass
 the same `context` and `tool_selections` as for `ui.prepare`.
 
+Only the private writer callback receives `diagnostics["presentation"]`.
+Its `suggestedAction` is an `AnswerUiPresentation` (`example`, `direct`,
+`reuse`, `extend` or `replace`) or `None` when no suggestion applies.
+This describes the guidance offered to the writer. The writer still decides
+what to render. Its `controlContext` is `verified` when the writer received
+replayed readings, `absent` when no handle was supplied, or `fallback` when
+a supplied handle could not be used. An ordinary `example` suggestion can
+still apply if replay was unavailable before planning.
+
 The adapter runs synchronous replay once in a worker thread. It checks the
 previous answer and all edited settings against the result. For a verified
 example the planner can answer directly, reuse the controls, extend them or

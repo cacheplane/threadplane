@@ -8,6 +8,7 @@ import {
 import type {
   AnswerUi,
   AnswerUiPreparation,
+  AnswerUiPresentation,
   PreparedAnswerUi,
 } from '../answer-ui/index.js';
 import {
@@ -28,6 +29,20 @@ interface AgentOptions<Plan> {
   replay?: ControlReplay;
 }
 
+function writerDiagnostics(
+  prepared: PreparedAnswerUi,
+  controlContext: 'verified' | 'absent' | 'fallback',
+  suggestedAction: AnswerUiPresentation | null
+) {
+  return Object.freeze({
+    ...prepared.diagnostics,
+    presentation: Object.freeze({ suggestedAction, controlContext }),
+  });
+}
+
+/** Private writer diagnostics describe the suggested action and availability of verified readings. */
+export type ControlAgentDiagnostics = ReturnType<typeof writerDiagnostics>;
+
 interface Turn<Plan, Reply> extends Omit<AnswerUiPreparation, 'selection'> {
   messages: BaseMessage[];
   controls?: VerifiedControls;
@@ -38,7 +53,7 @@ interface Turn<Plan, Reply> extends Omit<AnswerUiPreparation, 'selection'> {
   write(
     messages: BaseMessage[],
     plan: Plan | undefined,
-    diagnostics: PreparedAnswerUi['diagnostics']
+    diagnostics: ControlAgentDiagnostics
   ): Promise<Reply>;
 }
 
@@ -101,14 +116,26 @@ export function createControlAgent<Plan>({
       return write(
         answerUiMessages({ messages, prepared }),
         undefined,
-        prepared.diagnostics
+        writerDiagnostics(prepared, 'fallback', null)
       );
     };
     if (expired()) return fallback();
-    const { benefit, ...rest } = record(raw) ? raw : {};
+    let benefit: unknown;
     let parsed: ReturnType<typeof planner.parse>;
     try {
-      parsed = planner.parse(record(raw) ? rest : raw);
+      let business = raw;
+      if (record(raw)) {
+        // Ignore inherited suggestions and never evaluate a benefit accessor.
+        const field = Object.getOwnPropertyDescriptor(raw, 'benefit');
+        if (field && Object.hasOwn(field, 'value')) benefit = field.value;
+        business = Object.fromEntries(
+          Object.keys(raw)
+            .filter((key) => key !== 'benefit')
+            .map((key) => [key, raw[key]])
+        );
+      }
+      if (expired()) return fallback();
+      parsed = planner.parse(business);
     } catch (error) {
       if (!projected) throw error;
       if (expired()) return fallback();
@@ -121,9 +148,9 @@ export function createControlAgent<Plan>({
       toolSelections,
     });
     const action =
-      valid &&
-      !prepared.diagnostics.rejections.includes('stale') &&
-      controlAction(benefit, projected?.surface);
+      valid && !prepared.diagnostics.rejections.includes('stale')
+        ? controlAction(benefit, projected?.surface) ?? null
+        : null;
     const final = action
       ? withFormat(prepared, action, projected?.surface)
       : prepared;
@@ -132,6 +159,14 @@ export function createControlAgent<Plan>({
       system: projected ? guidance.context : undefined,
       prepared: final,
     });
-    return write(input, parsed.plan, final.diagnostics);
+    const controlContext = projected
+      ? 'verified'
+      : controls
+      ? 'fallback'
+      : 'absent';
+    const business = parsed.plan;
+    const diagnostics = writerDiagnostics(final, controlContext, action);
+    if (expired()) return fallback();
+    return write(input, business, diagnostics);
   };
 }

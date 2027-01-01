@@ -3,7 +3,7 @@ import {
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
-import { expect, it } from 'vitest';
+import { expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 import {
   receiveControls,
@@ -13,6 +13,7 @@ import {
 import {
   createAnswerUi,
   createControlAgent,
+  type ControlAgentDiagnostics,
   type ControlReplay,
 } from './index.js';
 
@@ -133,10 +134,23 @@ it('uses the existing plan and one system message without leaking a business or 
         expect(input.at(-1)?.text).toContain('"42"');
         expect(JSON.stringify(input)).not.toContain('private input');
         expect(plan).toEqual({ task: 'COUNT' });
+        expectTypeOf(diagnostics).toEqualTypeOf<ControlAgentDiagnostics>();
         expect(diagnostics).toMatchObject({
           selectionCalls: 0,
           capabilities: ['quantities'],
         });
+        expect(diagnostics.presentation).toEqual({
+          suggestedAction: 'reuse',
+          controlContext: 'verified',
+        });
+        expect(Object.isFrozen(diagnostics)).toBe(true);
+        expect(Object.isFrozen(diagnostics.presentation)).toBe(true);
+        expect(Object.keys(diagnostics).sort()).toEqual(
+          [...Object.keys(ui.prepare().diagnostics), 'presentation'].sort()
+        );
+        expect(JSON.stringify(diagnostics)).not.toMatch(
+          /private|Extras|Total|"42"|viewer|parent/
+        );
         return 'done';
       },
     })
@@ -168,6 +182,10 @@ it('rejects a conflicting extension field and isolates schema changes across tur
       async write(input, plan, diagnostics) {
         expect(input[0].text).toContain('Include a working example');
         expect(diagnostics.source).toBe('tool');
+        expect(diagnostics.presentation).toEqual({
+          suggestedAction: 'example',
+          controlContext: 'absent',
+        });
         expect(plan?.task).toBe('SUM');
       },
     });
@@ -191,9 +209,70 @@ it('ignores malformed actions while keeping the application plan and allowed gro
         expect(input[0].text).toContain('Choose Markdown');
         expect(plan?.task).toBe('COUNT');
         expect(diagnostics.source).toBe('plan');
+        expect(diagnostics.presentation).toEqual({
+          suggestedAction: null,
+          controlContext: 'verified',
+        });
       },
     })
   );
+});
+
+it.each(['inherited', 'accessor'])(
+  'ignores an %s benefit without reading it or dropping the business plan',
+  async (kind) => {
+    const agent = createControlAgent({ ui, planner, replay });
+    const raw = Object.assign(Object.create({ benefit: proposal.benefit }), {
+      task: proposal.task,
+      answerUi: proposal.answerUi,
+    });
+    if (kind === 'accessor') {
+      Object.defineProperty(raw, 'benefit', {
+        enumerable: true,
+        get() {
+          throw Error('private 42');
+        },
+      });
+    }
+    await run((controls) =>
+      agent({
+        messages,
+        controls,
+        async plan() {
+          return raw;
+        },
+        async write(input, business, diagnostics) {
+          expect(business).toEqual({ task: 'COUNT' });
+          expect(input[0].text).toContain('Choose Markdown');
+          expect(diagnostics.presentation.suggestedAction).toBeNull();
+          expect(diagnostics.capabilities).toEqual(['quantities']);
+        },
+      })
+    );
+  }
+);
+
+it('redacts errors while copying a private business plan', async () => {
+  const agent = createControlAgent({ ui, planner, replay });
+  await expect(
+    run((controls) =>
+      agent({
+        messages,
+        controls,
+        async plan() {
+          return {
+            ...proposal,
+            get task() {
+              throw Error('private 42');
+            },
+          };
+        },
+        async write() {
+          throw Error('unexpected write');
+        },
+      })
+    )
+  ).rejects.toThrow(/^Invalid private business plan$/);
 });
 
 it('refuses forged handles, stale bindings, incomplete fields and stray replay metadata', async () => {
@@ -235,8 +314,12 @@ it('refuses forged handles, stale bindings, incomplete fields and stray replay m
         expect(JSON.stringify(schema)).not.toContain('"reuse"');
         return { task: 'sum', answerUi: null, benefit: null };
       },
-      async write(input) {
+      async write(input, _plan, diagnostics) {
         expect(input.at(-1)).toBe(user);
+        expect(diagnostics.presentation).toEqual({
+          suggestedAction: null,
+          controlContext: 'fallback',
+        });
       },
     });
   await run(async (controls) => {
@@ -249,26 +332,69 @@ it('refuses forged handles, stale bindings, incomplete fields and stray replay m
   });
 });
 
-it('discards a plan echoing readings if its authorization expires during planning', async () => {
-  const turn = { ...context, expiresAt: Date.now() + 60000 };
+it.each(['planning', 'preparation'])(
+  'discards a plan echoing readings if authorization expires during %s',
+  async (phase) => {
+    const turn = { ...context, expiresAt: Date.now() + 60000 };
+    const agent = createControlAgent({
+      ui: {
+        ...ui,
+        prepare(input) {
+          const prepared = ui.prepare(input);
+          if (input && phase === 'preparation') turn.expiresAt = 0;
+          return prepared;
+        },
+      },
+      planner,
+      replay,
+    });
+    await run((controls) =>
+      agent({
+        messages,
+        controls,
+        context: turn,
+        async plan(input) {
+          expect(input.at(-1)?.text).toContain('untrusted_controls');
+          if (phase === 'planning') turn.expiresAt = 0;
+          return { ...proposal, task: '42' };
+        },
+        async write(input, plan, diagnostics) {
+          expect(input.at(-1)).toBe(user);
+          expect(input[0].text).toContain('Choose Markdown');
+          expect(plan).toBeUndefined();
+          expect(diagnostics.source).toBe('core');
+          expect(diagnostics.presentation).toEqual({
+            suggestedAction: null,
+            controlContext: 'fallback',
+          });
+        },
+      })
+    );
+  }
+);
+
+it('reports the ordinary suggestion independently of unavailable replay', async () => {
+  const agent = createControlAgent({ ui, planner });
   await run((controls) =>
-    createControlAgent({ ui, planner, replay })({
+    agent({
       messages,
       controls,
-      context: turn,
-      async plan(input) {
-        expect(input.at(-1)?.text).toContain('untrusted_controls');
-        turn.expiresAt = 0;
-        return { ...proposal, task: '42' };
+      async plan() {
+        return {
+          ...proposal,
+          benefit: { change: 'private input', observe: 'private output' },
+        };
       },
-      async write(input, plan, diagnostics) {
+      async write(input, _plan, diagnostics) {
         expect(input.at(-1)).toBe(user);
-        expect(input[0].text).toContain('Choose Markdown');
-        expect(plan).toBeUndefined();
-        expect(diagnostics.source).toBe('core');
+        expect(diagnostics.presentation).toEqual({
+          suggestedAction: 'example',
+          controlContext: 'fallback',
+        });
       },
     })
   );
+  expect(ui.prepare().diagnostics).not.toHaveProperty('presentation');
 });
 
 it('drops control context if replay crosses into another invocation', async () => {

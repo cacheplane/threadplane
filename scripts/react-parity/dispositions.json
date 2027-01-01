@@ -22879,6 +22879,7 @@
     {"id": "export:libs/middleware/src/langgraph/index.ts#answerUiMessages", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Assemble writer messages without mutating graph history."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#createAnswerUi", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Create the server policy shared across clients."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#ControlReplay", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Define the trusted replay callback used by the agent."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#ControlAgentDiagnostics", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Describe the private writer callback guidance without exposing control readings."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#createControlAgent", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Compose the existing planner and writer for either client."},
     {"id": "source:libs/middleware/src/answer-ui/control-plan.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Validate the agent decision and select host-authored instructions."},
     {"id": "source:libs/middleware/src/langgraph/control-agent.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Keep verified readings scoped to the two private provider requests."},
