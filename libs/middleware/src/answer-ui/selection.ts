@@ -61,7 +61,7 @@ export function configuration(options: AnswerUiOptions) {
 
 type Config = ReturnType<typeof configuration>;
 type Reject = (code: AnswerUiRejection) => void;
-function current(context: unknown): context is AnswerUiContext {
+export function current(context: unknown): context is AnswerUiContext {
   return record(context) && keys.every(key => {
     const id = context[key];
     return typeof id === 'string' && id.trim() && id.length <= 256;

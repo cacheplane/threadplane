@@ -12,6 +12,7 @@
     "src/effects.ts",
     "src/effect.ts",
     "src/compiler-api.ts",
+    "src/control-replay.ts",
     "src/messages.ts",
     "src/tables.ts",
     "src/react.ts",

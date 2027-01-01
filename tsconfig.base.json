@@ -20,6 +20,7 @@
       "@threadplane/answer-ui": ["libs/answer-ui/dist/types/answer-ui/src/index.d.ts","libs/answer-ui/src/index.ts"],
       "@threadplane/answer-ui/angular": ["libs/answer-ui/dist/types/answer-ui/src/angular","dist/libs/answer-ui/angular.js","libs/answer-ui/src/angular.ts"],
       "@threadplane/answer-ui/angular/chat": ["libs/answer-ui/dist/types/answer-ui/src/angular-chat","dist/libs/answer-ui/angular-chat.js","libs/answer-ui/src/angular-chat.ts"],
+      "@threadplane/answer-ui/control-replay": ["libs/answer-ui/src/control-replay.ts"],
       "@threadplane/answer-ui/compiler": ["libs/answer-ui/src/compiler-api.ts"],
       "@threadplane/answer-ui/messages": ["libs/answer-ui/src/messages.ts"],
       "@threadplane/answer-ui/tables": ["libs/answer-ui/dist/types/answer-ui/src/tables","dist/libs/answer-ui/tables.js","libs/answer-ui/src/tables.ts"],

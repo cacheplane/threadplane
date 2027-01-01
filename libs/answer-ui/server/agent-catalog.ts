@@ -1,3 +1,4 @@
+import { controlGuidance } from './control-guidance';
 import { framesUsage, propTypes, signatures, solidUsage } from './contract';
 import { guestRules, localTools } from './profile';
 
@@ -75,10 +76,11 @@ export const agentCatalog = {
   core: [
     start, core,
     'In a block, start at the user’s case. Keep controls in useState. Each control must visibly change a result. ' + componentRules,
-    'Choose Markdown, Markdown with a working interactive block, or a block alone according to the latest request. Honor literal output limits. For just a view, return only the block.',
+    controlGuidance.format + ' Honor literal output limits. For just a view, return only the block.',
   ].join('\n\n'),
   groups: Object.entries(fragments).map(([id, { description, text }]) => ({ id, description, text })),
   vocabulary,
+  controls: controlGuidance,
 } as const;
 
 // Accept only the exact technical contract. Metadata from historical policies

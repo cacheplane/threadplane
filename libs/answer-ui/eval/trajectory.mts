@@ -31,7 +31,7 @@ const thread = z.strictObject({
 });
 const fixture = new URL('../../../fixtures/generative-ui/answer-ui-open-threads.json', import.meta.url);
 const system = 'Answer the latest question about this example.';
-const catalogDigest = '17952dc9901cd49926b3fe388563efccfb221367a119482bfcb7e9cdbd39c414';
+const catalogDigest = '4c07d6d5a28403523b315acb12456da62cc67954656904cc3e39add615f9ffbb';
 
 // Freeze expectations before executing any scripted call. Targets and scripts
 // are independent inputs. Components come from the source catalog, not the
@@ -179,7 +179,8 @@ export function score(expected: Expected[], rows: Observation[]) {
       if (diagnostics?.source !== t.source || diagnostics?.rejections.length ||
           !matchesSelection([t.selection], row.requested) ||
           !matchesSelection([t.selection], diagnostics?.capabilities)) failures.push('selection');
-      if (row.prompt !== t.prompt || diagnostics?.digest !== catalogDigest) failures.push('prompt');
+      if (row.prompt !== t.prompt) failures.push('prompt');
+      if (diagnostics?.digest !== catalogDigest) failures.push('catalog');
       const result = compareTurn(target(t), reply);
       failures.push(...result.failures, ...result.review.map(tag => 'missing ' + tag));
       if (reply) {

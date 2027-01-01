@@ -180,8 +180,14 @@ export function answerUiMessages({ messages, system, prepared }: {
   system?: string;
   prepared: PreparedAnswerUi;
 }): BaseMessage[] {
+  return withSystemInstructions(messages, checkedInstructions(prepared.instructions), system);
+}
+
+/** Shared by the planner and writer. Preserve the host's system message. */
+export function withSystemInstructions(
+  messages: readonly BaseMessage[], instructions: string, system?: string
+): BaseMessage[] {
   const first = messages[0];
-  const instructions = checkedInstructions(prepared.instructions);
   if (first instanceof SystemMessage) {
     const extra = [system && system !== first.text ? system : '', instructions].filter(Boolean).join('\n\n');
     const content = typeof first.content === 'string' ? [first.content, extra].filter(Boolean).join('\n\n')

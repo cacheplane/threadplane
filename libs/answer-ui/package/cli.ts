@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { createReadStream } from 'node:fs';
 import { copyFile, mkdir } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
@@ -21,6 +22,7 @@ const limits = answerUiLimits();
 const help = [
   'Usage: answer-ui instructions [--message]',
   '       answer-ui check-message [--json] <file|->',
+  '       answer-ui replay-controls -',
   '       answer-ui test-trajectory <file|->',
   '       answer-ui correct-message <file|->',
   '       answer-ui <check|compile> <file|->',
@@ -37,6 +39,7 @@ const help = [
   'check-message --json    Print the number of blocks and, for each one that is',
   '                        refused, its index, line and message. Warnings name a',
   '                        control that does nothing in a block that is shown.',
+  'replay-controls         Read {previous, claim} on stdin. Print readings or null.',
   'test-trajectory         Check recorded answers and control edits from JSON.',
   'correct-message         Read {"message"} as JSON and print the model request that',
   '                        would correct its first refused block, or else the',
@@ -82,6 +85,7 @@ async function main() {
     console.log(rest.length ? messageInstructions() : instructions());
     return;
   }
+  if (command === 'replay-controls' && rest[0] !== '-') throw Error(help);
   const json = command === 'check-message' && rest[0] === '--json';
   const [path, ...extra] = json ? rest.slice(1) : rest;
   if (command === '--help' || command === '-h') {
@@ -93,19 +97,30 @@ async function main() {
   if (
     !path ||
     extra.length ||
-    !['check', 'compile', 'check-message', 'correct-message', 'test-trajectory'].includes(command)
+    !['check', 'compile', 'check-message', 'correct-message', 'test-trajectory', 'replay-controls'].includes(command)
   )
     throw Error(help);
   const input = path === '-' ? process.stdin : createReadStream(path);
   const decoder = new TextDecoder('utf-8', { fatal: true });
   // JSON may spell a character as six, and a reply is a message of its own.
-  const most = limits.messageUnits * (command === 'test-trajectory' ? 48 : command === 'correct-message' ? 12 : 1);
+  const most = limits.messageUnits * (command === 'test-trajectory' ? 48 : command === 'correct-message' || command === 'replay-controls' ? 12 : 1);
   let source = '';
   for await (const bytes of input) {
     source += decoder.decode(bytes, { stream: true });
     if (source.length > most) throw Error('Region too large');
   }
   source += decoder.decode();
+  if (command === 'replay-controls') {
+    const { createControlReplay } = await import('../src/control-replay.js');
+    const replay = await createControlReplay();
+    try {
+      const { previous, claim } = JSON.parse(source);
+      console.log(JSON.stringify(replay(previous, claim) ?? null));
+    } catch {
+      console.log('null');
+    }
+    return;
+  }
   const engine = await createRuntime();
   if (command === 'test-trajectory') {
     let turns: unknown;

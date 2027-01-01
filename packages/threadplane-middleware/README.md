@@ -386,6 +386,64 @@ message helper does not send controls. Keep only the model reply in state.
 From the repository root, run `node scripts/react-parity/verify-answer-ui-preparation.mjs`
 to compare both implementations against the same offline fixtures.
 
+### Plan an interactive answer and follow up on edits
+
+If your agent already makes a structured plan and writes an answer, wrap
+those two private provider requests with `create_control_agent`. It adds a
+required `benefit` field alongside `answerUi` in the provider schema. Keep
+both names free in your Pydantic model. Without verified readings, the
+planner can identify a useful change and its visible effect or return null.
+The adapter converts that decision to fixed guidance and discards the
+planner's free text from `benefit`. Your Pydantic model still validates the
+business plan and the same capability allowlist applies.
+
+For follow-ups, supply the live handle from the [verified receiver](RECEIVER.md)
+and a trusted local replay. The example uses the optional `answer-ui` CLI
+from a compatible installation of `@threadplane/answer-ui` on the server's
+PATH. Omit `replay` to keep ordinary planning entirely in Python.
+
+```python
+import json
+import subprocess
+from threadplane.middleware.langgraph import create_control_agent
+
+
+def replay(previous, claim):
+    result = subprocess.run(
+        ["answer-ui", "replay-controls", "-"],
+        input=json.dumps({"previous": previous, "claim": claim}),
+        capture_output=True, encoding="utf-8", check=True, timeout=5,
+    )
+    return json.loads(result.stdout)
+
+
+answer = create_control_agent(ui=ui, planner=ui.extend_plan(Plan), replay=replay)
+
+
+async def respond(messages, controls):
+    return await answer(
+        messages=messages, controls=controls,
+        plan=existing_private_plan, write=existing_private_write,
+    )
+```
+
+Run this inside the receiver scope below tracing and framework callbacks.
+`existing_private_plan(messages, schema)` returns the raw plan.
+`existing_private_write(messages, plan, diagnostics)` returns the assistant
+reply. Both callbacks are async. Keep their input and the plan out of
+traces, graph state and events. Return only the reply. You can also pass
+the same `context` and `tool_selections` as for `ui.prepare`.
+
+The adapter runs synchronous replay once in a worker thread. It checks the
+previous answer and all edited settings against the result. For a verified
+example the planner can answer directly, reuse the controls, extend them or
+replace them. An unavailable replay or incomplete snapshot leaves the
+readings out of both calls. If the scope expires or the answer changes
+during planning, the writer receives default instructions and `plan=None`
+because the business plan could repeat a reading.
+
+### Terminal writer behavior
+
 Static instructions and custom synchronous resolvers remain supported.
 A resolver receives the last three user turns in chronological order,
 limited to 8,192 Unicode code points each.

@@ -1,20 +1,36 @@
 import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { expect, test } from 'vitest';
+import { build } from 'esbuild';
+import { beforeAll, expect, test } from 'vitest';
 import { answerUiLimits } from '@threadplane/content/messages';
 
 const root = resolve(import.meta.dirname, '..');
+// Keep each invocation in its own process, but compile the CLI only once.
+let command: string;
+beforeAll(async () => {
+  const folder = await mkdtemp(resolve(tmpdir(), 'answer-ui-cli-'));
+  command = resolve(folder, 'cli.mjs');
+  try {
+    await build({
+      entryPoints: [resolve(root, 'package/cli.ts')],
+      platform: 'node', format: 'esm', bundle: true, outfile: command,
+    });
+  } catch (error) {
+    await rm(folder, { recursive: true, force: true });
+    throw error;
+  }
+  return () => rm(folder, { recursive: true, force: true });
+});
+
 function cli(...args: string[]) {
   return run(args);
 }
 function run(args: string[], input?: string) {
   return spawnSync(
     process.execPath,
-    [
-      resolve(root, '../../node_modules/tsx/dist/cli.mjs'),
-      'package/cli.ts',
-      ...args,
-    ],
+    [command, ...args],
     { cwd: root, encoding: 'utf8', input }
   );
 }
@@ -27,6 +43,7 @@ test('the help names every command and reads the limits from answerUiLimits()', 
     [
       'Usage: answer-ui instructions [--message]',
       '       answer-ui check-message [--json] <file|->',
+      '       answer-ui replay-controls -',
       '       answer-ui test-trajectory <file|->',
       '       answer-ui correct-message <file|->',
       '       answer-ui <check|compile> <file|->',
@@ -40,6 +57,7 @@ test('the help names every command and reads the limits from answerUiLimits()', 
       'check-message --json    Print the number of blocks and, for each one that is',
       '                        refused, its index, line and message. Warnings name a',
       '                        control that does nothing in a block that is shown.',
+      'replay-controls         Read {previous, claim} on stdin. Print readings or null.',
       'test-trajectory         Check recorded answers and control edits from JSON.',
       'correct-message         Read {"message"} as JSON and print the model request that',
       '                        would correct its first refused block, or else the',

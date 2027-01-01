@@ -8,7 +8,10 @@ import {
   startAimock,
 } from '@threadplane-internal/e2e-harness';
 import { createAnswerUi } from '@threadplane/middleware/answer-ui';
-import { answerUiMessages } from '@threadplane/middleware/langgraph';
+import {
+  answerUiMessages,
+  createControlAgent,
+} from '@threadplane/middleware/langgraph';
 import type { JournalEntry } from 'aimock';
 import OpenAI from 'openai';
 import { z } from 'zod';
@@ -22,14 +25,14 @@ const extension = ui.extendPlan(
   z.strictObject({ subject: z.literal('cube') }),
   z
 );
-const plan = { name: 'Plan', parameters: extension.providerSchema };
+const respond = createControlAgent({ ui, planner: extension });
 const query = z.strictObject({ query: z.string() });
 const search = { name: 'search_documents', parameters: z.toJSONSchema(query) };
 type Call = { id: string; name: string; input: unknown };
 type Input = {
   user: string;
   system?: string;
-  tool?: typeof plan | typeof search;
+  tool?: { name: string; parameters: Record<string, unknown> };
   result?: { call: Call; content: string };
 };
 type Send = (input: Input) => Promise<string | Call>;
@@ -56,8 +59,8 @@ function openaiClient(api: OpenAI): Send {
       messages,
       tools: tool && [{ type: 'function', function: tool }],
       tool_choice:
-        tool === plan
-          ? { type: 'function', function: { name: plan.name } }
+        tool?.name === 'Plan'
+          ? { type: 'function', function: { name: tool.name } }
           : undefined,
     });
     const { content, tool_calls } = response.choices[0].message;
@@ -100,7 +103,7 @@ function anthropicClient(api: Anthropic): Send {
         },
       ],
       tool_choice:
-        tool === plan ? { type: 'tool', name: plan.name } : undefined,
+        tool?.name === 'Plan' ? { type: 'tool', name: tool.name } : undefined,
     });
     assert.equal(content.length, 1);
     const [block] = content;
@@ -128,19 +131,31 @@ async function exercise(send: Send) {
       'How many faces does a cube have? Just the number.',
     ],
   ] as const) {
-    const call = await send({ user, tool: plan });
-    assert.ok(typeof call !== 'string' && call.id && call.name === plan.name);
-    const parsed = extension.parse(call.input);
-    assert.deepEqual(parsed.plan, { subject: 'cube' });
-    const prepared = ui.prepare({ selection: parsed.selection });
-    assert.equal(prepared.diagnostics.selectionCalls, 0);
-    assert.equal(prepared.diagnostics.source, valid ? 'plan' : 'core');
-    assert.deepEqual(prepared.capabilities, valid ? ['geometry'] : []);
-    assert.deepEqual(
-      prepared.diagnostics.rejections,
-      valid ? [] : ['malformed']
-    );
-    const answer = await send(writer(question, prepared));
+    const answer = await respond({
+      messages: [new HumanMessage(question)],
+      async plan(input, schema) {
+        assert.equal(input.at(-1)?.text, question);
+        const call = await send({
+          user,
+          system: input[0].text,
+          tool: { name: 'Plan', parameters: schema },
+        });
+        assert.ok(typeof call !== 'string' && call.id && call.name === 'Plan');
+        return call.input;
+      },
+      async write(input, business, diagnostics) {
+        assert.deepEqual(business, { subject: 'cube' });
+        assert.equal(diagnostics.selectionCalls, 0);
+        assert.equal(diagnostics.source, valid ? 'plan' : 'core');
+        assert.deepEqual(diagnostics.capabilities, valid ? ['geometry'] : []);
+        assert.deepEqual(diagnostics.rejections, valid ? [] : ['malformed']);
+        assert.equal(
+          input[0].text.includes('Include a working example'),
+          valid
+        );
+        return send({ system: input[0].text, user: input[1].text });
+      },
+    });
     assert.ok(typeof answer === 'string');
     if (valid)
       assert.match(answer, /^```answer-ui-v1[\s\S]*<slice offset=\{1\.5\}/);
@@ -207,6 +222,7 @@ async function verify(provider: 'openai' | 'anthropic') {
         /untrusted_controls|threadplane_answer_ui|test-not-used|answer_ui_settings/
       );
       assert.equal(request.includes('answerUi'), planning);
+      assert.equal(request.includes('"benefit"'), planning);
       assert.equal(request.includes(search.name), index >= 4);
       assert.equal(request.includes('slice: {offset?:N}'), index === 1);
       assert.equal(

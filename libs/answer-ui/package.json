@@ -32,6 +32,7 @@
     "./tables": "./src/tables.ts",
     "./react": "./src/react.ts",
     "./react/chat": "./src/react-chat.ts",
+    "./control-replay": "./src/control-replay.ts",
     "./compiler": "./src/compiler-api.ts"
   },
   "dependencies": {
