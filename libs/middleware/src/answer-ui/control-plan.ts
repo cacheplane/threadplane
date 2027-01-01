@@ -1,11 +1,15 @@
 import { catalog } from './catalog.generated.js';
 import type { PreparedAnswerUi } from './prepare.js';
+import {
+  controlActions,
+  type AnswerUiPresentation,
+  type Surface,
+} from './presentation.js';
 import { record } from './receiver/validation.js';
 
+export { controlAction, type Surface } from './presentation.js';
+
 const cues = catalog.controls;
-const actions = ['direct', 'reuse', 'extend', 'replace'] as const;
-type Action = (typeof actions)[number] | 'example';
-export type Surface = keyof typeof cues.descriptions;
 
 /** Add one field to the application's existing plan without changing its parser. */
 export function controlSchema(
@@ -20,7 +24,7 @@ export function controlSchema(
   const object = {
     type: 'object',
     properties: {
-      ...(surface && { action: { type: 'string', enum: [...actions] } }),
+      ...(surface && { action: { type: 'string', enum: [...controlActions] } }),
       change: field,
       observe: field,
     },
@@ -41,36 +45,10 @@ export function controlSchema(
   };
 }
 
-export function controlAction(
-  value: unknown,
-  surface?: Surface
-): Action | undefined {
-  if (
-    !record(value) ||
-    Object.keys(value).length !== (surface ? 3 : 2) ||
-    !Object.hasOwn(value, 'change') ||
-    !Object.hasOwn(value, 'observe')
-  )
-    return;
-  const { action, change, observe } = value;
-  if (surface && !Object.hasOwn(value, 'action')) return;
-  if (surface && action === 'direct')
-    return change === null && observe === null ? 'direct' : undefined;
-  if (
-    typeof change !== 'string' ||
-    !change.trim() ||
-    typeof observe !== 'string' ||
-    !observe.trim()
-  )
-    return;
-  if (!surface) return 'example';
-  return actions.find((known) => known === action);
-}
-
 /** The planner's strings are private. Only a locally authored cue can reach the writer. */
 export function withFormat(
   prepared: PreparedAnswerUi,
-  action: Action,
+  action: AnswerUiPresentation,
   surface: Surface = 'number'
 ): PreparedAnswerUi {
   const [before, after, ...extra] = prepared.instructions.split(cues.format);

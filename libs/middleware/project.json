@@ -18,7 +18,12 @@
     },
     "test": {
       "executor": "@nx/vitest:test",
-      "inputs": ["default", "^production", "{workspaceRoot}/fixtures/generative-ui/answer-ui-selection.json"],
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/fixtures/generative-ui/answer-ui-selection.json",
+        "{workspaceRoot}/fixtures/generative-ui/answer-ui-presentation.json"
+      ],
       "options": { "configFile": "libs/middleware/vite.config.mts" }
     },
     "lint": { "executor": "@nx/eslint:lint" },

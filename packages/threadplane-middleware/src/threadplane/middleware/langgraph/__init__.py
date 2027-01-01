@@ -1,6 +1,6 @@
 """LangGraph middleware for client tools, custom events, model decisions and interactive answers."""
 
-from threadplane.middleware.answer_ui import AnswerUi, PreparedAnswerUi, create_answer_ui
+from threadplane.middleware.answer_ui import AnswerUi, AnswerUiPresentation, PreparedAnswerUi, create_answer_ui
 from threadplane.middleware.langgraph.answer_ui import (
     answer_ui_messages,
     answer_ui_node,
@@ -35,6 +35,7 @@ from threadplane.middleware.langgraph.middleware import (
 
 __all__ = [
     "AnswerUi",
+    "AnswerUiPresentation",
     "PreparedAnswerUi",
     "create_answer_ui",
     "create_control_agent",

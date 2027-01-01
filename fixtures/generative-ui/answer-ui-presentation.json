@@ -1,0 +1,22 @@
+[
+  { "name": "no suggestion", "benefit": null, "ordinary": null, "verified": null },
+  { "name": "new example", "benefit": { "change": "private input", "observe": "private output" }, "ordinary": "example", "verified": null },
+  { "name": "direct", "benefit": { "action": "direct", "change": null, "observe": null }, "ordinary": null, "verified": "direct" },
+  { "name": "reuse", "benefit": { "action": "reuse", "change": "a", "observe": "b" }, "ordinary": null, "verified": "reuse" },
+  { "name": "extend", "benefit": { "action": "extend", "change": "a", "observe": "b" }, "ordinary": null, "verified": "extend" },
+  { "name": "replace", "benefit": { "action": "replace", "change": "a", "observe": "b" }, "ordinary": null, "verified": "replace" },
+  { "name": "explicit example", "benefit": { "action": "example", "change": "a", "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "unknown action", "benefit": { "action": "private verb", "change": "a", "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "non-string action", "benefit": { "action": ["direct"], "change": null, "observe": null }, "ordinary": null, "verified": null },
+  { "name": "direct with a benefit", "benefit": { "action": "direct", "change": "a", "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "direct missing null field", "benefit": { "action": "direct", "change": null }, "ordinary": null, "verified": null },
+  { "name": "missing observation", "benefit": { "change": "a" }, "ordinary": null, "verified": null },
+  { "name": "missing change", "benefit": { "action": "reuse", "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "blank change", "benefit": { "change": "\t ", "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "blank observation", "benefit": { "action": "extend", "change": "a", "observe": "　" }, "ordinary": null, "verified": null },
+  { "name": "null observation", "benefit": { "action": "replace", "change": "a", "observe": null }, "ordinary": null, "verified": null },
+  { "name": "non-string change", "benefit": { "change": true, "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "unexpected metadata", "benefit": { "change": "a", "observe": "b", "trace": "private" }, "ordinary": null, "verified": null },
+  { "name": "untrusted surface", "benefit": { "action": "reuse", "change": "a", "observe": "b", "surface": "form" }, "ordinary": null, "verified": null },
+  { "name": "array", "benefit": ["a", "b"], "ordinary": null, "verified": null }
+]
