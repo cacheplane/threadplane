@@ -43,7 +43,7 @@ The assistant writes Markdown and one `answer-ui-v1` block. A worker runs the re
 | Reuse your own product components | A [json-render spec](/docs/angular/render/guides/specs). Your [registry](/docs/angular/render/guides/registry) maps each type to a component. |
 | Keep edits in your app or reuse a pricing rule | A [render store](/docs/angular/render/guides/state-store) and a [computed function](/docs/angular/render/guides/computed-functions). |
 
-Answer UI is experimental. Angular chat enables it by default in `0.5.0-rc.8`. Stable `0.4.0` shows the fence as code.
+Answer UI is experimental. Angular chat enables it by default in `0.5.0-rc.10`. Stable `0.4.0` shows the fence as code.
 
 ## Change an unfinished answer
 
@@ -68,10 +68,10 @@ Open `room-service.ts` in **Code**. This recording uses a local room service. Th
 
 ## Install the matching packages
 
-Start with an [Angular 20–22 app](/docs/angular/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.8` in the same install.
+Start with an [Angular 20–22 app](/docs/angular/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.10` in the same install.
 
 ```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.8 @threadplane/core@0.5.0-rc.8 @threadplane/content@0.5.0-rc.8
+npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
 ```
 
 `@threadplane/angular` installs `@threadplane/answer-ui` automatically. If your app omits `@angular/router`, install the version matching your other Angular packages first.
@@ -79,7 +79,7 @@ npm install --save-exact @threadplane/angular@0.5.0-rc.8 @threadplane/core@0.5.0
 If you import directly from `@threadplane/answer-ui`, add it to the project that makes the import. For example, run this in your Node server project to use the compiler.
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.8
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
 ```
 
 ## Put blocks in a chat answer
@@ -200,13 +200,13 @@ Use the `/angular/chat` entry to keep the renderer out of the initial download. 
 
 Moving **Coffees** to 5 recalculates the total locally. On an ordinary LangGraph or AG-UI connection, the model does not see that edit. Include the number in your follow-up, for example “How much for five coffees a day for a week?”
 
-To share controls on the next explicit send, edit or regeneration, [verify your receiving endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) first. The endpoint must remove `threadplane_answer_ui` before creating a run. With AG-UI, remove it from `forwardedProps` before calling the bridge. Validate the active thread, history and exact completed source on the server. Use accepted values only for the current model call and keep them out of graph inputs, checkpoints, config, metadata and logs.
+To share controls on the next explicit send, edit or regeneration, [verify your receiving endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) first. The endpoint must remove `threadplane_answer_ui` before creating a run. With AG-UI, remove it from `forwardedProps` before calling the bridge. Validate the active thread, history and exact completed source on the server. Limit accepted values to the current turn’s private planner and writer requests. Keep them out of graph inputs, checkpoints, config, metadata and logs.
 
 Once you have verified that endpoint, set `answerUiControls: { version: 1, verified: true }` in its `createSession` options. If the app switches presentation modes, supply the current mode through `answerUiControls.mode` as well. Stock Chat defaults to sharing eligible controls on Answer UI turns. To keep the calculator interactive and its values local, pass `answerUi({ syncControls: false })` to Angular’s `[answerUi]` input on `<chat>`, `<chat-popup>` or `<chat-sidebar>`.
 
 Only numbers, toggles and fixed options with literal labels qualify. Blocks with text inputs or private tools stay local. An edit or regeneration uses only replies before the question being replaced. A manual `settings` store stays app-owned. Remove any submit wrapper that reads it before opting into `syncControls: true`. Never forward the manual snapshot, which can contain typed text and displayed results.
 
-The reader might ask “How much for a week at this setting?” With consent, a [TypeScript or Python agent can replay the edit](/docs/shared/middleware/guides/answer-ui#answer-a-follow-up-about-an-edit). These experimental adapters are available from source only.
+The reader might ask “How much for a week at this setting?” With consent and a verified receiver, a [TypeScript or Python agent can replay the edit](/docs/shared/middleware/guides/answer-ui#answer-a-follow-up-about-an-edit) using the [middleware preview](/docs/shared/middleware/guides/answer-ui#install-the-preview).
 
 ### Decide which blocks run
 
@@ -250,7 +250,7 @@ To render blocks, project the messages with `createMessageContent({ answerUi: ac
 By default the bundler includes the worker and engine. If you host them separately, copy the files after each upgrade and point `loadRuntime` at the matching build.
 
 ```sh
-npx @threadplane/answer-ui@0.5.0-rc.8 assets public/runtime
+npx @threadplane/answer-ui@0.5.0-rc.10 assets public/runtime
 ```
 
 ```ts
@@ -437,7 +437,7 @@ If you need to withhold an invalid answer, buffer it and validate **before** sen
 
 ### Select the format for a LangGraph run
 
-Use the [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) `@threadplane/middleware@0.2.0-rc.0` or `threadplane-middleware==0.4.0rc1`. Both accept the earlier `intelligent-ui` preference. New routes use `answer-ui`. The Markdown fence stays `answer-ui-v1`.
+Use the [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) `@threadplane/middleware@0.2.0-rc.1` or `threadplane-middleware==0.4.0rc2`. Both accept the earlier `intelligent-ui` preference. New routes use `answer-ui`. The Markdown fence stays `answer-ui-v1`.
 
 Use the requested format only when the deployment allows it and the client supports it. Missing or unknown preferences fall back to Markdown by default. An omitted list of supported formats leaves the choice to the server. Client capabilities never authorize execution in the browser.
 
@@ -476,7 +476,7 @@ The node uses core instructions by default. For a graph with a planner or a tool
 
 ### Use Python middleware
 
-The Python node also supplies core instructions. Pass a `validate` function that raises on an invalid answer. The [Python server example](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.8/libs/answer-ui/demo/agent_server.py) sends the completed Markdown to `answer-ui check-message -` with a timeout. Install the [matching CLI](#install-the-matching-packages) on the server for this check.
+The Python node also supplies core instructions. Pass a `validate` function that raises on an invalid answer. The [Python server example](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/libs/answer-ui/demo/agent_server.py) sends the completed Markdown to `answer-ui check-message -` with a timeout. Install the [matching CLI](#install-the-matching-packages) on the server for this check.
 
 ```python
 from threadplane.middleware.langgraph import (
