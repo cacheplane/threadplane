@@ -1,4 +1,5 @@
 import { expect, test } from './fixtures/website-test';
+import { expectGrid, footerWidths, gridCoverage } from './fixtures/spacing-grid';
 
 test('stale newsletter policy keeps a usable refresh action on mobile', async ({
   page,
@@ -100,10 +101,13 @@ for (const route of ['/privacy', '/docs/angular/langgraph/guides/streaming']) {
   });
 }
 
-for (const width of [320, 375, 768, 1440, 1920]) {
-  test(`footer stays aligned and touchable at ${width}px`, async ({ page }) => {
+for (const width of footerWidths) {
+  test(`footer stays aligned and touchable at ${width}px`, gridCoverage(['/privacy'], width), async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto('/privacy');
+    const response = await page.goto('/privacy');
+    expect(response?.status()).toBe(200);
+    await page.evaluate(() => document.fonts.ready);
+    await expectGrid(page, '/privacy', width);
     const footer = page.locator('footer');
     await expect(footer.getByRole('navigation')).toHaveCount(4);
     const geometry = await footer.evaluate((el) => ({

@@ -8,13 +8,14 @@ export const libraryRoutes = ['/chat', '/langgraph', '/ag-ui', '/render', '/a2ui
 export const solutionSlugs = ['compliance', 'analytics', 'customer-support'];
 export const solutionRoutes = ['/solutions', ...solutionSlugs.map(slug => `/solutions/${slug}`)];
 export const responsiveWidths = [320, 375, 768, 1440];
+export const footerWidths = [320, 375, 768, 1440, 1920];
 
 function gridTitle(route: string, width: number) {
   return `grid spacing on ${route} at ${width}px`;
 }
 
 export function gridCoverage(routes: string[], width: number) {
-  return covers(...routes.map(route => gridTitle(route, width)));
+  return { tag: '@spacing-grid', ...covers(...routes.map(route => gridTitle(route, width))) };
 }
 
 // Inspect the page after fonts settle and before interacting with its controls.

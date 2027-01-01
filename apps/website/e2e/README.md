@@ -19,7 +19,7 @@ The preview job verifies the PR aliases and the protected runtime. Deployment ve
 
 ## Check coverage before trimming
 
-For the full spacing grid, run `CI=true WEBSITE_METRICS_PHASE=local-site-grid npx nx run website:e2e-site --grep='page families use grid spacing|library pages fit with readable media|Solutions pages fit the viewport|editorial pages remain readable|docs entry pages remain readable'`. The library, Solutions, editorial and docs entry specs check spacing during their existing responsive visits. The ownership test requires one grid step per route at each of the six widths, and the metrics reporter checks that every declared step ran.
+For the full spacing grid, run `CI=true WEBSITE_METRICS_PHASE=local-site-grid npx nx run website:e2e-site --grep=@spacing-grid`. The `gridCoverage` helper tags every test that runs the audit, including responsive checks that share an existing visit. The ownership test requires one grid step per route at each of the six widths, and the metrics reporter checks that every declared step ran.
 
 The ownership test compares discovery with the pre-migration names in `src/fixtures/website-coverage.txt`. When sharing a page within the same file and describe block, keep each original title in the inventory. Pass the folded titles to `covers(...titles)` on the surviving test and run their assertions in matching top-level `test.step` calls. CI checks that each original title has one owner and that its step completed on the passing attempt. New cases are automatically included in the current inventory. Run `npx nx test website --testFile=src/e2e-ownership.spec.ts` to verify ownership.
 
