@@ -69,7 +69,7 @@ export function Hero() {
               <span>AG-UI</span>
             </Link>
           </div>
-          <HeroDemo />
+          <HeroDemo paused={installOpen} />
         </div>
       </Container>
       <InstallDialog open={installOpen} onClose={closeInstall} />

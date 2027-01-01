@@ -54,10 +54,11 @@ function autoplayAllowed(): boolean {
  * when the hero is visible on a motion-tolerant viewport, crossfaded in
  * when the frame reports ready.
  */
-export function HeroDemo() {
+export function HeroDemo({ paused = false }: { paused?: boolean }) {
   const [state, setState] = useState<State>('poster');
   const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const [visible, setVisible] = useState(false);
+  const [inView, setInView] = useState(false);
+  const visible = inView && !paused;
   const [needsClick, setNeedsClick] = useState(false);
   /**
    * True once the frame's window has actually navigated to the demo origin —
@@ -78,7 +79,7 @@ export function HeroDemo() {
   useEffect(() => {
     const el = rootRef.current;
     if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver((entries) => setVisible(entries.some((e) => e.isIntersecting)), {
+    const io = new IntersectionObserver((entries) => setInView(entries.some((e) => e.isIntersecting)), {
       threshold: 0.25,
     });
     io.observe(el);
@@ -150,7 +151,7 @@ export function HeroDemo() {
   }, []);
 
   return (
-    <div ref={rootRef} className="hero-demo" data-hero-demo data-state={state}>
+    <div ref={rootRef} className="hero-demo" data-hero-demo data-state={state} inert={paused}>
       <BrowserFrame
         url="demo.threadplane.ai/hero"
         elevation="lg"

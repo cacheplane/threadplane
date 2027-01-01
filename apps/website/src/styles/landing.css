@@ -888,7 +888,11 @@
 .hero-demo[data-state='ready'] .hero-demo-iframe {
   opacity: 1;
 }
-.hero-demo[data-state='ready'] .hero-demo-poster {
+/* A cross-origin document can still focus its own controls inside an inert parent. */
+.hero-demo[inert] .hero-demo-iframe {
+  display: none;
+}
+.hero-demo[data-state='ready']:not([inert]) .hero-demo-poster {
   opacity: 0;
   visibility: hidden;
   transition: opacity 300ms ease, visibility 0s linear 300ms;
@@ -948,7 +952,7 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-demo-iframe,
   .hero-demo-poster,
-  .hero-demo[data-state='ready'] .hero-demo-poster {
+  .hero-demo[data-state='ready']:not([inert]) .hero-demo-poster {
     transition: none;
   }
 }
