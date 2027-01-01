@@ -105,7 +105,7 @@ export const catalog = {
     "benefit": "What could the reader change to discover something important about the answer? Name one concrete input and the consequence they could see. Consider unstated opportunities as well as requested ones. Return null if trying changes would add little or violate the requested form.",
     "descriptions": {
       "number": "Direct for a single answer (both null). Reuse to try a reachable setting or compare it with the current one, even in prose. Extend if the range or step blocks it. Replace to change the adjustable variable or computed output.",
-      "form": "Reuse for which settings to use or compare, even with a result. Direct for a result alone (both null). Extend to add options or controls, widen ranges or refine steps. Replace to change the input or computed output."
+      "form": "Direct for one result at one setting, even a new measure (both null). Reuse for what to set or compare for existing outputs. Extend to add options or controls or adjust ranges. Replace to explore a new input or output across settings."
     },
     "format": "Choose Markdown, Markdown with a working interactive block, or a block alone according to the latest request.",
     "cues": {
@@ -125,5 +125,5 @@ export const catalog = {
       }
     }
   },
-  "digest": "83b97f099100f9995319914a46f1734d402f66ee0c44bafe42aad89b57a93b26"
+  "digest": "ae85e7ef85794d1fe90e0658b6f6a9ef3b290a2192b6710fb3cdda3df1fc32c6"
 } as const;

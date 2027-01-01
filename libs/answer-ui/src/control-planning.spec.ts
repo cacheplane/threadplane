@@ -179,7 +179,7 @@ function Answer() {
           async plan(input, schema) {
             expect(JSON.stringify(schema)).toContain('add options or controls');
             expect(JSON.stringify(schema)).toContain(
-              'which settings to use or compare, even with a result'
+              'what to set or compare for existing outputs'
             );
             expect(input.at(-1)?.text).toContain(`"kind":"${kind}"`);
             return {

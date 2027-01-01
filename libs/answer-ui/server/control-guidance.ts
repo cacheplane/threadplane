@@ -9,7 +9,7 @@ const controlContext =
 const descriptions = {
   number:
     'Direct for a single answer (both null). Reuse to try a reachable setting or compare it with the current one, even in prose. Extend if the range or step blocks it. Replace to change the adjustable variable or computed output.',
-  form: 'Reuse for which settings to use or compare, even with a result. Direct for a result alone (both null). Extend to add options or controls, widen ranges or refine steps. Replace to change the input or computed output.',
+  form: 'Direct for one result at one setting, even a new measure (both null). Reuse for what to set or compare for existing outputs. Extend to add options or controls or adjust ranges. Replace to explore a new input or output across settings.',
 };
 
 const original =
