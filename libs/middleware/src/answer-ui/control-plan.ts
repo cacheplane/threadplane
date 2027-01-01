@@ -1,11 +1,11 @@
 import { catalog } from './catalog.generated.js';
 import type { PreparedAnswerUi } from './prepare.js';
+import { record } from './receiver/validation.js';
 import {
   controlActions,
   type AnswerUiPresentation,
   type Surface,
 } from './presentation.js';
-import { record } from './receiver/validation.js';
 
 export { controlAction, type Surface } from './presentation.js';
 

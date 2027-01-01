@@ -27,9 +27,9 @@ export function controlAction(
     return change === null && observe === null ? 'direct' : undefined;
   if (
     typeof change !== 'string' ||
-    !change.trim() ||
+    !/[^\s\u0085]/u.test(change) ||
     typeof observe !== 'string' ||
-    !observe.trim()
+    !/[^\s\u0085]/u.test(observe)
   )
     return;
   if (!surface) return 'example';

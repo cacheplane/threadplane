@@ -18,6 +18,6 @@ def _action(benefit: object, surface: str | None) -> AnswerUiPresentation | None
     change, observe = benefit["change"], benefit["observe"]
     if action == "direct":
         return "direct" if change is None and observe is None else None
-    if not all(type(item) is str and item.strip() for item in (change, observe)):
+    if not all(type(item) is str and item.replace("\ufeff", "").strip() for item in (change, observe)):
         return None
     return action

@@ -1,5 +1,7 @@
 [
   { "name": "no suggestion", "benefit": null, "ordinary": null, "verified": null },
+  { "name": "blank with byte order mark", "benefit": { "change": " \ufeff ", "observe": "b" }, "ordinary": null, "verified": null },
+  { "name": "blank next line", "benefit": { "action": "reuse", "change": "a", "observe": "\u0085" }, "ordinary": null, "verified": null },
   { "name": "new example", "benefit": { "change": "private input", "observe": "private output" }, "ordinary": "example", "verified": null },
   { "name": "direct", "benefit": { "action": "direct", "change": null, "observe": null }, "ordinary": null, "verified": "direct" },
   { "name": "reuse", "benefit": { "action": "reuse", "change": "a", "observe": "b" }, "ordinary": null, "verified": "reuse" },

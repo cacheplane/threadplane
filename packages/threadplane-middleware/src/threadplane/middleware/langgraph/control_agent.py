@@ -14,9 +14,9 @@ from typing import TypeVar
 from langchain_core.messages import BaseMessage
 
 from threadplane.middleware.answer_ui import AnswerUi, PlanExtension, PreparedAnswerUi
-from threadplane.middleware.answer_ui.presentation import _ACTIONS, _action
 from threadplane.middleware.answer_ui.receiver import Binding, VerifiedControls, _active_snapshot, revision
 from threadplane.middleware.answer_ui.receiver.validation import _text
+from threadplane.middleware.answer_ui.presentation import _ACTIONS, _action
 from threadplane.middleware.answer_ui.schema import Plan, check_plan_field
 from threadplane.middleware.answer_ui.selection import _current
 
