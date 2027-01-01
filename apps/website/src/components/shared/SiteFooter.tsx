@@ -14,10 +14,22 @@ import { Footer } from './Footer';
  * report form is the homepage's one form (spec §3, block 6), so a second
  * capture form in the footer would just duplicate it.
  */
-export function SiteFooter({ formPolicy }: { formPolicy: PublicFormPolicy }) {
+export function SiteFooter({
+  formPolicy,
+  copyrightYear,
+}: {
+  formPolicy: PublicFormPolicy;
+  copyrightYear: number;
+}) {
   const pathname = usePathname();
   if (pathname === '/docs' || pathname?.startsWith('/docs/')) return null;
   // Production can render / as /index; both must hydrate the same footer.
   const isHomepage = pathname === '/' || pathname === '/index';
-  return <Footer formPolicy={formPolicy} showNewsletter={!isHomepage} />;
+  return (
+    <Footer
+      formPolicy={formPolicy}
+      copyrightYear={copyrightYear}
+      showNewsletter={!isHomepage}
+    />
+  );
 }

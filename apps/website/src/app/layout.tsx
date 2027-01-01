@@ -116,6 +116,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const formPolicy = getFormPolicy();
+  // Use the same year for prerendered HTML and hydration across time zones.
+  const copyrightYear = new Date().getUTCFullYear();
   const githubStars = await getGitHubStars();
   return (
     <html
@@ -153,7 +155,7 @@ export default async function RootLayout({
           <main id="main-content" tabIndex={-1}>
             <WebsiteWorkspaceRoot>{children}</WebsiteWorkspaceRoot>
           </main>
-          <SiteFooter formPolicy={formPolicy} />
+          <SiteFooter formPolicy={formPolicy} copyrightYear={copyrightYear} />
           <div data-announcement-region="">
             <AnnouncementToast formPolicy={formPolicy} />
           </div>

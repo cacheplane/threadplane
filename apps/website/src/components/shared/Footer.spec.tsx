@@ -21,6 +21,7 @@ const formPolicy: PublicFormPolicy = {
     whitepaper: 'Whitepaper disclosure',
   },
 };
+const footer = <Footer formPolicy={formPolicy} copyrightYear={2027} />;
 
 const UUID_V4 =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -46,7 +47,7 @@ afterEach(() => {
 
 describe('Footer newsletter growth policy', () => {
   it('renders the exact newsletter disclosure and describes the submit control', () => {
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
 
     const disclosure = screen.getByText(formPolicy.disclosures.newsletter);
     const submit = screen.getByRole('button', { name: /subscribe/i });
@@ -58,7 +59,7 @@ describe('Footer newsletter growth policy', () => {
   it('submits the immutable growth envelope with the declared facts', async () => {
     const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
 
     subscribe('reader@example.com');
 
@@ -77,7 +78,7 @@ describe('Footer newsletter growth policy', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
 
     subscribe('reader@example.com');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
@@ -95,7 +96,7 @@ describe('Footer newsletter growth policy', () => {
       .mockRejectedValueOnce(new Error('network'))
       .mockResolvedValue({ ok: true, status: 200 });
     vi.stubGlobal('fetch', fetchMock);
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
 
     subscribe('reader@example.com');
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
@@ -113,7 +114,7 @@ describe('Footer newsletter growth policy', () => {
       'fetch',
       vi.fn().mockResolvedValue({ ok: false, status: 409 })
     );
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
 
     subscribe('reader@example.com');
 
@@ -124,7 +125,7 @@ describe('Footer newsletter growth policy', () => {
   });
 
   it('keeps the disclosure out of the control row and shows a fix-naming email error on blur', () => {
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
     const input = screen.getByLabelText('Email');
     const row = input.closest('[data-ui="form-row"]');
     expect(row).toBeTruthy();
@@ -137,7 +138,7 @@ describe('Footer newsletter growth policy', () => {
 
   it('reports the subscription through the success status block', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, status: 200 }));
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'reader@example.com' } });
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
     const status = await screen.findByRole('status');
@@ -147,7 +148,7 @@ describe('Footer newsletter growth policy', () => {
 
   it('clears the email error as soon as the value is valid and focuses the field on an invalid submit', () => {
     vi.stubGlobal('fetch', vi.fn());
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
     const input = screen.getByLabelText('Email');
     fireEvent.click(screen.getByRole('button', { name: 'Subscribe' }));
     expect(screen.getByText('Enter your email address.')).toBeTruthy();
@@ -163,7 +164,7 @@ describe('Footer newsletter growth policy', () => {
 
 describe('Footer legal navigation', () => {
   it('links the canonical privacy policy from the bottom bar', () => {
-    render(<Footer formPolicy={formPolicy} />);
+    render(footer);
 
     expect(
       screen.getByRole('link', { name: /privacy/i }).getAttribute('href')
