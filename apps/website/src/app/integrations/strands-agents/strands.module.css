@@ -44,3 +44,47 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.demo {
+  scroll-margin-top: calc(var(--nav-h, 64px) + 12px);
+}
+
+.demo figcaption {
+  margin-top: 12px;
+}
+
+.selection,
+.simulate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+
+.selection {
+  justify-content: space-between;
+}
+
+.simulate {
+  cursor: pointer;
+}
+
+.simulate input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+}
+
+.selection + div,
+.simulate + div {
+  margin-top: 10px;
+}
+
+@media (scripting: none) {
+  .controls {
+    display: none;
+  }
+}

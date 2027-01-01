@@ -5,7 +5,7 @@
  *
  * `recorded` is a recorded reply from a Strands agent, kept with the AG-UI
  * adapter's fixtures. `tool` is `word-count.sse` in this folder: the post's
- * `server.py` on ag-ui-strands 1.2.0 and strands-agents 1.70.0, answering the
+ * `server.py` on ag-ui-strands 1.2.1 and strands-agents 1.72.0, answering the
  * post's `curl` request with a scripted model in place of Bedrock (the same
  * kind of model `examples/strands` uses), captured once by
  * `capture-word-count.py` beside it.
@@ -38,11 +38,11 @@ export interface StreamStep {
 export const strandsScenario = {
   threadplaneVersion: TUTORIAL_THREADPLANE_VERSION,
   pins: {
-    'strands-agents': '1.70.0',
-    'ag-ui-strands': '1.2.0',
+    'strands-agents': '1.72.0',
+    'ag-ui-strands': '1.2.1',
     'ag-ui-a2ui-toolkit': '0.0.6',
-    'ag-ui-protocol': '1.0.0',
-    fastapi: '0.168.4',
+    'ag-ui-protocol': '1.0.1',
+    fastapi: '0.170.9',
     uvicorn: '0.58.0',
   },
   streams: [

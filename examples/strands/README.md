@@ -54,7 +54,7 @@ The clients use the published Threadplane 0.4.0 packages, including the standalo
 
 ## Verify
 
-The 1.2.0 bridge can log `Dropping unserializable Strands event` for a raw
+The 1.2.1 bridge can log `Dropping unserializable Strands event` for a raw
 `tool_interrupt_event`. The SDK interrupt object cannot be forwarded as raw
 JSON. The client uses the typed interrupt in the run outcome. The restart
 test checks that it survives a server restart and produces one tool result.
