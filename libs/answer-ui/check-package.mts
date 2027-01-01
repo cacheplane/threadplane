@@ -58,9 +58,38 @@ try {
     'compiler-core.js',
     'page-compiler.js',
     'cli.js',
+    'control-replay.js',
     'package.json',
   ])
     assert.ok(!staged.includes(name));
+  assert.ok(!staged.some(file => file.startsWith('server-')));
+  // Both the Node and Python adapters use this same isolated replay engine.
+  run(process.execPath, [
+    '--input-type=module', '-e',
+    `import { createControlReplay } from '@threadplane/answer-ui/control-replay';
+     import { createHash } from 'node:crypto';
+     import { execFileSync } from 'node:child_process';
+     import assert from 'node:assert/strict';
+     const previous = {id: 'reply', content: [
+       '~~~answer-ui-v1',
+       'function Answer(){',
+       '  const [n, setN] = useState(2)',
+       '  return <stack><input type="range" min={1} max={9} label="Rows" value={n} onChange={setN}/><metric label="Dots" value={n*3}/></stack>',
+       '}', '~~~',
+     ].join('\\n')};
+     const claim = {message: previous.id, revision: createHash('sha256').update(previous.content).digest('hex'), block:0, controls:[{label:'Rows',value:4}]};
+     const replay = await createControlReplay();
+     const expected = replay(previous, claim);
+     assert.equal(expected.controls[0].value, 4);
+     assert.deepEqual(expected.outputs, [{label:'Dots',value:'12'}]);
+     const run = () => JSON.parse(execFileSync(process.argv[1], ['replay-controls','-'], {
+       input: JSON.stringify({previous,claim}), encoding:'utf8',
+     }));
+     assert.deepEqual(run(), expected);
+     claim.controls[0].value = 40;
+     assert.equal(run(), null);`,
+    bin,
+  ]);
   const packedPaths = new Set(pack.files.map((f: { path: string }) => f.path));
   for (const file of pack.files as { path: string }[]) {
     if (!file.path.endsWith('.d.ts') && !file.path.endsWith('.js')) continue;
@@ -214,20 +243,28 @@ try {
   assert.ok(holds(compilers['compiler.js'], sentences).length > 5);
   for (const file of ['compiler-core.js', 'page-compiler.js'])
     assert.deepEqual(holds(compilers[file], sentences), [], file);
-  // The code of a guest is for the worker alone. Everywhere else it is a dead
-  // copy of over a hundred kilobytes, which a text that is not marked as pure
-  // brings back.
+  // Browser workers carry the isolated guest. The CLI and server replay
+  // share one additional copy, never staged with the browser assets.
   const { source: written, packed } = await guestTraces();
   assert.ok(written.length > 500 && packed.length > 500);
+  const serverGuests: string[] = [];
   for (const file of manifest.files.filter(
-    (name: string) =>
-      name.endsWith('.js') && !/worker|^cli\.js$|^chunks\/engine/.test(name)
-  ))
-    assert.deepEqual(
-      holds(await readFile(resolve(out, file), 'utf8'), [...written, ...packed]),
-      [],
-      file + ' has code of a guest'
-    );
+    (name: string) => name.endsWith('.js') && !/worker|^chunks\/engine/.test(name)
+  )) {
+    const text = await readFile(resolve(out, file), 'utf8');
+    const copies = holds(text, packed).length;
+    assert.equal(holds(text, written).length, 0, file + ' has an unminified guest');
+    if (file.startsWith('server-') && copies > packed.length * 0.9) {
+      serverGuests.push(file);
+    } else {
+      assert.equal(copies, 0, file + ' has unexpected guest code');
+    }
+  }
+  assert.equal(serverGuests.length, 1, 'Expected a single shared server guest');
+  for (const entry of ['cli.js', 'control-replay.js']) {
+    const text = await readFile(resolve(out, entry), 'utf8');
+    assert.ok(text.includes('./' + serverGuests[0]), entry + ' should use the shared guest');
+  }
   for (const file of ['worker.js', 'chunks/worker-self.js']) {
     const text = await readFile(resolve(out, file), 'utf8');
     assert.ok(holds(text, packed).length > packed.length * 0.9, file);

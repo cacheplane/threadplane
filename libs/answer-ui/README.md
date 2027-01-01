@@ -302,6 +302,8 @@ On a supported connection, `syncControls` defaults to true for Answer UI turns. 
 
 Chat reports the enabled control kinds of the immediately preceding eligible reply and settings from up to eight recently used blocks, with at most 24 controls per block and an 8 KiB envelope. It shares only numbers, toggles and fixed choices with literal labels. Free-text inputs, private tools, ambiguous labels or options and unfinished replies keep a block out of the snapshot. Edits and regenerations use the history before the question being replaced. The server still needs to validate the source and treat the values as untrusted.
 
+The optional server entry `@threadplane/answer-ui/control-replay` exports `createControlReplay()` for the middleware's `createControlAgent`. The equivalent CLI command `answer-ui replay-controls -` reads a JSON object with `previous` (the assistant message's `id` and original Markdown `content`) and `claim` (the verified block settings) on stdin. It returns JSON readings or `null`. Only use it inside an authorized receiver. Replay checks the revision and recomputes eligible outputs in an isolated guest. It cannot establish consent or thread identity. This adapter supports one completed block with up to four numeric, choice or checkbox controls. The chat transport limits above still apply.
+
 Passing a `settings` store keeps your existing manual behavior. To transfer ownership, remove the submit wrapper's manual read and use `answerUi({ settings, syncControls: true })`, or omit both options. The automatic path uses its own filtered session store. It never forwards the manual store's displayed results or text fields.
 
 ## A block outside chat

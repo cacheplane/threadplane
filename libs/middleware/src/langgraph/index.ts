@@ -16,6 +16,8 @@ export {
 } from './middleware.js';
 export { clientToolsChannel } from './channel.js';
 export * from '../answer-ui/index.js';
+export { createControlAgent } from './control-agent.js';
+export type { ControlReplay } from './control-projection.js';
 export { answerUiMessages, answerUiNode, intelligentUIAnswer, type AnswerUiNodeOptions } from './answer-ui.js';
 export {
   selectGenerativeUiFormat,

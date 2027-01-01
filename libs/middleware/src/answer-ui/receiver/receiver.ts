@@ -4,6 +4,7 @@ import {
   validBinding,
   type ControlStore,
   type VerifiedPrefix,
+  type ReceiverBinding,
   type WorkerStore,
 } from './types.js';
 import { record, validatedJson } from './validation.js';
@@ -28,6 +29,18 @@ interface Worker extends ReceiverOptions {
 export interface VerifiedControls {
   /** Only call below model tracing and callbacks, inside the provider adapter. */
   providerMessages(messages: BaseMessage[]): BaseMessage[];
+}
+
+// Only receiver-issued handles are live. A structurally similar object,
+// copied method or message containing JSON cannot establish caller consent.
+const snapshots = new WeakMap<
+  VerifiedControls,
+  { thread: string; branch: string; turn: string; payload: string }
+>();
+
+/** Internal to the private provider adapter. */
+export function activeSnapshot(controls?: VerifiedControls) {
+  return controls && snapshots.get(controls);
 }
 
 type Run<T> = (controls: VerifiedControls | undefined) => T | Promise<T>;
@@ -174,38 +187,42 @@ function consume(
 }
 
 async function scoped<T>(
-  turn: string | undefined,
+  binding: ReceiverBinding | undefined,
   payload: string | undefined,
   run: Run<T>
 ) {
-  if (!turn || !payload) return run(undefined);
+  if (!binding || !payload) return run(undefined);
+  const { thread, branch, turn } = binding;
+  const controls: VerifiedControls = {
+    providerMessages(messages) {
+      if (!payload) return messages;
+      for (let i = messages.length - 1; i >= 0; i--) {
+        const human = messages[i];
+        if (human.type !== 'human') continue;
+        if (human.id !== turn) return messages;
+        const parts =
+          typeof human.content === 'string'
+            ? [{ type: 'text' as const, text: human.content }]
+            : human.content;
+        const note = {
+          type: 'text' as const,
+          text: '{"untrusted_controls":' + payload + '}',
+        };
+        const copy = new HumanMessage({
+          ...human.lc_kwargs,
+          id: human.id,
+          content: [...parts, note],
+        });
+        return [...messages.slice(0, i), copy, ...messages.slice(i + 1)];
+      }
+      return messages;
+    },
+  };
+  snapshots.set(controls, { thread, branch, turn, payload });
   try {
-    return await run({
-      providerMessages(messages) {
-        if (!payload) return messages;
-        for (let i = messages.length - 1; i >= 0; i--) {
-          const human = messages[i];
-          if (human.type !== 'human') continue;
-          if (human.id !== turn) return messages;
-          const parts =
-            typeof human.content === 'string'
-              ? [{ type: 'text' as const, text: human.content }]
-              : human.content;
-          const note = {
-            type: 'text' as const,
-            text: '{"untrusted_controls":' + payload + '}',
-          };
-          const copy = new HumanMessage({
-            ...human.lc_kwargs,
-            id: human.id,
-            content: [...parts, note],
-          });
-          return [...messages.slice(0, i), copy, ...messages.slice(i + 1)];
-        }
-        return messages;
-      },
-    });
+    return await run(controls);
   } finally {
+    snapshots.delete(controls);
     payload = undefined;
   }
 }
@@ -217,7 +234,7 @@ export async function receiveControls<T>(
   run: Run<T>
 ): Promise<T> {
   const payload = consume(packet, options);
-  return scoped(options.prefix?.binding.turn, payload, run);
+  return scoped(options.prefix?.binding, payload, run);
 }
 
 /** Dispatch only an opaque ticket. Set deferred only for a durable enqueue
@@ -288,7 +305,7 @@ export async function workerControls<T>(
       // Never fall back to a client value or expose broker errors.
     }
   }
-  return scoped(prefix?.binding.turn, payload, run);
+  return scoped(prefix?.binding, payload, run);
 }
 
 /** Strip and consume a private queue packet before handing it to a bridge. */

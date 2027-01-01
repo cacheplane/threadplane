@@ -22,7 +22,7 @@ from threadplane.middleware.answer_ui.receiver import (
     receive_controls,
     revision,
 )
-from threadplane.middleware.langgraph import answer_ui_messages, create_answer_ui
+from threadplane.middleware.langgraph import create_answer_ui, create_control_agent
 
 from src import graph as chat
 from src.generative_ui import marked_answer_ui
@@ -155,21 +155,27 @@ async def planned_answers():
     extension = ui.extend_plan(Plan)
     name = chat.anthropic_model() if chat.chat_provider() == "anthropic" else "gpt-6.2-sol"
     model = chat.chat_model(model=name)
-    planner = model.with_structured_output(extension.provider_schema, method="function_calling")
+    respond = create_control_agent(ui=ui, planner=extension)
     for valid, task, question in (
         (True, "show a cube section", "Show a cube section."),
         (False, "count the faces of a cube", "How many faces does a cube have? Just the number."),
     ):
-        raw = await planner.ainvoke(f"Plan how to {task}.")
-        parsed = extension.parse(raw)
-        assert parsed.plan.subject == "cube"
-        prepared = ui.prepare(selection=parsed.selection)
-        assert prepared.diagnostics["selectionCalls"] == 0
-        assert prepared.diagnostics["source"] == ("plan" if valid else "core")
-        assert prepared.capabilities == (("geometry",) if valid else ())
-        assert prepared.diagnostics["rejections"] == (() if valid else ("malformed",))
-        inputs = answer_ui_messages(messages=[HumanMessage(question)], prepared=prepared)
-        reply = await model.ainvoke(inputs)
+        # Only ordinary messages are passed to the traced fixture clients.
+        async def plan(inputs, schema):
+            assert inputs[-1].text == question
+            planner = model.with_structured_output(schema, method="function_calling")
+            return await planner.ainvoke([inputs[0], HumanMessage(f"Plan how to {task}.")])
+
+        async def write(inputs, business, diagnostics):
+            assert business.subject == "cube"
+            assert diagnostics["selectionCalls"] == 0
+            assert diagnostics["source"] == ("plan" if valid else "core")
+            assert diagnostics["capabilities"] == (("geometry",) if valid else ())
+            assert diagnostics["rejections"] == (() if valid else ("malformed",))
+            assert ("Include a working example" in inputs[0].text) == valid
+            return await model.ainvoke(inputs)
+
+        reply = await respond(messages=[HumanMessage(question)], plan=plan, write=write)
         assert not reply.tool_calls
         if valid:
             assert reply.text.startswith("```answer-ui-v1") and "<slice offset={1.5}" in reply.text

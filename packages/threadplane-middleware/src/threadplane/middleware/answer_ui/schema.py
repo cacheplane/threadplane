@@ -62,18 +62,23 @@ class PlanExtension(Generic[Plan]):
         return ParsedPlan(self._plan.model_validate(business), selection)
 
 
-def _collision(alias):
+def _collision(alias, key):
     if isinstance(alias, AliasChoices):
-        return any(map(_collision, alias.choices))
+        return any(_collision(choice, key) for choice in alias.choices)
     if isinstance(alias, AliasPath):
-        return alias.path[0] == "answerUi"
-    return alias == "answerUi"
+        return alias.path[0] == key
+    return alias == key
+
+
+def check_plan_field(plan: type[Plan], key: str) -> None:
+    for name, field in plan.model_fields.items():
+        aliases = (name, field.alias, field.validation_alias, field.serialization_alias)
+        if any(_collision(alias, key) for alias in aliases):
+            raise ValueError(f"Plan {key} collision")
 
 
 def extend_plan(plan: type[Plan], extension: dict, strict: bool) -> PlanExtension[Plan]:
-    for name, field in plan.model_fields.items():
-        if any(map(_collision, (name, field.alias, field.validation_alias, field.serialization_alias))):
-            raise ValueError("Plan answerUi collision")
+    check_plan_field(plan, "answerUi")
     schema = plan.model_json_schema(by_alias=True, mode="validation")
     if schema.get("type") != "object" or "properties" not in schema:
         raise ValueError("Expected an object plan schema")

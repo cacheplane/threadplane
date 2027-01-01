@@ -8,7 +8,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { basename, dirname, resolve } from 'node:path';
 import { browserFiles } from './package/browser-files.js';
 import { smallGuest, smallStyles } from './package/minify-text.mjs';
 import { packaged, runtimeFiles } from './package/runtime-files.mjs';
@@ -91,11 +91,12 @@ if (
 const cli = await build({
   ...common,
   platform: 'node',
-  entryPoints: { cli: 'package/cli.ts' },
+  entryPoints: { cli: 'package/cli.ts', 'control-replay': 'src/control-replay.ts' },
+  splitting: true,
+  chunkNames: 'server-[hash]',
   metafile: true,
   // The command runs a block as the worker does.
   plugins: [packaged, smallGuest],
-  banner: { js: '#!/usr/bin/env node' },
 });
 // The package build intentionally ignores eval/ as a cache input. Fail even
 // for a tree-shaken import of a benchmark into either public command.
@@ -249,6 +250,7 @@ for (const file of [
   'api',
   'language',
   'compiler-api',
+  'control-replay',
   'page-compiler',
   'correction',
   'messages',
@@ -274,6 +276,7 @@ for (const page of ['LICENSE.md', 'README.md', 'REFERENCE.md'])
 const notices = [];
 for (const pkg of [
   '@babel/parser',
+  '@babel/types',
   '@cacheplane/partial-markdown',
   'effect',
   'zod',
@@ -333,6 +336,7 @@ const manifest = {
     './angular': entry('angular'),
     './angular/chat': entry('angular-chat'),
     './compiler': entry('compiler'),
+    './control-replay': entry('control-replay'),
     './messages': entry('messages'),
     './tables': entry('tables'),
     './worker.js': './worker.js',
@@ -349,6 +353,9 @@ const manifest = {
       name + '.d.ts',
     ]),
     'cli.js',
+    ...Object.keys(cli.metafile.outputs).map(file => basename(file)).filter(file => file.startsWith('server-')),
+    'control-replay.js',
+    'control-replay.d.ts',
     'compiler.js',
     'compiler-core.js',
     'page-compiler.js',

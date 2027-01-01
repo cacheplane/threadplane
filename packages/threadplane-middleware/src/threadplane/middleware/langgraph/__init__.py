@@ -6,6 +6,7 @@ from threadplane.middleware.langgraph.answer_ui import (
     answer_ui_node,
     intelligent_ui_answer,
 )
+from threadplane.middleware.langgraph.control_agent import create_control_agent
 from threadplane.middleware.langgraph.custom_events import emit_custom_event
 from threadplane.middleware.langgraph.decisions import (
     adecide,
@@ -36,6 +37,7 @@ __all__ = [
     "AnswerUi",
     "PreparedAnswerUi",
     "create_answer_ui",
+    "create_control_agent",
     "answer_ui_messages",
     "GenerativeUiFormat",
     "a2ui_renderer_capabilities",

@@ -69,7 +69,12 @@ def answer_ui_messages(
     *, messages: list[BaseMessage], prepared: PreparedAnswerUi, system: str | None = None,
 ) -> list[BaseMessage]:
     """Build input for a single model call. Keep tools and multipart history intact."""
-    instructions = _checked_instructions(prepared.instructions)
+    return _with_system(messages, _checked_instructions(prepared.instructions), system)
+
+
+def _with_system(
+    messages: list[BaseMessage], instructions: str, system: str | None = None,
+) -> list[BaseMessage]:
     if messages and isinstance(messages[0], SystemMessage):
         first = messages[0]
         extra = "\n\n".join(filter(None, [system if system != first.text else None, instructions]))

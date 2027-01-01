@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from contextlib import asynccontextmanager, contextmanager, suppress
 from typing import TYPE_CHECKING, AsyncIterator, Iterator, Literal
+from weakref import WeakKeyDictionary
 
 from .sqlite import SqliteControlStore
 from .store import ControlStore, MemoryControlStore, WorkerStore
@@ -156,7 +157,7 @@ def _consume(
 class VerifiedControls:
     """Private execution scope. Its contents remain untrusted user data."""
 
-    __slots__ = ("_turn", "_payload")
+    __slots__ = ("_turn", "_payload", "__weakref__")
 
     def __init__(self, turn: str, payload: str):
         self._turn = turn
@@ -185,15 +186,27 @@ class VerifiedControls:
         return messages
 
 
+# Use the receiver's original immutable payload. A copy of a handle, a direct
+# constructor call or a lookalike provider_messages method cannot grant access.
+_active: WeakKeyDictionary[VerifiedControls, tuple[Binding, str]] = WeakKeyDictionary()
+
+
+def _active_snapshot(controls: VerifiedControls | None) -> tuple[Binding, str] | None:
+    """Only the exact object issued inside an open receiver scope can authorize replay."""
+    return _active.get(controls) if type(controls) is VerifiedControls else None
+
+
 @contextmanager
 def _scope(prefix: VerifiedPrefix | None, payload: str | None) -> Iterator[VerifiedControls | None]:
     if prefix is None or payload is None:
         yield None
         return
     controls = VerifiedControls(prefix.binding.turn, payload)
+    _active[controls] = (prefix.binding, payload)
     try:
         yield controls
     finally:
+        del _active[controls]
         controls._payload = None
 
 

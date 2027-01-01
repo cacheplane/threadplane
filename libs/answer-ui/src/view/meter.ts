@@ -52,10 +52,16 @@ const finest = new Intl.NumberFormat('en-US', { maximumSignificantDigits: 6 });
  * sign such as % or ° stands against its number, and that of a currency
  * before it: there every number has one.
  */
-function unitOf({ unit }: MeterItem): { say(value: number): string; exact(value: number): string; unit: string } {
+function unitOf({ unit }: Pick<MeterItem, 'unit'>): { say(value: number): string; exact(value: number): string; unit: string } {
   const money = moneyIn(unit, written);
   if (money) return { say: (value) => money.write(value), exact: (value) => money.write(value, true), unit: money.after };
   return { say: written, exact: (value) => finest.format(value), unit: !unit ? '' : /^[%°′″'"]/.test(unit) ? unit : ' ' + unit };
+}
+
+/** The numeric reading of a non-stacked meter without a display override. */
+export function meterText(value: number, unit?: string) {
+  const formatter = unitOf({ unit });
+  return formatter.say(value) + formatter.unit;
 }
 
 const meanings = ['good', 'warn', 'bad', 'info'];

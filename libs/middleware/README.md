@@ -456,6 +456,54 @@ carries each UI block in a versioned fence. Without `compile`, a broken block is
 on the client. With it, a rejected node ends the run with an error after its tokens
 streamed.
 
+### Use the existing planner for control follow-ups
+
+When your agent already plans and writes, `createControlAgent` adapts those
+two private provider requests. Keep `benefit` and `answerUi` free in your Zod
+plan. The planner can identify a useful interaction independently of the
+capability groups. With verified readings it can also choose a direct answer,
+explain how to use the current controls, extend their range or options, or
+replace inputs or results. Only fixed guidance for the selected action goes
+to the writer. No separate model call is made.
+
+```ts
+import { createAnswerUi, createControlAgent } from '@threadplane/middleware/langgraph';
+import { createControlReplay } from '@threadplane/answer-ui/control-replay';
+import { z } from 'zod';
+
+const ui = createAnswerUi({ strict: true, allowedCapabilities: ['quantities'] });
+const Plan = z.strictObject({ task: z.string() });
+const respond = createControlAgent({
+  ui,
+  planner: ui.extendPlan(Plan, z),
+  replay: await createControlReplay(),
+});
+
+// Run inside the verified receiver callback, below model tracing.
+const reply = await respond({
+  messages,
+  controls,
+  plan: (input, schema) => provider.plan(input, schema),
+  write: (input, business, diagnostics) => {
+    onPrepare(diagnostics);
+    return provider.write(input, business?.task);
+  },
+});
+```
+
+Use your own provider callbacks. The planner returns the raw structured
+object. The writer receives a private message copy, the validated business
+plan and value-free diagnostics. You can also pass the same `context` and
+`toolSelections` used by `ui.prepare`. Keep requests, raw plans and readings
+out of graph state, tracing, logs and model callbacks. Return only the reply.
+
+The optional Node replay adapter uses a fresh isolated guest per turn.
+Supply the live handle from the receiver below. Unsupported or incomplete
+controls, a missing renderer or an expired handle leave ordinary interaction
+planning available. If the live scope ends while the planner runs, the writer
+gets the original history with default guidance and `business` is undefined.
+An expired plan could itself contain a private reading.
+
 ### Optional control handoff
 
 Leave `answerUiControls` unset for ordinary endpoints. Only declare a verified
