@@ -31,7 +31,7 @@ const thread = z.strictObject({
 });
 const fixture = new URL('../../../fixtures/generative-ui/answer-ui-open-threads.json', import.meta.url);
 const system = 'Answer the latest question about this example.';
-const catalogDigest = '4c07d6d5a28403523b315acb12456da62cc67954656904cc3e39add615f9ffbb';
+const catalogDigest = 'ae85e7ef85794d1fe90e0658b6f6a9ef3b290a2192b6710fb3cdda3df1fc32c6';
 
 // Freeze expectations before executing any scripted call. Targets and scripts
 // are independent inputs. Components come from the source catalog, not the

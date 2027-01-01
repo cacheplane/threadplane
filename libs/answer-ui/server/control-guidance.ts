@@ -9,7 +9,7 @@ const controlContext =
 const descriptions = {
   number:
     'Direct for a single answer (both null). Reuse to try a reachable setting or compare it with the current one, even in prose. Extend if the range or step blocks it. Replace to change the adjustable variable or computed output.',
-  form: 'Direct for a result alone (both null). Reuse for guidance on what to select, set or compare with existing controls. Extend to add options or controls or expand a range or step. Replace to swap an adjustable variable or computed output.',
+  form: 'Direct for one result at one setting, even a new measure (both null). Reuse for what to set or compare for existing outputs. Extend to add options or controls or adjust ranges. Replace to explore a new input or output across settings.',
 };
 
 const original =
@@ -25,14 +25,14 @@ const instructions = {
   extend:
     'Give a working example that extends the existing control. Keep its label, selection and full range. Use a uniform step in original units reaching all old and requested values. Keep outputs live and put fixed comparisons in prose.',
   replace:
-    'Give a working example with the new controls and outputs requested. Keep unchanged settings at their current values.',
+    'Give a working example with the new controls and outputs. Keep exact labels, ranges and current values for retained controls.',
 };
 const formInstructions = {
   ...instructions,
   reuse:
     'In Markdown only, tell the reader how to set each relevant control by name. Give the target settings and resulting values. Do not repeat the widget.',
   extend:
-    'Give a working example that extends the existing controls. Keep each label, selection and full range of options. For sliders use a uniform step in original units reaching all old and requested values. Keep outputs live and fixed comparisons in prose.',
+    'Extend the block. Seed useState by label from current readings unless asked to set that field. Default only new fields. Keep each label, unit and option. Uniform steps must reach all old and requested values. Keep results live. Compare in prose.',
 };
 
 export const controlGuidance = {

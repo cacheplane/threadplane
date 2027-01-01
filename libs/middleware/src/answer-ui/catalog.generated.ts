@@ -105,7 +105,7 @@ export const catalog = {
     "benefit": "What could the reader change to discover something important about the answer? Name one concrete input and the consequence they could see. Consider unstated opportunities as well as requested ones. Return null if trying changes would add little or violate the requested form.",
     "descriptions": {
       "number": "Direct for a single answer (both null). Reuse to try a reachable setting or compare it with the current one, even in prose. Extend if the range or step blocks it. Replace to change the adjustable variable or computed output.",
-      "form": "Direct for a result alone (both null). Reuse for guidance on what to select, set or compare with existing controls. Extend to add options or controls or expand a range or step. Replace to swap an adjustable variable or computed output."
+      "form": "Direct for one result at one setting, even a new measure (both null). Reuse for what to set or compare for existing outputs. Extend to add options or controls or adjust ranges. Replace to explore a new input or output across settings."
     },
     "format": "Choose Markdown, Markdown with a working interactive block, or a block alone according to the latest request.",
     "cues": {
@@ -114,16 +114,16 @@ export const catalog = {
         "direct": "Answer directly in Markdown without an interactive block. Use the current readings when relevant.",
         "reuse": "Explain how to use the existing control in Markdown only. Give the starting and requested results. Omit intermediate values unless asked. Do not repeat the widget.",
         "extend": "Give a working example that extends the existing control. Keep its label, selection and full range. Use a uniform step in original units reaching all old and requested values. Keep outputs live and put fixed comparisons in prose.",
-        "replace": "Give a working example with the new controls and outputs requested. Keep unchanged settings at their current values."
+        "replace": "Give a working example with the new controls and outputs. Keep exact labels, ranges and current values for retained controls."
       },
       "form": {
         "example": "Include a working example the reader can change to see the effect. Explain it when useful.",
         "direct": "Answer directly in Markdown without an interactive block. Use the current readings when relevant.",
         "reuse": "In Markdown only, tell the reader how to set each relevant control by name. Give the target settings and resulting values. Do not repeat the widget.",
-        "extend": "Give a working example that extends the existing controls. Keep each label, selection and full range of options. For sliders use a uniform step in original units reaching all old and requested values. Keep outputs live and fixed comparisons in prose.",
-        "replace": "Give a working example with the new controls and outputs requested. Keep unchanged settings at their current values."
+        "extend": "Extend the block. Seed useState by label from current readings unless asked to set that field. Default only new fields. Keep each label, unit and option. Uniform steps must reach all old and requested values. Keep results live. Compare in prose.",
+        "replace": "Give a working example with the new controls and outputs. Keep exact labels, ranges and current values for retained controls."
       }
     }
   },
-  "digest": "4c07d6d5a28403523b315acb12456da62cc67954656904cc3e39add615f9ffbb"
+  "digest": "ae85e7ef85794d1fe90e0658b6f6a9ef3b290a2192b6710fb3cdda3df1fc32c6"
 } as const;

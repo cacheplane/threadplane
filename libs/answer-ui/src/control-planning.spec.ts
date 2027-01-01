@@ -172,12 +172,15 @@ function Answer() {
             new AIMessage({ id: 'previous', content: source }),
             new HumanMessage({
               id: 'current',
-              content: 'How do I change it here?',
+              content: 'Which settings should I use and how many will I get?',
             }),
           ],
           controls,
           async plan(input, schema) {
             expect(JSON.stringify(schema)).toContain('add options or controls');
+            expect(JSON.stringify(schema)).toContain(
+              'what to set or compare for existing outputs'
+            );
             expect(input.at(-1)?.text).toContain(`"kind":"${kind}"`);
             return {
               subject: 'printing',
@@ -370,6 +373,9 @@ test('a new output can replace the example while keeping the edited input', asyn
       },
       async write(input) {
         expect(input[0].text).toContain('new controls and outputs');
+        expect(input[0].text).toContain(
+          'exact labels, ranges and current values'
+        );
         expect(input.at(-1)?.text).toContain('"value":12');
         expect(input.at(-1)?.text).toContain('"step":2');
         expect(input.at(-1)?.text).toContain(question);
