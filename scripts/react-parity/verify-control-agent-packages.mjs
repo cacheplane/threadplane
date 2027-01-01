@@ -85,6 +85,7 @@ function installNode() {
       'node',
       '--listFiles',
       'consumer.mts',
+      'trajectory.mts',
     ],
     consumer
   );
@@ -162,6 +163,10 @@ try {
     join(root, 'examples/answer-ui-integration/slider.md'),
     join(consumer, 'slider.md')
   );
+  copyFileSync(
+    join(root, 'fixtures/generative-ui/answer-ui-test-trajectory.json'),
+    join(consumer, 'trajectory.json')
+  );
   installNode();
   const server = check(process.execPath, 'consumer.mjs');
   installPython();
@@ -170,6 +175,10 @@ try {
   console.log(
     'Both agents verified a control edit with identical replay, reply and catalog digest.'
   );
+  const report = check(process.execPath, 'trajectory.mjs');
+  assert.deepEqual(report, { turns: 2, edits: 2 });
+  assert.deepEqual(check(python, '-I', 'trajectory.py'), report);
+  console.log('Both installed middleware packages verified the same trajectory.');
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

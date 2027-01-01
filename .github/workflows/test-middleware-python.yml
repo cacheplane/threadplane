@@ -6,6 +6,8 @@ on:
       - 'packages/threadplane-middleware/**'
       - 'fixtures/decisions/**'
       - 'fixtures/generative-ui/answer-ui-selection.json'
+      - 'fixtures/generative-ui/answer-ui-presentation.json'
+      - 'fixtures/generative-ui/answer-ui-test-trajectory.json'
       - '.github/workflows/test-middleware-python.yml'
 
 concurrency:

@@ -21,6 +21,11 @@
     "test": {
       "dependsOn": ["build-wasm"],
       "executor": "@nx/vitest:test",
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/fixtures/generative-ui/answer-ui-test-trajectory.json"
+      ],
       "options": { "configFile": "libs/answer-ui/vitest.config.mts" }
     },
     "lint": { "executor": "@nx/eslint:lint" },
