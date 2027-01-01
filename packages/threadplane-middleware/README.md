@@ -19,13 +19,13 @@ The catalog is read from `state["tools"]`, falling back to
 
 ## Installation
 
-Version 0.4.0rc1 requires Python 3.11 or later, `langchain-core>=1.9.4` and
+Version 0.4.0rc2 requires Python 3.11 or later, `langchain-core>=1.9.4` and
 `langgraph>=1.3.2`. If you use Python 3.10, recreate your virtual environment
 with a supported interpreter before upgrading. Refresh your lockfile so
 LangSmith and the LangGraph SDK use `meteorjson` in place of `orjson`.
 
 ```bash
-python -m pip install "threadplane-middleware==0.4.0rc1"
+python -m pip install "threadplane-middleware==0.4.0rc2"
 ```
 
 ## Usage
@@ -252,11 +252,11 @@ from your own traffic before you rely on them.
 
 ## Replay recorded answers locally
 
-Install the matching command in your test project with `npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.8`. An npm script adds `node_modules/.bin` to PATH. Outside npm, pass the path to `node_modules/.bin/answer-ui` as `cli`.
+Install the matching command in your test project with `npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.10`. An npm script adds `node_modules/.bin` to PATH. Outside npm, pass the path to `node_modules/.bin/answer-ui` as `cli`.
 
 Choose a control by its unique label. Use the visible option text for a menu or choice, a Boolean for a checkbox, a string for a text field and a number for a slider. The checks compare final displayed values, so reordering options preserves the selection when its text stays the same.
 
-Python sends the answer and checks to the local JavaScript compiler and QuickJS sandbox. Only these test helpers need the command.
+Python sends the answer and checks to the local JavaScript compiler and QuickJS sandbox. The optional control replay adapter uses the same command. Ordinary planning runs entirely in Python.
 
 ```python
 from threadplane.middleware.answer_ui.testing import expect_answer_ui
@@ -405,11 +405,10 @@ The adapter converts that decision to fixed guidance and discards the
 planner's free text from `benefit`. Your Pydantic model still validates the
 business plan and the same capability allowlist applies.
 
-For follow-ups, supply the live handle from the [verified receiver](RECEIVER.md)
-and a trusted local replay. These experimental control APIs are available
-from source only. Build `@threadplane/answer-ui` from the same checkout
-and put its installed `answer-ui` executable on the server's PATH, or pass
-its path as `cli=`. Omit `replay` to keep ordinary planning entirely in Python.
+For follow-ups, supply the live handle from the [verified receiver](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md)
+and a trusted local replay. Install `@threadplane/answer-ui@0.5.0-rc.10` on
+the server. Put the installed `answer-ui` executable on PATH or pass its
+path as `cli=`. Omit `replay` to keep ordinary planning entirely in Python.
 
 ```python
 from threadplane.middleware.langgraph import create_control_agent, create_control_replay
@@ -515,7 +514,7 @@ client receiver after checking the deployed ingress and worker for leaks.
 The [receiver guide](https://github.com/cacheplane/threadplane/blob/main/packages/threadplane-middleware/RECEIVER.md)
 shows how to strip native LangGraph and AG-UI requests, bind a snapshot to a
 committed reply, and add a private copy at the provider boundary. Install
-`threadplane-middleware[sqlite]==0.4.0rc1` for encrypted, single-use handoff between
+`threadplane-middleware[sqlite]==0.4.0rc2` for encrypted, single-use handoff between
 trusted processes on one machine. The receiver is off by default.
 
 ## Development

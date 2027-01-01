@@ -388,7 +388,7 @@ export async function runInstalledApplicationProof(options) {
     const graphHash =
         'a233fd798f850905eec93d1f1578b3e287bb6dceae19324180922832aa07b22c',
       lockHash =
-        'edd538a20b6bba139240872fb1cea24f7dee4b8378e89f2638c0f447806c62a8';
+        'daaee6d100978b5636df8f38bf284d16e92c81cc2cdf8661c0b089f872c7bf8c';
     assert.equal(hash(readFileSync(graph)), graphHash);
     assert.equal(hash(readFileSync(lock)), lockHash);
     const inputs = {},

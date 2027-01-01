@@ -1,3 +1,18 @@
+## 0.5.0-rc.10 (2027-01-01)
+
+Answer UI remains experimental. Keep all nine SDK packages on the same candidate. The optional middleware previews for this candidate are `@threadplane/middleware@0.2.0-rc.1` and `threadplane-middleware==0.4.0rc2`.
+
+### What changed
+
+- An existing planner can suggest an example or a direct reply, or propose reusing, extending or replacing verified controls. The writer receives guidance from the application's allowed catalog. The integration adds no model call for selection. Private diagnostics report which suggestion reached the writer.
+- Use `createControlContinuityCheck` from `@threadplane/answer-ui/control-replay` to compare a follow-up with the last edits. Check retained values and ranges, new defaults and selected outputs. Range checks require directly bound controls with fixed bounds or literal options.
+- Replay recorded answers in TypeScript or Python with the matching Answer UI CLI. Check control edits by label, option sets and elapsed time even when the displayed duration changes format.
+- Upgrading from rc.8 also includes the rc.9 fixes below for fenced examples, playback focus, animation cleanup and packaged installation guides.
+
+### Before enabling control sharing
+
+Controls stay local by default. Verify the receiver on every ingress and worker before sharing settings. Keep control data, private plans and writer requests out of traces and saved graph state. Without verified replay, the agent can still answer using ordinary planning.
+
 ## 0.5.0-rc.9 (2026-12-31)
 
 Answer UI remains experimental. Keep the Threadplane SDK packages in your app on the same candidate. The optional TypeScript and Python middleware use their own release versions.

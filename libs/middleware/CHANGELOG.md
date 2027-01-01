@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0-rc.1]
+
+- Use `createControlAgent` with an existing planner and writer to answer follow-ups about verified controls. Share settings only with a verified receiver and a trusted replay. Keep the private writer context out of traces and graph state.
+- Inspect `diagnostics.presentation` for the suggested action and the availability of verified controls. The planner can suggest a presentation independently of intent and capability groups. The writer decides what to render.
+- Test recorded conversations with `@threadplane/answer-ui@0.5.0-rc.10`. Check selected values, retained ranges and options, additional defaults and elapsed time across turns.
+
 ## [0.2.0-rc.0]
 
 ### Added
