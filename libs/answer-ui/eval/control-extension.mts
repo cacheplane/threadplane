@@ -1,5 +1,5 @@
 import { answerUiLimits } from '@threadplane/content/messages';
-import { fine, grain, stepBase } from '../src/view/codes.js';
+import { coversGrid } from '../src/control-range.js';
 import {
   createControlEvidence,
   revisionOf,
@@ -30,24 +30,6 @@ function single(evidence?: ControlEvidence) {
 
 function sameGrid(a: Numeric, b: Numeric) {
   return a.min === b.min && a.max === b.max && a.step === b.step;
-}
-
-function covers(before: Numeric, after: Numeric) {
-  // Use exact integer ticks at the resolution of the view input channel.
-  // Outside the fine range only whole-number grids are guaranteed to travel.
-  const scale =
-    Math.max(Math.abs(after.min), Math.abs(after.max)) > fine ? 1 : grain;
-  const ticks = (n: number) => Math.round(n * scale);
-  const step = ticks(after.step);
-  const base = ticks(stepBase(after.min));
-  const points = [before.min, before.max, before.value, after.min, after.max];
-  // Align the origin and the stride to preserve every intermediate stop.
-  // Check the maximum separately since the host can accept an off-grid end.
-  return (
-    [...points, before.step, after.step].every((n) => ticks(n) / scale === n) &&
-    ticks(before.step) % step === 0 &&
-    points.every((n) => (ticks(n) - base) % step === 0)
-  );
 }
 
 /** Offline check for a single numeric extension. This tests preservation
@@ -89,7 +71,7 @@ export async function createControlExtensionVerifier() {
     if (!after || after.label !== before.label) return 'control';
     if (after.value !== before.value) return 'selection';
     if (after.min > before.min || after.max < before.max) return 'range';
-    if (!covers(before, after)) return 'grid';
+    if (!coversGrid(before, after)) return 'grid';
     if (sameGrid(before, after)) return 'unchanged';
     const ends = [before.min, before.max, after.min, after.max];
     for (const value of new Set(ends)) {

@@ -306,6 +306,25 @@ The optional server entry `@threadplane/answer-ui/control-replay` exports `creat
 
 Passing a `settings` store keeps your existing manual behavior. To transfer ownership, remove the submit wrapper's manual read and use `answerUi({ settings, syncControls: true })`, or omit both options. The automatic path uses its own filtered session store. It never forwards the manual store's displayed results or text fields.
 
+### Checking a follow-up
+
+For a follow-up that should retain controls, you can check the generated Markdown locally. Use the readings returned by `createControlReplay()` in an authorized receiver. Choose the expectations in your application or test. The checker makes no model calls and leaves delivery to the caller.
+
+```ts
+import { createControlContinuityCheck } from '@threadplane/answer-ui/control-replay';
+
+const check = await createControlContinuityCheck();
+const result = check(readings, replyMarkdown, {
+  set: [{ label: 'Rows', value: 6 }],
+  added: [{ label: 'Proof', allowed: [false, true] }],
+  probes: [{ label: 'Rows', value: 8, output: 'Prints' }],
+});
+```
+
+This example expects Rows to start at six and a new Proof checkbox to start in either state. Use `{ label: 'Proof', value: false }` to require an unchecked box. Every previous control keeps its label, kind, available settings and current value unless you explicitly set a new value. For a replacement, use `retain: ['Rows', 'Stock']` to name the previous controls to keep. Declare every new control in `added`.
+
+The checker reads the initial frame before making edits. Each optional probe starts from that frame and must change the named replayable measurement. Add `expected: 16` to check its exact value after the edit. You can supply up to 16 probes. The result reports `preserved`, `ranges` (including options), `defaults`, `updates` and an overall `pass`. An unsupported answer returns `undefined`. This check requires one block with directly bound controls, fixed ranges and literal choices.
+
 ## A block outside chat
 
 A block is an `AnswerUiPart`. In your own message rows `createMessageContent({ answerUi: accepts })` from `@threadplane/content/messages` finds them. There your `accepts` decides which messages have blocks, and your code when they run. Here is one written by hand:
