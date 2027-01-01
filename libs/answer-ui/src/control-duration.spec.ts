@@ -41,7 +41,7 @@ function Answer() {
         const time = frame.nodes
           .flatMap((node) => (node.type === 'view' ? node.items : []))
           .find((item) => item.tag === 'metric');
-        if (!time) throw Error('Missing time display');
+        if (!time?.text) throw Error('Missing time display');
         expect(matchesControlDuration(time.text, seconds, time.detail)).toBe(
           true
         );
