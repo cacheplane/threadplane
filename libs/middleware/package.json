@@ -1,6 +1,6 @@
 {
   "name": "@threadplane/middleware",
-  "version": "0.2.0-rc.0",
+  "version": "0.2.0-rc.1",
   "description": "Backend middleware for Threadplane client tools — the model calls, the browser executes. LangGraph.js entrypoint.",
   "keywords": ["langgraph", "agent", "client-tools", "middleware", "threadplane"],
   "license": "MIT",
