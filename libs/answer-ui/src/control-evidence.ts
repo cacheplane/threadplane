@@ -385,6 +385,45 @@ function fixedBounds(program: t.Program, strict?: ControlEvidence['controls']) {
 type Reply = { id: string; content: string };
 type Strict = { requireFixedControl: true };
 
+function sourceBlocks(content: string, generation: string) {
+  const markdown = createMarkdown({ generation, content, phase: 'complete' });
+  try {
+    const { root, document } = markdown.getSnapshot();
+    return [...answerUiBlocks(document, root?.children ?? []).values()];
+  } finally {
+    markdown.dispose();
+  }
+}
+
+/** Offline trajectory assertions use the same fixed, directly bound controls
+ * as strict replay. Cache the syntax, never a reading that an edit can change. */
+export function createRangeReader(content: string) {
+  let parts: ReturnType<typeof sourceBlocks> | undefined;
+  const parsed = new Map<
+    number,
+    { authored: AuthoredControls; syntax: t.Program }
+  >();
+  return (block: number, item: ViewItem) => {
+    let source = parsed.get(block);
+    if (!source) {
+      parts ??= sourceBlocks(content, 'trajectory');
+      const part = parts.find((part) => part.index === block);
+      if (part?.phase !== 'complete') return;
+      const authored = authoredControls(part.source);
+      if (!authored) return;
+      const syntax = parse(part.source, { plugins: ['jsx'] }).program;
+      if (otherInteractions(syntax) || !directProjection(syntax, authored.size))
+        return;
+      source = { authored, syntax };
+      parsed.set(block, source);
+    }
+    const field = control(item, source.authored);
+    if (field && field.kind !== 'toggle' && fixedBounds(source.syntax, [field]))
+      return field;
+    return;
+  };
+}
+
 async function createReplay() {
   const engine = await createRuntime();
   return (
@@ -411,26 +450,10 @@ async function createReplay() {
       return;
     const guest = engine.open();
     try {
-      const markdown = createMarkdown({
-        generation: message,
-        content: previous.content,
-        phase: 'complete',
-      });
-      let source: string;
-      try {
-        const { root, document } = markdown.getSnapshot();
-        const blocks = answerUiBlocks(document, root?.children ?? []);
-        const [part] = blocks.values();
-        if (
-          blocks.size !== 1 ||
-          part?.index !== block ||
-          part.phase !== 'complete'
-        )
-          return;
-        source = part.source;
-      } finally {
-        markdown.dispose();
-      }
+      const [part, ...extra] = sourceBlocks(previous.content, message);
+      if (extra.length || part?.index !== block || part.phase !== 'complete')
+        return;
+      const { source } = part;
       const authored = authoredControls(source);
       if (!authored) return;
       let frame: Frame | undefined;

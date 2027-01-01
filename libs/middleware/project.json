@@ -22,7 +22,8 @@
         "default",
         "^production",
         "{workspaceRoot}/fixtures/generative-ui/answer-ui-selection.json",
-        "{workspaceRoot}/fixtures/generative-ui/answer-ui-presentation.json"
+        "{workspaceRoot}/fixtures/generative-ui/answer-ui-presentation.json",
+        "{workspaceRoot}/fixtures/generative-ui/answer-ui-test-trajectory.json"
       ],
       "options": { "configFile": "libs/middleware/vite.config.mts" }
     },

@@ -88,6 +88,13 @@ test('an unknown command prints the same help to stderr and fails', () => {
   }
 }, 120_000);
 
+test('test-trajectory runs the shared middleware checks and reports only counts', () => {
+  const fixture = resolve(root, '../../fixtures/generative-ui/answer-ui-test-trajectory.json');
+  const { status, stdout } = cli('test-trajectory', fixture);
+  expect(status).toBe(0);
+  expect(JSON.parse(stdout)).toEqual({ turns: 2, edits: 2 });
+}, 30_000);
+
 test('retired selection flags point to middleware without echoing input', () => {
   for (const args of [['--catalog'], ['--turns'], ['--turns', '-']]) {
     const input = '[{"role":"system","content":"PRIVATE_MARKER"}]';

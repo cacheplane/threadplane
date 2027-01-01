@@ -1,5 +1,54 @@
+import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 import { expectAnswerUi, recordAnswerUi } from './testing.js';
+
+const spawnSync = vi.hoisted(() => vi.fn());
+vi.mock('node:child_process', () => ({ spawnSync }));
+
+it('submits the same closed checks as the Python replay adapter', () => {
+  const fixture = JSON.parse(
+    readFileSync(
+      new URL(
+        '../../../../fixtures/generative-ui/answer-ui-test-trajectory.json',
+        import.meta.url
+      ),
+      'utf8'
+    )
+  );
+  const turns = fixture.map(({ answer }: { answer: string }, i: number) => ({
+    question: String(i),
+    answer,
+  }));
+  const report = { turns: 2, edits: 2 };
+  spawnSync.mockReturnValueOnce({ status: 0, stdout: JSON.stringify(report) });
+  const result = expectAnswerUi(turns)
+    .ask('0')
+    .expectControlValue('Laps', 2)
+    .withControl('Laps')
+    .changeTo(4)
+    .expectOutputToChange()
+    .expectDuration('Time', 240)
+    .followUp('1')
+    .expectControlStatePreserved()
+    .expectControlStatePreserved(['Laps', 'Pace'])
+    .expectControlRangePreserved('Laps')
+    .expectControlRangePreserved('Pace')
+    .expectControlValue('Pace', 'Easy')
+    .expectNewControlDefault('Warmup', [false, true])
+    .expectNewControlDefault('Warmup', false)
+    .expectDuration('Time', 240)
+    .withControl('Warmup')
+    .changeTo(true)
+    .expectOutputToChange()
+    .expectDuration('Time', 255)
+    .expectMetric('Time', '4 min 15 sec')
+    .run();
+  expect(result).toEqual(report);
+  expect(spawnSync).toHaveBeenCalledTimes(1);
+  const [cli, args, options] = spawnSync.mock.calls[0];
+  expect([cli, args]).toEqual(['answer-ui', ['test-trajectory', '-']]);
+  expect(JSON.parse(options.input)).toEqual(fixture);
+});
 
 it('records only assistant strings, in order, without implicit replay calls', async () => {
   const ask = vi.fn(async (text: string) => text.toUpperCase());

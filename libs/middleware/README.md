@@ -308,6 +308,14 @@ expectAnswerUi(turns)
 
 The second reply starts at four again because this connection keeps edits local. Use `expectControlStatePreserved()` before editing a subsequent block to check that all edited controls from the preceding reply open with their last values. This compares rendered values. It cannot prove a transport kept data private.
 
+For a follow-up that keeps some controls and adds others, make these checks before the first edit on that turn.
+
+- `expectControlStatePreserved(['Laps', 'Pace'])` checks those labels, including untouched controls. If the request specifies a new setting, omit that label and check it with `expectControlValue('Laps', 4)`. A value check also works after an edit.
+- `expectControlRangePreserved('Laps')` checks the previous numeric range and step positions. For choices it checks that every previous option remains available. Both turns need directly bound controls with fixed bounds or literal options. A range widened by the renderer to fit an out-of-bounds seed fails this check.
+- `expectNewControlDefault('Warmup', false)` requires a new, unchecked control. Pass `[false, true]` to allow either initial state while checking previous settings independently.
+
+Use `expectDuration('Time', 255)` for elapsed seconds. It accepts `255 sec`, `4 min 15 sec`, or `4:15` when a visible metric detail identifies minutes and seconds. `expectMetric('Time', '4 min 15 sec')` checks the exact display.
+
 `recordAnswerUi(questions, ask)` calls your supplied test adapter once per question in sequence. Use a fixture adapter for offline recording. Review both strings for sensitive data before saving the returned array. [Run the starter checks](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-starters) to see the same cases in Python.
 
 ## Experimental generative UI format selection

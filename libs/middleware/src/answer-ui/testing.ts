@@ -22,14 +22,20 @@ export async function recordAnswerUi(
   return turns;
 }
 
+type Setting = string | boolean | number;
+
 type Check =
   | { render: string }
   | { plain: string }
   | { metric: string; text: string | number }
+  | { duration: string; seconds: number }
+  | { controlValue: string; value: Setting }
+  | { range: string }
+  | { newControl: string; allowed: readonly Setting[] }
   | { control: string }
-  | { change: number | boolean | string }
+  | { change: Setting }
   | { changed: true }
-  | { preserved: true };
+  | { preserved: true | readonly string[] };
 
 export interface AnswerUiTrajectory {
   ask(question: string): AnswerUiTrajectory;
@@ -37,10 +43,20 @@ export interface AnswerUiTrajectory {
   toRender(tag: string): AnswerUiTrajectory;
   toSay(plain: string): AnswerUiTrajectory;
   expectMetric(label: string, value: string | number): AnswerUiTrajectory;
+  /** Accept an equivalent elapsed time for a whole number of seconds. */
+  expectDuration(label: string, seconds: number): AnswerUiTrajectory;
+  expectControlValue(label: string, value: Setting): AnswerUiTrajectory;
+  /** Check the previous numeric stops or choice options before any new edit. */
+  expectControlRangePreserved(label: string): AnswerUiTrajectory;
+  expectNewControlDefault(
+    label: string,
+    value: Setting | readonly Setting[]
+  ): AnswerUiTrajectory;
   withControl(label: string): AnswerUiTrajectory;
-  changeTo(value: string | boolean | number): AnswerUiTrajectory;
+  changeTo(value: Setting): AnswerUiTrajectory;
   expectOutputToChange(): AnswerUiTrajectory;
-  expectControlStatePreserved(): AnswerUiTrajectory;
+  /** Defaults to all edited fields. Name visible fields to check a subset or untouched siblings. */
+  expectControlStatePreserved(labels?: readonly string[]): AnswerUiTrajectory;
   run(): { turns: number; edits: number };
 }
 
@@ -78,10 +94,22 @@ export function expectAnswerUi(
     toSay: (plain: string) => add({ plain }),
     expectMetric: (metric: string, value: string | number) =>
       add({ metric, text: value }),
+    expectDuration: (duration, seconds) => add({ duration, seconds }),
+    expectControlValue: (controlValue, value) => add({ controlValue, value }),
+    expectControlRangePreserved: (range) => add({ range }),
+    expectNewControlDefault: (newControl, value) =>
+      add({
+        newControl,
+        allowed: typeof value === 'object' ? [...value] : [value],
+      }),
     withControl: (control: string) => add({ control }),
     changeTo: (change: string | boolean | number) => add({ change }),
     expectOutputToChange: () => add({ changed: true }),
-    expectControlStatePreserved: () => add({ preserved: true }),
+    expectControlStatePreserved: (labels) => {
+      if (labels !== undefined && !Array.isArray(labels))
+        throw TypeError('Expected a list of control labels');
+      return add({ preserved: labels === undefined ? true : [...labels] });
+    },
     run(): { turns: number; edits: number } {
       if (!rows.length || rows.length !== turns.length)
         throw Error('Incomplete Answer UI trajectory');

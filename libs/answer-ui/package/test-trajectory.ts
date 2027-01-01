@@ -1,6 +1,10 @@
 import { answerUiLimits } from '@threadplane/content/messages';
 import { z } from 'zod';
 import { checkMessage, compileMessage } from '../src/compiler-api';
+import { scoreControlDefaults } from '../src/control-defaults';
+import { matchesControlDuration } from '../src/control-duration';
+import { createRangeReader } from '../src/control-evidence';
+import { preservesControlRange } from '../src/control-range';
 import { mergeUpdate, type Frame } from '../src/protocol';
 import type { createRuntime } from '../src/runtime';
 import { viewChange, viewText } from '../src/view-input';
@@ -10,14 +14,23 @@ type Guest = ReturnType<Engine['open']>;
 const name = z.string().trim().min(1).max(160);
 const scalar = z.union([z.number(), z.boolean(), z.string().max(512)]);
 const message = z.string().max(answerUiLimits().messageUnits);
+const labels = z
+  .array(name)
+  .min(1)
+  .max(64)
+  .refine((names) => new Set(names).size === names.length);
 const check = z.union([
   z.strictObject({ render: name }),
   z.strictObject({ plain: message }),
   z.strictObject({ metric: name, text: z.union([z.string(), z.number()]) }),
+  z.strictObject({ duration: name, seconds: z.int().nonnegative() }),
+  z.strictObject({ controlValue: name, value: scalar }),
+  z.strictObject({ range: name }),
+  z.strictObject({ newControl: name, allowed: z.array(scalar).min(1).max(64) }),
   z.strictObject({ control: name }),
   z.strictObject({ change: scalar }),
   z.strictObject({ changed: z.literal(true) }),
-  z.strictObject({ preserved: z.literal(true) }),
+  z.strictObject({ preserved: z.union([z.literal(true), labels]) }),
 ]);
 const trajectory = z
   .array(
@@ -41,11 +54,14 @@ function items(frames: Frame[]) {
 type Fields = ReturnType<typeof items>;
 type Edit = { label: string; value: z.infer<typeof scalar> };
 
-function control(fields: Fields, name: string) {
-  const matches = fields.filter(
+function matchingControls(fields: Fields, name: string) {
+  return fields.filter(
     ({ field }) =>
       field.label === name && ['input', 'choice', 'select'].includes(field.tag)
   );
+}
+function control(fields: Fields, name: string) {
+  const matches = matchingControls(fields, name);
   if (matches.length !== 1 || matches[0].field.disabled) throw Error();
   return matches[0];
 }
@@ -114,7 +130,13 @@ function change(frames: Frame[], guests: Guest[], edit: Edit) {
 export function testTrajectory(input: unknown, engine: Engine) {
   const parsed = trajectory.safeParse(input);
   if (!parsed.success) throw Error('Invalid Answer UI trajectory');
-  let previous = new Map<string, Edit['value']>();
+  let previous:
+    | {
+        fields: Fields;
+        edited: Set<string>;
+        range: ReturnType<typeof createRangeReader>;
+      }
+    | undefined;
   let edits = 0;
   for (const [i, { answer, checks }] of parsed.data.entries()) {
     const guests: Guest[] = [];
@@ -132,6 +154,7 @@ export function testTrajectory(input: unknown, engine: Engine) {
       });
       let label: string | undefined;
       const edited = new Set<string>();
+      const range = createRangeReader(answer);
       let changed = false;
       for (const [j, assertion] of checks.entries()) {
         failure =
@@ -142,15 +165,21 @@ export function testTrajectory(input: unknown, engine: Engine) {
             throw Error();
         } else if ('plain' in assertion) {
           if (frames.length || answer !== assertion.plain) throw Error();
-        } else if ('metric' in assertion) {
+        } else if ('metric' in assertion || 'duration' in assertion) {
+          const name =
+            'metric' in assertion ? assertion.metric : assertion.duration;
           const matches = fields.filter(
-            ({ field }) =>
-              field.tag === 'metric' && field.label === assertion.metric
+            ({ field }) => field.tag === 'metric' && field.label === name
           );
-          if (
-            matches.length !== 1 ||
-            matches[0].field.text !== String(assertion.text)
-          )
+          if (matches.length !== 1) throw Error();
+          const { text, detail } = matches[0].field;
+          if (text === undefined) throw Error();
+          if ('duration' in assertion) {
+            if (!matchesControlDuration(text, assertion.seconds, detail))
+              throw Error();
+          } else if (text !== String(assertion.text)) throw Error();
+        } else if ('controlValue' in assertion) {
+          if (read(control(fields, assertion.controlValue)) !== assertion.value)
             throw Error();
         } else if ('control' in assertion) {
           label = assertion.control;
@@ -164,17 +193,45 @@ export function testTrajectory(input: unknown, engine: Engine) {
         } else if ('changed' in assertion) {
           if (!changed) throw Error();
         } else {
-          if (!previous.size || edited.size) throw Error();
-          for (const [name, value] of previous) {
-            if (read(control(fields, name)) !== value) throw Error();
+          // Continuity and defaults describe the opening frame only.
+          if (!previous || edited.size) throw Error();
+          if ('range' in assertion) {
+            const prior = control(previous.fields, assertion.range);
+            const current = control(fields, assertion.range);
+            const before = previous.range(prior.block, prior.field);
+            const after = range(current.block, current.field);
+            if (!before || !after || !preservesControlRange(before, after))
+              throw Error();
+          } else if ('newControl' in assertion) {
+            const { newControl: label, allowed } = assertion;
+            if (matchingControls(previous.fields, label).length) throw Error();
+            const value = read(control(fields, label));
+            if (
+              !scoreControlDefaults(
+                [],
+                [{ label, allowed }],
+                [{ label, value }]
+              ).defaults
+            )
+              throw Error();
+          } else {
+            const names =
+              assertion.preserved === true
+                ? [...previous.edited]
+                : assertion.preserved;
+            if (!names.length) throw Error();
+            for (const name of names) {
+              const before = control(previous.fields, name);
+              const after = control(fields, name);
+              if (read(before) !== read(after)) throw Error();
+            }
           }
         }
       }
       // Later edits can reset related fields. Preserve what was visible at send.
       const finalFields = items(frames);
-      previous = new Map(
-        [...edited].map((name) => [name, read(control(finalFields, name))])
-      );
+      for (const name of edited) read(control(finalFields, name));
+      previous = { fields: finalFields, edited, range };
     } catch {
       throw Error('Answer UI turn ' + (i + 1) + ': ' + failure);
     } finally {
