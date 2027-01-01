@@ -31,7 +31,7 @@ const thread = z.strictObject({
 });
 const fixture = new URL('../../../fixtures/generative-ui/answer-ui-open-threads.json', import.meta.url);
 const system = 'Answer the latest question about this example.';
-const catalogDigest = 'ae85e7ef85794d1fe90e0658b6f6a9ef3b290a2192b6710fb3cdda3df1fc32c6';
+const catalogDigest = '6d6aa5164fd5b860e0ee2f25e7ada50fd76f607003d7b338a3cb363dbcc6b5fd';
 
 // Freeze expectations before executing any scripted call. Targets and scripts
 // are independent inputs. Components come from the source catalog, not the
@@ -51,7 +51,9 @@ export function manifest(only?: string) {
       throw Error('Invalid expectations for ' + key);
     return {
       ...t, key, id, turn, review, attempt: 1, calls: 1,
-      prompt: [system, agentCatalog.core, ...fragments].join('\n\n'),
+      prompt: [system, agentCatalog.core,
+        agentCatalog.controls.format + ' ' + agentCatalog.controls.limits,
+        ...fragments].join('\n\n'),
     };
   }));
 }

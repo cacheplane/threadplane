@@ -12,7 +12,9 @@ test('the technical fragments keep the reviewed historical prompts intact', () =
   expect(createHash('sha256').update(JSON.stringify(capabilityCatalog)).digest('hex')).toBe(
     '006fb935d6ce43baf635f0bec154b42526dbc207b6e918d3adc7501aa36a2356'
   );
-  expect(Buffer.byteLength(agentCatalog.core)).toBeLessThanOrEqual(8258);
+  const { core, controls } = agentCatalog;
+  const prompt = [core, controls.format + ' ' + controls.limits].join('\n\n');
+  expect(Buffer.byteLength(prompt)).toBeLessThanOrEqual(8258);
   expect(agentCatalog.groups.map(g => Buffer.byteLength(g.text))).toEqual(
     [169, 211, 1945, 483, 658, 1046, 87, 1079, 1921]
   );

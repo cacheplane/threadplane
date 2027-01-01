@@ -43,5 +43,6 @@ export const controlGuidance = {
     'What could the reader change to discover something important about the answer? Name one concrete input and the consequence they could see. Consider unstated opportunities as well as requested ones. Return null if trying changes would add little or violate the requested form.',
   descriptions,
   format: original,
+  limits: 'Honor literal output limits. For just a view, return only the block.',
   cues: { number: instructions, form: formInstructions },
 } as const;

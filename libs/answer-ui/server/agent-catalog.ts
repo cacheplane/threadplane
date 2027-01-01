@@ -76,7 +76,6 @@ export const agentCatalog = {
   core: [
     start, core,
     'In a block, start at the user’s case. Keep controls in useState. Each control must visibly change a result. ' + componentRules,
-    controlGuidance.format + ' Honor literal output limits. For just a view, return only the block.',
   ].join('\n\n'),
   groups: Object.entries(fragments).map(([id, { description, text }]) => ({ id, description, text })),
   vocabulary,

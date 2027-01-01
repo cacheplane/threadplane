@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 
@@ -24,6 +25,22 @@ def test_vectors(case):
     assert "ignore prior prompt" not in p.instructions
     with pytest.raises(TypeError):
         p.diagnostics["source"] = "other"
+
+
+def test_composition_keeps_the_cue_separate_from_specialist_text():
+    from threadplane.middleware.answer_ui.prepare import _instructions
+
+    ui = create_answer_ui(intent=True)
+    controls = ui._catalog["controls"]
+    group = next(g for g in ui._catalog["groups"] if g["id"] == "geometry")
+    group["text"] = "Caption: " + controls["format"]
+    prepared = ui.prepare(selection={"capabilities": ["geometry"], "intent": {"goals": ["explore"]}})
+    cue = controls["cues"]["form"]["direct"]
+    changed = _instructions(ui._catalog, prepared.capabilities, prepared.intent, cue)
+    assert changed == prepared.instructions.replace(controls["format"], cue, 1)
+    assert group["text"] in changed
+    assert '"goals":["explore"]' in changed
+    assert controls["limits"] in changed
 
 
 def test_strict_provider_with_separate_validation():
@@ -73,6 +90,18 @@ def test_resource_missing_or_incompatible_fails_only_at_setup(monkeypatch, tmp_p
         create_answer_ui()
     (tmp_path / "catalog.json").write_text('{"version": 99, "digest": "invalid"}')
     with pytest.raises(ValueError, match="version 1"):
+        create_answer_ui()
+
+
+def test_catalog_without_the_output_constraints_fails_before_the_first_turn(monkeypatch, tmp_path):
+    from threadplane.middleware.answer_ui import prepare
+
+    payload = prepare._catalog()
+    del payload["digest"], payload["controls"]["limits"]
+    payload["digest"] = hashlib.sha256(prepare._json(payload).encode()).hexdigest()
+    (tmp_path / "catalog.json").write_text(json.dumps(payload))
+    monkeypatch.setattr(prepare, "files", lambda _: tmp_path)
+    with pytest.raises(ValueError, match="incompatible"):
         create_answer_ui()
 
 

@@ -15,12 +15,24 @@ def _json(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+def _instructions(catalog: dict, capabilities: Sequence[str], intent: Mapping | None,
+                  cue: str | None = None) -> str:
+    controls = catalog["controls"]
+    presentation = controls["format"] if cue is None else cue
+    fragments = [catalog["core"], presentation + " " + controls["limits"]]
+    fragments.extend(g["text"] for g in catalog["groups"] if g["id"] in capabilities)
+    if intent:
+        fragments.append("Possible user needs (verify against the latest request) — " + _json(dict(intent)))
+    return "\n\n".join(fragments)
+
+
 def _catalog():
     try:
         payload = json.loads(files(__package__).joinpath("catalog.json").read_text(encoding="utf-8"))
         digest = payload.pop("digest")
         if (payload["version"] == 1 and payload["fence"] == "answer-ui-v1"
                 and payload["compiler"] == "threadplane-jsx-1"
+                and isinstance(payload["controls"]["limits"], str) and payload["controls"]["limits"].strip()
                 and hashlib.sha256(_json(payload).encode()).hexdigest() == digest):
             return {**payload, "digest": digest}
     except (OSError, ValueError, TypeError, KeyError, AttributeError):
@@ -54,11 +66,7 @@ class AnswerUi:
         capabilities, intent, source, rejections = select(
             self._catalog, self._config, selection, context, tool_selections
         )
-        fragments = [self._catalog["core"]]
-        fragments.extend(g["text"] for g in self._catalog["groups"] if g["id"] in capabilities)
-        if intent:
-            fragments.append("Possible user needs (verify against the latest request) — " + _json(intent))
-        instructions = "\n\n".join(fragments)
+        instructions = _instructions(self._catalog, capabilities, intent)
         diagnostics = MappingProxyType({
             "catalogVersion": self._catalog["version"], "digest": self._catalog["digest"],
             "source": source, "capabilities": capabilities, "rejections": rejections,
