@@ -234,6 +234,7 @@ it('runs every package proof in exactly one Library lane, after the builds it ne
     ['verify-ag-ui-a2ui.mjs', foundations, libraries, 'chromium', python], ['verify-markdown.mjs', foundations, 'chromium'],
     ['verify-a2ui-surfaces.mjs', foundations, libraries, 'chromium'], ['verify-render-state.mjs', foundations, 'chromium'],
     ['verify-react-readiness.mjs', foundations, libraries, 'chromium'], ['verify-packages.mjs', foundations], ['verify-angular-package.mjs', foundations],
+    ['verify-control-agent-packages.mjs', foundations, libraries, python],
   ]) {
     const owners = lanes.filter(({ steps }) => position(steps, proof) >= 0);
     assert.equal(owners.length, 1, `${proof} runs once`);

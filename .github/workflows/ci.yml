@@ -495,6 +495,10 @@ jobs:
           node scripts/react-parity/verify-angular-package.mjs
           node scripts/react-parity/verify-middleware-package.mjs
           node scripts/react-parity/verify-middleware-conformance.mjs
+      - name: Verify control follow-ups from installed middleware and Answer UI
+        if: matrix.lane == 'packages'
+        timeout-minutes: 5
+        run: node scripts/react-parity/verify-control-agent-packages.mjs --warm-cache
       - name: Verify decide with the real classifier packages in JavaScript and Python
         if: matrix.lane == 'packages'
         timeout-minutes: 10
