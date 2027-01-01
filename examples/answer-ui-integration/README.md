@@ -6,6 +6,19 @@ This is an experiment. All routes, credentials, tickets, values and store record
 
 The launcher builds a fresh Python middleware wheel offline and installs it in a temporary directory for both workers. It checks the module paths before starting. Run `uv sync --frozen` in both Python examples first to populate the local build cache. The launcher fails if a required build dependency is missing. Neither example's pinned environment is changed by the probe.
 
+## Verify the planner and writer in separate workers
+
+Run these commands from the repository root after installing the root npm dependencies. The first command primes the local Python cache. The check itself uses an isolated offline environment and needs no browser, API key or model service.
+
+```sh
+uv sync --project packages/threadplane-middleware --locked --extra test --no-editable
+npx nx run examples-answer-ui-integration:control-workers
+```
+
+The [ingress](control-workers.ts) edits the [sample count, pack size and proof checkbox](control-worker.md) in the local renderer. It stores the settings in an encrypted SQLite database and sends native and AG-UI packets with one-use tickets to separate [TypeScript](node/control-worker.ts) and [Python](control_worker.py) processes. Both workers check the committed fixture, redeem the ticket and run a LangGraph node with the public control agent. Each authorized provider call must receive the three settings and recomputed total exactly once. The Python worker invokes the built Answer UI replay CLI.
+
+The check covers sibling checkpoints, repeated tickets, cancelled dispatch, cancellation during planning, expiry in the queue and expiry after planning starts. It scans the queue, logs, local traces, streamed events and saved checkpoints for synthetic markers. The scripted writer never quotes a setting. This tests local packet handling and graph execution. Use the full probe above for browser and HTTP transport coverage. A deployed service still needs its own logging and privacy checks.
+
 ## Rehearse a rollback offline
 
 Run these checks from the workspace root with the root npm dependencies and Playwright Chromium installed. The browser target builds the local packages and runs Angular and React in sequence. The tests intercept every browser request and use disposable sessions. They need no Python environment, credentials or model.

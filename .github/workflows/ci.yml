@@ -389,6 +389,12 @@ jobs:
           npx tsc -p examples/answer-ui-integration/tsconfig.json
           npx nx run examples-answer-ui-integration:verify-providers
           npx nx run examples-answer-ui-integration:probe
+      - name: Exercise control edits through separate LangGraph workers
+        if: matrix.lane == 'installed'
+        timeout-minutes: 5
+        run: |
+          uv sync --locked --no-editable --extra test --project packages/threadplane-middleware
+          npx nx run examples-answer-ui-integration:control-workers
       - name: Replay Answer UI starters and check recorded trajectories
         if: matrix.lane == 'installed'
         timeout-minutes: 10
