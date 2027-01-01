@@ -4,7 +4,6 @@ import asyncio
 import hashlib
 import json
 import re
-import subprocess
 import sys
 import time
 from dataclasses import replace
@@ -18,23 +17,15 @@ from pydantic import BaseModel
 from threadplane.middleware.answer_ui.receiver import (
     Binding, Control, Message, Source, SqliteControlStore, VerifiedPrefix, dequeue_controls, revision,
 )
-from threadplane.middleware.langgraph import create_answer_ui, create_control_agent
+from threadplane.middleware.langgraph import create_answer_ui, create_control_agent, create_control_replay
 
 
 class Plan(BaseModel):
     task: str
 
 
-def replay(previous, claim):
-    result = subprocess.run(
-        ["node", "dist/libs/answer-ui/cli.js", "replay-controls", "-"],
-        input=json.dumps({"previous": previous, "claim": claim}),
-        stdout=subprocess.PIPE, encoding="utf-8", check=True, timeout=10,
-    )
-    return json.loads(result.stdout)
-
-
 ui = create_answer_ui()
+replay = create_control_replay(cli="dist/libs/answer-ui/cli.js", timeout=10)
 respond = create_control_agent(ui=ui, planner=ui.extend_plan(Plan), replay=replay)
 markdown = Path(__file__).with_name("control-worker.md").read_text().rstrip()
 

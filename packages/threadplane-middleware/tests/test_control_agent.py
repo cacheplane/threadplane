@@ -46,7 +46,8 @@ def history():
     ]
 
 
-def receiver(*, fields=FIELDS, changed=True, settings=True, kinds=None, transport="native", block=0):
+def receiver(*, fields=FIELDS, changed=True, settings=True, kinds=None, transport="native", block=0,
+             enabled=True):
     authored = tuple(Control(f["label"], f["kind"], tuple(f.get("options", ()))) for f in fields)
     source = Source(replace(BINDING, turn=FIRST.id), LAST.id, ORIGIN["revision"], {block: authored})
     prefix = VerifiedPrefix(BINDING, (FIRST, LAST), ("head",), (source,))
@@ -65,7 +66,7 @@ def receiver(*, fields=FIELDS, changed=True, settings=True, kinds=None, transpor
         {"threadId": "thread", "messages": [asdict(FIRST), asdict(LAST), turn],
          "forwardedProps": payload}
     )
-    return receive_controls(packet, prefix=prefix, mode="answer-ui", enabled=True, transport=transport)
+    return receive_controls(packet, prefix=prefix, mode="answer-ui", enabled=enabled, transport=transport)
 
 
 def replay(previous, claim):
@@ -219,6 +220,19 @@ def test_no_replay_or_wrong_turn_or_forged_scope_never_projects():
         assert run(controls=forged)[2][1:] == history()
         assert run(controls=deepcopy(controls))[2][1:] == history()
     assert run(controls=controls)[2][1:] == history()
+
+
+@pytest.mark.parametrize("transport", ["native", "agui"])
+def test_no_replay_call_without_consent_and_a_live_receiver_handle(transport):
+    def forbidden(*_):
+        pytest.fail("Replay must stay off")
+
+    with receiver(enabled=False, transport=transport) as disabled:
+        assert disabled is None
+        assert run(controls=disabled, replay=forbidden)[2][1:] == history()
+    with receiver(transport=transport) as live:
+        assert run(controls=deepcopy(live), replay=forbidden)[2][1:] == history()
+    assert run(controls=live, replay=forbidden)[2][1:] == history()
 
 
 @pytest.mark.parametrize("close", [True, False])
