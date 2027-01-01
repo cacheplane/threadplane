@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import math
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from copy import deepcopy
 from dataclasses import dataclass, replace
@@ -15,16 +14,15 @@ from langchain_core.messages import BaseMessage
 
 from threadplane.middleware.answer_ui import AnswerUi, PlanExtension, PreparedAnswerUi
 from threadplane.middleware.answer_ui.prepare import _instructions
-from threadplane.middleware.answer_ui.receiver import Binding, VerifiedControls, _active_snapshot, revision
-from threadplane.middleware.answer_ui.receiver.validation import _text
+from threadplane.middleware.answer_ui.control_replay import Replay, _matches, _MAX_READINGS
 from threadplane.middleware.answer_ui.presentation import _ACTIONS, _action
+from threadplane.middleware.answer_ui.receiver import Binding, VerifiedControls, _active_snapshot, revision
 from threadplane.middleware.answer_ui.schema import Plan, check_plan_field
 from threadplane.middleware.answer_ui.selection import _current
 
 from .answer_ui import _with_system, answer_ui_messages
 
 Reply = TypeVar("Reply")
-Replay = Callable[[dict, dict], dict | None]
 Snapshot = tuple[Binding, str]
 
 
@@ -63,59 +61,6 @@ def _format(
     text = _instructions(catalog, prepared.capabilities, prepared.intent, cue)
     diagnostics = {**prepared.diagnostics, "instructionBytes": len(text.encode())}
     return replace(prepared, instructions=text, diagnostics=MappingProxyType(diagnostics))
-
-
-def _valid_field(field: dict) -> bool:
-    keys = {"kind", "label", "value"}
-    kind, value = field["kind"], field["value"]
-    if not _text(field["label"], 48):
-        return False
-    if kind == "number":
-        return (
-            set(field) == keys | {"min", "max", "step"}
-            and all(type(x) in (int, float) and math.isfinite(x)
-                    for x in (field["min"], field["max"], field["step"], value))
-            and field["min"] < field["max"] and field["min"] <= value <= field["max"]
-            and field["step"] > 0
-        )
-    if kind == "choice":
-        options = field["options"]
-        return (
-            set(field) == keys | {"options"} and type(options) is list
-            and 1 <= len(options) <= 8 and all(_text(item, 48) for item in options)
-            and value in options
-        )
-    return kind == "toggle" and set(field) == keys and type(value) is bool
-
-
-def _matches(evidence: dict, claim: dict, rendered: dict) -> bool:
-    """Replay owns renderer validity. Check its bounded result against the receiver."""
-    fields, outputs = evidence["controls"], evidence["outputs"]
-    if (
-        set(evidence) - {"controls", "outputs", "otherInteractions"}
-        or type(fields) is not list or not 1 <= len(fields) <= 4
-        or type(outputs) is not list or len(outputs) > 6
-        or ("otherInteractions" in evidence and (evidence["otherInteractions"] is not True or outputs))
-        or not all(type(f) is dict and _valid_field(f) for f in fields)
-        or not all(type(o) is dict and set(o) == {"label", "value"}
-                   and _text(o["label"], 48) and _text(o["value"], 48) for o in outputs)
-    ):
-        return False
-    kinds = {field["kind"] for field in fields}
-    reported = set(rendered["controls"])
-    extra = {"action", "drag", "scrub"} if evidence.get("otherInteractions") else set()
-    if not kinds <= reported <= kinds | extra:
-        return False
-    values = {field["label"]: field["value"] for field in fields}
-    edits = claim["controls"]
-    if len(values) != len(fields) or (edits and len(edits) != len(fields)):
-        return False
-    for item in edits:
-        expected, actual = item["value"], values[item["label"]]
-        # JSON numbers can be either int or float. A Python bool must never equal 0 or 1.
-        if expected != actual or isinstance(expected, bool) != isinstance(actual, bool):
-            return False
-    return True
 
 
 @dataclass(frozen=True, repr=False)
@@ -188,7 +133,7 @@ async def _project(
         # A local replay may run the compiler CLI. Keep that work off the graph's event loop.
         evidence = await asyncio.to_thread(replay, {"id": message, "content": content}, deepcopy(claim))
         encoded = json.dumps(evidence, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
-        if len(encoded.encode()) > 1536 or not current():
+        if len(encoded.encode()) > _MAX_READINGS or not current():
             return None
         evidence = json.loads(encoded)
         if type(evidence) is not dict or not _matches(evidence, claim, rendered):

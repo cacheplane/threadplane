@@ -398,26 +398,18 @@ planner's free text from `benefit`. Your Pydantic model still validates the
 business plan and the same capability allowlist applies.
 
 For follow-ups, supply the live handle from the [verified receiver](RECEIVER.md)
-and a trusted local replay. The example uses the optional `answer-ui` CLI
-from a compatible installation of `@threadplane/answer-ui` on the server's
-PATH. Omit `replay` to keep ordinary planning entirely in Python.
+and a trusted local replay. These experimental control APIs are available
+from source only. Build `@threadplane/answer-ui` from the same checkout
+and put its installed `answer-ui` executable on the server's PATH, or pass
+its path as `cli=`. Omit `replay` to keep ordinary planning entirely in Python.
 
 ```python
-import json
-import subprocess
-from threadplane.middleware.langgraph import create_control_agent
+from threadplane.middleware.langgraph import create_control_agent, create_control_replay
 
 
-def replay(previous, claim):
-    result = subprocess.run(
-        ["answer-ui", "replay-controls", "-"],
-        input=json.dumps({"previous": previous, "claim": claim}),
-        capture_output=True, encoding="utf-8", check=True, timeout=5,
-    )
-    return json.loads(result.stdout)
-
-
-answer = create_control_agent(ui=ui, planner=ui.extend_plan(Plan), replay=replay)
+answer = create_control_agent(
+    ui=ui, planner=ui.extend_plan(Plan), replay=create_control_replay(timeout=5),
+)
 
 
 async def respond(messages, controls):
@@ -427,7 +419,20 @@ async def respond(messages, controls):
     )
 ```
 
-Run this inside the receiver scope below tracing and framework callbacks.
+Verify consent on the server before enabling the receiver. Run the entire
+turn inside its scope below tracing and framework callbacks. Replay checks
+the answer and settings. Your application authorizes the user and thread.
+
+`create_control_replay` starts a fresh local CLI process for each eligible
+turn. It sends only the preceding answer and verified claim on stdin and
+discards stderr. A missing command, timeout (five seconds by default),
+invalid output or rejected edit returns `None` without logging. Configure
+the executable on the server. Never take its path from a request. On
+macOS and Linux the timeout stops the CLI's process group. On Windows
+use a direct executable because the timeout stops only the process it
+starts. You can also inject your own synchronous `replay(previous, claim)`
+returning the same readings or `None`.
+
 `existing_private_plan(messages, schema)` returns the raw plan.
 `existing_private_write(messages, plan, diagnostics)` returns the assistant
 reply. Both callbacks are async. Keep their input and the plan out of

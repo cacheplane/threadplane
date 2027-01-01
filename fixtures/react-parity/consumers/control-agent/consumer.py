@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import subprocess
 import sys
 from copy import deepcopy
 from dataclasses import replace
@@ -15,20 +14,11 @@ from pydantic import BaseModel, Field
 from threadplane.middleware.answer_ui.receiver import (
     Binding, Control, Message, Source, VerifiedPrefix, receive_controls, revision,
 )
-from threadplane.middleware.langgraph import create_answer_ui, create_control_agent
+from threadplane.middleware.langgraph import create_answer_ui, create_control_agent, create_control_replay
 
 
 class Plan(BaseModel, extra="forbid"):
     operation: Literal["count"] = Field(alias="task")
-
-
-def replay(previous, claim):
-    result = subprocess.run(
-        ["answer-ui", "replay-controls", "-"],
-        input=json.dumps({"previous": previous, "claim": claim}),
-        capture_output=True, encoding="utf-8", check=True, timeout=5,
-    )
-    return json.loads(result.stdout)
 
 
 async def main():
@@ -58,10 +48,12 @@ async def main():
             "rendered": {**source, "changed": True, "controls": ["number"]},
         },
     }
+    replay = create_control_replay()
     readings = replay(previous, claim(27))
     assert readings["controls"][0]["value"] == 27
     assert readings["outputs"] == [{"label": "Pairs", "value": "54"}]
     assert replay(previous, claim(-1)) is None
+    assert replay(dict(previous, content=previous["content"] + " "), claim(27)) is None
 
     ui = create_answer_ui(strict=True, allowed_capabilities=["quantities"])
     answer = create_control_agent(ui=ui, planner=ui.extend_plan(Plan), replay=replay)
