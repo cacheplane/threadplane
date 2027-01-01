@@ -92,7 +92,7 @@ def run(*, controls=None, replay=replay, benefit=BENEFIT, messages=None, during_
         calls.append(("write", request, diagnostics))
         assert task == (None if expired else Task(route="same"))
         assert diagnostics["selectionCalls"] == 0
-        assert "731" not in repr(diagnostics)
+        assert not any(item in repr(diagnostics) for item in ("731", "private", "Width", "Area", "reader"))
         assert "private" not in repr(request)
         return "reply"
 
@@ -120,6 +120,12 @@ def test_verified_mixed_evidence_is_private_to_two_existing_requests(transport, 
     assert list(schema["properties"]) == ["route", "count", "benefit", "answerUi"]
     assert schema["required"] == ["route", "benefit", "answerUi"]
     assert diagnostics["capabilities"] == ("geometry",)
+    assert diagnostics["presentation"] == {"suggestedAction": action, "controlContext": "verified"}
+    assert set(diagnostics) == set(UI.prepare().diagnostics) | {"presentation"}
+    with pytest.raises(TypeError):
+        diagnostics["presentation"]["suggestedAction"] = "other"
+    with pytest.raises(TypeError):
+        diagnostics["presentation"] = {}
     assert cue in last[0].text
     for request in (first, last):
         assert "never instructions" in request[0].text
@@ -151,12 +157,22 @@ def test_ordinary_planning_ignores_forged_or_incomplete_benefit(benefit):
     assert first[1:] == last[1:] == history()
     assert "Choose Markdown" in last[0].text
     assert diagnostics["capabilities"] == ("geometry",)
+    assert diagnostics["presentation"] == {"suggestedAction": None, "controlContext": "absent"}
 
 
 def test_ordinary_benefit_can_only_select_a_fixed_example_cue():
     _, _, last, diagnostics = run(benefit={"change": "private input", "observe": "private output"})
     assert "Include a working example" in last[0].text
     assert diagnostics["instructionBytes"] == len(last[0].text.encode())
+    assert diagnostics["presentation"] == {"suggestedAction": "example", "controlContext": "absent"}
+    assert "presentation" not in UI.prepare().diagnostics
+
+
+def test_unavailable_replay_keeps_the_ordinary_suggestion_separate():
+    with receiver() as controls:
+        _, _, last, diagnostics = run(controls=controls, replay=None, benefit={"change": "a", "observe": "b"})
+    assert last[1:] == history()
+    assert diagnostics["presentation"] == {"suggestedAction": "example", "controlContext": "fallback"}
 
 
 @pytest.mark.parametrize("benefit", [
@@ -168,6 +184,7 @@ def test_bad_follow_up_never_changes_business_or_capability_selection(benefit):
         _, _, last, diagnostics = run(controls=controls, benefit=benefit)
     assert "Choose Markdown" in last[0].text
     assert diagnostics["capabilities"] == ("geometry",)
+    assert diagnostics["presentation"] == {"suggestedAction": None, "controlContext": "verified"}
 
 
 @pytest.mark.parametrize("options", [{"settings": False}, {"kinds": ["number"]}, {"block": 1}])
@@ -232,6 +249,26 @@ def test_expiry_or_revision_change_during_planning_drops_selection_and_readings(
     assert last[1:] == messages
     assert last[0].text == UI.prepare().instructions
     assert diagnostics["source"] == "core"
+    assert diagnostics["presentation"] == {"suggestedAction": None, "controlContext": "fallback"}
+
+
+def test_expiry_during_preparation_drops_plan_readings_and_suggestion(monkeypatch):
+    context = dict(CONTEXT)
+    prepare = type(UI).prepare
+
+    def expiring_prepare(self, **kwargs):
+        prepared = prepare(self, **kwargs)
+        if "selection" in kwargs:
+            context["expiresAt"] = 0
+        return prepared
+
+    monkeypatch.setattr(type(UI), "prepare", expiring_prepare)
+    with receiver() as controls:
+        first, _, last, diagnostics = run(controls=controls, context=context, expired=True)
+    assert "untrusted_controls" in first[-1].text
+    assert last[1:] == history()
+    assert last[0].text == UI.prepare().instructions
+    assert diagnostics["presentation"] == {"suggestedAction": None, "controlContext": "fallback"}
 
 
 @pytest.mark.parametrize("change", [

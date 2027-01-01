@@ -497,6 +497,15 @@ plan and value-free diagnostics. You can also pass the same `context` and
 `toolSelections` used by `ui.prepare`. Keep requests, raw plans and readings
 out of graph state, tracing, logs and model callbacks. Return only the reply.
 
+Only the private writer callback receives `diagnostics.presentation`.
+`suggestedAction` is an `AnswerUiPresentation` (`example`, `direct`, `reuse`,
+`extend` or `replace`) or `null` when no suggestion applies. It describes
+the guidance offered to the writer. The writer still decides what to render.
+`controlContext` is `verified` when the writer received replayed readings,
+`absent` when no handle was supplied, or `fallback` when a supplied handle
+could not be used. An ordinary `example` suggestion can still apply if
+replay was unavailable before planning.
+
 The optional Node replay adapter uses a fresh isolated guest per turn.
 Supply the live handle from the receiver below. Unsupported or incomplete
 controls, a missing renderer or an expired handle leave ordinary interaction
