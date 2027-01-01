@@ -5,39 +5,60 @@ import { mergeUpdate } from './protocol';
 import { createRuntime } from './runtime';
 import { viewChange } from './view-input';
 
-test('checks the displayed duration as the reader switches designs', async () => {
-  const [programs] = compileMessage(`~~~answer-ui-v1
+test.each([
+  'Math.floor(seconds / 60) + " min " + (seconds % 60) + " sec"',
+  'Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0")',
+])(
+  'checks the displayed duration as the reader switches designs (%#)',
+  async (formula) => {
+    const [programs] = compileMessage(`~~~answer-ui-v1
 function Answer() {
   const [design, select] = useState("Lynx")
   const cuts = design === "Fox" ? 12 : design === "Heron" ? 17 : 23
   const seconds = 60 + 8 * cuts
   return <stack>
     <choice label="Design" options={["Fox","Heron","Lynx"]} value={design} onChange={select} />
-    <metric label="Time" value={Math.floor(seconds / 60) + " min " + (seconds % 60) + " sec"} />
+    <metric label="Time" detail="Minutes:seconds, including setup" value={${formula}} />
   </stack>
 }
 ~~~`);
-  const guest = (await createRuntime()).open();
-  try {
-    let frame = guest.install(programs[0]);
-    for (const program of programs.slice(1)) frame = guest.install(program);
-    for (const [index, seconds] of [
-      [0, 156],
-      [1, 196],
-      [2, 244],
-    ]) {
-      const next = guest.inputMessage(frame.revision, 0, viewChange(0, index));
-      if ('type' in next) throw Error('Design selection failed');
-      frame = 'indices' in next ? mergeUpdate(frame, next) : next;
-      const time = frame.nodes
-        .flatMap((node) => (node.type === 'view' ? node.items : []))
-        .find((item) => item.tag === 'metric');
-      if (!time) throw Error('Missing time display');
-      expect(matchesControlDuration(time.text, seconds)).toBe(true);
+    const guest = (await createRuntime()).open();
+    try {
+      let frame = guest.install(programs[0]);
+      for (const program of programs.slice(1)) frame = guest.install(program);
+      for (const [index, seconds] of [
+        [0, 156],
+        [1, 196],
+        [2, 244],
+      ]) {
+        const next = guest.inputMessage(
+          frame.revision,
+          0,
+          viewChange(0, index)
+        );
+        if ('type' in next) throw Error('Design selection failed');
+        frame = 'indices' in next ? mergeUpdate(frame, next) : next;
+        const time = frame.nodes
+          .flatMap((node) => (node.type === 'view' ? node.items : []))
+          .find((item) => item.tag === 'metric');
+        if (!time) throw Error('Missing time display');
+        expect(matchesControlDuration(time.text, seconds, time.detail)).toBe(
+          true
+        );
+      }
+    } finally {
+      guest.dispose();
     }
-  } finally {
-    guest.dispose();
   }
+);
+
+test('accepts clock notation only with a declared minutes and seconds format', () => {
+  expect(matchesControlDuration('4:04', 244, 'mm:ss')).toBe(true);
+  expect(matchesControlDuration('4:04', 244, 'Hours:minutes')).toBe(false);
+  expect(matchesControlDuration('4:04', 244, 'Time of day')).toBe(false);
+  expect(matchesControlDuration('4:4', 244, 'Minutes:seconds')).toBe(false);
+  expect(matchesControlDuration('3:64', 244, 'm:ss')).toBe(false);
+  expect(matchesControlDuration('4:04', 245, 'm:ss')).toBe(false);
 });
 
 test.each([
