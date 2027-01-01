@@ -1,0 +1,30 @@
+[
+  {
+    "answer": "~~~answer-ui-v1\nfunction Answer() {\n  const [laps, setLaps] = useState(2)\n  const [pace, setPace] = useState(\"Easy\")\n  return <stack>\n    <input type=\"range\" label=\"Laps\" min={1} max={6} value={laps} onChange={setLaps}/>\n    <select label=\"Pace\" options={[\"Easy\",\"Fast\"]} value={pace} onChange={setPace}/>\n    <metric label=\"Time\" value={(pace === \"Easy\" ? 60 : 30) * laps + \" sec\"}/>\n  </stack>\n}\n~~~",
+    "checks": [
+      { "controlValue": "Laps", "value": 2 },
+      { "control": "Laps" },
+      { "change": 4 },
+      { "changed": true },
+      { "duration": "Time", "seconds": 240 }
+    ]
+  },
+  {
+    "answer": "~~~answer-ui-v1\nfunction Answer() {\n  const [laps, setLaps] = useState(4)\n  const [pace, setPace] = useState(\"Easy\")\n  const [warmup, setWarmup] = useState(false)\n  const seconds = (pace === \"Easy\" ? 60 : 30) * laps + (warmup ? 15 : 0)\n  return <stack>\n    <select label=\"Pace\" options={[\"Fast\",\"Easy\"]} value={pace} onChange={setPace}/>\n    <input type=\"range\" label=\"Laps\" min={1} max={10} value={laps} onChange={setLaps}/>\n    <input type=\"checkbox\" label=\"Warmup\" checked={warmup} onChange={setWarmup}/>\n    <metric label=\"Time\" value={Math.floor(seconds / 60) + \" min \" + (seconds % 60) + \" sec\"}/>\n  </stack>\n}\n~~~",
+    "checks": [
+      { "preserved": true },
+      { "preserved": ["Laps", "Pace"] },
+      { "range": "Laps" },
+      { "range": "Pace" },
+      { "controlValue": "Pace", "value": "Easy" },
+      { "newControl": "Warmup", "allowed": [false, true] },
+      { "newControl": "Warmup", "allowed": [false] },
+      { "duration": "Time", "seconds": 240 },
+      { "control": "Warmup" },
+      { "change": true },
+      { "changed": true },
+      { "duration": "Time", "seconds": 255 },
+      { "metric": "Time", "text": "4 min 15 sec" }
+    ]
+  }
+]

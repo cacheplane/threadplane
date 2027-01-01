@@ -276,6 +276,14 @@ from threadplane.middleware.answer_ui.testing import expect_answer_ui
 
 Four boxes plus two spare mugs gives 26. The local edit stays in the first reply. Use `expect_control_state_preserved()` before editing the next block to compare all controls edited in the previous turn. Matching values alone cannot verify the transport.
 
+For a follow-up that keeps some controls and adds others, make these checks before the first edit on that turn.
+
+- `expect_control_state_preserved(["Laps", "Pace"])` checks those labels, including untouched controls. If the request specifies a new setting, omit that label and check it with `expect_control_value("Laps", 4)`. A value check also works after an edit.
+- `expect_control_range_preserved("Laps")` checks the previous numeric range and step positions. For choices it checks that every previous option remains available. Both turns need directly bound controls with fixed bounds or literal options. A range widened by the renderer to fit an out-of-bounds seed fails this check.
+- `expect_new_control_default("Warmup", False)` requires a new, unchecked control. Pass `[False, True]` to allow either initial state while checking previous settings independently.
+
+Use `expect_duration("Time", 255)` for elapsed seconds. It accepts `255 sec`, `4 min 15 sec`, or `4:15` when a visible metric detail identifies minutes and seconds. `expect_metric("Time", "4 min 15 sec")` checks the exact display.
+
 `record_answer_ui(questions, ask)` calls your supplied synchronous test adapter once per question in sequence. Use a fixture adapter for offline recording. Review the question and answer strings before saving the returned list. The [four starters](https://github.com/cacheplane/threadplane/tree/main/examples/answer-ui-starters) include runnable checks.
 
 ## Experimental generative UI format selection

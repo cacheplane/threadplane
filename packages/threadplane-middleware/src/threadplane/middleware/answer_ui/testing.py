@@ -5,6 +5,8 @@ import subprocess
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from typing import Self
 
+_Setting = str | int | float | bool
+
 
 def record_answer_ui(
     questions: Iterable[str], ask: Callable[[str], str]
@@ -63,17 +65,41 @@ class AnswerUiTrajectory:
     def expect_metric(self, label: str, value: str | int | float) -> Self:
         return self._check(metric=label, text=value)
 
+    def expect_duration(self, label: str, seconds: int) -> Self:
+        """Accept an equivalent elapsed time for a whole number of seconds."""
+        return self._check(duration=label, seconds=seconds)
+
+    def expect_control_value(self, label: str, value: _Setting) -> Self:
+        return self._check(controlValue=label, value=value)
+
+    def expect_control_range_preserved(self, label: str) -> Self:
+        """Check the previous numeric stops or choice options before any new edit."""
+        return self._check(range=label)
+
+    def expect_new_control_default(
+        self, label: str, value: _Setting | Sequence[_Setting]
+    ) -> Self:
+        allowed = (
+            list(value)
+            if isinstance(value, Sequence) and not isinstance(value, str)
+            else [value]
+        )
+        return self._check(newControl=label, allowed=allowed)
+
     def with_control(self, label: str) -> Self:
         return self._check(control=label)
 
-    def change_to(self, value: str | int | float | bool) -> Self:
+    def change_to(self, value: _Setting) -> Self:
         return self._check(change=value)
 
     def expect_output_to_change(self) -> Self:
         return self._check(changed=True)
 
-    def expect_control_state_preserved(self) -> Self:
-        return self._check(preserved=True)
+    def expect_control_state_preserved(self, labels: Sequence[str] | None = None) -> Self:
+        """Check edited fields or name visible fields, including untouched siblings."""
+        if isinstance(labels, str):
+            raise TypeError("Expected a list of control labels")
+        return self._check(preserved=True if labels is None else list(labels))
 
     def run(self) -> dict[str, int]:
         if not self._rows or len(self._rows) != len(self._turns):
