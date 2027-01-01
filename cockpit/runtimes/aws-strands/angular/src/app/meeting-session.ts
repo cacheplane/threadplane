@@ -71,17 +71,20 @@ export function observeMeeting(agent: Agent<Session>, thread: string) {
     review.set({ phase: 'answering' });
     const intent = prepareDecision(snapshot(), turn, shown, approved, answering);
     if (intent && agent.onRawEvent && recovery.begin(intent)) {
-      release = agent.onRawEvent(recovery.event);
+      release = agent.onRawEvent(event => {
+        if (!answering()) return;
+        // The session has admitted the answer before its stream starts.
+        if (event.type === 'RUN_STARTED') recovery.observe(snapshot());
+        recovery.event(event);
+      });
       return intent;
     }
     review.set({ phase: 'invalid' });
     return undefined;
   }
 
-  async function settle(result: ReturnType<Session['resume']>) {
+  function settle(outcome: Awaited<ReturnType<Session['resume']>>) {
     try {
-      if (answering()) recovery.observe(snapshot());
-      const outcome = await result;
       if (!answering()) return;
       const verified = recovery.finish(outcome, snapshot(), answering);
       if (verified) review.set({ phase: 'verified', receipt: verified.receipt });

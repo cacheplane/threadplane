@@ -302,12 +302,12 @@ export class AwsStrandsComponent {
       if (!intent) return;
       // region answer
       const { approval: p, approved } = intent;
-      const result = this.agent.resume(
+      const outcome = await this.agent.resume(
         [{ interruptId: p.interruptId, status: 'resolved', value: { approved } }],
         { pause: p.pause }
       );
       // endregion
-      await owner.settle(result);
+      owner.settle(outcome);
     } catch {
       owner.abandon();
     }
