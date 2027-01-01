@@ -22872,6 +22872,8 @@
     {"id": "export:libs/middleware/src/langgraph/index.ts#AnswerUiNodeOptions", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Writer options for the existing LangGraph node."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#AnswerUiOptions", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Provider-independent allowed capabilities and defaults."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#AnswerUiPreparation", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Local selection input to the instruction builder."},
+    {"id": "export:libs/middleware/src/langgraph/index.ts#AnswerUiPresentation", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Typed presentation suggestions shared by both agent adapters."},
+    {"id": "source:libs/middleware/src/answer-ui/presentation.ts", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Validate the proposed action against verified control availability."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#AnswerUiRejection", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Value-free reasons for discarding unsupported selections."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#PreparedAnswerUi", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Instructions and diagnostics for the existing writer."},
     {"id": "export:libs/middleware/src/langgraph/index.ts#answerUiMessages", "taskIds": ["T16"], "treatment": "shared", "status": "in-progress", "reason": "Assemble writer messages without mutating graph history."},

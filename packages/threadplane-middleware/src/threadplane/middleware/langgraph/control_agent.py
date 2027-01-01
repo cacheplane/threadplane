@@ -17,6 +17,7 @@ from threadplane.middleware.answer_ui import AnswerUi, PlanExtension, PreparedAn
 from threadplane.middleware.answer_ui.prepare import _instructions
 from threadplane.middleware.answer_ui.receiver import Binding, VerifiedControls, _active_snapshot, revision
 from threadplane.middleware.answer_ui.receiver.validation import _text
+from threadplane.middleware.answer_ui.presentation import _ACTIONS, _action
 from threadplane.middleware.answer_ui.schema import Plan, check_plan_field
 from threadplane.middleware.answer_ui.selection import _current
 
@@ -25,7 +26,6 @@ from .answer_ui import _with_system, answer_ui_messages
 Reply = TypeVar("Reply")
 Replay = Callable[[dict, dict], dict | None]
 Snapshot = tuple[Binding, str]
-_ACTIONS = ("direct", "reuse", "extend", "replace")
 
 
 def _schema(planner: PlanExtension, guidance: dict, surface: str | None) -> dict:
@@ -49,19 +49,6 @@ def _schema(planner: PlanExtension, guidance: dict, surface: str | None) -> dict
     required = schema.setdefault("required", [])
     required.insert(required.index("answerUi") if "answerUi" in required else len(required), "benefit")
     return schema
-
-
-def _action(benefit: object, surface: str | None) -> str | None:
-    keys = {"change", "observe", "action"} if surface else {"change", "observe"}
-    if type(benefit) is not dict or set(benefit) != keys:
-        return None
-    action = benefit.get("action", "example")
-    if surface and action not in _ACTIONS:
-        return None
-    pair = (benefit["change"], benefit["observe"])
-    if action == "direct":
-        return action if pair == (None, None) else None
-    return action if all(isinstance(item, str) and item.strip() for item in pair) else None
 
 
 def _format(
