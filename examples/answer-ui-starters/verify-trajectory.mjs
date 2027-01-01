@@ -14,7 +14,7 @@ const cli = fileURLToPath(
 const rows = JSON.parse(
   readFileSync(new URL('turns.json', import.meta.url), 'utf8')
 );
-const questions = rows.slice(0, 3).map((row) => row.question);
+const questions = rows.map((row) => row.question);
 const turns = await recordAnswerUi(
   questions,
   (question) => rows.find((row) => row.question === question).answer
@@ -33,10 +33,27 @@ const result = expectAnswerUi(turns, { cli })
   .expectMetric('Mugs', 42)
   .followUp(questions[1])
   .expectMetric('Mugs', 26)
+  .withControl('Boxes')
+  .changeTo(7)
+  .expectOutputToChange()
+  .expectMetric('Mugs', 44)
   .followUp(questions[2])
   .toSay('44')
+  .followUp(questions[3])
+  .expectMetric('Mugs', 42)
+  .withControl('Boxes')
+  .changeTo(8)
+  .expectOutputToChange()
+  .expectMetric('Mugs', 48)
+  .followUp(questions[4])
+  .toSay('42')
+  .followUp(questions[5])
+  .toSay('6')
   .run();
-assert.deepEqual(result, { turns: 3, edits: 1 });
+assert.deepEqual(result, { turns: 6, edits: 3 });
+
+// Compare the displayed settings after a local edit. The positive case
+// asks for seven explicitly, so it needs no control handoff.
 const follow = (second) =>
   expectAnswerUi([turns[0], second], { cli })
     .ask(questions[0])
@@ -45,10 +62,12 @@ const follow = (second) =>
     .followUp(second.question)
     .expectControlStatePreserved();
 assert.throws(() => follow(turns[1]).run(), /turn 2.*preserved/);
-assert.deepEqual(follow(rows[3]).run(), { turns: 2, edits: 1 });
+assert.deepEqual(follow(turns[3]).run(), { turns: 2, edits: 1 });
 assert.throws(() => expectAnswerUi(turns).ask(questions[1]), /turn 1/);
 assert.throws(
   () => expectAnswerUi(turns).ask(questions[0]).run(),
   /Incomplete/
 );
-console.log('TypeScript checked the local edit and both follow-up outcomes.');
+console.log(
+  'TypeScript checked six turns, three local edits and both follow-up outcomes.'
+);

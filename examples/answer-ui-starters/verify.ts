@@ -58,7 +58,7 @@ export async function replay(transport: 'native' | 'ag-ui', url: string) {
     }
     assert.doesNotMatch(
       snapshots.join('\n'),
-      /Respond in Markdown|selectionCalls|threadplane_answer_ui/
+      /Respond in Markdown|selectionCalls|instructionBytes|threadplane_answer_ui|untrusted_controls|tp_ref/
     );
   } finally {
     off();
