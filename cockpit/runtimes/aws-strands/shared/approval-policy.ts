@@ -1,5 +1,6 @@
 import type { DecisionState, Session } from '@threadplane/ag-ui';
 export type NativeSnapshot = ReturnType<Session['getSnapshot']>;
+export type MeetingSnapshot = Pick<NativeSnapshot, 'status' | 'run' | 'decision' | 'transcript' | 'subagents'>;
 type Transcript = NativeSnapshot['transcript'];
 export interface Meeting {
   readonly topic: string;
@@ -20,7 +21,7 @@ export interface MeetingApproval {
   readonly toolCallId: string;
   readonly meeting: Meeting;
   readonly transcript: Transcript;
-  readonly observation: NativeSnapshot;
+  readonly observation: MeetingSnapshot;
 }
 export function record(value: unknown): Record<string, unknown> | undefined {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -109,12 +110,12 @@ export function ownData(value: unknown, valid = () => true): unknown {
   }
   return copy(value, 0);
 }
-export function ownSnapshot(
-  value: NativeSnapshot,
+export function ownSnapshot<T extends MeetingSnapshot>(
+  value: T,
   valid = () => true
-): NativeSnapshot | undefined {
+): T | undefined {
   try {
-    return ownData(value, valid) as NativeSnapshot;
+    return ownData(value, valid) as T;
   } catch {
     return undefined;
   }
@@ -133,7 +134,7 @@ export function same(left: unknown, right: unknown): boolean {
   }
   return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));
 }
-export function rootRows(s: NativeSnapshot): Transcript | undefined {
+export function rootRows(s: MeetingSnapshot): Transcript | undefined {
   if (!Array.isArray(s.transcript) || !Array.isArray(s.subagents))
     return undefined;
   const ids = new Set<string>(),
@@ -221,7 +222,7 @@ export function history(past: Transcript, current: Transcript) {
   return next === past.length;
 }
 export function captureTurn(
-  snapshot: NativeSnapshot,
+  snapshot: MeetingSnapshot,
   threadId: string,
   previous: string | undefined,
   prefix: Transcript,
@@ -311,7 +312,7 @@ function nativeInterrupt(value: unknown, now: number) {
 }
 // region pending-meeting
 export function captureApproval(
-  snapshot: NativeSnapshot,
+  snapshot: MeetingSnapshot,
   turn: OwnedTurn,
   valid = () => true
 ): MeetingApproval | undefined {
@@ -424,7 +425,7 @@ export function sameApproval(a: MeetingApproval, b: MeetingApproval): boolean {
 
 // region prepare-decision
 export function prepareDecision(
-  snapshot: NativeSnapshot,
+  snapshot: MeetingSnapshot,
   turn: OwnedTurn,
   shown: MeetingApproval,
   approved: boolean,

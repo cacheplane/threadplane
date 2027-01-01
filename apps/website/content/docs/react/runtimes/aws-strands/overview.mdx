@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Approve or decline a fictional meeting in React, inspect the Strands tool receipt and see what happens if the reply is lost.
+description: "Review a proposed meeting with a Strands agent, then choose whether to continue."
 ---
 
 # Schedule a meeting with AWS Strands
@@ -40,7 +40,7 @@ Compare the **Decision ID** with the ID of the `book_meeting` tool call. The int
 
 ## If the reply is lost
 
-A successful run alone cannot prove a booking. The app listens for the tool result on the answering run, then matches its message ID and content to the final transcript. If the stream ends early or the two disagree, you’ll see **Meeting unconfirmed**. The app keeps the decision closed.
+A successful run alone cannot prove a booking. The app listens for the tool result on the answering run, then matches its message ID and content to the final transcript. If the stream ends early or the two disagree, the example shows **Meeting unconfirmed**. The app keeps the decision closed.
 
 <ExampleCode file="cockpit/runtimes/aws-strands/shared/recovery.ts" region="settle" title="recovery.ts — decide whether to show a receipt" />
 

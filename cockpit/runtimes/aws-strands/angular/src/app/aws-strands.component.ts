@@ -3,7 +3,8 @@ import { ChatComponent, ChatApprovalCardComponent, ChatInterruptTemplateDirectiv
 import { injectAgent, withAgentOverrides } from '@threadplane/angular';
 import { ExampleChatLayoutComponent } from '@threadplane/example-layouts';
 import type { MeetingApproval } from '../../../shared/approval-policy';
-import type { MeetingSession } from './meeting-session';
+import type { Session } from '@threadplane/ag-ui';
+import { observeMeeting } from './meeting-session';
 
 const WELCOME_SUGGESTIONS = [
   // label asserted by e2e (aws-strands.spec.ts) — do not change.
@@ -212,11 +213,11 @@ interface Booking {
 export class AwsStrandsComponent {
   protected readonly suggestions = WELCOME_SUGGESTIONS;
 
-  private readonly source = injectAgent<MeetingSession>();
+  private readonly source = injectAgent<Session>();
   private readonly owner = computed(() => {
     this.source.sessionEpoch();
     if (this.source.isThreadLoading() || !this.source.threadId()) return undefined;
-    return this.source.meeting;
+    return observeMeeting(this.source, this.source.threadId());
   });
   protected readonly review = computed(() => this.owner()?.review());
   protected readonly receipt = computed(() => {
@@ -233,8 +234,10 @@ export class AwsStrandsComponent {
   protected readonly agent = withAgentOverrides(this.source, source => ({
     inputBlocked: computed(() => this.locked() ? { reason: 'decision' as const } : source.inputBlocked()),
     error: computed(() => this.locked() ? undefined : source.error()),
-    submit: async (input, options) => this.locked() ? 'aborted' : source.submit(input, options),
-    retry: async () => this.locked() ? 'aborted' : source.retry(),
+    submit: async (input, options) => this.locked() ? 'aborted' :
+      this.owner()?.request(() => source.submit(input, options)) ?? 'aborted',
+    retry: async () => this.locked() ? 'aborted' :
+      this.owner()?.request(() => source.retry(), true) ?? 'aborted',
     // Editing or regenerating would discard history without undoing the booking.
     edit: undefined,
     regenerate: undefined,
@@ -299,12 +302,12 @@ export class AwsStrandsComponent {
       if (!intent) return;
       // region answer
       const { approval: p, approved } = intent;
-      const outcome = await this.agent.resume(
+      const result = this.agent.resume(
         [{ interruptId: p.interruptId, status: 'resolved', value: { approved } }],
         { pause: p.pause }
       );
       // endregion
-      if (this.owner() === owner) owner.settle(outcome);
+      await owner.settle(result);
     } catch {
       owner.abandon();
     }

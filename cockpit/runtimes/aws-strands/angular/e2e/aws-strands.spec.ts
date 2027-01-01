@@ -93,6 +93,42 @@ test.describe('cockpit runtimes/aws-strands: meeting booking approval', () => {
     ]);
   });
 
+  for (const interruption of ['stop', 'error'] as const) {
+    test(`a new booking retains the prior chat after ${interruption}`, async ({ page }) => {
+      const posts = agentRequests(page);
+      let release!: () => void;
+      const held = new Promise<void>(resolve => { release = resolve; });
+      await page.route('**/agent', async route => {
+        if (interruption === 'stop') await held;
+        await route.fulfill({
+          contentType: 'text/event-stream',
+          body: 'data: {"type":"RUN_ERROR","message":"Busy"}\\n\\n',
+        });
+      }, { times: 1 });
+      await page.goto('/');
+      const input = page.getByRole('textbox', { name: 'Type a message' });
+      await input.fill('Check availability first');
+      await input.press('Enter');
+      try {
+        await expect.poll(() => posts.length).toBe(1);
+        if (interruption === 'stop')
+          await page.getByRole('button', { name: 'Stop generating' }).click();
+        await expect(page.locator('.example-submission-status')).toHaveText(
+          interruption === 'stop' ? 'Ready.' : 'Response failed.'
+        );
+      } finally {
+        release();
+      }
+      await input.fill('Book a Q3 roadmap review meeting with the platform team on Tuesday. [scenario:batch]');
+      await input.press('Enter');
+      await expect(page.locator('.chat-approval-card--inline')).toBeVisible({ timeout: 15000 });
+      await page.getByRole('button', { name: 'Approve', exact: true }).click();
+      await expect(page.locator('.example-submission-status')).toHaveText('Meeting booked.');
+      expect(posts).toHaveLength(3);
+      expect(posts.every(post => post.threadId === posts[0].threadId)).toBe(true);
+    });
+  }
+
   test('a different slot in the interrupt cannot authorize the tool call', async ({ page }) => {
     const posts = agentRequests(page);
     await page.route('**/agent', async route => {

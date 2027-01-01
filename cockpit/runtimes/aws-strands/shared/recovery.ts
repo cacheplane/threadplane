@@ -4,7 +4,7 @@ import {
   ownSnapshot,
   record,
   same,
-  type NativeSnapshot,
+  type MeetingSnapshot,
   type MeetingApproval,
 } from './approval-policy';
 import { confirmResume } from './receipt';
@@ -36,7 +36,7 @@ export function createRecovery(seenRuns: Set<string>) {
   }
 
   // The session publishes the answering attempt before or alongside RUN_STARTED.
-  function observe(snapshot: NativeSnapshot) {
+  function observe(snapshot: MeetingSnapshot) {
     const active = current;
     if (!active) return;
     const s = ownSnapshot(snapshot, () => current === active);
@@ -104,7 +104,7 @@ export function createRecovery(seenRuns: Set<string>) {
   // region settle
   function finish(
     outcome: unknown,
-    snapshot: NativeSnapshot,
+    snapshot: MeetingSnapshot,
     valid: () => boolean
   ) {
     const active = current;

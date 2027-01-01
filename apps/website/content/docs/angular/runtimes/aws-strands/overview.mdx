@@ -44,7 +44,7 @@ Compare the **Decision ID** with the ID of the `book_meeting` tool call. The int
 
 ## If the reply is lost
 
-The scheduler listens for the tool result on the answering run and matches its message ID and content to the final transcript. If the stream breaks or the two disagree, you’ll see **Outcome unknown**. The app keeps the decision closed, even if the assistant sounds certain.
+The scheduler listens for the tool result on the answering run and matches its message ID and content to the final transcript. If the stream breaks or the two disagree, the example shows **Outcome unknown**. The app keeps the decision closed, even if the assistant sounds certain.
 
 <ExampleCode file="cockpit/runtimes/aws-strands/shared/recovery.ts" region="settle" title="recovery.ts — decide whether to show a receipt" />
 
@@ -56,7 +56,7 @@ The scheduler listens for the tool result on the answering run and matches its m
 
 <ExampleCode file="server.py" title="server.py — serve the agent" />
 
-`provideAgent` registers the session factory. The demo gets its endpoint from the host and attaches the meeting observer to each new session. For your own agent, the [quickstart](/docs/angular/runtimes/aws-strands/quickstart) starts with a fixed URL.
+`provideAgent` registers the session factory. The demo gets its endpoint from the host. The Angular component tracks each meeting through the injected agent. For your own agent, the [quickstart](/docs/angular/runtimes/aws-strands/quickstart) starts with a fixed URL.
 
 <ExampleCode file="app.config.ts" title="app.config.ts — create the Angular session" />
 

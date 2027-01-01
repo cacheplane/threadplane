@@ -9,7 +9,7 @@ import {
   submitCalls,
   type Meeting,
   type MeetingApproval,
-  type NativeSnapshot,
+  type MeetingSnapshot,
 } from './approval-policy';
 
 export interface BookingReceipt extends Meeting {
@@ -48,7 +48,7 @@ function readReceipt(
 
 /** Inspect only the settled root transcript. Recovery also requires evidence from the answering stream. */
 export function confirmResume(
-  snapshot: NativeSnapshot,
+  snapshot: MeetingSnapshot,
   approval: MeetingApproval,
   runId: string,
   approved: boolean,
