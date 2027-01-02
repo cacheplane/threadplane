@@ -31,7 +31,12 @@ test('every complete reference conversation opens, responds and matches its inte
     turns: reports.length,
     blocks: reports.flatMap(r => r.blocks).length,
     interactiveTurns: result.runs[0].interactions.expected,
+    metricChecks: { incorrect: 0, unavailable: 0 },
   });
+  const checked = areas.filter(t => ids.has(t.id)).flatMap(t => t.turns).filter(t => t.ideal.metricChecks?.length);
+  expect(checked.length).toBeGreaterThan(0);
+  expect(coverage.metricChecks.correct).toBe(checked.length);
+  expect(coverage.metricChecks.unscored).toBe(reports.length - checked.length);
   expect(coverage.interactiveTurns).toBeGreaterThan(0);
   expect(coverage.changedProbes).toBeGreaterThanOrEqual(coverage.interactiveTurns);
   expect(coverage.probes).toBeGreaterThanOrEqual(coverage.changedProbes);

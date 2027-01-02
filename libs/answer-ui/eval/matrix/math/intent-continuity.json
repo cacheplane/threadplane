@@ -31,6 +31,10 @@
               "Change the number of openings."
             ],
             "defaults": "Start with five openings and four dividers.",
+            "metricChecks": [
+              { "control": "Openings", "from": 5, "to": 1, "metric": "Width per opening", "before": "17.60 cm", "after": "96.00 cm" },
+              { "control": "Openings", "from": 5, "to": 7, "metric": "Width per opening", "before": "17.60 cm", "after": "12.00 cm" }
+            ],
             "mustBeTrue": [
               "Four dividers leave 88 cm to divide."
             ]
@@ -90,6 +94,9 @@
               "Adjust the divider thickness."
             ],
             "defaults": "Start with seven openings and 2 cm dividers.",
+            "metricChecks": [
+              { "control": "Divider thickness", "from": 2, "to": 1, "metric": "Width per opening", "before": "12.00 cm", "after": "12.86 cm" }
+            ],
             "mustBeTrue": [
               "Six dividers save six cm in total."
             ]

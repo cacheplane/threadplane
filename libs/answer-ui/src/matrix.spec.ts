@@ -74,6 +74,9 @@ const shape = z.object({
       interactions: z.array(text),
       defaults: text,
       mustBeTrue: z.array(text.regex(/\S+\s+\S+/)).min(1),
+      metricChecks: z.array(z.strictObject({
+        control: text, from: z.number(), to: z.number(), metric: text, before: text, after: text,
+      }).refine(check => check.from !== check.to)).min(1).optional(),
     }),
   })).min(1),
 });
@@ -255,6 +258,11 @@ test('only paired routing follow-ups repeat and links point to earlier turns in 
       expect(new Set(dependsOn).size, where).toBe(dependsOn.length);
       expect(dependsOn.every((n) => n < i), where).toBe(true);
       expect(new Set(ideal.mustBeTrue).size, where).toBe(ideal.mustBeTrue.length);
+      if (ideal.metricChecks) {
+        expect(isHeld(t.id), where).toBe(false);
+        expect(ideal.interactions.length, where).toBeGreaterThan(0);
+        expect(ideal.elements.some(e => e.kind === 'metric'), where).toBe(true);
+      }
       if (ideal.format === 'prose') expect(ideal.interactions, where).toEqual([]);
       if (ideal.maxWords || ideal.maxCharacters) expect(ideal.format, where).toBe('prose');
       if (ideal.completionPrefix !== undefined) {

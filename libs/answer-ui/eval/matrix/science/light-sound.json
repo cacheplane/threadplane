@@ -63,6 +63,10 @@
               "At 20 cm the tip appears about 15 cm deep. At zero both points meet."
             ],
             "defaults": "Depth 12 cm and water index about 4/3, air about 1.",
+            "metricChecks": [
+              { "control": "Real depth", "from": 12, "to": 0, "metric": "Apparent depth", "before": "9 cm", "after": "0 cm" },
+              { "control": "Real depth", "from": 12, "to": 30, "metric": "Apparent depth", "before": "9 cm", "after": "22.5 cm" }
+            ],
             "mustBeTrue": [
               "Near normal incidence, apparent depth is about real depth times air index divided by water index.",
               "This approximation does not apply unchanged to steeply oblique viewing."

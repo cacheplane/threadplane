@@ -73,6 +73,12 @@
               "Move from six to three and then ten tiles across."
             ],
             "defaults": "Show six tiles across with twenty white tiles out of thirty-six.",
+            "metricChecks": [
+              { "control": "Tiles across", "from": 6, "to": 3, "metric": "White tiles", "before": "20", "after": "8" },
+              { "control": "Tiles across", "from": 6, "to": 3, "metric": "Total tiles", "before": "36", "after": "9" },
+              { "control": "Tiles across", "from": 6, "to": 10, "metric": "White tiles", "before": "20", "after": "36" },
+              { "control": "Tiles across", "from": 6, "to": 10, "metric": "Total tiles", "before": "36", "after": "100" }
+            ],
             "mustBeTrue": [
               "At three across the center has one blue tile and eight surround it.",
               "Ten across gives 36 white tiles out of 100."

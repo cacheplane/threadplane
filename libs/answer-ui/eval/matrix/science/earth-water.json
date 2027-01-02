@@ -63,6 +63,10 @@
               "Try 3 for no change, 0 for −37.5 points, then 8 for +62.5 points."
             ],
             "defaults": "Lunch starts at 6/8, up 37.5 percentage points.",
+            "metricChecks": [
+              { "control": "Lunch (eighths)", "from": 6, "to": 0, "metric": "Change from morning", "before": "+37.5", "after": "−37.5" },
+              { "control": "Lunch (eighths)", "from": 6, "to": 8, "metric": "Change from morning", "before": "+37.5", "after": "+62.5" }
+            ],
             "mustBeTrue": [
               "Each step changes cover by 12.5 percentage points.",
               "Zero leaves a visible empty strip and eight fills it."

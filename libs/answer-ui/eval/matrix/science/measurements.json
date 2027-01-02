@@ -64,6 +64,10 @@
               "Use zero to recover A. Subtract 1.5 g to get mean 49.5 g, with range still 0.2 g."
             ],
             "defaults": "Subtract 1.0 g, adjusted readings 50.0, 50.1 and 49.9 g.",
+            "metricChecks": [
+              { "control": "Subtract from each reading", "from": 1, "to": 0, "metric": "Adjusted mean", "before": "50.0 g", "after": "51.0 g" },
+              { "control": "Subtract from each reading", "from": 1, "to": 1.5, "metric": "Adjusted mean", "before": "50.0 g", "after": "49.5 g" }
+            ],
             "mustBeTrue": [
               "Subtracting a constant shifts the mean by that constant.",
               "The spread is unchanged. The known bias is an assumption."

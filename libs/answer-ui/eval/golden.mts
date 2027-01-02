@@ -7,9 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import type { ReplyReport } from './describe.mts';
+import type { BlockReport, Probe, ReplyReport } from './describe.mts';
 import type { Question } from './generate.mts';
-import { domains, isHeld, loadMatrix, type MatrixTurn, type Thread } from './matrix.mts';
+import { domains, isHeld, loadMatrix, type MatrixTurn, type MetricCheck, type Thread } from './matrix.mts';
 
 // The ideals describe needs. A different composition can meet them, so
 // absent tags are review leads, never a verdict on the answer's meaning.
@@ -52,10 +52,48 @@ function completion(prose: string, prefix: string) {
   return /^[\p{L}\p{N}]/u.test(tail) ? prose : tail;
 }
 
-export function compareTurn(turn: MatrixTurn, reply?: ReplyReport) {
-  if (!reply || reply.error) return { failures: ['missing or failed reply'], review: [] };
+const acceptedEdit = (p: Probe) => !p.refused && !p.now.some(line => line.startsWith('FAILED:'));
+
+// Each expected result belongs to one specific edit of one unambiguous field.
+// Never infer success from a prose requirement, a different block or a changed outline.
+export function checkMetric(blocks: BlockReport[], check: MetricCheck) {
+  const { control, from, to, metric, before, after } = check;
+  const fields = blocks.flatMap(block => block.initial?.inputs
+    .filter(input => input.label === control).map(input => ({ block, input })) ?? []);
+  if (fields.length !== 1) return 'unavailable';
+  const [{ block, input }] = fields;
+  if (block.failure) return 'unavailable';
+  if (input.value !== from) return 'incorrect';
+  const initial = block.initial?.metrics.filter(m => m.label === metric);
+  if (initial?.length !== 1) return 'unavailable';
+  if (initial[0].text !== before) return 'incorrect';
+  const edits = block.probes.filter(p => p.numericEdit?.control === control && p.numericEdit.to === to);
+  const frame = edits[0]?.numericEdit?.after;
+  if (edits.length !== 1 || !acceptedEdit(edits[0]) || !frame) return 'unavailable';
+  const updated = frame.inputs.filter(i => i.label === control);
+  const result = frame.metrics.filter(m => m.label === metric);
+  if (updated.length !== 1 || result.length !== 1) return 'unavailable';
+  return updated[0].value === to && result[0].text === after ? 'correct' : 'incorrect';
+}
+
+function checkMetrics(turn: MatrixTurn, reply?: ReplyReport) {
+  const { metricChecks } = turn.ideal;
+  if (!metricChecks?.length) return 'unscored';
+  if (!reply || reply.error || reply.messageFailure) return 'unavailable';
+  const results = metricChecks.map(check => checkMetric(reply.blocks, check));
+  if (results.includes('incorrect')) return 'incorrect';
+  return results.includes('unavailable') ? 'unavailable' : 'correct';
+}
+
+export function compareTurn(turn: MatrixTurn, reply?: ReplyReport): {
+  failures: string[];
+  review: string[];
+  metricCheck: ReturnType<typeof checkMetrics>;
+} {
+  const metricCheck = checkMetrics(turn, reply);
+  if (!reply || reply.error) return { failures: ['missing or failed reply'], review: [], metricCheck };
   if (reply.question !== turn.say) throw Error('Question changed between collection and scoring');
-  if (reply.messageFailure) return { failures: [reply.messageFailure], review: [] };
+  if (reply.messageFailure) return { failures: [reply.messageFailure], review: [], metricCheck };
   const { blocks } = reply;
   const { prose, format } = contentOf(reply);
   const failures: string[] = [];
@@ -76,11 +114,15 @@ export function compareTurn(turn: MatrixTurn, reply?: ReplyReport) {
     failures.push('unparsed fence');
   if (blocks.some((b) => b.failure || !b.outline.length)) failures.push('broken block');
   const probes = blocks.flatMap((b) => b.probes);
-  const accepted = probes.filter((p) => !p.refused && !p.now.some((line) => line.startsWith('FAILED:')));
+  const accepted = probes.filter(acceptedEdit);
   if (accepted.length !== probes.length) failures.push('failed edit');
   // Only older reports lack the full-frame comparison.
   if (turn.ideal.interactions.length && !accepted.some((p) => p.outputChanged ?? p.now.length > 0))
     failures.push('no observed change');
+  if (metricCheck === 'incorrect') failures.push('wrong metric value');
+  // A missing block already fails format and interaction. Keep that distinct
+  // from a block whose numeric example could not be checked.
+  if (metricCheck === 'unavailable' && blocks.length) failures.push('missing metric evidence');
   const parts = new Set(blocks.flatMap((b) => Object.keys(b.parts)));
   const review = new Set<string>();
   for (const { kind } of turn.ideal.elements) {
@@ -91,7 +133,7 @@ export function compareTurn(turn: MatrixTurn, reply?: ReplyReport) {
       b.outline.some((line) => /\b\d+ of \d+ done\b/.test(line)))) continue;
     if (!(equivalents[kind] ?? [kind]).some((tag) => parts.has(tag))) review.add(kind);
   }
-  return { failures, review: [...review] };
+  return { failures, review: [...review], metricCheck };
 }
 
 export function compareRuns(questions: Question[], runs: ReplyReport[][]) {
@@ -125,13 +167,15 @@ export function compareRuns(questions: Question[], runs: ReplyReport[][]) {
     const coverage = { answered: 0, missing: 0, errors: 0, rejected: 0, empty: 0 };
     const stages = { first: { turns: 0, passed: 0 }, followup: { turns: 0, passed: 0 } };
     const interactions = { expected: 0, changed: 0, noBlock: 0, unchangedBlock: 0, unavailable: 0 };
+    const metricChecks = { correct: 0, incorrect: 0, unavailable: 0, unscored: 0 };
     const proseOrder = { checked: 0, afterOnly: 0 };
     const formats: string[] = [];
     let answersInCode = 0;
     const decisions: (string | undefined)[] = [];
     const rows = Array.from(expected, ([key, turn]) => {
       const reply = got.get(key);
-      const { failures, review } = compareTurn(turn, reply);
+      const { failures, review, metricCheck } = compareTurn(turn, reply);
+      metricChecks[metricCheck]++;
       const stage = key.endsWith('.1') ? stages.first : stages.followup;
       stage.turns++;
       if (!failures.length) stage.passed++;
@@ -166,9 +210,9 @@ export function compareRuns(questions: Question[], runs: ReplyReport[][]) {
         else if (failures.includes('no observed change')) interactions.unchangedBlock++;
         else interactions.changed++;
       }
-      return { key, failures, review };
+      return { key, failures, review, metricCheck };
     });
-    return { rows, coverage, stages, interactions, proseOrder, formats, decisions, answersInCode };
+    return { rows, coverage, stages, interactions, metricChecks, proseOrder, formats, decisions, answersInCode };
   });
   const tally = (items: string[]) => {
     const counts = new Map<string, number>();
@@ -278,9 +322,9 @@ export function compareRuns(questions: Question[], runs: ReplyReport[][]) {
           ...(!diagnostic && { formatHistory }), mixedOmissions, unwantedBlocks,
         }
       : {}),
-    runs: scores.map(({ rows, coverage, stages, interactions, proseOrder, formats, answersInCode }) => ({
+    runs: scores.map(({ rows, coverage, stages, interactions, metricChecks, proseOrder, formats, answersInCode }) => ({
       passed: rows.filter((r) => !r.failures.length).length,
-      coverage, stages, interactions, proseOrder,
+      coverage, stages, interactions, metricChecks, proseOrder,
       formatMisses: tally(formats),
       answersInCode,
       failures: tally(rows.flatMap((r) => r.failures)),

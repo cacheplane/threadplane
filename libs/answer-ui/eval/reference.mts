@@ -82,6 +82,7 @@ export function verifyReferenceReports(samples: Answer[], reports: ReplyReport[]
     areas: covered.size,
     turns: result.turns,
     interactiveTurns,
+    metricChecks: run.metricChecks,
     blocks: blocks.length,
     probes: probes.length,
     changedProbes: probes.filter(probe => probe.outputChanged).length,
