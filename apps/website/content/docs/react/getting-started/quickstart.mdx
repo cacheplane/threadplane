@@ -332,10 +332,10 @@ An isolated worker runs the restricted JSX in the `answer-ui-v1` block. Moving t
 
 ### Enable it in your chat
 
-This step is optional. In a **copy** of your AG-UI app, install the matching experimental packages together. If you installed `@threadplane/langgraph`, include `@threadplane/langgraph@0.5.0-rc.10` in the same command.
+This step is optional. In a **copy** of your AG-UI app, install the matching experimental packages together. If you installed `@threadplane/langgraph`, include `@threadplane/langgraph@0.5.0-rc.11` in the same command.
 
 ```sh title="App terminal"
-npm install --save-exact @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10 @threadplane/ag-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/react@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11 @threadplane/ag-ui@0.5.0-rc.11
 ```
 
 Stop your original dev server and run `npm run dev` in the copy. Chat runs new answer blocks by default in this version. [See how saved answers work](/docs/react/render/guides/answer-ui#which-blocks-run-by-themselves).
@@ -343,7 +343,7 @@ Stop your original dev server and run `npm run dev` in the copy. Chat runs new a
 In the second terminal, stop the agent with **Ctrl+C**. Generate the model instructions next to `agent.py`. Once the command succeeds, restart the agent so it reads `answer-ui.txt` into its system prompt.
 
 ```sh title="Agent terminal"
-npx --yes @threadplane/answer-ui@0.5.0-rc.10 instructions --message > answer-ui.txt && uv run agent.py
+npx --yes @threadplane/answer-ui@0.5.0-rc.11 instructions --message > answer-ui.txt && uv run agent.py
 ```
 
 Open the updated chat and ask **What will coffee cost our group? Give me a slider for one to eight coffees, starting with two.** Check that moving the slider updates the total.
@@ -388,7 +388,7 @@ export default function App() {
 
 Restart the original app with `npm run dev`. Choose **10:30 AM** in your browser. The selection at `/time` changes to `["10:30 AM"]`.
 
-[Build an A2UI form](/docs/react/a2ui/getting-started/quickstart) with `0.5.0-rc.10`.
+[Build an A2UI form](/docs/react/a2ui/getting-started/quickstart) with `0.5.0-rc.11`.
 
 ## Vercel json-render
 

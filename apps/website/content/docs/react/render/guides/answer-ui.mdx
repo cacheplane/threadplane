@@ -43,7 +43,7 @@ The assistant writes Markdown and one `answer-ui-v1` block. A worker runs the re
 | Reuse your own product components | A [json-render spec](/docs/react/render/guides/specs). Your [registry](/docs/react/render/guides/registry) maps each type to a component. |
 | Keep edits in your app or reuse a pricing rule | A [render store](/docs/react/render/guides/state-store) and a [computed function](/docs/react/render/guides/computed-functions). |
 
-Answer UI is experimental. React chat enables it by default in `0.5.0-rc.10`. Stable `0.4.0` shows the fence as code.
+Answer UI is experimental. React chat enables it by default in `0.5.0-rc.11`. Stable `0.4.0` shows the fence as code.
 
 ## Change an unfinished answer
 
@@ -68,10 +68,10 @@ Open `room-service.ts` in **Code**. This recording uses a local room service. Th
 
 ## Install the matching packages
 
-Start with a [React 19 app](/docs/react/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.10` in the same install.
+Start with a [React 19 app](/docs/react/chat/getting-started/installation). Pin the chat packages and any Threadplane session adapters you already use to `0.5.0-rc.11` in the same install.
 
 ```sh
-npm install --save-exact @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
+npm install --save-exact @threadplane/react@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11
 ```
 
 `@threadplane/react` installs `@threadplane/answer-ui` automatically. Import `@threadplane/react/chat/styles.css` once in your app.
@@ -79,7 +79,7 @@ npm install --save-exact @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-
 If you import directly from `@threadplane/answer-ui`, add it to the project that makes the import. For example, run this in your Node server project to use the compiler.
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.11
 ```
 
 ## Put blocks in a chat answer
@@ -128,7 +128,9 @@ The **New reply** and **Saved thread** tabs use identical source. Chat decides w
 | A saved reply, a question and answer in one update, or a reply that started and finished while chat was unmounted | Wait for **Run** before compiling or executing the block. |
 | A user message or tool result containing the same fence | Show the source as code. |
 
-Within a session, chat remembers which blocks ran. If the server changes a message ID, a completed block with the exact same source can run again without asking. Pass the original session object to `Chat`. Remounting with the same session preserves those decisions. Switching threads with `AgentProvider` starts a fresh session, even for a thread you opened earlier.
+**Run** applies to [one saved block](/docs/react/answer-ui/guides/chat-history) as it streams. Replacing the program requires fresh approval. After the block closes, chat can run the exact same source again in this session, even under a new message ID.
+
+Pass the original session object to `Chat` to preserve approval for completed blocks across remounts. Switching threads with `AgentProvider` starts a fresh session, even for a thread you opened earlier.
 
 ### Allow blocks in a content security policy
 
@@ -237,7 +239,7 @@ For standalone `MessageList` or `Chat` with a custom `content` projector, use `c
 By default the bundler includes the worker and engine. If you host them separately, copy the files after each upgrade and point `loadRuntime` at the matching build.
 
 ```sh
-npx @threadplane/answer-ui@0.5.0-rc.10 assets public/runtime
+npx @threadplane/answer-ui@0.5.0-rc.11 assets public/runtime
 ```
 
 ```jsx
@@ -398,6 +400,9 @@ Read the fence language and message limits from `answerUiLimits()` in `@threadpl
 | --- | --- |
 | A fifth block, an oversized message or a missing closing fence | An `incomplete` notice in place of each affected block. |
 | The stream stops, fails or disconnects mid-block | The unfinished block shows a notice. Finished blocks keep their controls and current values. |
+| The tracker or chat host takes more than 30 seconds to load | Chat shows the block as code until the file arrives. |
+| The renderer takes more than 30 seconds to load | **Retry** waits for the same download. If the button disappears while focused, keyboard focus stays at the block. |
+| The renderer import fails | **Reload page** lets the browser request the file again. |
 | The compiler rejects the source | An `unavailable` notice. The source needs a correction. |
 | The worker fails after compilation | An `unavailable` notice and **Retry**. |
 | An edit would produce an invalid result | The control returns to its previous value. A screen reader announces the change once per drag. |
@@ -405,7 +410,7 @@ Read the fence language and message limits from `answerUiLimits()` in `@threadpl
 <details className="chat-starter">
 <summary>Customize loading, error and recovery messages</summary>
 
-Set `labels` on the registration. Change `waiting` and `run` for saved replies, `loading` before the first control, `incomplete` for a cut-off block, and `unavailable` and `retry` for runtime failures.
+Set `labels` on the registration. Change `waiting` and `run` for saved replies, `loading` before the first control, `incomplete` for a cut-off block, and `unavailable` and `retry` for runtime failures. Use `unloaded` and `reload` when a module fails to download.
 
 Use `wentBack`, `undone`, `conflict` and `stopped` to explain a rejected edit. If your own renderer announces these changes, set `notices: false` to avoid duplicate feedback.
 
@@ -421,7 +426,7 @@ If you need to withhold an invalid answer, buffer it and validate **before** sen
 
 ### Select the format for a LangGraph run
 
-Use the [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) `@threadplane/middleware@0.2.0-rc.1` or `threadplane-middleware==0.4.0rc2`. Both accept the earlier `intelligent-ui` preference. New routes use `answer-ui`. The Markdown fence stays `answer-ui-v1`.
+Use the [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) `@threadplane/middleware@0.2.0-rc.2` or `threadplane-middleware==0.4.0rc3`. Both accept the earlier `intelligent-ui` preference. New routes use `answer-ui`. The Markdown fence stays `answer-ui-v1`.
 
 Use the requested format only when the deployment allows it and the client supports it. Missing or unknown preferences fall back to Markdown by default. An omitted list of supported formats leaves the choice to the server. Client capabilities never authorize execution in the browser.
 
@@ -460,7 +465,7 @@ The node uses core instructions by default. For a graph with a planner or a tool
 
 ### Use Python middleware
 
-The Python node also supplies core instructions. Pass a `validate` function that raises on an invalid answer. The [Python server example](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.10/libs/answer-ui/demo/agent_server.py) sends the completed Markdown to `answer-ui check-message -` with a timeout. Install the [matching CLI](#install-the-matching-packages) on the server for this check.
+The Python node also supplies core instructions. Pass a `validate` function that raises on an invalid answer. The [Python server example](https://github.com/cacheplane/threadplane/blob/v0.5.0-rc.11/libs/answer-ui/demo/agent_server.py) sends the completed Markdown to `answer-ui check-message -` with a timeout. Install the [matching CLI](#install-the-matching-packages) on the server for this check.
 
 ```python
 from threadplane.middleware.langgraph import (

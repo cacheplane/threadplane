@@ -32,7 +32,7 @@ const answerUiGuide = join('render', 'guides', 'answer-ui.mdx');
 const answerUiQuickstart = join('answer-ui', quickstart);
 
 it('pins Answer UI and A2UI to the verified release candidate', () => {
-  expect(UI_CANDIDATE_VERSION).toBe('0.5.0-rc.10');
+  expect(UI_CANDIDATE_VERSION).toBe('0.5.0-rc.11');
 });
 
 it('pairs the middleware previews with the published Answer UI compiler and fixture', () => {
@@ -40,9 +40,9 @@ it('pairs the middleware previews with the published Answer UI compiler and fixt
     join(resolveWebsiteDir(), 'content/docs/shared/middleware/guides/answer-ui.mdx'),
     'utf8',
   );
-  expect(guide).toContain('npm install --save-exact @threadplane/middleware@0.2.0-rc.1');
-  expect(guide).toContain('python -m pip install "threadplane-middleware==0.4.0rc2"');
-  expect(guide).toContain('threadplane-middleware[sqlite]==0.4.0rc2');
+  expect(guide).toContain('npm install --save-exact @threadplane/middleware@0.2.0-rc.2');
+  expect(guide).toContain('python -m pip install "threadplane-middleware==0.4.0rc3"');
+  expect(guide).toContain('threadplane-middleware[sqlite]==0.4.0rc3');
   expect(guide).toContain(`npm install --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
   expect(guide).toContain(`npm install --save-dev --save-exact @threadplane/answer-ui@${UI_CANDIDATE_VERSION}`);
   expect(guide).toContain(`/blob/v${UI_CANDIDATE_VERSION}/examples/answer-ui-starters/turns.json`);

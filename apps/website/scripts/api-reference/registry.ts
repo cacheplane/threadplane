@@ -36,7 +36,7 @@ const definitions: [string, ApiFramework, string, 'development'?][] = [
   ['answer-ui/angular', 'angular', 'src/angular.ts'],
   ['answer-ui/angular/chat', 'angular', 'src/angular-chat.ts'],
   ['answer-ui/compiler', 'shared', 'src/compiler-api.ts'],
-  ['answer-ui/control-replay', 'backend', 'src/control-replay.ts', 'development'],
+  ['answer-ui/control-replay', 'backend', 'src/control-replay.ts'],
   ['answer-ui/effect', 'shared', 'src/effect.ts'],
   ['answer-ui/effects', 'shared', 'src/effects.ts'],
   ['answer-ui/messages', 'shared', 'src/messages.ts'],

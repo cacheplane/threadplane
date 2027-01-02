@@ -1,6 +1,6 @@
 ---
 title: Changelog
-description: Compare Angular chat in 0.4.0 and 0.5.0-rc.10. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.
+description: Compare Angular chat in 0.4.0 and 0.5.0-rc.11. Try the same interactive answer in a new reply and a saved thread, then check what changes when you upgrade.
 ---
 
 # Angular chat changelog
@@ -10,11 +10,29 @@ description: Compare Angular chat in 0.4.0 and 0.5.0-rc.10. Try the same interac
     <strong>0.4.0</strong> Stable
     <span>Angular providers and shared sessions</span>
   </a>
-  <a href="#050-rc10">
-    <strong>0.5.0-rc.10</strong> Prerelease
-    <span>Check edits across answers</span>
+  <a href="#050-rc11">
+    <strong>0.5.0-rc.11</strong> Prerelease
+    <span>Run a saved answer</span>
   </a>
 </div>
+
+<div className="chat-release-heading">
+
+## 0.5.0-rc.11
+
+[Jan 2, 2027 · Release notes](https://github.com/cacheplane/threadplane/releases/tag/v0.5.0-rc.11)
+
+</div>
+
+Open the [coffee calculator](#050-rc6) in a saved thread and press **Run**. If the server changes the price in the program from $4 to $6 per cup, chat asks again even if the message ID stays the same. Chat can replay the original program without asking in the [same session](/docs/angular/answer-ui/guides/chat-history).
+
+If the renderer takes more than 30 seconds to load, [**Retry**](/docs/angular/answer-ui/reference/runtime-and-limits) waits for the same download. A failed import offers **Reload page**.
+
+[Follow-up checks](/docs/shared/middleware/guides/answer-ui#check-a-recorded-follow-up) now count the settings a slider can reach. For a slider starting at 0 in steps of 3, raising the maximum from 9 to 10 preserves all four stops. Raising it to 12 adds a fifth.
+
+The [optional middleware](/docs/shared/middleware/guides/answer-ui#answer-a-follow-up-about-an-edit) matches follow-up intent to the previous assistant reply and current user message. Replay accepts a string or a single plain text block. Errors from private planner and writer calls omit request details. Edits stay local until you verify the receiver and enable sharing.
+
+[Upgrade from RC.10](/docs/angular/chat/migrations/upgrading#upgrade-from-rc10).
 
 <div className="chat-release-heading">
 

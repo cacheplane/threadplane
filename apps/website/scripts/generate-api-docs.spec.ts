@@ -347,7 +347,7 @@ it('reconciles all 10 SDK projects and 60 typed import entrypoints', () => {
     importPath: '@threadplane/answer-ui/control-replay',
     framework: 'backend',
     docLibrary: 'answer-ui',
-    status: 'development',
+    status: 'published',
   });
   expect(SDK_ENTRYPOINTS.find((entry) => entry.id === 'middleware/answer-ui/receiver')).toMatchObject({
     importPath: '@threadplane/middleware/answer-ui/receiver',

@@ -13,7 +13,7 @@ Move your app from a local checkout to **0.4.0** on npm. You can keep your exist
     <span>Replace local imports</span>
   </a>
   <a href="#test-the-050-candidate-from-040">
-    <strong>0.5.0-rc.10</strong> Prerelease
+    <strong>0.5.0-rc.11</strong> Prerelease
     <span>Test Answer UI and A2UI 1.0</span>
   </a>
 </div>
@@ -179,17 +179,17 @@ The composer can stay mounted across a session change. Store drafts by thread ID
 
 Keep your session provider. **0.4.0 is stable.** Stay on it if you need to render existing A2UI 0.9 or 0.9.1 messages unchanged. To try the preview, keep a copy of your working build, lockfile and server configuration. Save a test thread with the original Markdown and the data behind any forms.
 
-With React and React DOM `^19.2.4`, choose the command for your adapter. If you use A2UI, append `@threadplane/a2ui@0.5.0-rc.10` to that command. Omit `@json-render/core@0.24.0` if you only use it through React chat.
+With React and React DOM `^19.2.4`, choose the command for your adapter. If you use A2UI, append `@threadplane/a2ui@0.5.0-rc.11` to that command. Omit `@json-render/core@0.24.0` if you only use it through React chat.
 
 ```sh title="LangGraph · preview"
-npm install --save-exact @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10 @threadplane/langgraph@0.5.0-rc.10 @json-render/core@0.24.0
+npm install --save-exact @threadplane/react@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11 @threadplane/langgraph@0.5.0-rc.11 @json-render/core@0.24.0
 ```
 
 ```sh title="AG-UI · preview"
-npm install --save-exact @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10 @threadplane/ag-ui@0.5.0-rc.10 @json-render/core@0.24.0
+npm install --save-exact @threadplane/react@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11 @threadplane/ag-ui@0.5.0-rc.11 @json-render/core@0.24.0
 ```
 
-Pin any other Threadplane SDK packages you import directly to `0.5.0-rc.10` in the same install. Check the lockfile for mixed SDK versions and run `npm ls @json-render/core` to catch a leftover 0.16 dependency. The [optional server middleware](/docs/shared/middleware/guides/answer-ui#install-the-preview) has separate TypeScript and Python releases.
+Pin any other Threadplane SDK packages you import directly to `0.5.0-rc.11` in the same install. Check the lockfile for mixed SDK versions and run `npm ls @json-render/core` to catch a leftover 0.16 dependency. The [optional server middleware](/docs/shared/middleware/guides/answer-ui#install-the-preview) has separate TypeScript and Python releases.
 
 Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScript’s `lib` explicitly, include ES2022 array types.
 
@@ -199,7 +199,7 @@ Check older browsers for `WeakRef` and `Array.prototype.at`. If you set TypeScri
 - If you build `MessageRow` by hand, add `presentation: presentMessage(message, markdown)`. Import `presentMessage` from `@threadplane/content/messages`. `createMessageContent` already supplies the field.
 - If you validate saved AG-UI records, allow an optional `replyOutcomes` field keyed by message ID. Older records can omit it.
 - If you use `useAgentDevtools`, pass `...context` through to the adapter to forward `developmentTools` and remove the deprecated hook.
-- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.10 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
+- Remove any RC.3 override for `@cacheplane/partial-markdown` and run `npm install`. RC.11 includes 0.6.2, which handles `U+2028` and `U+2029` in the opening line of a code fence.
 
 </details>
 
@@ -212,7 +212,7 @@ In the preview, `Chat` runs `answer-ui-v1` blocks in new assistant replies by de
 + <Chat generativeUi={{ answerUi: false }} />
 ```
 
-For a custom content pipeline or a standalone `MessageList`, authorize blocks with [`createMessageContent({ answerUi })`](/docs/react/render/guides/answer-ui). If you build the rows yourself, project them again when `content.subscribe` fires so blocks appear once the renderer loads.
+For a custom content pipeline or a standalone `MessageList`, authorize blocks with [`createMessageContent({ answerUi })`](/docs/react/render/guides/answer-ui). If you build the rows yourself, project them again each time `content.subscribe` fires. A slow tracker can trigger one update after 30 seconds and another when it loads.
 
 Open your saved thread in a fresh browser session. Stream a Markdown reply. If you use JSON Render, edit a value and check that the right view updates. The browser should request no Answer UI worker or Wasm file. If you set a Content Security Policy, [allow WebAssembly and the worker](/docs/react/render/guides/answer-ui#allow-blocks-in-a-content-security-policy) before enabling execution.
 
@@ -231,7 +231,7 @@ Upgrade the producer and renderer together. When the client advertises the 1.0 B
 
 <div className="chat-upgrade-table">
 
-| In 0.4.0 | In RC.10 |
+| In 0.4.0 | In RC.11 |
 | --- | --- |
 | `a2uiClientCapabilities` | `a2uiRendererCapabilities` |
 | `a2ui_client_capabilities` | `a2ui_renderer_capabilities` with `supportedCatalogIds` under `"1.0"` |
@@ -244,6 +244,12 @@ Use a Text child for a button’s label. Set `action.event.userMessage` for the 
 ### Server-rendered apps
 
 If you use React Server Components, put `'use client'` at the top of `TripChat.tsx`. Open a saved thread by URL. Check the browser console for hydration errors. Send two messages and switch threads. Each reply should appear once, in the conversation where you sent it.
+
+### Upgrade from RC.10
+
+1. Install the matching SDK packages above. If you host the worker and Wasm files, deploy the matching assets and keep the old files available for open tabs.
+2. Press **Run** on a [saved block](/docs/react/answer-ui/guides/chat-history). Replace its program under the same message ID. Check that chat asks again before running the replacement.
+3. If you use the [middleware preview](/docs/shared/middleware/guides/answer-ui#install-the-preview), update it and the server replay package together. For follow-up intent, pass the previous assistant and current user message IDs in the agent’s turn context. Only the original receiver handle can attach verified settings, and only while its scope is active.
 
 ### Upgrade from RC.8
 
