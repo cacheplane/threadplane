@@ -1,10 +1,9 @@
-import { expect, test } from 'vitest';
+import { assert, expect, test } from 'vitest';
 import { describeAnswers, type ReplyReport } from '../eval/describe.mjs';
 import { compareRuns, compareTurn, passesStrict } from '../eval/golden.mjs';
 import { isHeld, loadMatrix, questionsFor, type MatrixTurn } from '../eval/matrix.mjs';
 import { references } from '../eval/reference.mjs';
 
-const example = references().find(a => a.id === 'science-cloud-cover')!;
 const check = { control: 'Amount', from: 0, to: 2, metric: 'Double', before: '0', after: '4' };
 const turn: MatrixTurn = {
   say: 'Double this number.', intent: 'calculate', dependsOn: [],
@@ -23,7 +22,8 @@ async function describe(value: string, extra = '', input = 'x') {
     extra, '</stack>', '}', '```',
   ].join('\n');
   const [reply] = await describeAnswers([{
-    ...example, turns: [turn.say], replies: [{ question: turn.say, text, marks: [], ms: 0 }],
+    id: 'double', domain: 'math', need: 'Double a number', turns: [turn.say],
+    replies: [{ question: turn.say, text, marks: [], ms: 0 }],
   }]);
   return reply;
 }
@@ -68,6 +68,8 @@ test('an unsampled edit, ambiguous label, failed edit or legacy outline cannot p
 });
 
 test('open metric checks survive a saved description and count turns separately from edits', async () => {
+  const example = references().find(a => a.id === 'science-cloud-cover');
+  assert.isDefined(example, 'Expected the cloud cover reference conversation');
   const reports: ReplyReport[] = JSON.parse(JSON.stringify(await describeAnswers([example])));
   const wrong = structuredClone(example);
   wrong.replies[1].text = wrong.replies[1].text.replace('change < 0 ? "−"', 'change < 0 ? "+"');
