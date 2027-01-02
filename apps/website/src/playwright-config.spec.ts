@@ -67,7 +67,6 @@ it('runs the complete public copy spec against only a fresh production Website',
   expect(servers[0]).toMatchObject({
     url: 'http://127.0.0.1:4390',
     reuseExistingServer: false,
-    timeout: 300_000,
   });
   expect(servers[0]?.command).toContain(
     'nx build website --configuration=production --skip-nx-cache'

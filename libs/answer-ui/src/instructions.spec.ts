@@ -89,7 +89,7 @@ test('the CLI rejects retired options before reading any conversation', () => {
     );
     expect(result.status).toBe(1);
     expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('Use createAnswerUi');
+    expect(result.stderr).toContain('Use createAnswerUi from @threadplane/middleware/answer-ui');
     expect(result.stderr).not.toContain('private-conversation');
   }
 }, 60000);

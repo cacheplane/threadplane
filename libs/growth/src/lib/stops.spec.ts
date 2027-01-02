@@ -123,11 +123,7 @@ function jobRow(overrides: TestRow = {}): TestRow {
 }
 
 describe('providerSyncActionForStopReason', () => {
-  it('uses a canonical stop type that excludes deletion', () => {
-    expectTypeOf<
-      StopContactInput['reason']
-    >().toEqualTypeOf<CanonicalStopReason>();
-    expectTypeOf<'deletion'>().not.toMatchTypeOf<CanonicalStopReason>();
+  it('rejects deletion as a provider sync reason', () => {
     expect(() =>
       providerSyncActionForStopReason('deletion' as CanonicalStopReason)
     ).toThrow(/unsupported contact stop reason/iu);

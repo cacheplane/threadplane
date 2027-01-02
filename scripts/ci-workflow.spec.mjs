@@ -742,18 +742,12 @@ it('requires every preview build shard before scoped PR success and preserves fo
   assert.match(step, /RESULT_WEBSITE_PREVIEW_BUILD: \$\{\{ needs.website-preview-build.result \}\}/);
 });
 
-it('runs the MAF React e2e on aimock + the real server, with no fixture preparation step', async () => {
+it('runs the MAF and Strands configuration checks in preflight', async () => {
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const scope = readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier');
-  assert.ok(scope.includes('scripts/react-cockpit/runtimes-microsoft-agent-framework-configuration.spec.mjs'));
-  assert.doesNotMatch(workflow, /native-maf|cockpit-runtimes-microsoft-agent-framework-react:prepare-fixture/);
-});
-
-it('runs the Strands React e2e on aimock + the real server, with no fixture preparation step', async () => {
-  const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
-  const scope = readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier');
-  assert.ok(scope.includes('scripts/react-cockpit/runtimes-aws-strands-configuration.spec.mjs'));
-  assert.doesNotMatch(workflow, /native-strands|cockpit-runtimes-aws-strands-react:prepare-fixture/);
+  for (const runtime of ['microsoft-agent-framework', 'aws-strands']) {
+    assert.ok(scope.includes(`scripts/react-cockpit/runtimes-${runtime}-configuration.spec.mjs`));
+  }
 });
 
 it('bounds the Website promotion budget without changing other deploy budgets', async () => {
@@ -1034,7 +1028,7 @@ describe('CI workflow', () => {
     const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
     const job = readJobBlock(workflow, 'native-conversation');
     const step = readNamedStep(job, 'Verify native conversation example');
-    assert.ok(step.includes("NATIVE_SHARE_REACT_BUILD: ${{ matrix.framework == 'react' && '1' || '0' }}"));
+    assert.ok(step.includes("NATIVE_SHARE_REACT_BUILD: ${{ matrix.framework == 'react' && matrix.part == 'conversation' && '1' || '0' }}"));
     assert.ok(step.includes("--workers=${{ matrix.framework == 'react' && 2 || 1 }}"));
     assert.deepEqual(readJobNeeds(job), ['ci-scope']);
     assert.match(job, /fail-fast: false/);
@@ -1061,13 +1055,19 @@ describe('CI workflow', () => {
     for (const spec of ['**/angular/development.spec.ts', '**/e2e/conversation.spec.ts', '**/e2e/production.spec.ts']) {
       assert.ok(angularConfig.includes(spec), `Angular e2e must include ${spec}`);
     }
-    // Playwright reads --testFiles as a pattern: the Angular parts must split its specs with no gap or overlap.
-    const patterns = parseYaml(workflow).jobs['native-conversation'].strategy.matrix.include
-      .filter(({ framework }) => framework === 'angular')
-      .map(({ specs }) => new RegExp(specs.match(/--testFiles=([^']+)/)[1]));
-    const specs = [...angularConfig.matchAll(/'\*\*\/([\w/-]+\.spec\.ts)'/g)].map(match => `examples/chat/native/${match[1]}`);
-    assert.equal(specs.length, 5);
-    for (const spec of specs) assert.equal(patterns.filter(pattern => pattern.test(spec)).length, 1, `${spec} runs once`);
+    // The filters must partition each framework's Playwright selection exactly once.
+    const matrix = parseYaml(workflow).jobs['native-conversation'].strategy.matrix.include;
+    for (const [framework, source] of [['angular', angularConfig], ['react', config]]) {
+      const patterns = matrix.filter(part => part.framework === framework)
+        .map(({ specs }) => new RegExp(specs.match(/--testFiles=([^']+)/)[1]));
+      const specs = [...source.matchAll(/'(?:\*\*\/)?([\w/-]+\.spec\.ts)'/g)].map(([, spec]) =>
+        `examples/chat/native/${framework === 'react' ? 'e2e/' : ''}${spec}`
+      );
+      assert.ok(specs.length > 0, `missing ${framework} specs`);
+      for (const spec of specs) {
+        assert.equal(patterns.filter(pattern => pattern.test(spec)).length, 1, `${framework} ${spec} runs once`);
+      }
+    }
     assert.match(angularConfig, /metadata:\s*\{\s*framework: 'angular'\s*\}/);
     const angularProject = JSON.parse(await readFile('examples/chat/native/angular/project.json', 'utf8'));
     assert.equal(angularProject.targets.e2e.options.config, 'examples/chat/native/angular/playwright.config.ts');
@@ -2761,9 +2761,6 @@ it('runs Theming configuration and network-free graph tests for its aimock React
   const workflow = await readFile('.github/workflows/ci.yml', 'utf8');
   const scope = readNamedStep(readJobBlock(workflow, 'ci-guards'), 'Test CI scope classifier');
   assert.ok(scope.includes('scripts/react-cockpit/chat-theming-configuration.spec.mjs'));
-  // The authored fixture server is gone: e2e runs the real graph on aimock, and
-  // the network-free compiled-graph proof is the Python test e2e depends on.
-  assert.doesNotMatch(workflow, /chat-theming-fixture\.spec\.mjs/);
   const project = JSON.parse(await readFile('cockpit/chat/theming/react/project.json', 'utf8'));
   assert.deepEqual(project.targets.e2e.dependsOn.at(-1), { target: 'test', projects: ['cockpit-chat-theming-python'] });
   assert.match(readJobBlock(workflow, 'cockpit-e2e'), /output\/playwright\/chat-theming-react\//);

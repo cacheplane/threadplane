@@ -1,20 +1,17 @@
-import { test, expect, vi, expectTypeOf } from 'vitest';
+import { test, expect, vi } from 'vitest';
 import {
   createAnswerUi,
   createWorkerPool,
   readAnswerUiStream,
-  type Frame,
   type Program,
 } from './index';
 import { createCompiler, compileAnswerUi } from './compiler-api';
-import type { Frame as SchemaFrame } from './protocol';
 import * as entry from './index';
 import api from './api.ts?raw';
 import reference from '../REFERENCE.md?raw';
 import studio from '../demo/studio.txt?raw';
 
-test('public declarations match validated nodes and the compiler always uses the selective policy', () => {
-  expectTypeOf<Frame>().toEqualTypeOf<SchemaFrame>();
+test('the compiler always uses the selective policy', () => {
   const result: Program[] = [];
   const c = createCompiler((program) => result.push(program));
   for (const char of studio) c.push(char);

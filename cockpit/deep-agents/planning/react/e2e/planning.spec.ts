@@ -198,6 +198,7 @@ test('New during held checkpoint ignores stale owner; new send owns its conversa
   await configure(request, { holdCheckpoint: true });
   await send(page);
   await expect(page.getByText('Confirming saved plan…')).toBeVisible();
+  await heldCheckpoint(request);
   await page.getByRole('button', { name: 'New conversation' }).click();
   await request.post('/__release-state');
   await request.post('/__release');

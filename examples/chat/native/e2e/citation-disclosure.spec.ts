@@ -169,12 +169,15 @@ test('installed Sources disclosure keeps native activation, previews, and local 
     await collapsed();
     await header.tap();
     await expect(header).toHaveAttribute('aria-expanded', 'true');
-    await panel
-      .getByRole('button', {
-        name: 'Preview source 2: Blocked source',
-        exact: true,
-      })
-      .tap();
+    const blocked = panel.getByRole('button', {
+      name: 'Preview source 2: Blocked source',
+      exact: true,
+    });
+    // The transcript follows the newly expanded panel. Finish scrolling
+    // before sending touch coordinates to its last row.
+    await blocked.scrollIntoViewIfNeeded();
+    await expect(blocked).toBeInViewport({ ratio: 1 });
+    await blocked.tap();
     const blockedDialog = page.getByRole('dialog', {
       name: 'Source 2',
       exact: true,

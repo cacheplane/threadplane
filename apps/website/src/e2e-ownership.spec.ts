@@ -215,7 +215,11 @@ it('assigns the full browser inventory locally and limits deployed discovery to 
       ]);
     }
     expect(restore).toHaveLength(1);
-    expect(copy.length).toBeGreaterThanOrEqual(11);
+    // A single sitemap crawl can cover several routes. Check that the gate
+    // still selects each group even when checks share a page visit.
+    expect(copy.map(({ key }) => JSON.parse(key).at(-2))).toEqual(
+      expect.arrayContaining(['public copy boundary', 'canonical policy surface', 'retired routes'])
+    );
     expect(platform.length).toBeGreaterThanOrEqual(110);
     for (const phase of ['preview', 'immutable', 'production']) {
       const preview = phase === 'preview';

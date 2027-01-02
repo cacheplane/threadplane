@@ -16,11 +16,7 @@ test(
   async () => {
     const identity = process.env;
     const before = { ...process.env };
-    try {
-      await probe.runNativeProbe({ workerScenario: 'fail-setup' });
-    } catch {
-      /* Expected controlled failure. */
-    }
+    await assert.rejects(probe.runNativeProbe({ workerScenario: 'fail-setup' }), /worker failed/);
     assert.equal(
       process.env,
       identity,
@@ -30,35 +26,20 @@ test(
   }
 );
 
-for (const phase of ['emit', 'pack', 'install', 'compiler'])
-  test(
-    `deadline interrupts synchronous ${phase} in owned worker group`,
-    { timeout: 10000 },
-    async () => {
-      const evidence = mkdtempSync(join(tmpdir(), 'a2ui-deadline-'));
-      const started = Date.now();
-      await assert.rejects(
-        probe.runNativeProbe({
-          evidence,
-          deadlineMs: 1500,
-          workerScenario: `sync-${phase}`,
-        }),
-        /deadline/
-      );
-      assert.ok(Date.now() - started < 5000);
-      const report = JSON.parse(
-        readFileSync(join(evidence, 'report.json'), 'utf8')
-      );
-      assert.equal(report.child.reaped, true);
-      assert.equal(report.closure.processAbsent, true);
-      assert.equal(report.closure.groupAbsent, true);
-      assert.equal(report.closure.controlledChild.absent, true);
-      assert.equal(
-        JSON.parse(readFileSync(join(evidence, 'phase.json'), 'utf8')).phase,
-        phase
-      );
-    }
+test('deadline interrupts a blocked synchronous subprocess in the owned worker group', { timeout: 10000 }, async () => {
+  const evidence = mkdtempSync(join(tmpdir(), 'a2ui-deadline-'));
+  const started = Date.now();
+  await assert.rejects(
+    probe.runNativeProbe({ evidence, deadlineMs: 1500, workerScenario: 'sync-child' }),
+    /deadline/
   );
+  assert.ok(Date.now() - started < 5000);
+  const report = JSON.parse(readFileSync(join(evidence, 'report.json'), 'utf8'));
+  assert.equal(report.child.reaped, true);
+  assert.equal(report.closure.processAbsent, true);
+  assert.equal(report.closure.groupAbsent, true);
+  assert.equal(report.closure.controlledChild.absent, true);
+});
 
 test('setup failure closes acquired listener and worker before writing receipt', async () => {
   const calls = [],

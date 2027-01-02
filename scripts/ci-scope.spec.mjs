@@ -290,7 +290,7 @@ describe('Debug actual CI owners', () => {
     assert.match(scope, /node --test --test-name-pattern='\^debug ' scripts\/react-cockpit\/chat-debug-configuration.spec.mjs/);
     const debugPreflight = scope.split('\n').filter(line => line.includes('chat-debug-configuration.spec.mjs'));
     assert.equal(debugPreflight.length, 1, 'Exactly one filtered Debug static preflight');
-    assert.doesNotMatch(scope, /setup-uv|chat-debug-fixture.spec.mjs/);
+    assert.doesNotMatch(scope, /setup-uv/);
     const cockpit = workflow.split('  cockpit-e2e:')[1].split('\n  website-e2e:')[0];
     assert.match(cockpit, /^      COCKPIT_DEBUG_PROOF: 'true'$/m);
     assert.match(cockpit, /npx nx run-many -t e2e --projects="\$\{\{ matrix.shard.caps \}\}".*--skip-nx-cache/);

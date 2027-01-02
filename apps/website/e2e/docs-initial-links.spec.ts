@@ -108,7 +108,9 @@ for (const width of [390, 768, 1440]) {
       );
       expect(initial.y).toBeGreaterThanOrEqual(navBottom);
       release();
-      await expect(page.locator('[data-workspace-shell]')).toHaveAttribute('data-hydrated', 'true');
+      await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
+        'data-hydrated', 'true', { timeout: 15_000 }
+      );
       expect(await position()).toEqual(initial);
     } finally {
       release();

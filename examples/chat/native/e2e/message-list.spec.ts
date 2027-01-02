@@ -267,11 +267,12 @@ test('installed React transcript follows only while pinned and resets on selecti
     await bottom(list);
     backend.steps[5].releaseBody();
     await backend.steps[5].closed;
-    await expect(page.getByLabel('Message', { exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+    await bottom(list);
     await list.evaluate((el) => {
       el.scrollTop = 100;
-      el.dispatchEvent(new Event('scroll'));
     });
+    await expect(page.getByRole('button', { name: 'Scroll to latest', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
     await expect(
       page.getByRole('heading', { name: 'Renamed A', exact: true })

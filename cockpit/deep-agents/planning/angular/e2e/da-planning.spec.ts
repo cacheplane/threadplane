@@ -27,6 +27,5 @@ test('da-planning: the todo list renders and its rows move off pending', async (
   // The plan text came from the agent, not from the component.
   await expect(rows.first()).toContainText(/elevation/i);
 
-  const finalText = await bubble.innerText();
-  expect(finalText.toLowerCase()).toMatch(/ksfo|kase|runway|elevation|weather/);
+  await expect(bubble).toContainText('Dispatch brief for KSFO-KASE', { useInnerText: true });
 });

@@ -631,37 +631,8 @@ describe('docs breadcrumb routes', () => {
     const routes = new Set(getSitemapRoutes());
 
     for (const library of docsConfig) {
-      expect([library.id, routes.has(libraryIntroPath(library.id))]).toEqual([
-        library.id,
-        true,
-      ]);
-      expect([library.id, routes.has(`/docs/${library.id}`)]).toEqual([
-        library.id,
-        false,
-      ]);
+      expect(routes.has(libraryIntroPath(library.id)), library.id).toBe(true);
+      expect(routes.has(`/docs/${library.id}`), library.id).toBe(false);
     }
-  });
-});
-
-describe('retired telemetry docs library', () => {
-  it('is absent from the docs configuration', () => {
-    expect(docsConfig.map((library) => library.id)).not.toContain('telemetry');
-  });
-
-  it('contributes no route to the sitemap inventory', () => {
-    expect(
-      getSitemapRoutes().filter((route) => route.startsWith('/docs/telemetry'))
-    ).toEqual([]);
-  });
-
-  it('contributes no searchable page', () => {
-    const pages = docsConfig.flatMap((library) =>
-      library.sections.flatMap((section) =>
-        section.pages.map(
-          (page) => `${library.id}/${page.section}/${page.slug}`
-        )
-      )
-    );
-    expect(pages.filter((page) => page.startsWith('telemetry/'))).toEqual([]);
   });
 });

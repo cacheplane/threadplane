@@ -59,22 +59,26 @@ test('streams a reply and continues the conversation', async ({
   await page.screenshot({ path: testInfo.outputPath('start.png') });
   const input = page.getByRole('textbox', { name: 'Message' });
   const send = page.getByRole('button', { name: 'Send', exact: true });
+  // Persisted conversation titles can contain the same opening text.
+  const transcript = chat
+    ? page.getByRole('region', { name: 'Conversation messages', exact: true })
+    : page;
   await input.fill('stream a long deterministic answer');
   await send.click();
   await expect(
     page.getByRole('button', { name: 'Stop', exact: true })
   ).toBeVisible();
   await expect(
-    page.getByText('Streaming smoke response begins', { exact: false })
+    transcript.getByText('Streaming smoke response begins', { exact: false })
   ).toBeVisible();
   await expect(
-    page.getByText('Final marker: complete.', { exact: false })
+    transcript.getByText('Final marker: complete.', { exact: false })
   ).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('desktop.png') });
   await page.setViewportSize({ width: 375, height: 760 });
   await input.fill('say hi briefly');
   await send.click();
-  const reply = page.getByText('Hi! How can I help?', { exact: true });
+  const reply = transcript.getByText('Hi! How can I help?', { exact: true });
   await expect(reply).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('mobile.png') });
   expect(threads).toHaveLength(2);

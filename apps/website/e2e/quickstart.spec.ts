@@ -138,6 +138,9 @@ for (const framework of ['angular', 'react'] as const) {
     await expect(chat.getByText(QUESTION)).toBeInViewport({ ratio: 0.99 });
     await chat.locator('textarea').fill('Where can I get coffee nearby?');
     await chat.locator('textarea').press('Enter');
+    // Let the composer finish submitting and restoring focus before using
+    // the arrow keys on the view selector.
+    await expect(chat).toContainText('Portland · 4 messages');
     await demo
       .getByRole('radio', { name: 'Custom header' })
       .press('ArrowRight');

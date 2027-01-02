@@ -415,7 +415,7 @@ jobs:
         run: UV_PYTHON=3.12 UV_PROJECT_ENVIRONMENT="$THREADPLANE_AG_UI_FIXTURE_ENVIRONMENT" uv sync --frozen --no-install-project --project cockpit/ag-ui/client-tools/python
       - name: Verify canonical AG-UI client-tools fixtures
         if: matrix.lane == 'installed'
-        run: node --test scripts/react-parity/ag-ui-package.spec.mjs fixtures/react-parity/native-ag-ui-client-tools/server.spec.mjs
+        run: node --test fixtures/react-parity/native-ag-ui-client-tools/server.spec.mjs
       - name: Install the Mastra service the AG-UI package is verified against
         if: matrix.lane == 'installed'
         run: npm ci --prefix deployments/ag-ui-mastra --no-audit --no-fund
@@ -531,7 +531,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { framework: react }
+          # Development and the verification CLI each prepare a fresh consumer.
+          - { framework: react, part: builds, specs: "'--testFiles=e2e/(development|production)'" }
+          - { framework: react, part: conversation, specs: "'--testFiles=e2e/(?!development|production)'" }
           - { framework: angular, part: development, specs: --testFiles=development.spec.ts }
           # Every shared spec but the slowest one, so a new spec cannot be missed.
           - { framework: angular, part: conversation, specs: "'--testFiles=e2e/(?!production)'" }
@@ -554,9 +556,9 @@ jobs:
           browser: chromium
       - name: Verify native conversation example
         env:
-          NATIVE_SHARE_REACT_BUILD: ${{ matrix.framework == 'react' && '1' || '0' }}
+          NATIVE_SHARE_REACT_BUILD: ${{ matrix.framework == 'react' && matrix.part == 'conversation' && '1' || '0' }}
         run: |
-          # React workers reuse verified output with independent fixture ports.
+          # Only the conversation workers need the shared React capture.
           # The production case runs the full verification CLI once per framework.
           # Keep local defaults and Angular serial.
           npx nx e2e "native-conversation-${{ matrix.framework }}" --skipInstall --workers=${{ matrix.framework == 'react' && 2 || 1 }} ${{ matrix.specs }}

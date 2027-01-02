@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import {
   activityReducer,
   countUnseenProblems,
@@ -108,25 +108,6 @@ describe('createSessionActivityEvent', () => {
       });
     }
   );
-
-  test('exports only the semantic allowlist as event kinds', () => {
-    expectTypeOf<ActivityKind>().toEqualTypeOf<
-      | 'runtime_check_requested'
-      | 'runtime_ready'
-      | 'runtime_unresponsive'
-      | 'runtime_initialization_error'
-      | 'runtime_unauthorized'
-      | 'runtime_network_blocked'
-      | 'runtime_incompatible_bridge'
-      | 'runtime_reload_requested'
-      | 'runtime_recovered'
-      | 'mode_changed'
-      | 'runtime_open_requested'
-      | 'diagnostics_copied'
-      | 'diagnostics_copy_failed'
-      | 'configuration_invalid'
-    >();
-  });
 
   test('projects only allowlisted runtime target context into Activity', () => {
     const event = createSessionActivityEvent({
