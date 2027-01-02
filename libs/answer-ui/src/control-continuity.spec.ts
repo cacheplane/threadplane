@@ -111,6 +111,21 @@ test.each([
   });
 });
 
+test('a nonuniform last step can extend a numeric control without losing prior settings', () => {
+  const extended = reply.replace('max={12} step={1}', 'max={13} step={2}');
+  const probes = [2, 4, 8, 10, 13].map((value) => ({
+    label: 'Rows',
+    value,
+    output: 'Prints',
+    expected: value * 2,
+  }));
+  expect(check(readings, extended, { probes })).toMatchObject({
+    pass: true,
+    ranges: true,
+    updates: true,
+  });
+});
+
 test('new defaults and previous readings fail independently', () => {
   const added = [{ label: 'Extra', value: 1 }];
   expect(check(readings, extra, { added })).toMatchObject({

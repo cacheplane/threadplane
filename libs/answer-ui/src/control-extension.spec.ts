@@ -65,7 +65,16 @@ test('a previous off-grid maximum must also become reachable', () => {
   const source = { controls: [{ ...rows, max: 19 }], outputs: [] };
   expect(verify(source, reply())).toBe('grid');
   expect(verify(source, reply({ step: 1 }))).toBe('preserved');
-  expect(verify(previous, reply({ max: 21 }))).toBe('grid');
+  expect(verify(source, reply({ max: 19, min: 0 }))).toBe('preserved');
+  expect(verify(previous, reply({ max: 21 }))).toBe('preserved');
+  expect(verify(previous, reply({ min: 1, max: 21 }))).toBe('control');
+});
+
+test('an extra endpoint does not disqualify a grid that still reaches every old stop', () => {
+  const field = { ...rows, min: 0, max: 9, step: 3, value: 6 };
+  const before = { controls: [field], outputs: [] };
+  expect(verify(before, reply({ ...field, max: 10 }))).toBe('preserved');
+  expect(verify(before, reply({ ...field, max: 10, step: 2 }))).toBe('grid');
 });
 
 test('decimal steps work across zero without rounding a misaligned grid into place', () => {

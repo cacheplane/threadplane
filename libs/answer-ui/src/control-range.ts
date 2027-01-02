@@ -14,14 +14,14 @@ export function coversGrid(before: Numeric, after: Numeric) {
   const step = ticks(after.step);
   const base = ticks(stepBase(after.min));
   const points = [before.min, before.max, before.value, after.min, after.max];
-  // Align the origin and the stride to preserve every intermediate stop.
-  // Check the maximum separately since the host can accept an off-grid end.
+  // The input channel also accepts the final endpoint between steps. An old
+  // endpoint that becomes an interior value must now land on the new grid.
   return (
     [...points, before.step, after.step].every(
       (n) => Number.isSafeInteger(ticks(n)) && ticks(n) / scale === n
     ) &&
     ticks(before.step) % step === 0 &&
-    points.every((n) => (ticks(n) - base) % step === 0)
+    points.every((n) => n === after.max || (ticks(n) - base) % step === 0)
   );
 }
 
