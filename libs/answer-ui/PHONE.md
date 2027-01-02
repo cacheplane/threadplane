@@ -26,7 +26,7 @@ npx nx run answer-ui:phone --args="--host=192.168.1.20"
 2. Follow the banner. Each task starts in Angular and repeats in React. Tap the far right of **Cut height** to reach **4**. The section should shrink to a point.
 3. When the recipe shows **This interactive block is unavailable**, tap **Retry**. The recovered answer starts at **240 g flour**.
 4. Tap **Tuesday** in each table when prompted. Check that the row is selected and the answer shows **Tuesday · 5 km**. Scrolling to a row or typing Enter does not complete the touch check.
-5. Confirm **Passed** on the phone and `passed` in the terminal. The server accepts only named progress stages and closes on success. Stop it early with Ctrl+C.
+5. Confirm **Passed** on the phone and `passed` in the terminal. This completes only the touch exercise. Keep the page open for speech and zoom. The server accepts only named progress stages and closes on success. Stop it early with Ctrl+C.
 
 If the exercise stalls, check that the devices can reach one another and reload the page to start over. Guest Wi-Fi may isolate devices. Use a fresh link after success or expiry.
 
@@ -36,4 +36,14 @@ Keep the completed page open. Turn on VoiceOver or TalkBack. In **Walking distan
 
 In the [offline apps](../../cockpit/render/answer-ui/README.md), use a screen reader with a keyboard. Check that **Copies** has a name and value, that editing it does not repeat the revision announcement and that **Stop answer** announces the stop and returns focus to **Restart**. In **Room planner**, move **People** to its minimum before changing **Rooms**. Listen for the instruction to adjust Rooms first and verify that People stays focused at 4.
 
-Record one result per device and framework in the release review. Include the candidate revision, date, device and OS, browser version, theme, orientation, zoom and screen reader. Mark touch, speech and zoom separately as passed, failed or untested. For a failure record the stage, expected behavior and observation. Omit the temporary URL and any credentials.
+## Record the device result
+
+Use one row per framework on each reference phone in the [release scorecard](ROADMAP.md#proposed-scorecard). Record the candidate SHA, date, tester, device, OS, browser, theme, orientation, zoom or text size and screen reader version. Mark each check **pass**, **fail** or **untested**. A pass in emulation leaves the physical check untested.
+
+| Check | Evidence for a pass in each pane |
+| --- | --- |
+| Touch | Three touch gestures reach the apex, recover the recipe with focus and select Tuesday. The terminal confirms the full six-gesture sequence. |
+| Speech | The tester hears Tuesday selected, then hears the changed selection and reads the matching Wednesday distance with the screen reader. |
+| Zoom | After enlargement and rotation both tables remain reachable, distances are readable and the tester can change the selection. Record the actual enlargement used. |
+
+For each failure, record the stage, expected behavior and observation. Omit the temporary URL and credentials. Leave the device review open until all six results pass. Check the deployed app's worker policy, streaming and [timings](BENCHMARK.md#reading-the-two-tables) separately. The local gallery does not measure physical input latency.
