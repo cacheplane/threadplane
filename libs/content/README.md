@@ -210,16 +210,16 @@ Even when the counts agree, literal fence marks in HTML or display math can make
 
 While a selected message streams, a last fence that may still become a block is withheld from its Markdown slice, so the reader never sees an empty code block, or one labelled `answer`, turn into a block. That covers a last line that is only the fence marks (three backticks or tildes, with or without spaces after them), and an empty fence whose info string is a prefix of the language. Once the opening line ends without the language, or with another one, the fence is ordinary code. A message that is not selected withholds nothing.
 
-Each interactive part includes its `key`, `index`, `position` (its child index in the Markdown root), `epoch`, untrusted JSX source and phase. The key is `${index}:${epoch}`. For each index the tracker keeps the epoch, the longest source seen in it, and whether a snapshot in it finished (`closed` or `complete`) or failed (`incomplete` with reason `unclosed`). A new source keeps the epoch when:
+Each interactive part includes its `key`, `index`, `position` (its child index in the Markdown root), `epoch`, untrusted JSX source and phase. The key is `${index}:${epoch}`. For each index the tracker keeps the epoch, the longest source seen in it, and whether a snapshot in it finished (`closed` or `complete`) or failed (`incomplete` with reason `unclosed`).
 
-- the longest source starts with it and a finished block has not finished again with other source, which covers a parser that withholds a line that may still close the fence and identical text streamed again from a prefix under a new generation;
-- it starts with the longest source and the epoch has neither finished nor failed, which is token streaming;
-- it equals the longest source, which is a reload.
+- An unfinished block can grow or replay from a prefix of its longest source.
+- When the block closes, it can lose its last unfinished line because the parser may withhold a possible closing fence. Dropping a whole line already sent to the renderer starts a new epoch.
+- A finished block keeps its epoch when reloaded or replayed from a prefix. It must finish with exactly the same source.
 
-Anything else starts a new epoch. So does any change after a failure, a finished block that finishes again with any other source or grows past the source it finished with, and every later block in a message once an earlier one changed epoch, except a block that finished with exactly the source it still has. So a server can correct one block and leave its neighbours as they are. An epoch is never reset. Two cases follow these rules and nothing else:
+Any other replacement starts a new epoch, as does any change after a failure. Once one block changes epoch, every later block in the same update starts a new epoch unless it finished with exactly the source it still has. This lets a server correct one block and leave its neighbours as they are. An epoch is never reset.
 
 - **A block over the limit has not failed.** `incomplete` with reason `limit` does not mark the epoch failed, so a fifth block, or any block in a message over the size limit, keeps one key while it streams.
-- **A block that goes away and comes back is compared, not bumped.** While it is absent it has no part. When it returns it keeps its epoch if its source is prefix-comparable with the longest source of that epoch, and starts a new one otherwise. Identical text streamed again from an empty prefix keeps its key from the first token to the last. The key is what is kept: while the block has no part a chat unmounts its renderer, so the block that returns starts from its authored defaults.
+- **A block that goes away and comes back follows the same source checks.** Identical text streamed again from an empty prefix keeps its key from the first token to the last. Chat unmounts the renderer while the block is absent, so the block that returns starts from its authored defaults.
 
 Unchanged parts, and Markdown slices whose nodes did not change, keep their identity. `delivery.generation` is not part of a key.
 

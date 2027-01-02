@@ -246,6 +246,20 @@ describe('<chat> with no answerUi configuration', () => {
     expect(view.programs()).toEqual(['a1/0:0']);
   });
 
+  it('asks again when a block closes without whole lines of the approved stream', async () => {
+    const view = await mount([user('u1'), done('a1', 'Before.')]);
+    const open = '```answer-ui-v1\n' + SOURCE + '\n// note\n// second';
+    await view.show([user('u1'), { ...done('a1', open), delivery: streamingDelivery('continued') }], true);
+    await view.press();
+    expect(view.programs()).toEqual(['a1/0:0']);
+    await view.show([user('u1'), done('a1', fence())]);
+    expect(view.programs()).toEqual([]);
+    expect(view.asks()).toHaveLength(1);
+    await view.show([user('u1'), done('renamed', fence())]);
+    expect(view.programs()).toEqual([]);
+    expect(created).toBe(1);
+  });
+
   it.each(['finished', 'interrupted', 'removed'])(
     'does not remember a streaming fragment after its block is %s',
     async (how) => {

@@ -445,6 +445,22 @@ describe('a waiting block', () => {
     expect(blocks(view.container)).toEqual(['renamed/0:0']);
   });
 
+  it('asks again when a block closes without whole lines of the approved stream', () => {
+    const live = start([user('u1'), done('a1', 'Before.')]);
+    const view = render(chat(live.session));
+    const open = '```answer-ui-v1\n' + SOURCE + '\n// note\n// second';
+    const continued = { ...done('a1', open), delivery: streamingDelivery('continued') };
+    live.show([user('u1'), continued], true);
+    fireEvent.click(view.getByRole('button', { name: 'Run' }));
+    expect(blocks(view.container)).toEqual(['a1/0:0']);
+    live.show([user('u1'), done('a1', fence())]);
+    expect(blocks(view.container)).toEqual([]);
+    expect(view.getByRole('button', { name: 'Run' })).toBeTruthy();
+    live.show([user('u1'), done('renamed', fence())]);
+    expect(blocks(view.container)).toEqual([]);
+    expect(engine.runs).toEqual(['a1/0:0']);
+  });
+
   it('asks again when a stream changes after the prefix that was approved', () => {
     const live = start([user('u1'), done('a1', 'Before.')]);
     const view = render(chat(live.session));

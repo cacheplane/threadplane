@@ -97,9 +97,9 @@ export interface PartOwnership {
  * guest it has. The row tells messages apart. The source tells blocks apart
  * when no row was given, much as a message's own tracker does for an epoch: a
  * block may grow, be replayed from a prefix, and close; it may not change, and
- * a closed block may not grow. One rule is stricter here. The tracker lets a
- * block close with any prefix of what it streamed. Here it may lose its last
- * line at most, and with less it is another block, under the same key.
+ * a closed block may not grow. As in the message tracker, a block may lose
+ * only its last unfinished line when it closes. An owner also checks this
+ * for callers that supply their own keys.
  *
  * @internal
  */
