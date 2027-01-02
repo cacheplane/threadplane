@@ -35,7 +35,17 @@ The [browser rehearsal](rollback.ts) uses the [printing reply](printing-rc6.md) 
 2. Reopen the saved messages with the incompatible worker. Press **Run**. Expect a local failure, no active controls and intact prose. Restore matching assets in a fresh page. Saved v1 blocks require **Run** and start with authored values. Unknown versions remain code. A new streamed reply runs and asks for **Run** after another reopen.
 3. Separately disable control sharing on existing clients and omit `answerUiControls` on new sessions. Keep stripping the envelope at ingress for cached clients. Disable redemption on workers, drain or revoke outstanding tickets and check that native and AG-UI text sends continue. The focused tests use fake HTTP and the local TypeScript receiver.
 
-For a deployment rehearsal, follow [Roll back an integration](../../libs/answer-ui/REFERENCE.md#roll-back-an-integration) with the actual last tested application, lockfile and versioned assets. Stop server instructions and pending work separately. Verify open tabs, fresh sessions, caches and worker policy on the deployed origin. Check upstream logs, traces and saved history with synthetic data before restoring sharing on a verified receiver. Leave it off on unverified routes.
+## Rehearse a deployed rollback
+
+Run this separately from the local test. The [pilot operator](../../libs/answer-ui/ROADMAP.md#m4--decide-on-stable-support) needs the real origin, asset cache, worker policy, server configuration and previous tested deployment. Restrict the exercise to a small opt-in group. Use a synthetic thread and a scripted writer. Leave control sharing off on unverified routes.
+
+1. **Prepare.** Save the previous build, lockfile, server settings, form producer and versioned worker and Wasm assets. Choose a recovery time limit. Disable request-body logging before traffic arrives. Open a preview tab, save a reply, edit a block and start another stream. Keep this tab open and its cache intact.
+2. **Stop sharing.** Start the recovery timer at the first disable action. If sharing is enabled, stop ticket issuance and redemption, revoke outstanding tickets and cancel in-flight work. Continue stripping reserved fields at ingress before forwarding, even for cached clients after the rollback. Turn off sharing in existing sessions and omit `answerUiControls` on new ones. Confirm a stale ticket cannot restore a setting.
+3. **Stop execution.** Stop issuing Answer UI instructions and cancel remaining runs, tools and timers. [Disable every mounted chat](../../libs/answer-ui/REFERENCE.md#roll-back-an-integration) and dispose headless views. Verify controls disappear, guest workers stop, late chunks stay inert and the saved Markdown is unchanged.
+4. **Restore.** Redeploy the previous build, lockfile and matching server and form configuration. Keep old asset URLs available to existing tabs. Check the open tab, a normal reload with its warm cache, and a separate fresh browser session. Verify the expected build in each case. On `0.4.0` the saved calculator should appear as code.
+5. **Check the service.** In each session reopen history, send ordinary text and exercise the app's prior A2UI and JSON Render views if present. Expect one reply per send, one submission per form action and no new engine requests in the disabled fresh session. Inspect logs, traces, streams and checkpoints for synthetic settings. Stop the timer when all checks pass.
+
+Record the date, operator, route, old and new versions, elapsed time and results for each session in the release review. Keep credentials, messages and control values out of the record. If a check fails or recovery exceeds the agreed limit, keep the preview disabled, investigate and repeat the rehearsal. For a later rollout, verify matching compiler, worker and Wasm assets with one new streamed answer in a fresh session. Reopen it and check that saved v1 blocks wait for **Run** under the default policy. Treat [receiver verification](../../packages/threadplane-middleware/RECEIVER.md) as a separate decision.
 
 ## Replay one conversation
 
@@ -56,7 +66,8 @@ Set `TP_PROBE_SCREENSHOTS` to a local directory to capture the cube at 390 and 1
 
 ## Check other layers
 
-- `npx nx run answer-ui:verify-trajectories` exercises twelve additional open conversations with scripted agent decisions and replies. It checks the prepared prompt, exact text, compiled blocks and named edits using the local runtime. Add `--case=crate-orders` to inspect just the two controls in that example.
+- The [six-turn starters](../answer-ui-starters/README.md#verify-a-conversation) check native LangGraph and AG-UI. The recorded replay checks three edits in TypeScript and three in Python.
+- `npx nx run answer-ui:verify-trajectories` exercises 36 scripted turns in 12 additional open conversations. It checks the prepared prompt, exact text, compiled blocks and 25 edits using the local runtime. Add `--case=crate-orders` to inspect just the two controls in that example.
 - `npx nx run examples-chat-python:verify-providers` replays the Python calculator and search turns through the local provider clients.
 - `npx nx run examples-answer-ui-integration:verify-providers` replays a valid plan, malformed optional data and a search tool round trip against local aimock. Each language uses six requests per provider.
 
