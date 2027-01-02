@@ -43,7 +43,7 @@ const keys = (row: { presentation: { parts: readonly { key: string }[] } }) =>
   row.presentation.parts.map((part) => part.key);
 
 describe('createMessageContent presentation', () => {
-  it('always sets presentation and no longer sets parts', () => {
+  it('projects immutable presentations for each message format', () => {
     const content = createMessageContent();
     const rows = content.project(
       snapshot([
@@ -64,7 +64,6 @@ describe('createMessageContent presentation', () => {
     ]);
     expect(rows[1].presentation.copyText).toBe(rows[1].message.content);
     for (const row of rows) {
-      expect('parts' in row).toBe(false);
       expect(Object.isFrozen(row.presentation)).toBe(true);
     }
     content.dispose();

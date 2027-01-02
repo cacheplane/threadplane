@@ -177,10 +177,10 @@ export const createWebsitePlaywrightConfig = (
             // Server pages read the growth form policy while rendering, so the
             // local server carries the switch the deployed environment sets.
             env: { GROWTH_FORM_POLICY: 'growth_v1' },
-            // A production run builds before it serves, which outlasts the
-            // BFCache budget; each mode gets the time it actually needs.
+            // Production startup includes an uncached build of the site and
+            // galleries. Keep the shorter budgets for server-only startup.
             timeout: productionMode
-              ? 300_000
+              ? 10 * 60_000
               : bfcacheRuntimeTest
               ? 180_000
               : 60_000,

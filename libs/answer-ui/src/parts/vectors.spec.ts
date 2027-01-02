@@ -365,7 +365,6 @@ test('the number the page sends for a place of the head', () => {
   for (const code of [31, 37 + vectorsBase * 18, vectorsBase * (vectorsSteps + 1), -1, 0.5, NaN]) expect(acceptsVectorsMove(p, code)).toBe(false);
   expect(acceptsVectorsMove({ ...p, disabled: true }, 180031)).toBe(false);
   expect(acceptsVectorsMove({ ...p, drag: undefined }, 180031)).toBe(false);
-  expect(99993599).toBeLessThan(1e8);
   // What the page sends is what the guest hears.
   const heard = vi.fn();
   const { handler } = made({ arrows: [['Wind', 300, 15, 'from']], step: 10 }, { onChange: heard });

@@ -49,6 +49,17 @@ function instrument() {
   return { pushes, counts, fail, work };
 }
 describe('Markdown owner', () => {
+  it('keeps a streaming table visible while waiting for the delimiter', () => {
+    const header = '| Name | Age |';
+    const owner = createMarkdown(doc(header));
+    const first = () => owner.getSnapshot().root?.children[0];
+    expect(first()?.type).toBe('table');
+    owner.update(doc(header + '\n'));
+    expect(first()?.type).toBe('table');
+    owner.update(doc(header + '\n| --- | --- |\n| Ada | 36 |\n', 'complete'));
+    expect(first()).toMatchObject({ type: 'table', children: [{}, {}] });
+  });
+
   it('parses synchronously, captures input, and keeps reads/subscriptions/no-ops inert', () => {
     const probe = instrument(),
       input = {
@@ -356,9 +367,9 @@ describe('Markdown line endings', () => {
     });
   });
 
-  it('gives code text with LF and keeps the original source in the document', () => {
+  it('recovers split fences, normalizes code to LF and keeps the original source', () => {
     const source = '```js\r\na\r\nb\r\n```';
-    const { root, document } = parse([source]).getSnapshot();
+    const { root, document } = parse([...source]).getSnapshot();
     expect(root?.children[0]).toMatchObject({
       type: 'code-block',
       language: 'js',

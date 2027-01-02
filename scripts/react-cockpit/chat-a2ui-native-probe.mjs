@@ -16,15 +16,6 @@ import {
 import { join, dirname, isAbsolute, relative } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import {
-  emitCandidate,
-  packCandidate,
-} from '../react-parity/langgraph-package.mjs';
-import { packLocalArtifacts } from '../react-parity/verify-packages.mjs';
-import {
-  installPresentationConsumer,
-  reactLanggraphPresentationSeeds,
-} from '../react-parity/markdown-presentation-build.mjs';
 
 /** Register ownership synchronously, before the next setup await. */
 export async function withOwnedResources(work, report = {}, finish = () => {}) {
@@ -460,9 +451,7 @@ async function runWorker(evidence, scenario, mode) {
   const sha = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
   try {
     if (scenario === 'fail-setup') throw Error('controlled setup failure');
-    if (scenario?.startsWith('sync-')) {
-      const phase = scenario.slice(5);
-      writeFileSync(join(evidence, 'phase.json'), JSON.stringify({ phase }));
+    if (scenario === 'sync-child') {
       // An owned controlled subprocess represents a synchronous helper that never returns.
       execFileSync(
         node,
@@ -475,6 +464,12 @@ async function runWorker(evidence, scenario, mode) {
         { env, stdio: 'ignore' }
       );
     }
+    // Load the package toolchain only for a real install. The deadline
+    // scenario needs to start its blocked subprocess before the timer fires.
+    const { emitCandidate, packCandidate } = await import('../react-parity/langgraph-package.mjs');
+    const { packLocalArtifacts } = await import('../react-parity/verify-packages.mjs');
+    const { installPresentationConsumer, reactLanggraphPresentationSeeds } =
+      await import('../react-parity/markdown-presentation-build.mjs');
     report.emission = emitCandidate(root, candidate);
     report.packed = packCandidate(candidate, evidence);
     const tarballs = packLocalArtifacts(root, evidence, ['react'], {
@@ -672,13 +667,7 @@ async function runWorker(evidence, scenario, mode) {
   }
 }
 
-const scenarios = new Set([
-  'fail-setup',
-  'sync-emit',
-  'sync-pack',
-  'sync-install',
-  'sync-compiler',
-]);
+const scenarios = new Set(['fail-setup', 'sync-child']);
 const sha = (path) =>
   createHash('sha256').update(readFileSync(path)).digest('hex');
 function fileManifest(directory) {

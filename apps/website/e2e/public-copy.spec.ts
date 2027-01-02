@@ -32,6 +32,7 @@ test.describe('public copy boundary', () => {
   }) => {
     const routes = await sitemapRoutes(request);
     expect(routes.length, 'the sitemap must not be empty').toBeGreaterThan(50);
+    expect(routes).toContain('/docs');
 
     // Every route is fetched and checked, a few at a time: the sitemap lists
     // over a thousand generated API pages, and one request at a time takes
@@ -139,12 +140,6 @@ test.describe('canonical policy surface', () => {
     ]) {
       await expect(main).toContainText(processor);
     }
-  });
-
-  test('docs search surfaces no retired library page', async ({ request }) => {
-    const response = await request.get('/docs');
-    expect(response.ok()).toBe(true);
-    expect(await response.text()).not.toMatch(RETIRED_ROUTE_PATTERN);
   });
 
   test.describe('retired routes', () => {

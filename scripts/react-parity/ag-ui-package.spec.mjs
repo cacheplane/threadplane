@@ -71,7 +71,7 @@ test('Library CI bootstraps the canonical client-tools lock before its worker te
   );
   assert.match(
     steps[tests],
-    /node --test scripts\/react-parity\/ag-ui-package\.spec\.mjs fixtures\/react-parity\/native-ag-ui-client-tools\/server\.spec\.mjs/
+    /node --test fixtures\/react-parity\/native-ag-ui-client-tools\/server\.spec\.mjs/
   );
   assert.match(
     steps[candidate],

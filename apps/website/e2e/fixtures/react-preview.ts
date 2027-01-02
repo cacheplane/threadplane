@@ -4,7 +4,8 @@ import { documentationModes } from './workspace-controls';
 export async function hydrated(page: Page, mode: 'docs' | 'code' | 'run') {
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
     'data-hydrated',
-    'true'
+    'true',
+    { timeout: 15_000 }
   );
   await expect(page.locator('[data-workspace-shell]')).toHaveAttribute(
     'data-workspace-mode',

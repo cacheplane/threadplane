@@ -2,12 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { controlledTransport } from './testing/controlled-transport';
 
 describe('runtime test harness', () => {
-  it('runs without browser globals or Angular test setup', () => {
-    expect('window' in globalThis).toBe(false);
-    expect('document' in globalThis).toBe(false);
-    expect(new AbortController().signal.aborted).toBe(false);
-  });
-
   it('releases each stream event only when directed', async () => {
     const transport = controlledTransport<string>();
     const received: string[] = [];

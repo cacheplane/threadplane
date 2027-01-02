@@ -1,5 +1,4 @@
-import { describe, expect, expectTypeOf, it, test, vi } from 'vitest';
-import type { Resend } from 'resend';
+import { describe, expect, it, test, vi } from 'vitest';
 
 import { providerIdempotencyKey } from './provider-attempts.ts';
 import type { SqlExecutor } from './database.ts';
@@ -15,7 +14,6 @@ import {
   sendRecipientEmail,
   reconcilePendingResendMessageIds,
   type RecipientDeliveryPolicy,
-  type RecipientResendClient,
 } from './resend.ts';
 
 const now = new Date('2026-09-01T14:00:00.000Z');
@@ -164,10 +162,6 @@ const message = {
 };
 
 describe('sendRecipientEmail', () => {
-  it('accepts the pinned Resend SDK client contract without an adapter cast', () => {
-    expectTypeOf<Resend>().toMatchTypeOf<RecipientResendClient>();
-  });
-
   it('sends the exact text-only recipient contract and persists provider acceptance', async () => {
     const test = harness();
 

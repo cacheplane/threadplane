@@ -7,22 +7,14 @@ import {
 test('c-interrupts: confirm path books the flight via book_flight + resume("confirm")', async ({ page }) => {
   await sendPromptAndWaitForInterrupt(page, 'Book me on UA123.');
 
-  const panel = page.locator('chat-interrupt-panel');
-  await expect(panel).toBeVisible();
-
   const finalBubble = await clickInterruptActionAndWaitFinal(page, 'Accept');
-  const text = (await finalBubble.innerText()).toLowerCase();
-  expect(text).toMatch(/booked/);
-  expect(text).toMatch(/ua123/);
+  await expect(finalBubble).toContainText(/booked/i, { useInnerText: true });
+  await expect(finalBubble).toContainText(/ua123/i, { useInnerText: true });
 });
 
 test('c-interrupts: cancel path returns "Booking cancelled." via resume("cancel")', async ({ page }) => {
   await sendPromptAndWaitForInterrupt(page, 'Book me on AA404.');
 
-  const panel = page.locator('chat-interrupt-panel');
-  await expect(panel).toBeVisible();
-
   const finalBubble = await clickInterruptActionAndWaitFinal(page, 'Ignore');
-  const text = (await finalBubble.innerText()).toLowerCase();
-  expect(text).toMatch(/cancel/);
+  await expect(finalBubble).toContainText(/cancel/i, { useInnerText: true });
 });

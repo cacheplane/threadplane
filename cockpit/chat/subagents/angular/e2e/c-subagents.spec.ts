@@ -14,16 +14,13 @@ test('c-subagents: orchestrator dispatches task subagents, summary surfaces in b
   // tools:<id> namespace, so agent.subagents() populates and each dispatch
   // renders inline AS a <chat-subagent-card> (replacing the generic chip).
   // The card PERSISTS after completion (collapsed), so it's stable to assert
-  // even though submitAndWaitForResponse returns at idle.
+  // while the orchestrator finishes its summary.
   await expect(page.locator('chat-subagent-card').first()).toBeVisible({ timeout: 30_000 });
 
   // One card per subagent dispatched (research/booking/itinerary), no
   // duplicates — the orchestrator calls task three times in order.
   await expect(page.locator('chat-subagent-card')).toHaveCount(3);
 
-  // Final summary text contains an aviation-related phrase from the captured
-  // continuation. Loose regex so refactors to the subagent prompts (research/
-  // booking/itinerary outputs) don't break the test.
-  const finalText = await bubble.innerText();
-  expect(finalText.toLowerCase()).toMatch(/lax|jfk|itinerary|trip|flight/);
+  // The cards themselves mention the trip, so wait for the recorded summary.
+  await expect(bubble).toContainText('Trip plan ready', { useInnerText: true });
 });

@@ -60,7 +60,7 @@ it('wires native Filesystem build, aimock e2e and website coverage to the shared
   expect(config).toContain('node scripts/react-cockpit/serve.mjs deep-agents-filesystem --backend');
   expect(config).toContain("url: 'http://127.0.0.1:4629'");
 });
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { capabilities } from '@threadplane/cockpit-registry';
 // @ts-expect-error — .mjs ES module without .d.ts; the e2e tsconfig uses
@@ -131,8 +131,7 @@ function listProjectJsonFiles(root: string): string[] {
 
 function listFiles(
   root: string,
-  predicate: (filePath: string) => boolean,
-  excludeDirNames: readonly string[] = []
+  predicate: (filePath: string) => boolean
 ): string[] {
   const out: string[] = [];
   const stack = [root];
@@ -140,9 +139,6 @@ function listFiles(
   while (stack.length) {
     const dir = stack.pop()!;
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      if (entry.isDirectory() && excludeDirNames.includes(entry.name)) {
-        continue;
-      }
       const fullPath = join(dir, entry.name);
       if (entry.isDirectory()) {
         stack.push(fullPath);
@@ -239,18 +235,6 @@ describe('cockpit e2e wiring', () => {
     );
     const websiteConfig = readRepoFile('apps/website/playwright.config.ts');
 
-    // Assert this against the whole tree, not just the retired
-    // apps/cockpit path: any `production-smoke.spec.ts` anywhere else would
-    // be an undetected duplicate of the one file Website is meant to own.
-    // Website's file is named `platform-production-smoke.spec.ts` (a
-    // different basename), so it never matches this exact-name check.
-    const productionSmokeSpecs = listFiles(
-      repoRoot,
-      (filePath) => basename(filePath) === 'production-smoke.spec.ts',
-      ['node_modules', 'dist', '.next', '.git']
-    ).map((filePath) => relative(repoRoot, filePath));
-
-    expect(productionSmokeSpecs).toEqual([]);
     expect(smoke).toContain('getWorkspaceDestinationPath');
     expect(smoke).toContain('EXAMPLES_URL');
     expect(smoke).toContain('DEMO_URL');

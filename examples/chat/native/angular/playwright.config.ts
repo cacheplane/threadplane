@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export default defineConfig({
+  globalSetup: require.resolve('./setup'),
   testDir: '..',
   testMatch: [
     '**/e2e/visual-parity.spec.ts',

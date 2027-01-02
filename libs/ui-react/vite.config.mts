@@ -1,8 +1,13 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
-import { nxViteTsPaths } from '@nx/vite/plugins/nx-tsconfig-paths.plugin';
 
 export default defineConfig({
-  plugins: [nxViteTsPaths()],
+  // The library build maps this import to a declaration file. Tests need the implementation.
+  resolve: {
+    alias: {
+      '@threadplane/design-tokens': fileURLToPath(new URL('../design-tokens/src/index.ts', import.meta.url)),
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

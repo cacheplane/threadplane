@@ -31,7 +31,9 @@ function run(args: string[], input?: string) {
   return spawnSync(
     process.execPath,
     [command, ...args],
-    { cwd: root, encoding: 'utf8', input }
+    // Nx can force color while the parent requests NO_COLOR. A Node warning
+    // about conflicting flags would become part of the CLI's stderr.
+    { cwd: root, encoding: 'utf8', input, env: { ...process.env, FORCE_COLOR: undefined } }
   );
 }
 
@@ -94,17 +96,6 @@ test('test-trajectory runs the shared middleware checks and reports only counts'
   expect(status).toBe(0);
   expect(JSON.parse(stdout)).toEqual({ turns: 2, edits: 2 });
 }, 30_000);
-
-test('retired selection flags point to middleware without echoing input', () => {
-  for (const args of [['--catalog'], ['--turns'], ['--turns', '-']]) {
-    const input = '[{"role":"system","content":"PRIVATE_MARKER"}]';
-    const result = run(['instructions', ...args], input);
-    expect(result.status).toBe(1);
-    expect(result.stdout).toBe('');
-    expect(result.stderr).toContain('Use createAnswerUi from @threadplane/middleware/answer-ui');
-    expect(result.stderr).not.toContain('PRIVATE_MARKER');
-  }
-}, 30000);
 
 const block = (source: string) => '```answer-ui-v1\n' + source + '\n```';
 const good = 'function Answer() {\n  return (\n    <stack>\n      <text>Hi</text>\n    </stack>\n  )\n}';

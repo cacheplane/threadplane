@@ -64,7 +64,11 @@ for (const width of [375, 1440]) {
       ).toHaveAttribute('data-workspace-framework', 'angular');
       release();
       await expect(page).toHaveURL(react, { timeout: 15_000 });
-      await expect(await frameworkControl(page)).toBeEnabled();
+      // The URL can change while the previous drawer is still mounted.
+      await expect(page.locator('[data-website-workspace-host]')).toHaveAttribute(
+        'data-workspace-framework', 'react', { timeout: 15_000 }
+      );
+      await frameworkControl(page);
     } finally {
       release();
     }

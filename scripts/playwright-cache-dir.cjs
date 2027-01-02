@@ -10,8 +10,17 @@ const { mkdtempSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
-if (
-  !process.env.PWTEST_CACHE_DIR &&
-  /[\\/]@?playwright[\\/](test[\\/])?cli\.js$/.test(process.argv[1] ?? '')
-)
-  process.env.PWTEST_CACHE_DIR = mkdtempSync(join(tmpdir(), 'playwright-transform-'));
+if (/[\\/]@?playwright[\\/](test[\\/])?cli\.js$/.test(process.argv[1] ?? '')) {
+  process.env.PWTEST_CACHE_DIR ??= mkdtempSync(join(tmpdir(), 'playwright-transform-'));
+
+  // Each invocation cleans its output before starting. Parallel cockpit
+  // projects otherwise delete one another's in-progress traces.
+  const project = process.env.NX_TASK_TARGET_PROJECT ?? '';
+  if (
+    process.argv[2] === 'test' &&
+    /^cockpit-[a-z0-9-]+$/.test(project) &&
+    !process.argv.some(arg => /^--output(?:=|$)/.test(arg))
+  ) {
+    process.argv.push('--output', join('test-results', project));
+  }
+}
