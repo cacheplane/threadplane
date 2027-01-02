@@ -50,7 +50,7 @@ Use `transport="native"` for a direct in-process graph. The native path expects 
 ## Private queue with a separate worker
 
 Use a private, authenticated queue and a server-controlled transport. Install
-`threadplane-middleware[sqlite]==0.4.0rc2` for the SQLite adapter. Each process opens
+`threadplane-middleware[sqlite]==0.4.0rc3` for the SQLite adapter. Each process opens
 the same absolute database path and receives the same dedicated 32 random
 key bytes from the host's secret manager. Pin the worker and deployment in
 server configuration. Never derive them or the key from the packet.

@@ -1,3 +1,16 @@
+## 0.5.0-rc.11 (2027-01-02)
+
+Answer UI remains experimental. Use the same candidate for all nine SDK packages. The optional middleware previews are `@threadplane/middleware@0.2.0-rc.2` and `threadplane-middleware==0.4.0rc3`.
+
+### What changed
+
+- In Angular and React, Run applies to one saved stream. Replacing its program requires fresh approval. A completed program can run again in the same session when its source matches exactly.
+- If the renderer takes over 30 seconds to arrive, Retry keeps the original download in flight. A failed import offers a page reload. If the chat host itself stalls, the source becomes readable.
+- Follow-up checks preserve the previous slider stops even when a new upper bound falls between steps. A slider gains a setting only when it gains a selectable stop.
+- The optional middleware binds follow-up intent to the current message pair and accepts a single plain text block. Copies of a receiver handle cannot attach settings. Errors from private planner and writer requests omit request details.
+
+Control sharing stays off by default. Enable it only after verifying the receiver on each ingress and worker. Keep private requests out of logs and traces.
+
 ## 0.5.0-rc.10 (2027-01-01)
 
 Answer UI remains experimental. Keep all nine SDK packages on the same candidate. The optional middleware previews for this candidate are `@threadplane/middleware@0.2.0-rc.1` and `threadplane-middleware==0.4.0rc2`.

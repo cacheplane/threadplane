@@ -21,13 +21,13 @@ Start in a React 19 app with Vite and TypeScript or a standalone Angular app. Ru
 React:
 
 ```sh
-npm install --save-exact react@19 react-dom@19 @threadplane/react@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
+npm install --save-exact react@19 react-dom@19 @threadplane/react@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11
 ```
 
 Angular:
 
 ```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
+npm install --save-exact @threadplane/angular@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11
 ```
 
 `@threadplane/angular` needs `@angular/router`, which every new Angular app has. If yours does not, install the version of your other Angular packages first, or npm picks the newest one and stops.
@@ -35,7 +35,7 @@ npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/core@0.5.
 Add this package to your own dependencies only when your code imports from it:
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.11
 ```
 
 **If your page sends a Content Security Policy**, it needs `'wasm-unsafe-eval'` in `script-src` and `worker-src 'self' blob:`. Without them a block can say that it is unavailable. See the [whole policy](#content-security-policy).

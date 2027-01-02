@@ -21,11 +21,11 @@ absent.
 ## Installation
 
 ```bash
-npm install --save-exact @threadplane/middleware@0.2.0-rc.1
+npm install --save-exact @threadplane/middleware@0.2.0-rc.2
 # peer deps:
 npm install @langchain/core @langchain/langgraph
 # for model decisions' questions and policy helpers (@threadplane/core/decisions, 0.5.0 or later):
-npm install --save-exact @threadplane/core@0.5.0-rc.10
+npm install --save-exact @threadplane/core@0.5.0-rc.11
 ```
 
 ## Usage
@@ -286,7 +286,7 @@ helpers have no replacement and no new receipt table is introduced.
 
 ## Replay recorded answers locally
 
-Install the matching command in your test project with `npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.10`. An npm script adds `node_modules/.bin` to PATH. Outside npm, pass the path to `node_modules/.bin/answer-ui` as `cli`.
+Install the matching command in your test project with `npm install --save-dev --save-exact @threadplane/answer-ui@0.5.0-rc.11`. An npm script adds `node_modules/.bin` to PATH. Outside npm, pass the path to `node_modules/.bin/answer-ui` as `cli`.
 
 Choose a control by its unique label. Use the visible option text for a menu or choice, a Boolean for a checkbox, a string for a text field and a number for a slider. The checks compare final displayed values, so reordering options preserves the selection when its text stays the same.
 
