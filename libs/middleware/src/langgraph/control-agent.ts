@@ -7,6 +7,7 @@ import {
 } from '../answer-ui/control-plan.js';
 import type {
   AnswerUi,
+  AnswerUiContext,
   AnswerUiPreparation,
   AnswerUiPresentation,
   PreparedAnswerUi,
@@ -15,6 +16,7 @@ import {
   activeSnapshot,
   type VerifiedControls,
 } from '../answer-ui/receiver/receiver.js';
+import { text } from '../answer-ui/receiver/types.js';
 import { record } from '../answer-ui/receiver/validation.js';
 import { current } from '../answer-ui/selection.js';
 import { answerUiMessages, withSystemInstructions } from './answer-ui.js';
@@ -27,6 +29,35 @@ interface AgentOptions<Plan> {
     parse(raw: unknown): { plan: Plan; selection: unknown };
   };
   replay?: ControlReplay;
+}
+
+function matchesFollowUp(context: AnswerUiContext, messages: BaseMessage[]) {
+  const previous = messages.at(-2);
+  const request = messages.at(-1);
+  return (
+    current(context) &&
+    text(context.previousMessage, 256) &&
+    previous?.type === 'ai' &&
+    previous.id === context.previousMessage &&
+    request?.type === 'human' &&
+    request.id === context.turnId
+  );
+}
+
+/** Only the host may bind a plain follow-up suggestion to this planning turn. */
+function bindFollowUp(selection: unknown, binding: AnswerUiContext): unknown {
+  if (!record(selection) || 'binding' in selection) return selection;
+  const intent = Object.getOwnPropertyDescriptor(selection, 'intent');
+  if (intent && !Object.hasOwn(intent, 'value')) return false;
+  if (!record(intent?.value)) return selection;
+  const followUp = Object.getOwnPropertyDescriptor(intent.value, 'followUp');
+  if (followUp && !Object.hasOwn(followUp, 'value')) return false;
+  if (followUp?.value == null) return selection;
+  // Let preparation reject unknown fields without invoking their getters.
+  return Object.defineProperties(
+    { binding },
+    Object.getOwnPropertyDescriptors(selection)
+  );
 }
 
 function writerDiagnostics(
@@ -96,6 +127,10 @@ export function createControlAgent<Plan>({
   }: Turn<Plan, Reply>): Promise<Reply> {
     const snapshot = activeSnapshot(controls);
     const invocation = context?.invocationId;
+    const binding =
+      context && matchesFollowUp(context, messages)
+        ? { ...context }
+        : undefined;
     const authorized = () =>
       !context ||
       (context.invocationId === invocation &&
@@ -143,6 +178,7 @@ export function createControlAgent<Plan>({
     if (expired()) return fallback();
     let benefit: unknown;
     let parsed: ReturnType<typeof planner.parse>;
+    let prepared: PreparedAnswerUi;
     try {
       let business = raw;
       if (record(raw)) {
@@ -157,17 +193,18 @@ export function createControlAgent<Plan>({
       }
       if (expired()) return fallback();
       parsed = planner.parse(business);
+      if (expired()) return fallback();
+      const selection =
+        binding && valid && authorized() && matchesFollowUp(binding, messages)
+          ? bindFollowUp(parsed.selection, binding)
+          : parsed.selection;
+      prepared = ui.prepare({ selection, context, toolSelections });
     } catch (error) {
       if (!projected) throw error;
       if (expired()) return fallback();
       throw new Error('Invalid private business plan');
     }
     if (expired()) return fallback();
-    const prepared = ui.prepare({
-      selection: parsed.selection,
-      context,
-      toolSelections,
-    });
     const action =
       valid && !prepared.diagnostics.rejections.includes('stale')
         ? controlAction(benefit, projected?.surface) ?? null

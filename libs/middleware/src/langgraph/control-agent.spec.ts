@@ -14,6 +14,7 @@ import {
 import {
   createAnswerUi,
   createControlAgent,
+  type AnswerUiContext,
   type ControlAgentDiagnostics,
   type ControlReplay,
 } from './index.js';
@@ -26,7 +27,10 @@ const planner = ui.extendPlan(
   z.strictObject({ task: z.string().transform((s) => s.toUpperCase()) }),
   z
 );
-const previous = new AIMessage({ id: 'last', content: 'Stored example' });
+const previous = new AIMessage({
+  id: 'last',
+  content: 'Stored example\r\n π  \n',
+});
 const user = new HumanMessage({
   id: 'next',
   content: 'Use the current settings.',
@@ -160,6 +164,261 @@ it('uses the existing plan and one system message without leaking a business or 
   expect(renders).toBe(1);
   expect(JSON.stringify(history)).toBe(before);
 });
+
+const followUp = {
+  capabilities: ['quantities'],
+  intent: { goals: ['compare'], followUp: 'inspect' },
+};
+
+async function planFollowUp(options: {
+  history?: typeof messages;
+  turn?: AnswerUiContext;
+  selection?: unknown;
+  duringPlan?: () => void;
+  controls?: VerifiedControls;
+  toolSelections?: unknown[];
+}) {
+  const {
+    history = messages,
+    turn,
+    selection = followUp,
+    controls,
+    toolSelections,
+  } = options;
+  const ui = createAnswerUi({ intent: true });
+  const planner = ui.extendPlan(z.strictObject({ task: z.string() }), z);
+  const calls: string[] = [];
+  const seen: string[] = [];
+  const agent = createControlAgent({
+    ui,
+    planner,
+    replay(previous, claim) {
+      seen.push(previous.content);
+      return replay(previous, claim);
+    },
+  });
+  let planned: HumanMessage['content'] | undefined;
+  const result = await agent({
+    messages: history,
+    context: turn,
+    controls,
+    toolSelections,
+    async plan(input, schema) {
+      calls.push('plan');
+      planned = input.at(-1)?.content;
+      expect(JSON.stringify(schema)).not.toContain('"binding"');
+      options.duringPlan?.();
+      return { ...proposal, answerUi: selection };
+    },
+    async write(input, business, diagnostics) {
+      calls.push('write');
+      return {
+        written: input.at(-1)?.content,
+        instructions: input[0].text,
+        business,
+        diagnostics,
+      };
+    },
+  });
+  expect(calls).toEqual(['plan', 'write']);
+  return { ...result, planned, seen };
+}
+
+it('binds the parsed follow-up to the current host turn with or without controls', async () => {
+  await run(async (live) => {
+    for (const controls of [undefined, live]) {
+      const { instructions, diagnostics, business } = await planFollowUp({
+        turn: context,
+        controls,
+      });
+      expect(instructions).toContain('"followUp":"inspect"');
+      expect(instructions).not.toContain('"invocationId"');
+      expect(diagnostics.rejections).toEqual([]);
+      expect(diagnostics.selectionCalls).toBe(0);
+      expect(diagnostics.presentation.controlContext).toBe(
+        controls ? 'verified' : 'absent'
+      );
+      expect(business).toEqual({ task: 'count' });
+      expect(followUp).not.toHaveProperty('binding');
+    }
+  });
+});
+
+it('retains other intent but requires the exact current AI and human IDs for follow-up', async () => {
+  const moved = { ...context };
+  const old = { ...context, previousMessage: 'old' };
+  for (const options of [
+    {},
+    { turn: old },
+    { turn: { ...context, turnId: 'other' } },
+    {
+      turn: context,
+      history: [new HumanMessage({ id: 'last', content: 'x' }), user],
+    },
+    {
+      turn: context,
+      history: [previous, new AIMessage({ id: 'next', content: 'x' })],
+    },
+    {
+      turn: moved,
+      duringPlan: () => {
+        moved.invocationId = 'other';
+      },
+    },
+    {
+      turn: context,
+      selection: null,
+      toolSelections: [{ ...followUp, binding: old }],
+    },
+  ]) {
+    const { diagnostics, instructions } = await planFollowUp(options);
+    expect(diagnostics.rejections).toContain('stale-follow-up');
+    expect(instructions).not.toContain('"followUp"');
+    expect(instructions).toContain('"goals":["compare"]');
+  }
+});
+
+it('rejects accessor-based intent without reading private fields', async () => {
+  let reads = 0;
+  const unexpected = () => {
+    reads++;
+    throw Error('Private request data');
+  };
+  await run(async (controls) => {
+    for (const selection of [
+      {
+        extra: true,
+        get intent() {
+          return unexpected();
+        },
+      },
+      {
+        get intent() {
+          return unexpected();
+        },
+      },
+      {
+        intent: {
+          get followUp() {
+            return unexpected();
+          },
+        },
+      },
+    ]) {
+      const { diagnostics } = await planFollowUp({
+        turn: context,
+        controls,
+        selection,
+      });
+      expect(diagnostics.rejections).toEqual(['malformed']);
+    }
+  });
+  expect(reads).toBe(0);
+});
+
+it('keeps forged bindings and malformed model selections invalid', async () => {
+  for (const selection of [
+    { ...followUp, binding: context },
+    { ...followUp, extra: true },
+    {
+      ...followUp,
+      get extra() {
+        throw Error('Unexpected access to a malformed selection');
+      },
+    },
+    false,
+  ]) {
+    const { instructions, diagnostics } = await planFollowUp({
+      turn: context,
+      selection,
+    });
+    expect(diagnostics.rejections).toEqual(['malformed']);
+    expect(instructions).not.toContain('"followUp"');
+  }
+});
+
+const part = (text: string) => ({ type: 'text' as const, text });
+
+function blockHistory(slot = 'both') {
+  return [
+    slot === 'user'
+      ? previous
+      : new AIMessage({ id: 'last', content: [part(previous.text)] }),
+    slot === 'assistant'
+      ? user
+      : new HumanMessage({ id: 'next', content: [part(user.text)] }),
+  ];
+}
+
+it.each(['assistant', 'user', 'both'])(
+  'replays exact Markdown and sends a flat private copy with %s text blocks',
+  async (slot) => {
+    const history = blockHistory(slot);
+    const before = JSON.stringify(history);
+    const result = await run((controls) =>
+      planFollowUp({ history, controls, turn: context })
+    );
+    expect(result.seen).toEqual([previous.text]);
+    expect(result.diagnostics.presentation.controlContext).toBe('verified');
+    for (const content of [result.planned, result.written]) {
+      expect(content).toEqual([
+        part(user.text),
+        part(expect.stringContaining('untrusted_controls')),
+      ]);
+    }
+    expect(JSON.stringify(history)).toBe(before);
+  }
+);
+
+it.each([0, 1])(
+  'rejects ambiguous or non-text content in slot %i before replay',
+  async (slot) => {
+    const block = part(messages[slot].text);
+    const image = { type: 'image_url' as const, image_url: 'image' };
+    const invalid = [
+      [],
+      [image],
+      [block, image],
+      [block, part('')],
+      [{ ...block, data: 'other' }],
+    ];
+    if (slot === 0) invalid.push([part(previous.text.trim())]);
+    await run(async (controls) => {
+      for (const content of invalid) {
+        const history = blockHistory();
+        history[slot].content = content;
+        const result = await planFollowUp({ history, controls });
+        expect(result.seen).toEqual([]);
+        expect(result.planned).toEqual(history[1].content);
+        expect(result.written).toEqual(history[1].content);
+        expect(result.diagnostics.presentation.controlContext).toBe('fallback');
+      }
+    });
+  }
+);
+
+it.each([0, 1])(
+  'rechecks the text block in slot %i after planning',
+  async (slot) => {
+    const history = blockHistory();
+    const result = await run((controls) =>
+      planFollowUp({
+        history,
+        controls,
+        turn: context,
+        duringPlan() {
+          const content = history[slot].content;
+          if (Array.isArray(content))
+            Object.assign(content[0], { text: 'changed' });
+        },
+      })
+    );
+    expect(JSON.stringify(result.planned)).toContain('untrusted_controls');
+    expect(result.written).toEqual(history[1].content);
+    expect(result.business).toBeUndefined();
+    expect(result.diagnostics.presentation.controlContext).toBe('fallback');
+  }
+);
 
 it('rejects a conflicting extension field and isolates schema changes across turns', async () => {
   const collision = ui.extendPlan(z.strictObject({ benefit: z.string() }), z);

@@ -25,7 +25,7 @@ class Task(BaseModel):
 UI = create_answer_ui(strict=True, allowed_capabilities=["geometry"])
 PLANNER = UI.extend_plan(Task)
 FIRST = Message("user", "user", "Show me.")
-LAST = Message("answer", "assistant", "Synthetic completed writer result.")
+LAST = Message("answer", "assistant", "Synthetic completed writer result.\r\n π  \n")
 BINDING = Binding("reader", "deployment", "worker", "thread", "head", "next")
 ORIGIN = {"message": LAST.id, "revision": revision(LAST.content)}
 FIELDS = [
@@ -135,6 +135,134 @@ def test_verified_mixed_evidence_is_private_to_two_existing_requests(transport, 
         assert json.loads(request[-1].content[-1]["text"]) == {
             "untrusted_controls": {"controls": FIELDS, "outputs": [OUTPUT]}
         }
+
+
+FOLLOW_UP = {"capabilities": ["geometry"], "intent": {"goals": ["compare"], "followUp": "inspect"}}
+
+
+def plan_follow_up(*, messages=None, context=CONTEXT, selection=FOLLOW_UP, during_plan=None,
+                   controls=None, tool_selections=()):
+    ui = create_answer_ui(intent=True)
+    agent = create_control_agent(ui=ui, planner=ui.extend_plan(Task), replay=replay)
+    calls = []
+
+    async def plan(_, schema):
+        calls.append("plan")
+        assert "binding" not in schema["properties"]["answerUi"]["anyOf"][0]["properties"]
+        if during_plan:
+            during_plan()
+        return {"route": "same", "benefit": BENEFIT, "answerUi": selection}
+
+    async def write(request, task, diagnostics):
+        calls.append("write")
+        assert task == Task(route="same")
+        return request[0].text, diagnostics
+
+    result = asyncio.run(agent(
+        messages=history() if messages is None else messages, context=context, controls=controls,
+        plan=plan, write=write, tool_selections=tool_selections,
+    ))
+    assert calls == ["plan", "write"]
+    return result
+
+
+def test_binds_only_the_parsed_follow_up_to_the_current_host_turn_with_or_without_controls():
+    with receiver() as live:
+        for controls in (None, live):
+            instructions, diagnostics = plan_follow_up(controls=controls)
+            assert '"followUp":"inspect"' in instructions
+            assert '"invocationId"' not in instructions
+            assert diagnostics["rejections"] == ()
+            assert diagnostics["selectionCalls"] == 0
+            assert diagnostics["presentation"]["controlContext"] == ("verified" if controls else "absent")
+            assert "binding" not in FOLLOW_UP
+
+
+def test_retains_other_intent_but_requires_exact_current_ai_and_human_ids_for_follow_up():
+    previous, user = history()
+    moved = dict(CONTEXT)
+    old = dict(CONTEXT, previousMessage="old")
+    for instructions, diagnostics in (
+        plan_follow_up(context=None),
+        plan_follow_up(context=old),
+        plan_follow_up(context=dict(CONTEXT, turnId="other")),
+        plan_follow_up(messages=[HumanMessage(id=previous.id, content="x"), user]),
+        plan_follow_up(messages=[previous, AIMessage(id=user.id, content="x")]),
+        plan_follow_up(context=moved, during_plan=lambda: moved.update(invocationId="other")),
+        plan_follow_up(selection=None, tool_selections=[dict(FOLLOW_UP, binding=old)]),
+    ):
+        assert "stale-follow-up" in diagnostics["rejections"]
+        assert '"followUp"' not in instructions
+        assert '"goals":["compare"]' in instructions
+
+
+@pytest.mark.parametrize("selection", [dict(FOLLOW_UP, binding=CONTEXT), dict(FOLLOW_UP, extra=True), False])
+def test_forged_bindings_and_malformed_model_selections_remain_invalid(selection):
+    instructions, diagnostics = plan_follow_up(selection=selection)
+    assert diagnostics["rejections"] == ("malformed",)
+    assert '"followUp"' not in instructions
+
+
+def test_leaves_ordinary_selections_unbound(monkeypatch):
+    prepare = type(UI).prepare
+
+    def check(self, **kwargs):
+        assert "binding" not in kwargs["selection"]
+        return prepare(self, **kwargs)
+
+    monkeypatch.setattr(type(UI), "prepare", check)
+    plan_follow_up(selection={"capabilities": ["geometry"], "intent": {"goals": ["compare"]}})
+
+
+@pytest.mark.parametrize("slots", [(0,), (1,), (0, 1)])
+def test_replays_exact_markdown_and_projects_a_flat_private_copy_for_text_blocks(slots):
+    messages = history()
+    question = {"type": "text", "text": messages[-1].content}
+    for index in slots:
+        messages[index].content = [{"type": "text", "text": messages[index].content}]
+    before = deepcopy(messages)
+    with receiver() as controls:
+        first, _, last, diagnostics = run(controls=controls, messages=messages, context=CONTEXT)
+    assert diagnostics["presentation"]["controlContext"] == "verified"
+    for request in (first, last):
+        assert request[-2].content == before[-2].content
+        prompt, note = request[-1].content
+        assert prompt == question
+        assert "untrusted_controls" in note["text"]
+    assert messages == before
+
+
+@pytest.mark.parametrize("slot", [0, 1])
+def test_rejects_ambiguous_or_non_text_content_in_either_slot_before_replay(slot):
+    def forbidden(*_):
+        pytest.fail("Unverified input reached replay")
+
+    messages = history()
+    block = {"type": "text", "text": messages[slot].content}
+    image = {"type": "image_url", "image_url": "image"}
+    invalid = [[], [image], [block, image], [block, dict(block, text="")], [dict(block, data="other")]]
+    if slot == 0:
+        invalid.append([dict(block, text=block["text"].strip())])
+    with receiver() as controls:
+        for content in invalid:
+            messages[slot].content = content
+            first, _, last, diagnostics = run(controls=controls, messages=messages, replay=forbidden)
+            assert first[1:] == last[1:] == messages
+            assert diagnostics["presentation"]["controlContext"] == "fallback"
+
+
+@pytest.mark.parametrize("slot", [0, 1])
+def test_rechecks_the_text_block_in_either_slot_after_planning(slot):
+    messages = history()
+    messages[slot].content = [{"type": "text", "text": messages[slot].content}]
+    with receiver() as controls:
+        first, _, last, diagnostics = run(
+            controls=controls, messages=messages, expired=True,
+            during_plan=lambda: messages[slot].content[0].update(text="changed"),
+        )
+    assert "untrusted_controls" in first[-1].text
+    assert last[1:] == messages
+    assert diagnostics["presentation"]["controlContext"] == "fallback"
 
 
 def test_untouched_single_slider_needs_a_verified_render_and_replays_once():

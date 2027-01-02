@@ -17,6 +17,7 @@ from threadplane.middleware.answer_ui.prepare import _instructions
 from threadplane.middleware.answer_ui.control_replay import Replay, _matches, _MAX_READINGS
 from threadplane.middleware.answer_ui.presentation import _ACTIONS, _action
 from threadplane.middleware.answer_ui.receiver import Binding, VerifiedControls, _active_snapshot, revision
+from threadplane.middleware.answer_ui.receiver.validation import _text
 from threadplane.middleware.answer_ui.schema import Plan, check_plan_field
 from threadplane.middleware.answer_ui.selection import _current
 
@@ -73,13 +74,22 @@ def _format(
 @dataclass(frozen=True, repr=False)
 class _Projection:
     surface: str
+    question: str
     note: str
     current: Callable[[], bool]
 
     def private(self, messages: list[BaseMessage]) -> list[BaseMessage]:
         latest = messages[-1]
-        parts = [{"type": "text", "text": latest.content}, {"type": "text", "text": self.note}]
+        parts = [{"type": "text", "text": self.question}, {"type": "text", "text": self.note}]
         return [*messages[:-1], latest.model_copy(update={"content": parts})]
+
+
+def _matches_follow_up(context: dict, messages: list[BaseMessage]) -> bool:
+    return (
+        _current(context) and _text(context.get("previousMessage"), 256) and len(messages) >= 2
+        and messages[-2].type == "ai" and messages[-2].id == context["previousMessage"]
+        and messages[-1].type == "human" and messages[-1].id == context["turnId"]
+    )
 
 
 def _matches_context(
@@ -101,6 +111,19 @@ def _matches_context(
     )
 
 
+def _single_text(content: object) -> str | None:
+    """Preserve exact Markdown. Never join parts or skip non-text content."""
+    if isinstance(content, str):
+        return content
+    if not isinstance(content, list) or len(content) != 1:
+        return None
+    block = content[0]
+    if (isinstance(block, dict) and block.keys() == {"type", "text"}
+            and block["type"] == "text" and isinstance(block["text"], str)):
+        return block["text"]
+    return None
+
+
 async def _project(
     messages: list[BaseMessage], snapshot: Snapshot | None, replay: Replay | None,
 ) -> _Projection | None:
@@ -108,19 +131,20 @@ async def _project(
         return None
     binding, payload = snapshot
     previous, request = messages[-2:]
-    if (previous.type != "ai" or not previous.id or not isinstance(previous.content, str)
-            or request.type != "human" or not request.id or not isinstance(request.content, str)):
+    if previous.type != "ai" or not previous.id or request.type != "human" or request.id != binding.turn:
         return None
-    turn, question = request.id, request.content
-    message, content = previous.id, previous.content
-    if turn != binding.turn:
+    turn, question = request.id, _single_text(request.content)
+    message, content = previous.id, _single_text(previous.content)
+    if question is None or content is None:
         return None
 
     def current() -> bool:
         return (
             len(messages) >= 2
-            and messages[-2] is previous and previous.id == message and previous.content == content
-            and messages[-1] is request and request.id == turn and request.content == question
+            and messages[-2] is previous and previous.type == "ai" and previous.id == message
+            and _single_text(previous.content) == content
+            and messages[-1] is request and request.type == "human" and request.id == turn
+            and _single_text(request.content) == question
         )
 
     try:
@@ -147,7 +171,7 @@ async def _project(
             return None
         fields = evidence["controls"]
         surface = "number" if len(fields) == 1 and fields[0]["kind"] == "number" else "form"
-        return _Projection(surface, '{"untrusted_controls":' + encoded + "}", current)
+        return _Projection(surface, question, '{"untrusted_controls":' + encoded + "}", current)
     except Exception:
         # A missing renderer, failed replay or malformed result must not prevent an answer.
         return None
@@ -188,6 +212,7 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
     ) -> Reply:
         snapshot = _active_snapshot(controls)
         invocation = context.get("invocationId") if isinstance(context, dict) else None
+        binding = dict(context) if context and _matches_follow_up(context, messages) else None
 
         def authorized() -> bool:
             return (_active_snapshot(controls) is snapshot and _matches_context(context, snapshot, messages)
@@ -237,7 +262,13 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
             return await fallback()
         if parsed is None:
             raise ValueError("Invalid private business plan")
-        prepared = ui.prepare(selection=parsed.selection, context=context, tool_selections=tool_selections)
+        # Only the host can bind a parsed selection to this planning turn.
+        selection = parsed.selection
+        if (binding and matched and authorized() and _matches_follow_up(binding, messages)
+                and isinstance(selection, dict) and "binding" not in selection
+                and isinstance(selection.get("intent"), dict) and selection["intent"].get("followUp") is not None):
+            selection = {**selection, "binding": binding}
+        prepared = ui.prepare(selection=selection, context=context, tool_selections=tool_selections)
         action = None
         if matched and "stale" not in prepared.diagnostics["rejections"]:
             action = _action(benefit, surface)
