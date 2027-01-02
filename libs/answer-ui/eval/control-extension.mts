@@ -1,5 +1,5 @@
 import { answerUiLimits } from '@threadplane/content/messages';
-import { coversGrid } from '../src/control-range.js';
+import { coversGrid, regularStopCount } from '../src/control-range.js';
 import {
   createControlEvidence,
   revisionOf,
@@ -72,7 +72,7 @@ export async function createControlExtensionVerifier() {
     if (after.value !== before.value) return 'selection';
     if (after.min > before.min || after.max < before.max) return 'range';
     if (!coversGrid(before, after)) return 'grid';
-    if (sameGrid(before, after)) return 'unchanged';
+    if (regularStopCount(after) <= regularStopCount(before)) return 'unchanged';
     const ends = [before.min, before.max, after.min, after.max];
     for (const value of new Set(ends)) {
       if (value === after.value) continue;

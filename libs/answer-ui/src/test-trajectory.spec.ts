@@ -294,6 +294,15 @@ test('explicit settings may change while all prior numeric stops remain availabl
   }
 });
 
+test('range checks distinguish an extra endpoint from a lost endpoint', () => {
+  const grid = (max: number) =>
+    answer(7).replace('max={12}', `max={${max}} step={3}`);
+  const first = { answer: grid(10), checks: [{ controlValue: 'Boxes', value: 7 }] };
+  const next = { answer: grid(12), checks: [{ range: 'Boxes' }] };
+  expect(run(first, next)).toEqual({ turns: 2, edits: 0 });
+  expect(() => run({ ...first, answer: grid(11) }, next)).toThrow(/turn 2.*range/);
+});
+
 test('an out-of-bounds seed cannot conceal a lost stop in either turn', () => {
   const checks = [{ range: 'Boxes' }];
   for (const [seed, bound, replacement] of [

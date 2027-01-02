@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { ControlEvidence } from '../eval/control-evidence.mjs';
 import { createControlExtensionVerifier } from '../eval/control-extension.mjs';
+import { preservesControlRange } from './control-range.js';
 
 const verify = await createControlExtensionVerifier();
 const rows = {
@@ -65,7 +66,36 @@ test('a previous off-grid maximum must also become reachable', () => {
   const source = { controls: [{ ...rows, max: 19 }], outputs: [] };
   expect(verify(source, reply())).toBe('grid');
   expect(verify(source, reply({ step: 1 }))).toBe('preserved');
-  expect(verify(previous, reply({ max: 21 }))).toBe('grid');
+  expect(verify(source, reply({ max: 19, min: 0 }))).toBe('preserved');
+  expect(verify(previous, reply({ max: 21 }))).toBe('unchanged');
+  expect(verify(previous, reply({ min: 1, max: 21 }))).toBe('control');
+});
+
+test('an off-grid maximum can preserve the range without adding a slider stop', () => {
+  const field = { ...rows, min: 0, max: 9, step: 3, value: 6 };
+  const before = { controls: [field], outputs: [] };
+  const wider = { ...field, max: 10 };
+  expect(preservesControlRange(field, wider)).toBe(true);
+  expect(verify(before, reply(wider))).toBe('unchanged');
+  expect(verify(before, reply({ ...field, max: 13 }))).toBe('preserved');
+  expect(verify(before, reply({ ...field, max: 10, step: 2 }))).toBe('grid');
+});
+
+test('decimal expansion starts exactly at the next step', () => {
+  const field = { ...rows, min: 0, max: 0.3, step: 0.1, value: 0.2 };
+  const before = { controls: [field], outputs: [] };
+  expect(verify(before, reply({ ...field, max: 0.399 }))).toBe('unchanged');
+  expect(verify(before, reply({ ...field, max: 0.4 }))).toBe('preserved');
+});
+
+test('a step larger than the old span leaves only the endpoints to preserve', () => {
+  const field = { ...rows, min: 0, max: 4, step: 5, value: 0 };
+  const before = { controls: [field], outputs: [] };
+  const wider = { ...field, max: 6, step: 2 };
+  expect(verify(before, reply(field))).toBe('unchanged');
+  expect(verify(before, reply(wider))).toBe('preserved');
+  expect(preservesControlRange(field, wider)).toBe(true);
+  expect(verify(before, reply({ ...wider, step: 3 }))).toBe('grid');
 });
 
 test('decimal steps work across zero without rounding a misaligned grid into place', () => {
