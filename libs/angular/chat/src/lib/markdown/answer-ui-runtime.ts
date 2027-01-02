@@ -1,21 +1,21 @@
-import { signal } from '@angular/core';
-import { createPartialMarkdownParser, type MarkdownNode } from '@cacheplane/partial-markdown';
+import { signal, type Signal } from '@angular/core';
+import { createPartialMarkdownParser, type MarkdownCodeBlockNode, type MarkdownNode } from '@cacheplane/partial-markdown';
 import {
   classifyMessageContent, answerUiEligible, answerUiLimits, loadMessageParts, namesAnswerUi,
 } from '@threadplane/content/messages';
 // An entry point of its own, so the import below is a module loaded on demand.
-import type { ɵAnswerUiRow, ɵOwnedAnswerUi } from '@threadplane/angular/chat/answer-ui';
+import type { ɵAnswerUiParts, ɵAnswerUiRow, ɵOwnedAnswerUi } from '@threadplane/angular/chat/answer-ui';
 import type { Message } from '@threadplane/core';
 
 type Runtime = () => ɵAnswerUiRow;
 
-// undefined: not asked for yet, or still loading. null: loading failed.
-let runtime: Runtime | null | undefined;
+// undefined: not asked for yet, or still loading. null: late or failed.
+const runtime = signal<Runtime | null | undefined>(undefined);
 let loading: Promise<void> | undefined;
-const settled = signal(false);
 
 // Holds only a registration: the engine loads with the first block that runs.
-const load = () => import('@threadplane/answer-ui/angular/chat').then((module) => module.answerUi());
+let registration: ReturnType<ɵAnswerUiParts['load']> | undefined;
+const load = () => (registration ??= import('@threadplane/answer-ui/angular/chat').then((module) => module.answerUi()));
 
 /**
  * Loads what `<chat>` needs to show interactive blocks: the parts tracker,
@@ -28,42 +28,47 @@ const load = () => import('@threadplane/answer-ui/angular/chat').then((module) =
  * rejects: after a failed load a fence stays an ordinary code block.
  */
 export function loadAnswerUi(runs?: boolean): Promise<void> {
-  // All at once: the block host and row logic, the parts tracker, the renderer.
-  return (loading ??= Promise.all([
-    import('@threadplane/angular/chat/answer-ui'), loadMessageParts(), runs && load().catch(() => null),
+  if (loading) return loading;
+  // The host must be able to offer Retry or Reload while the registration
+  // loads. Start it alongside the host and let the host observe its result.
+  if (runs) void load().catch(() => undefined);
+  // A stalled tracker or host leaves the original code readable. A late
+  // arrival still replaces it, even if no new message has arrived.
+  const wait = setTimeout(() => runtime.set(null), 30_000);
+  return (loading = Promise.all([
+    import('@threadplane/angular/chat/answer-ui'), loadMessageParts(),
   ])
     .then(
       ([module, createParts]) => {
         // That entry point imports Angular alone, so it is handed the rest.
         const parts = {
           createParser: createPartialMarkdownParser, createParts,
-          language: answerUiLimits().language, names: namesAnswerUi, eligible: answerUiEligible, classify: classifyMessageContent,
-          opens: opensAnswerUiFence, arriving: arrivingFence, load,
+          hosts: hostsAnswerUi, classify: classifyMessageContent, arriving: arrivingFence, load,
         };
-        runtime = () => module.ɵanswerUiRow(parts);
+        runtime.set(() => module.ɵanswerUiRow(parts));
       },
       (error) => {
-        runtime = null;
+        runtime.set(null);
         // Once: every call shares this promise. The error names the file, and
         // this file is part of every chat's first load, so the text is short.
         console.error('Interactive blocks did not load', error);
       },
     )
-    .then(() => settled.set(true)));
+    .finally(() => clearTimeout(wait)));
 }
 
 /**
  * Makes one row's view of its message, once the code has loaded. Read in a
- * reactive context: undefined until it has, which re-runs the reader when it
- * settles, and null when loading failed. Reading it loads nothing.
+ * reactive context: undefined during the initial wait, null when the load
+ * is late or failed, then a factory on success. Reading it loads nothing.
  */
-export function answerUiRuntime(): Runtime | null | undefined {
-  if (runtime === undefined) settled();
-  return runtime;
-}
+export const answerUiRuntime: Signal<Runtime | null | undefined> = runtime;
 
-interface Fence {
-  variant?: string; language?: string | null; meta?: string | null; text?: string; status?: string;
+const language = answerUiLimits().language;
+
+/** Indented code and fences with metadata always remain ordinary Markdown. */
+function isFence(node: MarkdownNode): node is MarkdownCodeBlockNode {
+  return node.type === 'code-block' && node.variant === 'fenced' && !node.meta;
 }
 
 /**
@@ -72,12 +77,12 @@ interface Fence {
  * prefix of the block language. The rule `@threadplane/content/messages`
  * applies for React chat. With no language, nothing may follow the marks.
  */
-function opensAnswerUiFence(content: string, language: string): boolean {
+function opensAnswerUiFence(content: string, prefix: string = language): boolean {
   // The text after the last line ending, which may be a CR alone.
   const line = content.slice(Math.max(content.lastIndexOf('\n'), content.lastIndexOf('\r')) + 1);
-  const marks = line.slice(0, 3);
   // The parser allows spaces and tabs between the marks and the language.
-  return (marks === '```' || marks === '~~~') && language.startsWith(line.slice(3).replace(/^[ \t]+/, ''));
+  const marks = /^(?:```|~~~)[ \t]*/.exec(line);
+  return !!marks && prefix.startsWith(line.slice(marks[0].length));
 }
 
 /**
@@ -86,11 +91,10 @@ function opensAnswerUiFence(content: string, language: string): boolean {
  * Either its info string is a prefix of the block language, or it has none
  * yet and the content ends in the fence marks.
  */
-function arrivingFence(node: MarkdownNode, content: string, language: string): boolean {
-  const fence = node as Fence;
-  if (fence.variant !== 'fenced' || fence.status !== 'streaming' || fence.text || fence.meta) return false;
-  return fence.language
-    ? language.startsWith(fence.language)
+function arrivingFence(node: MarkdownNode, content: string): boolean {
+  if (!isFence(node) || node.status !== 'streaming' || node.text) return false;
+  return node.language
+    ? language.startsWith(node.language)
     : opensAnswerUiFence(content, '');
 }
 
@@ -104,9 +108,8 @@ function arrivingFence(node: MarkdownNode, content: string, language: string): b
 export function hostsAnswerUi(
   message: Message, content: string, renderer: { readonly accepts?: (message: Message) => boolean } | undefined,
 ): 'named' | 'arriving' | undefined {
-  const { language } = answerUiLimits();
   const found = namesAnswerUi(content) ? 'named'
-    : message.delivery.phase === 'streaming' && opensAnswerUiFence(content, language) ? 'arriving' : undefined;
+    : message.delivery.phase === 'streaming' && opensAnswerUiFence(content) ? 'arriving' : undefined;
   return found && answerUiEligible(message) && (!renderer?.accepts || renderer.accepts(message) === true) ? found : undefined;
 }
 
@@ -118,17 +121,10 @@ export function hostsAnswerUi(
  * what Copy copies.
  */
 export function pendingAnswerUi(content: string): ɵOwnedAnswerUi {
-  const { language } = answerUiLimits();
   return {
     copyText: content,
-    place: (children: readonly MarkdownNode[]) => {
-      const last = children.length - 1;
-      return children.map((child, index) => {
-        if (child.type !== 'code-block') return child;
-        const fence = child as Fence;
-        return (fence.variant === 'fenced' && namesAnswerUi(fence.language, true) && !fence.meta) ||
-          (index === last && arrivingFence(child, content, language)) ? null : child;
-      });
-    },
+    place: children => children.map((child, index) =>
+      (isFence(child) && namesAnswerUi(child.language, true)) ||
+      (index === children.length - 1 && arrivingFence(child, content)) ? null : child),
   };
 }

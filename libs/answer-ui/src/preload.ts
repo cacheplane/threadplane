@@ -50,6 +50,16 @@ export const UNLOADED =
   'Part of this page did not load. Reload the page to use this interactive block.';
 /** @internal */
 export const RELOAD = 'Reload page';
+/**
+ * Bound one wait for the renderer, leaving the browser's import in flight.
+ * Keep this aligned with limits.loadMs without loading the renderer's clock.
+ * @internal
+ */
+export function waitForRenderer(expired: () => void): () => void {
+  const timer = setTimeout(expired, 30_000);
+  return () => clearTimeout(timer);
+}
+
 /** @internal */
 export function reloadHost(options: AnswerUiBindingOptions | undefined) {
   if (options?.onReload) options.onReload();

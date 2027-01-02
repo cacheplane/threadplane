@@ -78,17 +78,31 @@ describe('the parts tracker loads on first use', () => {
     // The first authorized, tagged message starts the load. Its row is its
     // Markdown, with the program source withheld and raw content for Copy.
     const streaming = snapshot([message('a', `Before\n\n${fence('return 1;', false)}`)]);
+    vi.useFakeTimers();
     const [waiting] = content.project(streaming);
-    expect(shape(waiting)).toEqual(['md:0']);
-    expect(blocks(waiting)).toEqual(['paragraph']);
-    expect(waiting.markdown.root?.children).toHaveLength(2);
-    expect(waiting.presentation.copyText).toBe(waiting.message.content);
-    // Idempotent while nothing changed.
-    expect(content.project(streaming)).toBe(content.project(streaming));
-    expect(arrived).not.toHaveBeenCalled();
+    try {
+      expect(shape(waiting)).toEqual(['md:0']);
+      expect(blocks(waiting)).toEqual(['paragraph']);
+      expect(waiting.markdown.root?.children).toHaveLength(2);
+      expect(waiting.presentation.copyText).toBe(waiting.message.content);
+      // Idempotent while nothing changed.
+      expect(content.project(streaming)).toBe(content.project(streaming));
+      const removed = createMessageContent({ answerUi: () => true });
+      removed.project(streaming);
+      removed.dispose();
+      // Keep the import pending by advancing the clock before the next microtask.
+      vi.advanceTimersByTime(29_999);
+      expect(arrived).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(1);
+      vi.advanceTimersByTime(1);
+      expect(arrived).toHaveBeenCalledOnce();
+      expect(blocks(content.project(streaming)[0])).toEqual(['paragraph', 'code:answer-ui-v1']);
+    } finally {
+      vi.useRealTimers();
+    }
 
     await loadMessageParts();
-    expect(arrived).toHaveBeenCalledTimes(1);
+    expect(arrived).toHaveBeenCalledTimes(2);
     expect(listener).not.toHaveBeenCalled();
 
     // The same snapshot now projects the block, and the prose kept its key.

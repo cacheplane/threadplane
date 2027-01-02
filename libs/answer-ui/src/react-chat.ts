@@ -2,9 +2,15 @@
 
 import {
   createElement,
+  Fragment,
   lazy,
   Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
   type ReactNode,
+  type RefCallback,
 } from 'react';
 import type { AnswerUiBindingOptions } from './binding.js';
 import type { AnswerUiPart } from './part-feed.js';
@@ -18,6 +24,7 @@ import {
   reloadHost,
   reportRenderer,
   UNLOADED,
+  waitForRenderer,
 } from './preload.js';
 import { chatSettings, type AnswerUiSettings, type SyncControls } from './settings.js';
 
@@ -50,16 +57,14 @@ const Block = lazy(() =>
   )
 );
 
-// Neither the browser nor `lazy` asks for the renderer twice, so every block
-// of this page ends here. The style sheet did not come either.
-function Unloaded({ labels, options }: AnswerUiBlockProps) {
+function failure(status: string, button: string, onClick: () => void, ref?: RefCallback<HTMLButtonElement>) {
   return createElement(
     'div',
     { className: 'tp-answer-ui' },
     createElement(
       'p',
       { className: 'tp-answer-ui__status', role: 'status' },
-      labels?.unloaded ?? UNLOADED
+      status
     ),
     createElement(
       'button',
@@ -67,9 +72,68 @@ function Unloaded({ labels, options }: AnswerUiBlockProps) {
         type: 'button',
         className: 'tp-answer-ui__retry',
         style: { minHeight: 44 },
-        onClick: () => reloadHost(options),
+        ref,
+        onClick,
       },
-      labels?.reload ?? RELOAD
+      button
+    )
+  );
+}
+
+// Neither the browser nor `lazy` asks for a failed import twice.
+function Unloaded({ labels, options }: AnswerUiBlockProps) {
+  return failure(
+    labels?.unloaded ?? UNLOADED,
+    labels?.reload ?? RELOAD,
+    () => reloadHost(options)
+  );
+}
+
+// Suspense keeps listening to the original import through each wait. Its
+// settlement replaces this fallback and cancels any outstanding timer.
+function Pending({ labels, retry }: {
+  labels: Partial<AnswerUiLabels>;
+  retry: RefCallback<HTMLButtonElement>;
+}) {
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(
+    () => timedOut ? undefined : waitForRenderer(() => setTimedOut(true)),
+    [timedOut]
+  );
+  if (timedOut) return failure(
+    labels.unavailable ?? 'This interactive block is unavailable.',
+    labels.retry ?? 'Retry',
+    () => setTimedOut(false),
+    retry
+  );
+  // The style sheet comes with the renderer, so this keeps its own room.
+  // It is no status: the renderer's placeholder announces the wait.
+  return createElement(
+    'div',
+    { className: 'tp-answer-ui', 'aria-busy': true, style: { minHeight: 96 } },
+    createElement(
+      'div',
+      { className: 'tp-answer-ui__skeleton' },
+      labels.loading ?? 'Loading interactive block'
+    )
+  );
+}
+
+function Deferred(props: AnswerUiBlockProps) {
+  // Keep a place before the controls across both Retry and late settlement.
+  const start = useRef<HTMLSpanElement>(null);
+  const retry = useCallback((button: HTMLButtonElement | null) => () => {
+    if (button && button.ownerDocument.activeElement === button)
+      start.current?.focus({ preventScroll: true });
+  }, []);
+  return createElement(
+    Fragment,
+    null,
+    createElement('span', { tabIndex: -1, ref: start }),
+    createElement(
+      Suspense,
+      { fallback: createElement(Pending, { labels: props.labels ?? {}, retry }) },
+      createElement(Block, props)
     )
   );
 }
@@ -195,38 +259,18 @@ export function answerUi<M extends { readonly id: string }, P = never>(
     const merged: Partial<AnswerUiLabels> = labels
       ? { ...props.labels, ...labels }
       : props.labels;
-    return createElement(
-      Suspense,
-      {
-        // The style sheet comes with the renderer, so this keeps its own room.
-        // It is no status: the renderer's placeholder announces the wait.
-        fallback: createElement(
-          'div',
-          {
-            className: 'tp-answer-ui',
-            'aria-busy': true,
-            style: { minHeight: 96 },
-          },
-          createElement(
-            'div',
-            { className: 'tp-answer-ui__skeleton' },
-            merged.loading ?? 'Loading interactive block'
-          )
-        ),
-      },
-      createElement(Block, {
-        part: props.part,
-        // A block key is unique only within its message.
-        rowId: props.message.id,
-        components: options.sources || (components && 'sources' in components)
-          ? { ...components, sources: options.sources?.(props.message.id, props.part.index) }
-          : components,
-        labels: merged,
-        notices,
-        options: binding,
-        ...chatSettings(options, props.answerUiControls, props.message, props.part),
-      })
-    );
+    return createElement(Deferred, {
+      part: props.part,
+      // A block key is unique only within its message.
+      rowId: props.message.id,
+      components: options.sources || (components && 'sources' in components)
+        ? { ...components, sources: options.sources?.(props.message.id, props.part.index) }
+        : components,
+      labels: merged,
+      notices,
+      options: binding,
+      ...chatSettings(options, props.answerUiControls, props.message, props.part),
+    });
   }
   return {
     ...(accepts ? { accepts } : {}),

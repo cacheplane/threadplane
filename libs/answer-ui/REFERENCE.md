@@ -42,7 +42,7 @@ Start with the [README](README.md). It installs the package and shows the three 
 
 ### Blocks in the first render
 
-The first render of a message with a block, on a server and in a browser alike, is its prose with the fence withheld. The block appears when its tracker has loaded, which a server render never waits for. In React, pass the tracker when the first render has to hold the blocks, as for a static export or a restored conversation:
+The first render of a message with a block, on a server and in a browser alike, is its prose with the fence withheld. The block appears when its tracker has loaded, which a server render never waits for. If the tracker or chat's block host takes more than 30 seconds to load, chat shows the fence as code until the file arrives. In React, pass the tracker when the first render has to hold the blocks, as for a static export or a restored conversation:
 
 ```tsx
 import { createMessageParts } from '@threadplane/content/message-parts';

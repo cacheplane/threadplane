@@ -71,33 +71,24 @@ const NO_PARTS: ReadonlyMap<number, AnswerUiPart> = new Map();
 /**
  * What chat hands this entry point, which imports none of it: the Markdown
  * parser chat already ships, the parts tracker that
- * `@threadplane/content/messages` loads on demand, and that entry point's
- * block language, role rule and classifier. A bundler writes this entry
- * point's chunk for every application that can reach chat, and moves
+ * `@threadplane/content/messages` loads on demand, the same authorization
+ * checks chat runs before loading this entry, and the classifier. A bundler
+ * writes this entry point's chunk for every application that can reach chat, and moves
  * whatever the chunk imports into that application's first download, so the
  * chunk imports Angular and nothing else.
  */
 export interface AnswerUiParts {
   readonly createParser: () => PartialMarkdownParser;
   readonly createParts: () => MessageParts;
-  /** `answerUiLimits().language`. */
-  readonly language: string;
-  /** `namesAnswerUi`: the content names that language, or its former name. */
-  readonly names: (content: string) => boolean;
-  /** `answerUiEligible`. */
-  readonly eligible: (message: Message) => boolean;
+  /** An authorized message with a named block or a possible opening fence. */
+  readonly hosts: (message: Message, content: string, renderer?: AnswerUiRenderer) => 'named' | 'arriving' | undefined;
   /** `classifyMessageContent`. */
   readonly classify: (content: string, phase: 'streaming' | 'complete') => ContentClassification;
-  /**
-   * Whether streaming content ends in an opening fence that may still name
-   * the language. Chat asks the same before this entry point has loaded.
-   */
-  readonly opens: (content: string, language: string) => boolean;
   /**
    * Whether a last, still empty fence stays out of the Markdown because it
    * may be about to name the language.
    */
-  readonly arriving: (node: MarkdownNode, content: string, language: string) => boolean;
+  readonly arriving: (node: MarkdownNode, content: string) => boolean;
   /** Loads the built-in renderer, for a chat that was given none. */
   readonly load: () => Promise<AnswerUiRenderer>;
 }
@@ -134,7 +125,7 @@ function trackedMarkdown(
 
 /** Makes the function that looks at one row's message, for as long as the row lasts. */
 export function answerUiRow(
-  { createParser, createParts, language, names, eligible, classify, opens, arriving, load }: AnswerUiParts,
+  { createParser, createParts, hosts, classify, arriving, load }: AnswerUiParts,
 ): AnswerUiRow {
   let markdown: ReturnType<typeof trackedMarkdown> | undefined;
   let tracker: MessageParts | undefined;
@@ -143,12 +134,8 @@ export function answerUiRow(
   let labels = LABELS;
   return (renderer, message, labelOverrides, ran, asks, controls) => {
     const content: unknown = message.content;
-    if (
-      !eligible(message) || typeof content !== 'string' ||
-      !(names(content) ||
-        (message.delivery.phase === 'streaming' && opens(content, language))) ||
-      (renderer?.accepts && renderer.accepts(message) !== true)
-    ) {
+    const host = typeof content === 'string' && hosts(message, content, renderer);
+    if (!host) {
       // A message authorized again starts over, as its renderers do.
       markdown = tracker = undefined;
       return undefined;
@@ -162,7 +149,7 @@ export function answerUiRow(
     let copyText = content;
     const { generation, phase } = message.delivery;
     // A JSON Render spec or an A2UI stream is one surface, with no blocks.
-    if (names(content) && classify(content, phase).kind === 'markdown') {
+    if (host === 'named' && classify(content, phase).kind === 'markdown') {
       markdown ??= trackedMarkdown(createParser);
       tracker ??= createParts();
       const blocks: AnswerUiPart[] = [];
@@ -197,7 +184,7 @@ export function answerUiRow(
               key: part.key,
             };
           }
-          return index === last && arriving(child, content, language) ? null : child;
+          return index === last && arriving(child, content) ? null : child;
         });
       },
     };

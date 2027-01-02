@@ -2,6 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  inject,
   Input,
   signal,
   type Type,
@@ -23,6 +25,7 @@ import {
   reloadHost,
   reportRenderer,
   UNLOADED,
+  waitForRenderer,
 } from './preload.js';
 import { chatSettings, type AnswerUiSettings, type SyncControls } from './settings.js';
 
@@ -69,6 +72,7 @@ const LOADING = 'Loading interactive block';
   imports: [AnswerUiBlockComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    <span tabindex="-1" #start></span>
     @defer (on immediate) {
       <tp-answer-ui-block
         [part]="partIn()"
@@ -81,11 +85,20 @@ const LOADING = 'Loading interactive block';
         [controlBinding]="stores().controlBinding"
       />
     } @loading {
-      <!-- The style sheet comes with the renderer, so this keeps its own room.
-           It is no status: the renderer's placeholder announces the wait. -->
-      <div class="tp-answer-ui" aria-busy="true" [style.min-height.px]="96">
-        <div class="tp-answer-ui__skeleton">{{ text().loading ?? loading }}</div>
-      </div>
+      @if (timedOut()) {
+        <div class="tp-answer-ui">
+          <p class="tp-answer-ui__status" role="status">{{ text().unavailable ?? 'This interactive block is unavailable.' }}</p>
+          <button type="button" class="tp-answer-ui__retry" [style.min-height.px]="44"
+            #retry (focus)="returnTo = start" (blur)="leftRetry(retry)"
+            (click)="timedOut.set(false)">{{ text().retry ?? 'Retry' }}</button>
+        </div>
+      } @else {
+        <!-- The style sheet comes with the renderer, so this keeps its own room.
+             It is no status: the renderer's placeholder announces the wait. -->
+        <div class="tp-answer-ui" aria-busy="true" [style.min-height.px]="96" #pending>
+          <div class="tp-answer-ui__skeleton">{{ text().loading ?? loading }}</div>
+        </div>
+      }
     } @error {
       <!-- The browser does not ask for the renderer twice, so every block of
            this page ends here. The style sheet did not come either. -->
@@ -105,6 +118,31 @@ class DeferredAnswerUiBlockComponent {
   protected readonly loading = LOADING;
   protected readonly unloaded = UNLOADED;
   protected readonly again = RELOAD;
+  protected readonly timedOut = signal(false);
+  private stopWaiting?: () => void;
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.stopWaiting?.());
+  }
+  // Only the placeholder changes on Retry. @defer owns the same import.
+  @ViewChild('pending') protected set pending(shown: unknown) {
+    this.stopWaiting?.();
+    this.stopWaiting = shown ? waitForRenderer(() => this.timedOut.set(true)) : undefined;
+  }
+  // @defer removes Retry before the query updates. Some browsers also blur
+  // the button during removal. Only forget focus if the reader moved it.
+  protected returnTo?: HTMLElement;
+  protected leftRetry(button: HTMLButtonElement) {
+    queueMicrotask(() => {
+      if (button.isConnected && button.ownerDocument.activeElement !== button)
+        this.returnTo = undefined;
+    });
+  }
+  @ViewChild('retry') protected set retryButton(shown: unknown) {
+    if (shown || !this.returnTo) return;
+    const doc = this.returnTo.ownerDocument;
+    if (doc.activeElement === doc.body) this.returnTo.focus({ preventScroll: true });
+    this.returnTo = undefined;
+  }
   // Angular says nothing about a failed import that has an `@error` block.
   @ViewChild('lost') protected set lost(shown: unknown) {
     if (shown) reportRenderer();
