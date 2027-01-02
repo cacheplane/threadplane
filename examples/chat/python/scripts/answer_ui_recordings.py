@@ -30,6 +30,18 @@ class RecordedError(Exception):
     """Expose only the exception name originally recorded."""
 
 
+_QUOTA_CODES = {"insufficient_quota", "billing_hard_limit_reached", "usage_limit_reached", "credit_balance_too_low"}
+
+
+def _quota_denied(exc):
+    if getattr(exc, "status_code", None) == 402 or getattr(exc, "status", None) == 402:
+        return True
+    body = getattr(exc, "body", None)
+    fields = [vars(exc), getattr(exc, "error", None), body, body.get("error") if isinstance(body, dict) else None]
+    return any(isinstance(code, str) and code in _QUOTA_CODES for item in fields if isinstance(item, dict)
+               for code in (item.get("code"), item.get("type")))
+
+
 def error_name(exc):
     return str(exc) if isinstance(exc, RecordedError) else type(exc).__name__
 
@@ -198,6 +210,6 @@ class _RecordedModel:
             result.update(inputTokens=usage.get("input_tokens"), outputTokens=usage.get("output_tokens"),
                           totalTokens=usage.get("total_tokens"))
         except Exception as exc:
-            result["error"] = error_name(exc)
+            result = {"error": "ProviderQuotaExceeded" if _quota_denied(exc) else error_name(exc)}
         result["ms"] = round(1000 * (time.monotonic() - start))
         return result

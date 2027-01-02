@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, expect, test, vi } from 'vitest';
-import { recorded } from '../eval/budget.mts';
+import { checkQuota, recorded } from '../eval/budget.mts';
 import { Journal, validateStage, type Limits, type Options } from '../eval/journal.mts';
 import { isHeld } from '../eval/matrix.mts';
 import { revisedReply, revisionSettings } from '../eval/revision';
@@ -52,6 +52,54 @@ test('persists normalized evidence and marks, replays without a client and fails
   await recorded(open({ ...options, sample: '2' }), request, send);
   expect(send).toHaveBeenCalledTimes(3);
   expect(local.totals()).toEqual({ calls: 3, inputTokens: 33, outputTokens: 6, costMicros: 36, estimated: false });
+});
+
+test('a quota denial stops new reservations across workers, including retries and new samples', async () => {
+  const options = setup({ maxCalls: 10 });
+  const first = open(options);
+  const other = open({ ...options, retryErrors: true });
+  const inflight = other.begin('in flight');
+  const denied = vi.fn(async () => {
+    throw Object.assign(new Error('private detail'), { status: 429, code: 'insufficient_quota' });
+  });
+  const result = await recorded(first, 'one', denied);
+  expect(result.error).toBe('ProviderQuotaExceeded');
+  expect(result.usage.estimated).toBe(true);
+  expect(() => other.begin('two')).toThrow(/quota/i);
+  await expect(recorded(other, 'one', denied)).rejects.toThrow(/quota/i);
+  expect(() => open({ ...options, sample: '2' }).begin('three')).toThrow(/quota/i);
+  if (inflight.id === undefined) throw Error('Expected an in-flight reservation');
+  other.finish(inflight.id, { value: 'ok', ms: 2 });
+  expect(first.begin('in flight').result?.value).toBe('ok');
+  const replay = open({ recordings: options.recordings });
+  expect(await recorded(replay, 'one', denied)).toEqual(result);
+  expect(denied).toHaveBeenCalledTimes(1);
+  expect(replay.totals().calls).toBe(2);
+  expect(readFileSync(options.recordings).includes('private detail')).toBe(false);
+});
+
+test.each([
+  { status: 402 },
+  { code: 'insufficient_quota' },
+  { body: { error: { type: 'billing_hard_limit_reached' } } },
+])('stream failures with explicit billing signals stop collection before saving partial output', async signal => {
+  const options = setup();
+  const journal = open(options);
+  const result = await recorded(journal, 'stream', async () => {
+    checkQuota(signal);
+    return { value: 'partial answer', ms: 2 };
+  });
+  expect(result.error).toBe('ProviderQuotaExceeded');
+  expect(result.value).toBeUndefined();
+  expect(() => journal.begin('next')).toThrow(/quota/i);
+});
+
+test('an ordinary throttle does not close the shared budget', async () => {
+  const journal = open(setup());
+  await recorded(journal, 'one', async () => {
+    throw Object.assign(new Error(), { status: 429, code: 'rate_limit_exceeded' });
+  });
+  expect(journal.begin('different').id).toBeDefined();
 });
 
 test('failed, retried and uncertain attempts debit the same ledger across processes', () => {

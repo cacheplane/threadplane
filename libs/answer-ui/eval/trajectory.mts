@@ -2,7 +2,7 @@
  * instructions only. Never pass these fixtures to a live model. */
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { AIMessage, HumanMessage, type BaseMessage } from '@langchain/core/messages';
+import { AIMessage, HumanMessage, SystemMessage, type BaseMessage } from '@langchain/core/messages';
 import { z } from 'zod';
 import { createAnswerUi, type PreparedAnswerUi } from '../../middleware/src/answer-ui/index.js';
 import { answerUiNode } from '../../middleware/src/langgraph/answer-ui.js';
@@ -12,6 +12,7 @@ import { describeAnswers, type ReplyReport } from './describe.mts';
 import { compareTurn, contentOf } from './golden.mts';
 import { isHeld, type MatrixTurn } from './matrix.mts';
 import { scripts } from './open-replies.mts';
+import { createControlAgent } from './control-agent.mts';
 
 const text = z.string().trim().min(1);
 const action = z.strictObject({
@@ -59,10 +60,12 @@ export function manifest(only?: string) {
 }
 
 type Expected = ReturnType<typeof manifest>[number];
+type Path = 'node' | 'agent';
 interface Observation {
   key: string;
   attempt: number;
   calls: number;
+  plannerCalls: number;
   prompt?: string;
   requested?: string[];
   diagnostics?: PreparedAnswerUi['diagnostics'];
@@ -71,8 +74,8 @@ interface Observation {
   error?: string;
 }
 
-/** One real middleware invocation per turn, with an in-memory model stub. */
-export async function replay(expected: Expected[], cases = scripts) {
+/** Real middleware with scripted app callbacks. Neither callback reads the rubric. */
+export async function replay(expected: Expected[], cases = scripts, path: Path = 'node') {
   const rows: Observation[] = [];
   const histories = new Map<string, BaseMessage[]>();
   for (const { id, key, turn, say } of expected) {
@@ -81,39 +84,63 @@ export async function replay(expected: Expected[], cases = scripts) {
     if (!sample || history.length !== (turn - 1) * 2) continue;
     const { plan, tool, defaults } = sample;
     const row: Observation = {
-      key, attempt: 1, calls: 0, requested: plan ?? (tool ? [tool] : defaults ?? []),
+      key, attempt: 1, calls: 0, plannerCalls: 0, requested: plan ?? (tool ? [tool] : defaults ?? []),
     };
     rows.push(row);
-    const messages = [...history, new HumanMessage(say)];
-    const node = answerUiNode({
-      async invoke(input) {
-        row.calls++;
-        if (input[0]?.type !== 'system' || input.length !== messages.length + 1 ||
-            messages.some((message, i) => input[i + 1] !== message))
-          throw Error('Writer history changed');
-        row.prompt = input[0].text;
-        return new AIMessage({ id: key, content: sample.text });
-      },
-    }, {
-      system,
-      ui: createAnswerUi({ defaultCapabilities: defaults }),
-      selection: () => plan && { capabilities: plan },
-      toolSelections: () => tool ? [{ capabilities: [tool] }] : [],
-      onPrepare: diagnostics => { row.diagnostics = diagnostics; },
-      compile(text) {
-        row.compiler = 'failed';
-        compileMessage(text);
-        row.compiler = 'pass';
-      },
-    });
+    const messages = [...history, new HumanMessage({ id: key + '-user', content: say })];
+    const ui = createAnswerUi({ defaultCapabilities: defaults });
+    const toolSelections = tool ? [{ capabilities: [tool] }] : [];
+    function checkHistory(input: BaseMessage[]) {
+      if (input[0]?.type !== 'system' || input.length !== messages.length + 1 ||
+          messages.some((message, i) => input[i + 1] !== message))
+        throw Error('Conversation history changed');
+    }
+    async function invoke(input: BaseMessage[]) {
+      row.calls++;
+      checkHistory(input);
+      row.prompt = input[0].text;
+      return new AIMessage({ id: key, content: sample.text });
+    }
+    function compile(text: string) {
+      row.compiler = 'failed';
+      compileMessage(text);
+      row.compiler = 'pass';
+    }
     try {
-      const answer = await node({ messages }, {});
-      if (answer.messages.length !== 1 || answer.messages[0].id !== key)
-        throw Error('Unexpected answer ID or message count');
-      histories.set(id, [...messages, ...answer.messages]);
+      let answer: AIMessage;
+      if (path === 'agent') {
+        const agent = await createControlAgent(ui);
+        answer = await agent({
+          messages: [new SystemMessage(system), ...messages], toolSelections,
+          async plan(input) {
+            row.plannerCalls++;
+            checkHistory(input);
+            return { subject: 'example', answerUi: plan ? { capabilities: plan } : null, benefit: null };
+          },
+          async write(input, business, diagnostics) {
+            if (business?.subject !== 'example' || diagnostics.presentation.controlContext !== 'absent')
+              throw Error('Unexpected planning or control context');
+            row.diagnostics = diagnostics;
+            return invoke(input);
+          },
+        });
+        compile(answer.text);
+      } else {
+        const node = answerUiNode({ invoke }, {
+          system, ui, compile,
+          selection: () => plan && { capabilities: plan },
+          toolSelections: () => toolSelections,
+          onPrepare: diagnostics => { row.diagnostics = diagnostics; },
+        });
+        const result = await node({ messages }, {});
+        if (result.messages.length !== 1) throw Error('Unexpected message count');
+        answer = result.messages[0];
+      }
+      if (answer.id !== key) throw Error('Unexpected answer ID');
+      histories.set(id, [...messages, answer]);
       const [report] = await describeAnswers([{
         id, domain: 'open', need: '', turns: [say],
-        replies: [{ question: say, text: answer.messages[0].text, marks: [], ms: 0 }],
+        replies: [{ question: say, text: answer.text, marks: [], ms: 0 }],
       }]);
       row.reply = { ...report, turn };
     } catch (e) {
@@ -159,7 +186,7 @@ export function matchesSelection(allowed: string[][], offered?: readonly string[
   return allowed.some(target => isDeepStrictEqual(target, offered));
 }
 
-export function score(expected: Expected[], rows: Observation[]) {
+export function score(expected: Expected[], rows: Observation[], path: Path = 'node') {
   if (!expected.length) throw Error('Empty manifest');
   const matches = new Map<string, Observation>();
   for (const row of rows) {
@@ -177,7 +204,8 @@ export function score(expected: Expected[], rows: Observation[]) {
     else {
       if (row.error) failures.push(row.error);
       if (row.compiler !== 'pass') failures.push('compiler');
-      if (row.calls !== t.calls || diagnostics?.selectionCalls !== 0) failures.push('calls');
+      if (row.calls !== t.calls || row.plannerCalls !== Number(path === 'agent') ||
+          diagnostics?.selectionCalls !== 0) failures.push('calls');
       if (diagnostics?.source !== t.source || diagnostics?.rejections.length ||
           !matchesSelection([t.selection], row.requested) ||
           !matchesSelection([t.selection], diagnostics?.capabilities)) failures.push('selection');
@@ -196,7 +224,8 @@ export function score(expected: Expected[], rows: Observation[]) {
       }
     }
     return {
-      key: t.key, status: !row ? 'missing' : failures.length ? 'failed' : 'pass',
+      key: t.key, path, plannerCalls: row?.plannerCalls ?? 0,
+      status: !row ? 'missing' : failures.length ? 'failed' : 'pass',
       source: diagnostics?.source, selection: diagnostics?.capabilities, calls: row?.calls ?? 0,
       expected: t.format, actual: reply && contentOf(reply).format,
       compiler: row?.compiler ?? 'unavailable',
@@ -208,7 +237,9 @@ export function score(expected: Expected[], rows: Observation[]) {
 if (import.meta.main) {
   const { values } = parseArgs({ options: { case: { type: 'string' } } });
   const expected = manifest(values.case);
-  const results = score(expected, await replay(expected));
-  for (const result of results) console.log(JSON.stringify(result));
-  if (results.some(t => t.status !== 'pass')) process.exitCode = 1;
+  for (const path of ['node', 'agent'] as const) {
+    const results = score(expected, await replay(expected, scripts, path), path);
+    for (const result of results) console.log(JSON.stringify(result));
+    if (results.some(t => t.status !== 'pass')) process.exitCode = 1;
+  }
 }
