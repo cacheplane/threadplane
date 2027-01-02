@@ -68,6 +68,34 @@ it('holds the place of a block until its code arrives', async () => {
   expect(view.container.textContent).not.toContain('Loading');
 });
 
+it('shows code after 30 seconds and replaces it when the original host arrives', async () => {
+  let arrive!: () => void;
+  const pending = new Promise<void>(resolve => { arrive = resolve; });
+  vi.doMock(FILE, async () => {
+    await pending;
+    return { AnswerUiMessageBlock: () => <section>Block</section> };
+  });
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    const view = await show({}, memory(false));
+    act(() => { vi.advanceTimersByTime(29_999); });
+    expect(view.getByText('Run').matches(':disabled')).toBe(true);
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(view.getByText(part.source).closest('.tp-markdown > pre')).toBeTruthy();
+    expect(view.getByText('Prose')).toBeTruthy();
+    await act(async () => {
+      arrive();
+      await vi.dynamicImportSettled();
+    });
+    expect(view.getByText('Block')).toBeTruthy();
+    expect(view.queryByText(part.source)).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    arrive();
+    vi.useRealTimers();
+  }
+});
+
 it('says that UI is being built only for a block that will run', async () => {
   vi.doMock(FILE, () => new Promise(() => undefined));
   const incomplete = { ...part, phase: 'incomplete' };

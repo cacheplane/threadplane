@@ -143,9 +143,8 @@ let nextId = 0;
     }
   `,
   template: `
-    <!-- Where focus goes when the control that ran the block is gone: the
-         block's own controls come next. -->
-    @if (asks()) {<span class="chat-answer-ui__start" tabindex="-1" #start></span>}
+    <!-- After Run or Retry disappears, the block's own controls come next. -->
+    <span class="chat-answer-ui__start" tabindex="-1" #start></span>
     @if (part().phase === 'incomplete') {
       <div class="chat-answer-ui__fallback">
         <p class="chat-answer-ui__status" role="status" data-state="incomplete" [attr.data-reason]="part().reason">{{ labels().incomplete }}</p>
@@ -160,14 +159,14 @@ let nextId = 0;
         <p class="chat-answer-ui__status" role="status" data-state="unloaded">{{ labels().unloaded ?? 'Part of this page did not load. Reload the page to use this interactive block.' }}</p>
         <button type="button" class="chat-answer-ui__retry chat-answer-ui__reload" (click)="reload()">{{ labels().reload ?? 'Reload page' }}</button>
       </div>
-    } @else if (!chosen()) {
+    } @else if (!chosen() && !timedOut()) {
       <div class="chat-answer-ui__fallback" aria-busy="true">
         <p class="chat-answer-ui__status" role="status" data-state="loading">{{ labels().loading ?? 'Loading interactive block' }}</p>
       </div>
-    } @else if (failed()) {
+    } @else if (timedOut() || failed()) {
       <div class="chat-answer-ui__fallback">
         <p class="chat-answer-ui__status" role="status" data-state="unavailable">{{ labels().unavailable }}</p>
-        <button type="button" class="chat-answer-ui__retry" (click)="retry()">{{ labels().retry }}</button>
+        <button type="button" class="chat-answer-ui__retry" (click)="retry()" #retryButton>{{ labels().retry }}</button>
       </div>
     }
   `,
@@ -189,6 +188,7 @@ export class ChatAnswerUiPartComponent {
   readonly numbered = input(false);
 
   protected readonly failed = signal(false);
+  protected readonly timedOut = signal(false);
   // The renderer is inserted as the next sibling of this host element.
   private readonly container = inject(ViewContainerRef);
   private readonly errors = inject(ErrorHandler);
@@ -202,6 +202,7 @@ export class ChatAnswerUiPartComponent {
   protected readonly id = `chat-answer-ui-${nextId++}`;
   private readonly start = viewChild<ElementRef<HTMLElement>>('start');
   private readonly button = viewChild<ElementRef<HTMLElement>>('run');
+  private readonly retryButton = viewChild<ElementRef<HTMLElement>>('retryButton');
   protected readonly chosen = computed(() => this.renderer() ?? builtIn());
   private readonly place = computed(() => `${this.message().id}\n${this.part().index}`);
   /** The memory of the session in which the reader ran this block. */
@@ -215,6 +216,21 @@ export class ChatAnswerUiPartComponent {
   });
 
   constructor() {
+    // A streaming update does not restart the wait. Changing sessions,
+    // leaving the block or settling the shared import cancels its timer.
+    const pending = computed(() =>
+      this.chosen() === undefined && !this.waits() && this.part().phase !== 'incomplete'
+        ? this.ran() : undefined
+    );
+    effect(cleanup => {
+      // A late import can replace a focused Retry without a click.
+      if (untracked(this.timedOut)) untracked(() => this.keepFocus(this.retryButton));
+      this.timedOut.set(false);
+      if (!pending()) return;
+      this.attempt();
+      const wait = setTimeout(() => this.timedOut.set(true), 30_000);
+      cleanup(() => clearTimeout(wait));
+    });
     effect(() => {
       this.attempt();
       const part = this.part();
@@ -264,9 +280,9 @@ export class ChatAnswerUiPartComponent {
     location.reload();
   }
 
-  /** The control that ran the block is about to go, and may have the focus. */
-  private keepFocus(): void {
-    const button = this.button()?.nativeElement;
+  /** Run or Retry is about to go, and may have the focus. */
+  private keepFocus(control = this.button): void {
+    const button = control()?.nativeElement;
     if (button && button === button.ownerDocument.activeElement) {
       this.start()?.nativeElement.focus({ preventScroll: true });
     }
@@ -311,6 +327,7 @@ export class ChatAnswerUiPartComponent {
 
   /** The reader asked for the renderer again. Nothing is requested from the agent. */
   protected retry(): void {
+    this.keepFocus(this.retryButton);
     this.failed.set(false);
     this.attempt.update(count => count + 1);
   }

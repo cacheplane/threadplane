@@ -81,12 +81,13 @@ export interface MessageContent<
   project(snapshot: AgentSnapshot<TTools>): readonly MessageRow<TTools>[];
   /**
    * Calls `listener` when projecting the same snapshot again would return
-   * different rows. That happens once, and only for a projector made without
-   * the `parts` option: the code that tracks interactive blocks loads the
-   * first time an authorized message needs it, and until then such a message
-   * is projected as its Markdown with the designated fences left out. A
-   * caller that projects once and never listens does not get those blocks;
-   * pass `parts` instead. Returns a function that removes the listener.
+   * different rows. Without `parts`, the first authorized block starts
+   * loading the tracker. The listener runs when the tracker arrives,
+   * fails or takes 30 seconds to load, whichever comes first. After a
+   * timeout the fences appear as code. Keep listening for a second call
+   * if the tracker later arrives and the blocks become interactive.
+   * Pass `parts` for a single, synchronous projection. Returns a function
+   * that removes the listener.
    * Absent on a projector that never changes its answer by itself.
    *
    * @experimental
@@ -111,8 +112,9 @@ export interface MessageContentOptions {
    * Without `parts`, the code that tracks the parts is loaded the first time
    * a selected message names the language. Until it arrives, the row's
    * presentation is one Markdown part with the designated fences left out,
-   * so the block is neither code nor a part; `subscribe` on the projector
-   * reports the arrival. That first projection is the same in every process,
+   * so the block is neither code nor a part. After 30 seconds the fences
+   * appear as code until the tracker arrives. `subscribe` reports both
+   * changes. That first projection is the same in every process,
    * whatever was loaded before. A caller that projects once, such as a
    * server render or an export, passes `parts`.
    *
@@ -181,8 +183,9 @@ export function createMessageContent<
   let selected = new Map<string, Mode>();
   const listeners = new Set<() => void>();
   let watching = false;
+  let wait: ReturnType<typeof setTimeout> | undefined;
   // This projector's own tracker factory: handed in, or loaded on first use.
-  // undefined: not here yet. null: loading failed. Never read from module
+  // undefined: not here yet. null: late or failed. Never read from module
   // state, so a projection is the same in a process that loaded it before.
   let create: (() => MessageParts) | null | undefined = options.parts;
   const arrived = (): void => {
@@ -207,13 +210,22 @@ export function createMessageContent<
     if (create === null) return undefined;
     if (tagged && !watching) {
       watching = true;
+      // Even an answer consisting of just one fence must become readable.
+      // Leave the shared import in flight so a late arrival still upgrades it.
+      wait = setTimeout(() => {
+        create = null;
+        arrived();
+      }, 30_000);
       loadMessageParts().then(
         (loaded) => {
+          clearTimeout(wait);
           create = loaded;
           arrived();
         },
         (error) => {
+          clearTimeout(wait);
           reportTracker(error);
+          if (create === null) return;
           create = null;
           arrived();
         }
@@ -424,6 +436,7 @@ export function createMessageContent<
     dispose() {
       if (disposed) return;
       disposed = true;
+      clearTimeout(wait);
       listeners.clear();
       for (const collection of all) {
         for (const owner of collection.values()) owner.dispose();

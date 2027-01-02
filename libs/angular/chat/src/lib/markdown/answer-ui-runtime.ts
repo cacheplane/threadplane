@@ -9,13 +9,14 @@ import type { Message } from '@threadplane/core';
 
 type Runtime = () => ɵAnswerUiRow;
 
-// undefined: not asked for yet, or still loading. null: loading failed.
-let runtime: Runtime | null | undefined;
+// undefined: not asked for yet, or still loading. null: late or failed.
+const runtime = signal<Runtime | null | undefined>(undefined);
 let loading: Promise<void> | undefined;
-const settled = signal(false);
 
 // Holds only a registration: the engine loads with the first block that runs.
-const load = () => import('@threadplane/answer-ui/angular/chat').then((module) => module.answerUi());
+const register = () => import('@threadplane/answer-ui/angular/chat').then((module) => module.answerUi());
+let registration: ReturnType<typeof register> | undefined;
+const load = () => (registration ??= register());
 
 /**
  * Loads what `<chat>` needs to show interactive blocks: the parts tracker,
@@ -28,9 +29,15 @@ const load = () => import('@threadplane/answer-ui/angular/chat').then((module) =
  * rejects: after a failed load a fence stays an ordinary code block.
  */
 export function loadAnswerUi(runs?: boolean): Promise<void> {
-  // All at once: the block host and row logic, the parts tracker, the renderer.
-  return (loading ??= Promise.all([
-    import('@threadplane/angular/chat/answer-ui'), loadMessageParts(), runs && load().catch(() => null),
+  if (loading) return loading;
+  // The host must be able to offer Retry or Reload while the registration
+  // loads. Start it alongside the host and let the host observe its result.
+  if (runs) void load().catch(() => undefined);
+  // A stalled tracker or host leaves the original code readable. A late
+  // arrival still replaces it, even if no new message has arrived.
+  const wait = setTimeout(() => runtime.set(null), 30_000);
+  return (loading = Promise.all([
+    import('@threadplane/angular/chat/answer-ui'), loadMessageParts(),
   ])
     .then(
       ([module, createParts]) => {
@@ -40,26 +47,25 @@ export function loadAnswerUi(runs?: boolean): Promise<void> {
           language: answerUiLimits().language, names: namesAnswerUi, eligible: answerUiEligible, classify: classifyMessageContent,
           opens: opensAnswerUiFence, arriving: arrivingFence, load,
         };
-        runtime = () => module.ɵanswerUiRow(parts);
+        runtime.set(() => module.ɵanswerUiRow(parts));
       },
       (error) => {
-        runtime = null;
+        runtime.set(null);
         // Once: every call shares this promise. The error names the file, and
         // this file is part of every chat's first load, so the text is short.
         console.error('Interactive blocks did not load', error);
       },
     )
-    .then(() => settled.set(true)));
+    .finally(() => clearTimeout(wait)));
 }
 
 /**
  * Makes one row's view of its message, once the code has loaded. Read in a
- * reactive context: undefined until it has, which re-runs the reader when it
- * settles, and null when loading failed. Reading it loads nothing.
+ * reactive context: undefined during the initial wait, null when the load
+ * is late or failed, then a factory on success. Reading it loads nothing.
  */
 export function answerUiRuntime(): Runtime | null | undefined {
-  if (runtime === undefined) settled();
-  return runtime;
+  return runtime();
 }
 
 interface Fence {

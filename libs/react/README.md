@@ -132,7 +132,7 @@ To change something, pass an object. Every member is optional.
 
 For replacement controls, remembered settings or worker options, pass the result of `answerUi({ components, settings, options })` from `@threadplane/answer-ui/react/chat` as `generativeUi.answerUi`. Add that package to your own dependencies when you import from it.
 
-- Until the tracker arrives, an answer shows its prose without the blocks, and they appear in place. That first render is the same on a server and in a browser, so a server-rendered transcript hydrates cleanly.
+- An answer first shows its prose without the blocks. That first render is the same on a server and in a browser, so a server-rendered transcript hydrates cleanly. If the tracker or block host takes more than 30 seconds to load, the blocks appear as code until the file arrives.
 - Copy on an answer with blocks copies the prose without their source, and `messageActions.onCopy` receives that text. With `answerUi: false` it copies the content as it is.
 - A message holds at most 4 blocks and 65,536 UTF-16 code units (`answerUiLimits()`). A block over a limit and an unclosed block show the `incomplete` label, a renderer that throws shows `unavailable`, a block whose own code did not load shows its source as code, and the prose and the other blocks stay usable. A finished block stays, with its values and its focus, when the run is stopped, fails or loses its connection.
 - A custom `renderMessage` draws every row. Blocks stay in the text it receives unless you pass an `answerUi` object, and it then decides what runs.

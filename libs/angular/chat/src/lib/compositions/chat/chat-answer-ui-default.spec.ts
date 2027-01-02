@@ -466,6 +466,67 @@ describe('<chat> while the built-in renderer is not there', () => {
     expect(created).toBe(1);
   });
 
+  it('bounds the wait for the registration without restarting it on updates or Retry', async () => {
+    let arrive!: (renderer: ChatAnswerUiRenderer) => void;
+    const load = vi.fn(() => new Promise<ChatAnswerUiRenderer>(resolve => { arrive = resolve; }));
+    const view = await host(load);
+    expect(load).not.toHaveBeenCalled();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      view.asks()[0].click();
+      view.fixture.detectChanges();
+      vi.advanceTimersByTime(29_999);
+      view.fixture.componentRef.setInput('message', done('a1'));
+      view.fixture.detectChanges();
+      expect(view.state()!.getAttribute('data-state')).toBe('loading');
+      vi.advanceTimersByTime(1);
+      view.fixture.detectChanges();
+      expect(view.state()!.getAttribute('data-state')).toBe('unavailable');
+      const retry = view.root.querySelector('button')!;
+      expect(retry.textContent).toBe('Retry');
+      retry.focus();
+      retry.click();
+      view.fixture.detectChanges();
+      expect(view.state()!.getAttribute('data-state')).toBe('loading');
+      const start = view.root.querySelector('.chat-answer-ui__start');
+      expect(document.activeElement).toBe(start);
+      vi.advanceTimersByTime(30_000);
+      view.fixture.detectChanges();
+      view.root.querySelector('button')!.focus();
+      arrive({ component: ProgramComponent });
+      await Promise.resolve();
+      view.fixture.detectChanges();
+      expect(created).toBe(1);
+      expect(document.activeElement).toBe(start);
+      expect(load).toHaveBeenCalledOnce();
+      expect(view.handleError).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps focus at an automatic block when the registration fails with Retry focused', async () => {
+    let fail!: (cause: Error) => void;
+    const view = await host(() => new Promise((_, reject) => { fail = reject; }));
+    view.fixture.componentRef.setInput('asks', false);
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      view.fixture.detectChanges();
+      vi.advanceTimersByTime(30_000);
+      view.fixture.detectChanges();
+      view.root.querySelector('button')!.focus();
+      fail(new Error('gone'));
+      await Promise.resolve();
+      view.fixture.detectChanges();
+      expect(view.state()!.getAttribute('data-state')).toBe('unloaded');
+      expect(document.activeElement).toBe(view.root.querySelector('.chat-answer-ui__start'));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('offers a new page when a file is gone, since the browser does not ask for it again', async () => {
     const cause = new TypeError('Failed to fetch dynamically imported module');
     const load = vi.fn(() => Promise.reject(cause));
