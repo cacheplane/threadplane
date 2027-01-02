@@ -75,7 +75,7 @@ Start at 30 copies. Check **Ready tomorrow** for $78, then move to 35 for $88. T
 Start in a standalone Angular 20–22 app. If you do not have `@angular/router`, install the version that matches `@angular/core` first. Answer UI is experimental. Pin the Threadplane client packages together.
 
 ```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
+npm install --save-exact @threadplane/angular@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11
 ```
 
 `<chat>` includes Answer UI and enables it by default in this version. Stable `0.4.0` displays the block as code. [Check your installation](/docs/angular/answer-ui/getting-started/installation) if you already have chat.
@@ -149,12 +149,12 @@ The only change was the assistant message. The same Angular component renders bo
 
 ## Connect a model
 
-Replace `provideFakeAgent` with `provideAgent` and your session factory. Keep `injectAgent()` and the template. For LangGraph, use the [Angular provider example](/docs/angular/chat/getting-started/quickstart#connect-the-chat) with your server URL and assistant ID. Install `@threadplane/langgraph@0.5.0-rc.10` to match the chat packages here.
+Replace `provideFakeAgent` with `provideAgent` and your session factory. Keep `injectAgent()` and the template. For LangGraph, use the [Angular provider example](/docs/angular/chat/getting-started/quickstart#connect-the-chat) with your server URL and assistant ID. Install `@threadplane/langgraph@0.5.0-rc.11` to match the chat packages here.
 
 Install the compiler in your Node server project. It supplies instructions for your existing model call.
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.11
 ```
 
 ```ts {4-7} title="prompt.ts"
@@ -189,7 +189,7 @@ If you use [Threadplane middleware](/docs/shared/middleware/guides/answer-ui#use
 Check the complete message from your chat app’s root directory.
 
 ```sh
-npx --yes @threadplane/answer-ui@0.5.0-rc.10 check-message public/answer.md
+npx --yes @threadplane/answer-ui@0.5.0-rc.11 check-message public/answer.md
 ```
 
 Expect one interactive region. Check the totals separately. A valid program can still apply the fee twice.

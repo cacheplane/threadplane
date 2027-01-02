@@ -74,7 +74,9 @@ The thread saves the original Markdown, including `useState(2)`. Dragging the sl
 | The reply loaded from history or completed while chat was unmounted | Wait for **Run** |
 | A user message or tool result includes the fence | Display the source |
 
-Within a session, chat remembers which blocks have run. A completed block with identical source can run again if the server replaces its message ID. Calling `switchThread` starts a new session.
+**Run** approves one saved block as it streams. Approval ends if the stream stops or chat removes the block before its closing fence arrives. Replacing the program requires another click even under the same message ID.
+
+Once the block closes, chat can run it again in the same session if its source matches exactly. A replay must reach its closing fence before chat can check the match. Calling `switchThread` starts a new session.
 
 ## Change the button label
 
@@ -100,7 +102,7 @@ Provide `accepts` only when your application can establish the origin of each re
 
 The [quickstart](/docs/angular/answer-ui/getting-started/quickstart) sends no control values. If you select five parcels, include the quantity in your next question, such as “What does express delivery cost for five parcels?”
 
-To share edits automatically, [verify your endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) before declaring `answerUiControls: { version: 1, verified: true }` on the session. Leave this option unset on ordinary endpoints.
+**Run** only starts the block locally. To share edits, ask for the reader’s consent and [verify your endpoint and worker](/docs/shared/middleware/guides/answer-ui#keep-control-values-local-until-verified) before declaring `answerUiControls: { version: 1, verified: true }` on the session. Leave this option unset on ordinary endpoints.
 
 Once configured, chat shares eligible numbers, toggles and fixed choices when you next send, edit or regenerate an Answer UI reply. Free text stays local. Use `answerUi({ syncControls: false })` to keep all edits local. If you supply a `settings` store, sharing stays manual by default.
 

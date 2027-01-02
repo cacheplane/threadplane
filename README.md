@@ -230,7 +230,7 @@ These are the packages used in the examples above. [Migrate from 0.3.7](https://
 | `@threadplane/langgraph` | LangGraph session: `createSession()` streams a LangGraph run into the session contract | MIT |
 | `@threadplane/ag-ui` | AG-UI session: `createSession()` bridges any `@ag-ui/client`-compatible backend into the same contract | MIT |
 | `@threadplane/a2ui` | [A2UI 1.0 runtime](libs/a2ui/README.md#a2ui-basic-10) for native Angular and React chat and standalone surfaces | MIT |
-| `@threadplane/answer-ui` | [Experimental interactive answers](libs/answer-ui/README.md) in Angular and React chat. Use matching `0.5.0-rc.10` SDK packages for this feature. The stable release remains `0.4.0`. | MIT |
+| `@threadplane/answer-ui` | [Experimental interactive answers](libs/answer-ui/README.md) in Angular and React chat. Use matching `0.5.0-rc.11` SDK packages for this feature. The stable release remains `0.4.0`. | MIT |
 | `@threadplane/middleware` | Backend middleware for client-declared tools; the `/langgraph` entrypoint targets LangGraph.js | MIT |
 | `@threadplane/telemetry` | Explicit Node and browser capture helpers for applications that choose to send events | MIT |
 

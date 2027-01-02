@@ -69,7 +69,7 @@ This block also compiles. Rounding down leaves one mug without a box.
 
 Write the unit, rounding rule and a boundary case into the system message. Add the compiler’s instructions to the model call that writes the final reply. Keep them out of saved conversation history.
 
-Install `@threadplane/answer-ui@0.5.0-rc.10` on the server. `messageInstructions` and `compileMessage` come from the `/compiler` entry.
+Install `@threadplane/answer-ui@0.5.0-rc.11` on the server. `messageInstructions` and `compileMessage` come from the `/compiler` entry.
 
 ```ts {6,10-12} title="packing.ts"
 import { compileMessage, messageInstructions } from '@threadplane/answer-ui/compiler';
@@ -114,13 +114,13 @@ An exact multiple hides the bug. Keep a case on each side of a boundary. If the 
 Generate the instructions during your build. Refresh the file whenever you upgrade the compiler.
 
 ```sh
-npx --yes @threadplane/answer-ui@0.5.0-rc.10 instructions --message > answer-ui.txt
+npx --yes @threadplane/answer-ui@0.5.0-rc.11 instructions --message > answer-ui.txt
 ```
 
 Read the file as UTF-8 and include it in the system message. To check a fixture from any stack, save [boxes.md](/quickstart/answer-ui/boxes.md) and run the CLI.
 
 ```sh
-npx --yes @threadplane/answer-ui@0.5.0-rc.10 check-message boxes.md
+npx --yes @threadplane/answer-ui@0.5.0-rc.11 check-message boxes.md
 ```
 
 `messageInstructions()` returns static instructions. Passing questions now throws an error. To tailor the guidance to each reply, [let your existing planner or tool select capabilities](/docs/shared/middleware/guides/answer-ui#reuse-an-existing-plan). The middleware prepares instructions locally. Omit the static instructions when using this path.

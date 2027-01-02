@@ -14,9 +14,9 @@ describe('Cross-framework discovery', () => {
   it('pairs the Answer UI compiler with both middleware previews in the text guides', async () => {
     for (const get of [summary, reference]) {
       const text = await (await get()).text();
-      expect(text).toContain('@threadplane/answer-ui@0.5.0-rc.10');
-      expect(text).toContain('@threadplane/middleware@0.2.0-rc.1');
-      expect(text).toContain('threadplane-middleware==0.4.0rc2');
+      expect(text).toContain('@threadplane/answer-ui@0.5.0-rc.11');
+      expect(text).toContain('@threadplane/middleware@0.2.0-rc.2');
+      expect(text).toContain('threadplane-middleware==0.4.0rc3');
       expect(text).toContain('/docs/shared/middleware/guides/answer-ui');
     }
   });

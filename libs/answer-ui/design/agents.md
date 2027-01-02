@@ -40,7 +40,7 @@ The limits come from `answerUiLimits()` in `@threadplane/content/messages`: the 
 
 ## Keep the existing tool loop
 
-These examples require the preview [TypeScript](../../middleware/README.md#experimental-interactive-answers) or [Python](../../../packages/threadplane-middleware/README.md#experimental-interactive-answers) middleware. Install `@threadplane/middleware@0.2.0-rc.1` or `threadplane-middleware==0.4.0rc2` with SDK `0.5.0-rc.10`. Use the same writer for native LangGraph and AG-UI. When the server allows Answer UI, prepare instructions just before each ordinary model call, including after a tool result. Keep the existing tool bindings, router and invocation configuration.
+These examples require the preview [TypeScript](../../middleware/README.md#experimental-interactive-answers) or [Python](../../../packages/threadplane-middleware/README.md#experimental-interactive-answers) middleware. Install `@threadplane/middleware@0.2.0-rc.2` or `threadplane-middleware==0.4.0rc3` with SDK `0.5.0-rc.11`. Use the same writer for native LangGraph and AG-UI. When the server allows Answer UI, prepare instructions just before each ordinary model call, including after a tool result. Keep the existing tool bindings, router and invocation configuration.
 
 ```ts
 import { answerUiMessages, createAnswerUi } from '@threadplane/middleware/langgraph';
@@ -117,9 +117,9 @@ Use `answer_ui_node(model)` for a dedicated final writer with an unbound model. 
 
 ```sh
 # In your server's directory, with Python 3.11 or later
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.11
 npx @threadplane/answer-ui instructions --message > instructions.txt
-pip install ag-ui-langgraph==0.1.0 langchain-openai fastapi uvicorn "threadplane-middleware==0.4.0rc2"
+pip install ag-ui-langgraph==0.1.0 langchain-openai fastapi uvicorn "threadplane-middleware==0.4.0rc3"
 ```
 
 ```python

@@ -159,7 +159,7 @@ For a variable number of rows, keep the data in `state.services` and use `{ "$it
 
 ## Where do named slots render?
 
-On stable **0.4.0**, use a prop for the title and put `{children}` where the child views belong. If you need a custom heading, **0.5.0-rc.10** supports named slots. Define a `title` element and give `Card` the field `slots: { header: ['title'] }` alongside `children`. In the view, place `{slots?.['header']}` above the list. Each named group receives React nodes and shares the same repeat scope as the default children.
+On stable **0.4.0**, use a prop for the title and put `{children}` where the child views belong. If you need a custom heading, **0.5.0-rc.11** supports named slots. Define a `title` element and give `Card` the field `slots: { header: ['title'] }` alongside `children`. In the view, place `{slots?.['header']}` above the list. Each named group receives React nodes and shares the same repeat scope as the default children.
 
 ## What happens if only part of the spec has arrived?
 

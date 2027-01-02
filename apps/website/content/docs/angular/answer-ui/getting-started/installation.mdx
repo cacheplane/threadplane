@@ -5,7 +5,7 @@ description: Check your Angular chat installation with a live temperature conver
 
 # Install Intelligent Answer UI for Angular
 
-If you already have Angular chat, check the package version first. The experimental `0.5.0-rc.10` release runs new answer blocks by default. Stable `0.4.0` shows the program as code.
+If you already have Angular chat, check the package version first. The experimental `0.5.0-rc.11` release runs new answer blocks by default. Stable `0.4.0` shows the program as code.
 
 Move **Celsius** to 25. Look for **77°F**. Switch to **Disabled** to see the same message with execution turned off.
 
@@ -72,7 +72,7 @@ The page disables Answer UI. Chat displays the program as code.
 Use a standalone Angular 20–22 app. Install `@angular/router` at the same version as `@angular/core` if your app omits it. Install matching versions of any Threadplane session adapters in the same command.
 
 ```sh
-npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10 @threadplane/content@0.5.0-rc.10
+npm install --save-exact @threadplane/angular@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11 @threadplane/content@0.5.0-rc.11
 ```
 
 `<chat>` loads the renderer when it needs a block. `<chat-popup>` and `<chat-sidebar>` use the same registration. You can skip the compiler setup if your server already sends the Markdown.
@@ -82,7 +82,7 @@ npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/core@0.5.
 Add the package to each project that imports it. For example, a Node server can check replies while the browser uses the default chat renderer.
 
 ```sh
-npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/answer-ui@0.5.0-rc.11
 ```
 
 | Import from `@threadplane/answer-ui` | Use it for |
@@ -91,7 +91,7 @@ npm install --save-exact @threadplane/answer-ui@0.5.0-rc.10
 | `/angular` | A standalone block, view or signal binding |
 | `/compiler` | Model instructions and message validation on your server |
 
-For an existing LangGraph agent, the optional [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) have their own versions. Use `@threadplane/middleware@0.2.0-rc.1` for TypeScript or `threadplane-middleware==0.4.0rc2` for Python. Both support native LangGraph and AG-UI.
+For an existing LangGraph agent, the optional [middleware previews](/docs/shared/middleware/guides/answer-ui#install-the-preview) have their own versions. Use `@threadplane/middleware@0.2.0-rc.2` for TypeScript or `threadplane-middleware==0.4.0rc3` for Python. Both support native LangGraph and AG-UI.
 
 ## Check your app
 

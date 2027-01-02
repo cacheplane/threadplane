@@ -65,9 +65,12 @@ The closing fence never arrives. Chat keeps the opening paragraph and reports an
 | Symptom | First check |
 | --- | --- |
 | Source code | Check the message role, package version, fence spelling and execution policy |
+| Source appears after 30 seconds | Check the tracker and chat host downloads. Chat shows the code until the missing file arrives |
 | A **Run** button in a message | [Saved replies](/docs/angular/answer-ui/guides/chat-history) wait for a click |
 | Incomplete | Look for a missing fence, an interrupted stream or a message over a limit |
 | Unavailable | [Check the source](/docs/angular/answer-ui/guides/prompting-and-validation) and inspect the worker request |
+| **Retry** after 30 seconds of loading | The renderer is still downloading. **Retry** waits another 30 seconds for the same file |
+| **Reload page** | The renderer failed to load. Reload and check that the deployment still serves the requested file |
 | **Retry** after a worker failure | Restart the runtime from the same source. Correcting the program requires a new answer |
 | A value snaps back | The edit produced an invalid result. Try a nearby value and inspect the formula |
 
@@ -108,7 +111,7 @@ A single-script build requires `blob:`. For styles, set `ngCspNonce` on your Ang
 [Install the renderer directly](/docs/angular/answer-ui/getting-started/installation) to configure the worker. The bundler includes the engine by default. To host it separately, copy the matching assets on every upgrade.
 
 ```sh
-npx --yes @threadplane/answer-ui@0.5.0-rc.10 assets public/runtime
+npx --yes @threadplane/answer-ui@0.5.0-rc.11 assets public/runtime
 ```
 
 ```ts {3-4,7} title="runtime.ts"
