@@ -153,6 +153,19 @@ async def _project(
         return None
 
 
+async def _private_request(stage: str, call: Callable[[], Awaitable[Reply]]) -> Reply:
+    """Provider failures can include the complete private request."""
+    failure: BaseException
+    try:
+        return await call()
+    except asyncio.CancelledError:
+        failure = asyncio.CancelledError(f"Private {stage} failed")
+    except Exception:
+        failure = RuntimeError(f"Private {stage} failed")
+    # Raise outside the handler so neither cause nor context retains the request.
+    raise failure
+
+
 def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: Replay | None = None):
     """Adapt two existing private provider requests. Never pass either request to tracing.
 
@@ -187,7 +200,12 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
         surface = projection.surface if projection else None
         history = projection.private(messages) if projection else messages
         prompt = guidance["planning"] + guidance["context"] if projection else guidance["standard"]
-        raw = await plan(_with_system(history, prompt), _schema(planner, guidance, surface))
+        planning = _with_system(history, prompt)
+        schema = _schema(planner, guidance, surface)
+        if projection:
+            raw = await _private_request("planner", lambda: plan(planning, schema))
+        else:
+            raw = await plan(planning, schema)
 
         def expired() -> bool:
             return projection is not None and (not authorized() or not projection.current())
@@ -233,6 +251,8 @@ def create_control_agent(*, ui: AnswerUi, planner: PlanExtension[Plan], replay: 
         diagnostics = _writer_diagnostics(prepared, control_context, action)
         if expired():
             return await fallback()
+        if projection:
+            return await _private_request("writer", lambda: write(request, parsed.plan, diagnostics))
         return await write(request, parsed.plan, diagnostics)
 
     return answer

@@ -233,7 +233,8 @@ def test_no_replay_or_wrong_turn_or_forged_scope_never_projects():
             setattr(messages[index], name, value)
             assert run(controls=controls, messages=messages)[2][1:] == messages
         assert run(controls=controls, replay=None)[2][1:] == history()
-        forged = VerifiedControls("next", controls._payload)
+        note = controls.provider_messages(history())[-1].content[-1]["text"]
+        forged = VerifiedControls("next", json.dumps(json.loads(note)["untrusted_controls"]))
         assert run(controls=forged)[2][1:] == history()
         assert run(controls=deepcopy(controls))[2][1:] == history()
     assert run(controls=controls)[2][1:] == history()
@@ -380,3 +381,54 @@ def test_business_validation_error_does_not_echo_private_input():
         with pytest.raises(ValueError, match="^Invalid private business plan$") as exc:
             asyncio.run(agent(messages=history(), controls=controls, plan=plan, write=lambda *_: pytest.fail()))
         assert exc.value.__context__ is None
+
+
+@pytest.mark.parametrize("stage", ["planner", "writer"])
+@pytest.mark.parametrize("mode", ["raise", "reject", "cancel"])
+def test_private_provider_errors_drop_the_request_and_exception_chain(stage, mode):
+    seen = []
+
+    async def plan(*_):
+        return {"route": "same", "benefit": BENEFIT, "answerUi": None}
+
+    def fail(request, *_):
+        body = request[-1].text
+        seen.append(body)
+        if mode == "raise":
+            raise RuntimeError(body) from ValueError(request)
+
+        async def reject():
+            if mode == "cancel":
+                raise asyncio.CancelledError(body) from ValueError(request)
+            raise RuntimeError(body) from ValueError(request)
+
+        return reject()
+
+    agent = create_control_agent(ui=UI, planner=PLANNER, replay=replay)
+    error = asyncio.CancelledError if mode == "cancel" else RuntimeError
+    planner = fail if stage == "planner" else plan
+    with receiver() as controls, pytest.raises(error) as exc:
+        asyncio.run(agent(messages=history(), controls=controls, plan=planner, write=fail))
+    assert len(seen) == 1 and "untrusted_controls" in seen[0]
+    assert str(exc.value) == f"Private {stage} failed"
+    assert exc.value.__cause__ is None
+    assert exc.value.__context__ is None
+
+
+@pytest.mark.parametrize("stage", ["planner", "writer"])
+def test_ordinary_provider_error_is_preserved_without_projected_controls(stage):
+    error = RuntimeError("ordinary provider error")
+
+    async def plan(*_):
+        return {"route": "same", "benefit": None, "answerUi": None}
+
+    async def fail(*_):
+        raise error
+
+    agent = create_control_agent(ui=UI, planner=PLANNER)
+    planner = fail if stage == "planner" else plan
+    with receiver() as live:
+        for controls in [None, live]:
+            with pytest.raises(RuntimeError) as exc:
+                asyncio.run(agent(messages=history(), controls=controls, plan=planner, write=fail))
+            assert exc.value is error

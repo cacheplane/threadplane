@@ -157,11 +157,10 @@ def _consume(
 class VerifiedControls:
     """Private execution scope. Its contents remain untrusted user data."""
 
-    __slots__ = ("_turn", "_payload", "__weakref__")
+    __slots__ = ("__weakref__",)
 
     def __init__(self, turn: str, payload: str):
-        self._turn = turn
-        self._payload: str | None = payload
+        """Keep the constructor compatible. Only the receiver can register evidence."""
 
     def provider_messages(self, messages: list[BaseMessage]) -> list[BaseMessage]:
         """Call only at the provider boundary, below model callbacks and tracing.
@@ -169,18 +168,20 @@ class VerifiedControls:
         Return a new request with an extra text part on the last human message.
         Never persist this private copy or hand it back to LangChain.
         """
-        if self._payload is None:
+        snapshot = _active_snapshot(self)
+        if snapshot is None:
             return messages
+        binding, payload = snapshot
         for i in range(len(messages) - 1, -1, -1):
             human = messages[i]
             if human.type != "human":
                 continue
-            if human.id != self._turn:
+            if human.id != binding.turn:
                 return messages
             parts = human.content
             if isinstance(parts, str):
                 parts = [{"type": "text", "text": parts}]
-            note = {"type": "text", "text": '{"untrusted_controls":' + self._payload + "}"}
+            note = {"type": "text", "text": '{"untrusted_controls":' + payload + "}"}
             copy = human.model_copy(update={"content": [*parts, note]})
             return [*messages[:i], copy, *messages[i + 1 :]]
         return messages
@@ -207,7 +208,6 @@ def _scope(prefix: VerifiedPrefix | None, payload: str | None) -> Iterator[Verif
         yield controls
     finally:
         del _active[controls]
-        controls._payload = None
 
 
 @contextmanager

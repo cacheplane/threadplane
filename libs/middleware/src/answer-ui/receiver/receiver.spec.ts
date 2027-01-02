@@ -202,6 +202,22 @@ describe('Answer UI receiver', () => {
     expect(saved?.providerMessages(messages)).toBe(messages);
   });
 
+  it('only appends controls through the live receiver handle', async () => {
+    const messages = [new HumanMessage({ id: 'next', content: 'Use' })];
+    const handles = await receiveControls(native(), options, (live) => {
+      assert(live);
+      const copy = { ...live };
+      const { providerMessages } = live;
+      expect(live.providerMessages(messages)[0].text).toContain('731');
+      expect(copy.providerMessages(messages)).toBe(messages);
+      expect(providerMessages(messages)).toBe(messages);
+      return [live, copy];
+    });
+    for (const handle of handles) {
+      expect(handle.providerMessages(messages)).toBe(messages);
+    }
+  });
+
   it.each(['native', 'agui'] as const)(
     'hands off a deferred %s request, revalidates and rejects replay',
     async (transport) => {

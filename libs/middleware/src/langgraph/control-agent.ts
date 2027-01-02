@@ -57,6 +57,26 @@ interface Turn<Plan, Reply> extends Omit<AnswerUiPreparation, 'selection'> {
   ): Promise<Reply>;
 }
 
+// Provider errors and their causes can contain the entire private request.
+async function privateRequest<T>(
+  stage: 'planner' | 'writer',
+  call: () => Promise<T>
+): Promise<T> {
+  try {
+    return await call();
+  } catch (error) {
+    const message = `Private ${stage} failed`;
+    let aborted = false;
+    try {
+      aborted = error instanceof Error && error.name === 'AbortError';
+    } catch {
+      // A throwing error accessor can also expose the request.
+    }
+    if (aborted) throw new DOMException(message, 'AbortError');
+    throw new Error(message);
+  }
+}
+
 /** Compose the application's existing planner and writer below provider tracing.
  * Do not checkpoint, trace or stream the prepared input. Return only the reply. */
 export function createControlAgent<Plan>({
@@ -91,19 +111,20 @@ export function createControlAgent<Plan>({
       : undefined;
     const valid = authorized();
     const projected = valid && candidate?.current() ? candidate : undefined;
-    const raw = await plan(
+    const planning = projected
+      ? withSystemInstructions(
+          projected.messages(),
+          guidance.planning + guidance.context
+        )
+      : withSystemInstructions(messages, guidance.standard);
+    const schema = structuredClone(
       projected
-        ? withSystemInstructions(
-            projected.messages(),
-            guidance.planning + guidance.context
-          )
-        : withSystemInstructions(messages, guidance.standard),
-      structuredClone(
-        projected
-          ? controlSchema(planner.providerSchema, projected.surface)
-          : ordinary
-      )
+        ? controlSchema(planner.providerSchema, projected.surface)
+        : ordinary
     );
+    const raw = projected
+      ? await privateRequest('planner', () => plan(planning, schema))
+      : await plan(planning, schema);
     // Even the business result may echo a reading. Check before handing it
     // to application validators and again after any custom transforms.
     const expired = () =>
@@ -167,6 +188,8 @@ export function createControlAgent<Plan>({
     const business = parsed.plan;
     const diagnostics = writerDiagnostics(final, controlContext, action);
     if (expired()) return fallback();
-    return write(input, business, diagnostics);
+    return projected
+      ? privateRequest('writer', () => write(input, business, diagnostics))
+      : write(input, business, diagnostics);
   };
 }
