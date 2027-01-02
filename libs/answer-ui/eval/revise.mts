@@ -8,7 +8,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import OpenAI from 'openai';
-import { budgetFlags, checkBudget, publish, recorded } from './budget.mts';
+import { budgetFlags, checkBudget, checkQuota, publish, recorded } from './budget.mts';
 import type { Answer, Turn } from './generate.mts';
 import { revisedReply, revisionSettings } from './revision';
 
@@ -59,6 +59,7 @@ await Promise.all(
         const start = performance.now();
         if (!client) throw Error('Cannot collect during replay.');
         const answer = await client.responses.create(params);
+        checkQuota(answer.error);
         const value = { text: answer.output_text, model: answer.model, effort: answer.reasoning?.effort ?? undefined,
           tokens: answer.usage?.output_tokens };
         return { value, ms: Math.round(performance.now() - start),

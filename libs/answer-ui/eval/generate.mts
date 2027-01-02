@@ -16,7 +16,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import OpenAI from 'openai';
-import { budgetFlags, checkBudget, publish, recorded, type Evidence } from './budget.mts';
+import { budgetFlags, checkBudget, checkQuota, publish, recorded, type Evidence } from './budget.mts';
 import type { Hint } from './diagnose';
 import { needsControls, replyInspector } from './rendered';
 import { capabilityCatalog, selectInstructions } from './legacy/index';
@@ -149,8 +149,10 @@ async function ask(input: { role: 'user' | 'assistant'; content: string }[], hin
         turn.reasoning = usage?.output_tokens_details?.reasoning_tokens;
         turn.cached = usage?.input_tokens_details?.cached_tokens;
         turn.effort = reasoning?.effort ?? undefined;
-      } else if (event.type === 'response.failed' || event.type === 'response.incomplete' || event.type === 'error')
+      } else if (event.type === 'response.failed' || event.type === 'response.incomplete' || event.type === 'error') {
+        checkQuota(event.type === 'error' ? event : event.response.error);
         turn.error = event.type;
+      }
     }
     if (!completed) turn.error ??= 'Stream ended before response.completed';
     return { value: turn, error: turn.error, inputTokens, totalTokens, outputTokens: turn.tokens, ms: Math.round(performance.now() - start) };

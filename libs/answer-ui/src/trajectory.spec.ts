@@ -39,6 +39,18 @@ test('each open conversation reaches the writer once per turn with the expected 
   expect(results.flatMap(t => t.actions)).toHaveLength(25);
 }, 60_000);
 
+test('the existing planner and writer replay the same panel without an extra selector', async () => {
+  const expected = manifest();
+  const rows = await replay(expected, scripts, 'agent');
+  const results = score(expected, rows, 'agent');
+  expect(results.flatMap(t => t.failures.map(reason => [t.key, reason]))).toEqual([]);
+  expect(results).toHaveLength(36);
+  expect(results.flatMap(t => t.actions)).toHaveLength(25);
+  expect(results.every(t => t.plannerCalls === 1 && t.calls === 1)).toBe(true);
+  expect(score(expected, rows, 'node')[0].failures).toContain('calls');
+  expect(score(expected, [{ ...rows[0], plannerCalls: 2 }], 'agent')[0].failures).toContain('calls');
+}, 60_000);
+
 test('unknown cases, repeated attempts, skipped conversations and missing rows cannot inflate coverage', async () => {
   expect(() => manifest('missing')).toThrow(/unknown/i);
   expect(() => score([], [])).toThrow(/empty/i);

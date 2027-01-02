@@ -111,7 +111,9 @@ export class Journal {
           input INTEGER NOT NULL, output INTEGER NOT NULL, cost INTEGER NOT NULL,
           estimated INTEGER NOT NULL DEFAULT 1, result TEXT
         );
-        CREATE INDEX IF NOT EXISTS by_key ON attempts(key);`);
+        CREATE INDEX IF NOT EXISTS by_key ON attempts(key);
+        CREATE INDEX IF NOT EXISTS quota_stops ON attempts(id)
+          WHERE json_extract(result, '$.error')='ProviderQuotaExceeded';`);
       this.db.prepare('INSERT OR IGNORE INTO budget VALUES(1, ?)').run(canonical(limits));
       this.limits = this.readLimits();
       if (canonical(limits) !== canonical(this.limits)) {
@@ -158,6 +160,10 @@ export class Journal {
           throw Error('Request pending. Check the previous collector before retrying with --retry-interrupted.');
       }
       if (!live) throw Error('Offline replay has no matching recording.');
+      // The denial and the stop are the same write. Check under the reservation
+      // lock so a retry, another sample or a separate worker cannot bypass it.
+      if (this.db.prepare("SELECT 1 FROM attempts WHERE json_extract(result, '$.error')='ProviderQuotaExceeded' LIMIT 1").get())
+        throw Error('Provider quota exhausted. Paid collection stopped for this journal.');
       const limits = this.limits;
       const input = Buffer.byteLength(canonical(request)) + limits.extraInputTokens;
       const output = limits.maxOutputTokens;

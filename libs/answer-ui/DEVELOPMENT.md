@@ -2,7 +2,7 @@
 
 Notes for contributors. They are not shipped in the npm package. The consumer guide is the [README](README.md).
 
-The [roadmap](ROADMAP.md) explains what still blocks an experimental release. The [research summary](experiments.md#what-the-evidence-supports) connects the design decisions to earlier measurements and their limits.
+The [roadmap](ROADMAP.md) explains what still blocks stable support. The [research summary](experiments.md#what-the-evidence-supports) connects the design decisions to earlier measurements and their limits.
 
 See the [public API guide](design/README.md) for the React and Angular walkthrough at three levels: ready-made, composable and headless. For an existing agent, start with [LangGraph, AG-UI and B4.run](design/agents.md). An assistant message can interleave Markdown with up to four `answer-ui-v1` blocks. Stock chat in both frameworks runs them with no configuration: new replies by themselves, older messages after a click. Both guides list the [prototype names this replaced](design/agents.md#migrating-from-the-prototype).
 
@@ -93,6 +93,8 @@ AIMOCK_MODE=replay npx nx run examples-chat-python:verify-providers
 AIMOCK_MODE=replay npx nx run examples-answer-ui-integration:verify-providers
 ```
 
+`verify-trajectories` runs the same 36 open turns twice. The `node` path takes supplied decisions. The `agent` path calls the application planner once via the control agent without a receiver. Both use scripted replies, one writer per turn, zero extra selection requests and 25 checked edits. Read `plannerCalls` and writer `calls` separately. Report each path against 36 turns. This checks wiring and behavior with fixed inputs. It cannot measure inference quality.
+
 The Python chat replay makes four fixture requests per provider. A private settings note supplies 450 miles without changing the user's words, then a Markdown search checks the tool round trip. The separate planner replay makes six fixture requests per provider and language. It checks a valid selection, malformed optional data and an Answer UI search, each with an answer. A pass checks request construction and recorded behavior. It cannot establish live model quality or authorize a deployment to share controls.
 
 For visual review, run `ANSWER_UI_SCREENSHOTS="$PWD/output/playwright/answer-ui" npx nx run answer-ui:e2e-view`. The browser check saves the two inspectors at 320 and 720 pixels in each theme and framework. It also checks keyboard navigation, disabled controls, readout changes, contrast and overflow without requiring screenshots.
@@ -109,7 +111,9 @@ The [panel fixture](../../fixtures/generative-ui/answer-ui-trajectory.json) chan
 
 ### Control evaluation costs
 
-**Paid collection is paused.** Use the [offline checks](#evaluate-natural-questions) for this preview. The paid procedures below describe earlier experiments. Before resuming, require separate approval and verify whole-stage cost limits and a shared stop on quota exhaustion across workers. A per-attempt reservation alone cannot establish either guarantee.
+**Paid collection is paused.** Use the [offline checks](#evaluate-natural-questions) for this preview. The paid procedures below describe earlier experiments. Before resuming, obtain separate approval and verify the stage limits and rates against the provider’s current pricing.
+
+Use one journal and budget for all workers in a stage. A payment-required response or explicit quota denial closes that journal to new reservations, including retries and new samples. Completed recordings still replay and existing reservations can finish. A transient rate limit alone does not close the journal. After a quota stop, reconcile the previous spend and obtain approval for a new journal with the remaining budget. Never rotate journals automatically.
 
 Use the [offline reference check](#run-the-everyday-conversations) for rendering and interaction changes. Reuse saved answer files for scorer changes. A recorded reply cannot measure a change to the instructions the model saw.
 

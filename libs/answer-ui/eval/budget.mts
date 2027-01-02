@@ -73,6 +73,24 @@ export async function recorded<T>(
   return work;
 }
 
+const quotaCodes = new Set(['insufficient_quota', 'billing_hard_limit_reached', 'usage_limit_reached', 'credit_balance_too_low']);
+
+// Transient rate limits can also return 429. Only explicit billing signals
+// close a journal. Stream failures and SDK exceptions share this boundary.
+function quotaDenied(error: unknown): boolean {
+  const fields = (value: unknown) => value && typeof value === 'object' ? value as Record<string, unknown> : {};
+  const outer = fields(error);
+  const body = fields(outer.body);
+  return outer.status === 402 || outer.status_code === 402 ||
+    [outer, fields(outer.error), body, fields(body.error)].some(
+      item => [item.code, item.type].some(code => typeof code === 'string' && quotaCodes.has(code))
+    );
+}
+
+export function checkQuota(error: unknown): void {
+  if (quotaDenied(error)) throw Object.assign(new Error('Provider quota exhausted'), { name: 'ProviderQuotaExceeded' });
+}
+
 async function attempt<T>(journal: Journal, request: unknown, send: () => Promise<Result & { value: T }>) {
   const entry = journal.begin(request);
   let result = entry.result;
@@ -81,7 +99,8 @@ async function attempt<T>(journal: Journal, request: unknown, send: () => Promis
     const start = performance.now();
     try { result = await send(); }
     catch (error) {
-      result = { error: error instanceof Error ? error.name : 'failed', ms: Math.round(performance.now() - start) };
+      const name = quotaDenied(error) ? 'ProviderQuotaExceeded' : error instanceof Error ? error.name : 'failed';
+      result = { error: name, ms: Math.round(performance.now() - start) };
     }
     usage = journal.finish(entry.id, result);
   }

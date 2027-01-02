@@ -287,6 +287,26 @@ class APIError(Exception):
     """Only the exception name is recorded in an answer export."""
 
 
+@pytest.mark.parametrize("fields", [
+    {"status_code": 429, "code": "insufficient_quota"},
+    {"body": {"error": {"type": "billing_hard_limit_reached"}}},
+    {"status_code": 402},
+])
+def test_quota_stops_new_collections_with_the_same_journal(collect, fields, tmp_path, capsys):
+    run, calls, out = collect
+    denial = APIError("private detail")
+    vars(denial).update(fields)
+    run(denial)
+    result = json.loads(out.read_text())[0]["replies"][0]
+    assert result["error"] == "ProviderQuotaExceeded"
+    assert b"private detail" not in (tmp_path / "recordings.db").read_bytes()
+    out.rename(tmp_path / "denied.json")
+    with pytest.raises(SystemExit):
+        run(AIMessage("Unexpected"), extra=("--retry-errors",))
+    assert "quota" in capsys.readouterr().err
+    assert len(calls) == 1 and not out.exists()
+
+
 @pytest.mark.parametrize("error", [
     "APIError", "APIConnectionError", "APITimeoutError", "InternalServerError", "RateLimitError",
 ])
