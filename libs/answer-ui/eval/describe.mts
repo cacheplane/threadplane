@@ -29,6 +29,11 @@ import type { Answer } from './generate.mts';
 type Item = any;
 type Frame = { revision: number; nodes: any[] };
 
+interface MetricFrame {
+  inputs: { label: string; value: number }[];
+  metrics: { label: string; text: string }[];
+}
+
 export interface Probe {
   /** What was done, such as `Wind speed → 40`. */
   did: string;
@@ -36,6 +41,8 @@ export interface Probe {
   now: string[];
   /** A result changed beyond the edited field, even if omitted from the outline. */
   outputChanged?: boolean;
+  /** Only for an independent, accepted edit of a numeric field. */
+  numericEdit?: { control: string; to: number; after: MetricFrame };
   refused?: true;
 }
 export interface BlockReport {
@@ -43,6 +50,8 @@ export interface BlockReport {
   failure?: string;
   /** One line for each thing on screen, indented by nesting. */
   outline: string[];
+  /** Full values for checking numeric examples without parsing the shortened outline. */
+  initial?: MetricFrame;
   /** How many of each tag, with `input:range` and such for inputs. */
   parts: Record<string, number>;
   controls: number;
@@ -235,6 +244,19 @@ function parts(frame: Frame) {
       if (p.tag === 'chart' && p.change) count['chart:editable'] = (count['chart:editable'] ?? 0) + 1;
     }
   return count;
+}
+
+function metricFrame(frame: Frame): MetricFrame {
+  const result: MetricFrame = { inputs: [], metrics: [] };
+  for (const node of frame.nodes) {
+    if (node.type !== 'view') continue;
+    for (const { tag, type, label, value, text } of node.items) {
+      if (!label) continue;
+      if (tag === 'input' && (type === 'number' || type === 'range')) result.inputs.push({ label, value });
+      if (tag === 'metric') result.metrics.push({ label, text });
+    }
+  }
+  return result;
 }
 
 interface Try {
@@ -485,6 +507,8 @@ function describe(
       const guest = tries(frame);
       report.outline = outline(frame, local, localProbes, editLimit - cost(guest.all));
       report.parts = parts(frame);
+      const initial = metricFrame(frame);
+      if (initial.inputs.length) report.initial = initial;
       return guest;
     });
   } catch (error) {
@@ -530,7 +554,15 @@ function describe(
         }
         if (!single && edits.length < 2) return;
         const now = outline(after, local).filter((line) => !before.has(line)).slice(0, 14);
-        report.probes.push({ did: did(), now, outputChanged });
+        const observation: Probe = { did: did(), now, outputChanged };
+        if (report.initial?.metrics.length && single && typeof single.codes[0] === 'number') {
+          const field = frame.nodes[single.node].items[single.item];
+          if (field.tag === 'input' && (field.type === 'range' || field.type === 'number') && field.label)
+            observation.numericEdit = {
+              control: field.label, to: codes.viewValue(single.codes[0]), after: metricFrame(after),
+            };
+        }
+        report.probes.push(observation);
       });
     } catch (error) {
       report.probes.push({ did: did(), now: ['FAILED: ' + short((error as Error).message, 160)] });

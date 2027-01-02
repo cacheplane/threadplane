@@ -105,8 +105,8 @@ export async function arm(questions: Question[], attempts: Saved[][]) {
   // Only fixed aggregate categories leave the scorer, even on the open panel.
   const summary = {
     passedEveryRun, formatConsistency, outcomes, unavailable,
-    runs: runs.map(({ passed, coverage, formatMisses, interactions }) =>
-      ({ passed, coverage, formatMisses, interactions })),
+    runs: runs.map(({ passed, coverage, formatMisses, interactions, metricChecks }) =>
+      ({ passed, coverage, formatMisses, interactions, metricChecks })),
   };
   return { reports, summary };
 }

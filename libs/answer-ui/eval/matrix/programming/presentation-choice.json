@@ -91,6 +91,10 @@
               "Advance one pixel and move back again."
             ],
             "defaults": "Start at 621 pixels with 10 pixel gaps.",
+            "metricChecks": [
+              { "control": "Content width", "from": 621, "to": 622, "metric": "Cards in first row", "before": "3", "after": "4" },
+              { "control": "Content width", "from": 621, "to": 634, "metric": "Cards in first row", "before": "3", "after": "4" }
+            ],
             "mustBeTrue": [
               "The first row gains its fourth card at 622 pixels.",
               "The count never exceeds the four supplied cards."

@@ -19,6 +19,16 @@ import type { Question } from './generate.mts';
 import { isHeld } from './partition.ts';
 export { isHeld };
 
+/** An independent numeric edit from the opening frame. Match full labels and displayed values. */
+export interface MetricCheck {
+  control: string;
+  from: number;
+  to: number;
+  metric: string;
+  before: string;
+  after: string;
+}
+
 export interface Ideal {
   format: 'prose' | 'prose+block' | 'block';
   maxWords?: number;
@@ -33,6 +43,8 @@ export interface Ideal {
   interactions: string[];
   defaults: string;
   mustBeTrue: string[];
+  /** Optional executable examples. The written requirements still need review. */
+  metricChecks?: MetricCheck[];
 }
 export interface MatrixTurn {
   say: string;

@@ -233,6 +233,9 @@
               "Increase the piece length from 12 to 15 cm."
             ],
             "defaults": "Start at 12 cm per piece with three pieces per kit.",
+            "metricChecks": [
+              { "control": "Length per piece", "from": 12, "to": 15, "metric": "Complete kits", "before": "6", "after": "5" }
+            ],
             "mustBeTrue": [
               "A 12 cm piece length yields six complete kits.",
               "Only complete sets of three count."
@@ -293,6 +296,10 @@
               "Try 15, 16 and 17 cm pieces."
             ],
             "defaults": "Use one 240 cm roll and start at 16 cm per piece.",
+            "metricChecks": [
+              { "control": "Length per piece", "from": 16, "to": 15, "metric": "Complete kits", "before": "5", "after": "5" },
+              { "control": "Length per piece", "from": 16, "to": 15, "metric": "Left on the roll", "before": "0 cm", "after": "15 cm" }
+            ],
             "mustBeTrue": [
               "Five kits of three 16 cm pieces use the full roll.",
               "At 17 cm per piece only four complete kits fit."
