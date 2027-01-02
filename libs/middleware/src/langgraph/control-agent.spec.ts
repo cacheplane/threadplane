@@ -277,6 +277,44 @@ it('retains other intent but requires the exact current AI and human IDs for fol
   }
 });
 
+it('rejects accessor-based intent without reading private fields', async () => {
+  let reads = 0;
+  const unexpected = () => {
+    reads++;
+    throw Error('Private request data');
+  };
+  await run(async (controls) => {
+    for (const selection of [
+      {
+        extra: true,
+        get intent() {
+          return unexpected();
+        },
+      },
+      {
+        get intent() {
+          return unexpected();
+        },
+      },
+      {
+        intent: {
+          get followUp() {
+            return unexpected();
+          },
+        },
+      },
+    ]) {
+      const { diagnostics } = await planFollowUp({
+        turn: context,
+        controls,
+        selection,
+      });
+      expect(diagnostics.rejections).toEqual(['malformed']);
+    }
+  });
+  expect(reads).toBe(0);
+});
+
 it('keeps forged bindings and malformed model selections invalid', async () => {
   for (const selection of [
     { ...followUp, binding: context },
