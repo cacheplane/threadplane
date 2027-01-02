@@ -1,9 +1,10 @@
 import {
   AIMessage,
+  type BaseMessage,
   HumanMessage,
   SystemMessage,
 } from '@langchain/core/messages';
-import { expect, expectTypeOf, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import { z } from 'zod';
 import {
   receiveControls,
@@ -472,4 +473,56 @@ it('redacts validation failures on private inputs, preserving the normal applica
     });
   await expect(run(invoke)).rejects.toThrow(/^Invalid private business plan$/);
   await expect(invoke()).rejects.toThrow(/privateMarker/);
+});
+
+describe.each(['planner', 'writer'])('%s provider errors', (stage) => {
+  const invoke = (
+    fail: (input: BaseMessage[]) => Promise<never>,
+    controls?: VerifiedControls,
+    renderer?: ControlReplay
+  ) =>
+    createControlAgent({ ui, planner, replay: renderer })({
+      messages,
+      controls,
+      plan: stage === 'planner' ? fail : async () => proposal,
+      write: fail,
+    });
+
+  it.each(['throw', 'reject', 'abort', 'throwing accessor'])(
+    'redacts the private request and cause on %s',
+    async (mode) => {
+      let body = '';
+      const fail = (input: BaseMessage[]) => {
+        body = input.at(-1)?.text ?? '';
+        const error = new Error(body, { cause: input });
+        if (mode === 'throw') throw error;
+        if (mode === 'abort') error.name = 'AbortError';
+        if (mode === 'throwing accessor') {
+          Object.defineProperty(error, 'name', {
+            get() {
+              throw new Error(body);
+            },
+          });
+        }
+        return Promise.reject(error);
+      };
+      const failure = await run((controls) =>
+        invoke(fail, controls, replay)
+      ).catch((error: Error) => error);
+      expect(body).toContain('untrusted_controls');
+      expect(failure.name).toBe(mode === 'abort' ? 'AbortError' : 'Error');
+      expect(failure.message).toBe(`Private ${stage} failed`);
+      expect(failure.cause).toBeUndefined();
+      expect(failure.stack).not.toContain('untrusted_controls');
+    }
+  );
+
+  it('preserves the original error without projected controls', async () => {
+    const error = new Error('ordinary provider error');
+    const fail = async () => {
+      throw error;
+    };
+    await expect(invoke(fail)).rejects.toBe(error);
+    await expect(run((controls) => invoke(fail, controls))).rejects.toBe(error);
+  });
 });

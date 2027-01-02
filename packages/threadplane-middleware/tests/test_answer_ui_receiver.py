@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import pickle
+from copy import copy, deepcopy
 from dataclasses import replace
 
 import pytest
@@ -13,6 +15,7 @@ from threadplane.middleware.answer_ui.receiver import (
     MemoryControlStore,
     Message,
     Source,
+    VerifiedControls,
     VerifiedPrefix,
     queue_controls,
     receive_controls,
@@ -105,6 +108,19 @@ def test_private_provider_copy_and_expired_scope():
         other = [HumanMessage(id="other", content="Other")]
         assert controls.provider_messages(other) is other
     assert controls.provider_messages(messages) is messages
+
+
+def test_only_the_live_receiver_handle_can_append_controls():
+    messages = [HumanMessage(id="next", content="Use")]
+    with receive_controls(native(), transport="native", **OPTIONS) as live:
+        forged = VerifiedControls("next", json.dumps(snapshot()))
+        others = [copy(live), deepcopy(live), forged]
+        assert "731" in live.provider_messages(messages)[0].text
+        for handle in others:
+            assert handle.provider_messages(messages) is messages
+        assert b"731" not in pickle.dumps(live)
+    for handle in [live, *others]:
+        assert handle.provider_messages(messages) is messages
 
 
 @pytest.mark.parametrize(

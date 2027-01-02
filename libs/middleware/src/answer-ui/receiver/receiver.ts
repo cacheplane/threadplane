@@ -195,18 +195,19 @@ async function scoped<T>(
   const { thread, branch, turn } = binding;
   const controls: VerifiedControls = {
     providerMessages(messages) {
-      if (!payload) return messages;
+      const snapshot = activeSnapshot(this);
+      if (!snapshot) return messages;
       for (let i = messages.length - 1; i >= 0; i--) {
         const human = messages[i];
         if (human.type !== 'human') continue;
-        if (human.id !== turn) return messages;
+        if (human.id !== snapshot.turn) return messages;
         const parts =
           typeof human.content === 'string'
             ? [{ type: 'text' as const, text: human.content }]
             : human.content;
         const note = {
           type: 'text' as const,
-          text: '{"untrusted_controls":' + payload + '}',
+          text: '{"untrusted_controls":' + snapshot.payload + '}',
         };
         const copy = new HumanMessage({
           ...human.lc_kwargs,
@@ -223,7 +224,6 @@ async function scoped<T>(
     return await run(controls);
   } finally {
     snapshots.delete(controls);
-    payload = undefined;
   }
 }
 
