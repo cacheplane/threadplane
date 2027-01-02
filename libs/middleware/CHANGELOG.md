@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0-rc.2]
+
+- Attach follow-up intent only when the previous assistant and current user message IDs match the active turn. Replay text supplied as a string or one plain text block.
+- Require the original live receiver handle to attach verified settings. Private planner and writer failures preserve cancellation while removing request details and nested errors.
+- Use `@threadplane/answer-ui@0.5.0-rc.11` for the matching control replay and continuity checks.
+
 ## [0.2.0-rc.1]
 
 - Use `createControlAgent` with an existing planner and writer to answer follow-ups about verified controls. Share settings only with a verified receiver and a trusted replay. Keep the private writer context out of traces and graph state.

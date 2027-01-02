@@ -20,13 +20,13 @@ Use the framework-neutral session directly or connect it to [Angular](https://th
 Use matching versions of the AG-UI client adapter and Threadplane core. The commands below track this package build. For versions available on npm stable, see the [standalone setup](https://threadplane.ai/integrations/strands-agents#connect).
 
 ```bash
-npm install --save-exact @threadplane/ag-ui@0.5.0-rc.10 @threadplane/core@0.5.0-rc.10
+npm install --save-exact @threadplane/ag-ui@0.5.0-rc.11 @threadplane/core@0.5.0-rc.11
 ```
 
 For Angular, install the matching binding. Keep `@angular/router`, `@angular/common` and `@angular/core` on the same Angular version.
 
 ```bash
-npm install --save-exact @threadplane/angular@0.5.0-rc.10 @threadplane/ag-ui@0.5.0-rc.10
+npm install --save-exact @threadplane/angular@0.5.0-rc.11 @threadplane/ag-ui@0.5.0-rc.11
 ```
 
 See the [installation guide](https://threadplane.ai/docs/angular/ag-ui/getting-started/installation) for the Angular provider.
