@@ -34,48 +34,42 @@ const LABELS: AnswerUiPartLabels = Object.freeze({
   retry: 'Retry',
 });
 
+type Approval = 'streaming' | { readonly source: string };
+
 /**
  * Asks before a block of an earlier message runs. Its children, and with them
  * the compiler and the runtime, are not rendered until the person agrees.
  */
 function Waiting({
   memory,
-  id,
   part,
   several,
   labels,
   children,
 }: {
   readonly memory: AnswerUiMemory;
-  /** The block's place in its conversation. */
-  readonly id: string;
   readonly part: AnswerUiPart;
   readonly several?: boolean;
   readonly labels: AnswerUiPartLabels;
   readonly children: ReactNode;
 }) {
   const { source, phase } = part;
+  const whole = phase === 'closed' || phase === 'complete';
   const place = useRef<HTMLDivElement>(null);
   const [presses, setPresses] = useState(0);
-  // A server may rename its messages after a run. What ran under another id
-  // goes on. Asked once, so no card on screen starts by itself. This stays
-  // mounted when a thread with the same message ids takes the place, so what is
-  // known counts for the session it was known in.
-  const [known] = useState(() =>
-    phase !== 'streaming' && memory.finished.has(source)
-      ? { memory, source }
-      : undefined
+  // Only consult session memory on mount. A waiting card must not start by
+  // itself when an identical program runs elsewhere in the conversation.
+  const [agreed, setAgreed] = useState<Approval | undefined>(() =>
+    whole && memory.finished.has(source) ? { source } : undefined
   );
+  // A streaming approval belongs to this mounted epoch. Once the fence
+  // closes, even a shorter replay in the same epoch needs its own approval.
+  if (agreed === 'streaming' && whole) setAgreed({ source });
+  const runs = agreed === 'streaming' || (whole && agreed?.source === source);
   // The button leaves with its card, and takes the focus along.
   useEffect(() => {
     if (presses) place.current?.focus({ preventScroll: true });
   }, [presses]);
-  // Consent is for one program: what grew from it, not what replaced it.
-  const agreed = memory.ran.get(id);
-  const runs =
-    (known?.memory === memory && known.source === source) ||
-    (agreed !== undefined &&
-      (source.startsWith(agreed) || agreed.startsWith(source)));
   return (
     <div ref={place} className="tp-chat-generative-ui" tabIndex={-1}>
       {runs ? (
@@ -85,7 +79,7 @@ function Waiting({
           labels={labels}
           number={several ? part.index + 1 : undefined}
           onRun={() => {
-            memory.ran.set(id, source);
+            setAgreed(whole ? { source } : 'streaming');
             setPresses((count) => count + 1);
           }}
         />
@@ -178,8 +172,8 @@ export function AnswerUiMessageBlock({
         block
       ) : (
         <Waiting
+          key={JSON.stringify([host.answerUiSession, message.id, part.key])}
           memory={memory}
-          id={JSON.stringify([message.id, part.index])}
           part={part}
           several={several}
           labels={labels}

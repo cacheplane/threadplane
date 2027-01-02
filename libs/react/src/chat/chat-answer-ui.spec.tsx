@@ -389,6 +389,42 @@ describe('a waiting block', () => {
     expect(again.getAllByRole('button', { name: 'Run' })).toHaveLength(1);
   });
 
+  it.each([
+    ['empty', '', SOURCE],
+    ['extended', SOURCE, SOURCE + ' // changed'],
+    ['shortened', SOURCE + ' // changed', SOURCE],
+  ])('asks again for a replacement of a finished block (%s)', (_, first, next) => {
+    const live = start([user('u1'), done('a1', fence(first))]);
+    const view = render(chat(live.session));
+    fireEvent.click(view.getByRole('button', { name: 'Run' }));
+    expect(blocks(view.container)).toEqual(['a1/0:0']);
+    live.show([
+      user('u1'),
+      { ...done('a1', fence(next)), delivery: completeDelivery('again', 'success') },
+    ]);
+    expect(blocks(view.container)).toEqual([]);
+    expect(view.getByRole('button', { name: 'Run' })).toBeTruthy();
+    expect(engine.runs).toEqual(['a1/0:0']);
+  });
+
+  it('waits for the closing fence when replaying a completed program in the same epoch', () => {
+    const live = start([user('u1'), done('a1')]);
+    const view = render(chat(live.session));
+    fireEvent.click(view.getByRole('button', { name: 'Run' }));
+    for (const prefix of [SOURCE.slice(0, 15), SOURCE]) {
+      const replay = {
+        ...done('a1', 'Before.\n\n```answer-ui-v1\n' + prefix),
+        delivery: streamingDelivery('replay'),
+      };
+      live.show([user('u1'), replay], true);
+      expect(blocks(view.container)).toEqual([]);
+      expect(view.getByRole('button', { name: 'Run' })).toBeTruthy();
+    }
+    const whole = { ...done('a1'), delivery: completeDelivery('replay', 'success') };
+    live.show([user('u1'), whole]);
+    expect(blocks(view.container)).toEqual(['a1/0:0']);
+  });
+
   it('keeps running while the program that was agreed to is still written', () => {
     const stored = 'Before.\n\n' + fence().slice(0, 40);
     const live = start([user('u1'), done('a0', 'Hi')]);
@@ -401,7 +437,50 @@ describe('a waiting block', () => {
     live.show([user('u1'), done('a1')]);
     expect(blocks(view.container)).toEqual(['a1/0:0']);
     expect(engine.runs).toEqual(['a1/0:0']);
+    // Only the completed source may run again, even under the original ID.
+    live.show([user('u1'), done('a1', BLOCK.replace('Hi', 'Other'))]);
+    expect(blocks(view.container)).toEqual([]);
+    expect(view.getByRole('button', { name: 'Run' })).toBeTruthy();
+    live.show([user('u1'), done('renamed')]);
+    expect(blocks(view.container)).toEqual(['renamed/0:0']);
   });
+
+  it('asks again when a stream changes after the prefix that was approved', () => {
+    const live = start([user('u1'), done('a1', 'Before.')]);
+    const view = render(chat(live.session));
+    const open = fence().slice(0, -4);
+    live.show([user('u1'), writing('a1', open.slice(0, 36))], true);
+    fireEvent.click(view.getByRole('button', { name: 'Run' }));
+    live.show([user('u1'), writing('a1', open)], true);
+    expect(blocks(view.container)).toEqual(['a1/0:0']);
+    live.show([user('u1'), writing('a1', open.replace('Hi', 'Other'))], true);
+    expect(blocks(view.container)).toEqual([]);
+    expect(view.getByRole('button', { name: 'Run' })).toBeTruthy();
+  });
+
+  it.each(['interrupted', 'removed', 'unmounted'])(
+    'drops provisional consent when a stream is %s',
+    (how) => {
+      const live = start([user('u1'), done('a1', 'Before.')]);
+      const view = render(chat(live.session));
+      const open = fence().slice(0, 36);
+      live.show([user('u1'), writing('a1', open)], true);
+      fireEvent.click(view.getByRole('button', { name: 'Run' }));
+      expect(blocks(view.container)).toHaveLength(1);
+      if (how === 'interrupted') {
+        live.show([user('u1'), done('a1', open)]);
+        expect(view.getByText('This interactive block did not finish.')).toBeTruthy();
+      } else if (how === 'removed') {
+        live.show([user('u1'), done('a1', 'Before.')]);
+      } else {
+        view.unmount();
+      }
+      live.show([user('u1'), done('a1')]);
+      const again = how === 'unmounted' ? render(chat(live.session)) : view;
+      expect(blocks(again.container)).toEqual([]);
+      expect(again.getByRole('button', { name: 'Run' })).toBeTruthy();
+    }
+  );
 
   it('wraps the renderer of an app that gave no accepts', () => {
     const live = start([user('u1'), done('a1')]);
