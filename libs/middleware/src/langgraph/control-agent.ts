@@ -7,6 +7,7 @@ import {
 } from '../answer-ui/control-plan.js';
 import type {
   AnswerUi,
+  AnswerUiContext,
   AnswerUiPreparation,
   AnswerUiPresentation,
   PreparedAnswerUi,
@@ -15,6 +16,7 @@ import {
   activeSnapshot,
   type VerifiedControls,
 } from '../answer-ui/receiver/receiver.js';
+import { text } from '../answer-ui/receiver/types.js';
 import { record } from '../answer-ui/receiver/validation.js';
 import { current } from '../answer-ui/selection.js';
 import { answerUiMessages, withSystemInstructions } from './answer-ui.js';
@@ -27,6 +29,19 @@ interface AgentOptions<Plan> {
     parse(raw: unknown): { plan: Plan; selection: unknown };
   };
   replay?: ControlReplay;
+}
+
+function matchesFollowUp(context: AnswerUiContext, messages: BaseMessage[]) {
+  const previous = messages.at(-2);
+  const request = messages.at(-1);
+  return (
+    current(context) &&
+    text(context.previousMessage, 256) &&
+    previous?.type === 'ai' &&
+    previous.id === context.previousMessage &&
+    request?.type === 'human' &&
+    request.id === context.turnId
+  );
 }
 
 function writerDiagnostics(
@@ -76,6 +91,10 @@ export function createControlAgent<Plan>({
   }: Turn<Plan, Reply>): Promise<Reply> {
     const snapshot = activeSnapshot(controls);
     const invocation = context?.invocationId;
+    const binding =
+      context && matchesFollowUp(context, messages)
+        ? { ...context }
+        : undefined;
     const authorized = () =>
       !context ||
       (context.invocationId === invocation &&
@@ -142,8 +161,26 @@ export function createControlAgent<Plan>({
       throw new Error('Invalid private business plan');
     }
     if (expired()) return fallback();
+    // Only the host can bind a parsed selection to this planning turn.
+    let { selection } = parsed;
+    if (
+      binding &&
+      valid &&
+      authorized() &&
+      matchesFollowUp(binding, messages) &&
+      record(selection) &&
+      !('binding' in selection) &&
+      record(selection.intent) &&
+      selection.intent.followUp != null
+    ) {
+      // Preserve malformed fields for validation without reading their values.
+      selection = Object.defineProperties(
+        { binding },
+        Object.getOwnPropertyDescriptors(selection)
+      );
+    }
     const prepared = ui.prepare({
-      selection: parsed.selection,
+      selection,
       context,
       toolSelections,
     });

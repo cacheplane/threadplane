@@ -1,7 +1,7 @@
 import { HumanMessage, type BaseMessage } from '@langchain/core/messages';
 import type { Surface } from '../answer-ui/control-plan.js';
 import { text } from '../answer-ui/receiver/types.js';
-import { revision } from '../answer-ui/receiver/validation.js';
+import { record, revision } from '../answer-ui/receiver/validation.js';
 
 type Value = string | number | boolean;
 interface Claim {
@@ -102,6 +102,17 @@ function matches(state: Readings, claim: Claim, kinds: string[]) {
   return !missing.size;
 }
 
+/** Preserve the exact Markdown. Never join parts or skip non-text content. */
+function singleText(content: unknown): string | undefined {
+  if (typeof content === 'string') return content;
+  if (!Array.isArray(content) || content.length !== 1) return;
+  const block = content[0];
+  if (!record(block) || Object.getOwnPropertyNames(block).length !== 2) return;
+  const kind = Object.getOwnPropertyDescriptor(block, 'type')?.value;
+  const value = Object.getOwnPropertyDescriptor(block, 'text')?.value;
+  return kind === 'text' && typeof value === 'string' ? value : undefined;
+}
+
 /** The snapshot comes from the active receiver only. Never scan user message parts for state. */
 export function projectControls(
   messages: BaseMessage[],
@@ -115,10 +126,8 @@ export function projectControls(
     !replay ||
     previous?.type !== 'ai' ||
     !previous.id ||
-    typeof previous.content !== 'string' ||
     request?.type !== 'human' ||
-    request.id !== snapshot.turn ||
-    typeof request.content !== 'string'
+    request.id !== snapshot.turn
   )
     return;
   try {
@@ -135,9 +144,11 @@ export function projectControls(
       settings: Claim[];
     } = JSON.parse(snapshot.payload);
     const id = previous.id;
-    const content = previous.content;
-    const question = request.content;
+    const content = singleText(previous.content);
+    const question = singleText(request.content);
     if (
+      content === undefined ||
+      question === undefined ||
       !rendered ||
       rendered.message !== id ||
       rendered.revision !== revision(content)
@@ -172,11 +183,13 @@ export function projectControls(
       surface,
       current: () =>
         messages.at(-2) === previous &&
+        previous.type === 'ai' &&
         previous.id === id &&
-        previous.content === content &&
+        singleText(previous.content) === content &&
         messages.at(-1) === request &&
+        request.type === 'human' &&
         request.id === snapshot.turn &&
-        request.content === question,
+        singleText(request.content) === question,
       // Construct a fresh private copy for each provider step.
       messages: () => [
         ...messages.slice(0, -1),
