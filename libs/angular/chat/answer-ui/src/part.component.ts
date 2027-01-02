@@ -47,11 +47,9 @@ export interface AnswerUiRenderer {
 }
 
 /**
- * The programs that ran in a session, by themselves or because the reader
- * asked. Chat keeps one for each session, so a chat that is shown again does
- * not ask again, and other code in the same place does. One that is still
- * arriving is held by its place in the conversation. A whole one is its own
- * key: a server may give every message a new id.
+ * Finished programs that ran in a session. Each source is its own key so a
+ * server can rename messages without making the reader approve them again.
+ * Approval for a stream lives only on the host of its current epoch.
  */
 export type RanBlocks = Map<string, string>;
 
@@ -203,14 +201,13 @@ export class ChatAnswerUiPartComponent {
   private readonly start = viewChild<ElementRef<HTMLElement>>('start');
   private readonly button = viewChild<ElementRef<HTMLElement>>('run');
   protected readonly chosen = computed(() => this.renderer() ?? builtIn());
-  private readonly place = computed(() => `${this.message().id}\n${this.part().index}`);
   /** The memory of the session in which the reader ran this block. */
   protected readonly allowed = signal<RanBlocks | undefined>(undefined);
   protected readonly waits = computed(() => {
     const ran = this.ran();
     const part = this.part();
     const { source } = part;
-    return this.asks() && this.allowed() !== ran && ran.get(this.place()) !== source &&
+    return this.asks() && this.allowed() !== ran &&
       !(whole(part) && ran.get(source) === source);
   });
 
@@ -220,7 +217,6 @@ export class ChatAnswerUiPartComponent {
       const part = this.part();
       const waits = this.waits();
       const ran = this.ran();
-      const place = this.place();
       const renderer = this.chosen();
       const message = this.message();
       const labels = this.labels();
@@ -232,18 +228,22 @@ export class ChatAnswerUiPartComponent {
           this.component = undefined;
           this.mountedIn = ran;
         }
-        if (waits) {
+        if (waits || part.phase === 'incomplete') {
+          this.allowed.set(undefined);
           this.remove();
           return;
         }
-        // More of a source that is still arriving is the same block.
-        ran.set(whole(part) ? part.source : place, part.source);
-        this.allowed.set(ran);
+        // Once the fence closes only the exact source may run again, even
+        // when a shorter replay would keep this host's epoch.
+        if (whole(part)) {
+          ran.set(part.source, part.source);
+          this.allowed.set(undefined);
+        } else this.allowed.set(ran);
         if (renderer) this.render(renderer.component, {
           part, message, labels,
           options: controls && renderer.withControls ? renderer.withControls(controls) : renderer.options,
         });
-        else if (part.phase !== 'incomplete') this.request();
+        else this.request();
       });
     });
   }
@@ -285,11 +285,6 @@ export class ChatAnswerUiPartComponent {
       this.remove();
       this.component = component;
       this.failed.set(false);
-    }
-    if (inputs.part.phase === 'incomplete') {
-      // No provisional control stays active.
-      this.remove();
-      return;
     }
     if (this.failed()) {
       // One attempt for each phase: more of a streaming source is not a reason to try again.

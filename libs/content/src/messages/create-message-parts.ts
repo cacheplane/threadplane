@@ -201,6 +201,11 @@ export function trackParts(createParser: ParserFactory): MessageParts {
         block.longest.startsWith(source) ||
         (source.startsWith(block.longest) && !block.finished && !block.failed)
       ) ||
+      // Match the renderer's ownPart rule. The line feed at source.length
+      // can belong to the closing fence. A later one ends a line the guest
+      // already received, so dropping that line replaces the program.
+      (finished && !block.finished &&
+        block.longest.indexOf('\n', source.length + 1) !== -1) ||
       // A finished epoch may stream again from a prefix of what it finished
       // with. More than that is growth, even inside the longest source, and
       // one that finishes with less was corrected.

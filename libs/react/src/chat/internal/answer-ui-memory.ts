@@ -6,8 +6,6 @@ import { currentSession } from '../../current-session.js';
 export interface AnswerUiMemory {
   /** Whether this page saw the message arrive. */
   readonly has: (messageId: string) => boolean;
-  /** Blocks the person ran, by message and place, with their source then. */
-  readonly ran: Map<string, string>;
   /** Every finished program that ran, by itself or not. */
   readonly finished: Set<string>;
 }
@@ -32,7 +30,6 @@ export function answerUiMemory(
       key,
       (memory = {
         ...createNewReplies(),
-        ran: new Map(),
         finished: new Set(),
       })
     );

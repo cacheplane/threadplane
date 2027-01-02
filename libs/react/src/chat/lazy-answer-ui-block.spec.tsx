@@ -23,7 +23,6 @@ const show = async (props: object = {}, answerUi?: AnswerUiMemory) => {
 };
 const memory = (fresh: boolean): AnswerUiMemory => ({
   has: () => fresh,
-  ran: new Map(),
   finished: new Set(),
 });
 const part = {

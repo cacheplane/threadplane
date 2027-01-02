@@ -224,6 +224,66 @@ describe('<chat> with no answerUi configuration', () => {
     expect(view.asks()).toHaveLength(1);
   });
 
+  it('asks again when a finished block grows in place', async () => {
+    const view = await mount([user('u1'), done('a1')]);
+    await view.press();
+    const changed = { ...done('a1', fence(SOURCE + ' // changed')), delivery: completeDelivery('again', 'success') };
+    await view.show([user('u1'), changed]);
+    expect(view.programs()).toEqual([]);
+    expect(view.asks()).toHaveLength(1);
+  });
+
+  it('waits for the closing fence when replaying a completed program in the same epoch', async () => {
+    const view = await mount([user('u1'), done('a1')]);
+    await view.press();
+    for (const prefix of [SOURCE.slice(0, 15), SOURCE]) {
+      const replay = { ...done('a1', 'Before.\n\n```answer-ui-v1\n' + prefix), delivery: streamingDelivery('replay') };
+      await view.show([user('u1'), replay], true);
+      expect(view.programs()).toEqual([]);
+      expect(view.asks()).toHaveLength(1);
+    }
+    await view.show([user('u1'), { ...done('a1'), delivery: completeDelivery('replay', 'success') }]);
+    expect(view.programs()).toEqual(['a1/0:0']);
+  });
+
+  it('asks again when a block closes without whole lines of the approved stream', async () => {
+    const view = await mount([user('u1'), done('a1', 'Before.')]);
+    const open = '```answer-ui-v1\n' + SOURCE + '\n// note\n// second';
+    await view.show([user('u1'), { ...done('a1', open), delivery: streamingDelivery('continued') }], true);
+    await view.press();
+    expect(view.programs()).toEqual(['a1/0:0']);
+    await view.show([user('u1'), done('a1', fence())]);
+    expect(view.programs()).toEqual([]);
+    expect(view.asks()).toHaveLength(1);
+    await view.show([user('u1'), done('renamed', fence())]);
+    expect(view.programs()).toEqual([]);
+    expect(created).toBe(1);
+  });
+
+  it.each(['finished', 'interrupted', 'removed'])(
+    'does not remember a streaming fragment after its block is %s',
+    async (how) => {
+      const view = await mount([user('u1'), done('a1', 'Before.')]);
+      const open = fence().slice(0, -4);
+      await view.show([user('u1'), { ...done('a1', open), delivery: streamingDelivery('continued') }], true);
+      await view.press();
+      expect(view.programs()).toHaveLength(1);
+      if (how === 'finished') {
+        const whole = { ...done('a1', fence(SOURCE + ' // finished')), delivery: completeDelivery('continued', 'success') };
+        await view.show([user('u1'), whole]);
+        expect(view.programs()).toHaveLength(1);
+        expect(created).toBe(1);
+      } else {
+        const stopped = { ...done('a1', how === 'interrupted' ? open : 'Before.'), delivery: completeDelivery('stopped', 'aborted') };
+        await view.show([user('u1'), stopped]);
+        expect(view.programs()).toEqual([]);
+      }
+      await view.show([user('u1'), { ...done('a1'), delivery: completeDelivery('again', 'success') }]);
+      expect(view.programs()).toEqual([]);
+      expect(view.asks()).toHaveLength(1);
+    },
+  );
+
   it('keeps every block running when a snapshot renames all messages after each turn', async () => {
     const other = BLOCK.replace('Hi', 'Other');
     const view = await mount([user('u1')], true);

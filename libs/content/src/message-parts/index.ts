@@ -31,13 +31,13 @@ export type { AnswerUiBlockPart } from '../messages/answer-ui.js';
  * the row is in the transcript.
  *
  * An interactive part's key is `${index}:${epoch}`. The tracker keeps, for
- * each index, the longest source seen in the current epoch. A new source for
- * that index keeps the epoch when the longest source starts with it, which
- * covers a parser that withholds a line that may still close the fence and
- * identical text streamed again from a prefix under a new generation, or when
- * it extends the longest source of a block that has neither finished (been
- * `closed` or `complete`) nor failed (been `incomplete`). Anything else bumps
- * the epoch, and so does any change of source or phase after a failure. When
+ * each index, the longest source seen in the current epoch. An unfinished
+ * block can grow or replay from a prefix of that source. When it closes,
+ * only the last unfinished line can disappear, since the parser may have
+ * withheld it as a possible closing fence. Dropping a whole line starts a
+ * new epoch. A finished block can replay from a prefix but must finish with
+ * exactly the same source. Any other replacement bumps the epoch, and so
+ * does any change of source or phase after a failure. When
  * one index bumps, every later index in the same update bumps with it, except
  * a block that finished with exactly the source it still has: a server that
  * corrects one block of a message leaves its neighbours as they are. An

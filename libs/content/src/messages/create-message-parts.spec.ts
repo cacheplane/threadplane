@@ -191,6 +191,16 @@ describe('createMessageParts', () => {
     expect(sources.map((part) => part.key)).toEqual(['0:0', '0:0', '0:0']);
   });
 
+  it('bumps the epoch when closing drops lines already sent to the renderer', () => {
+    const h = harness();
+    h.update(fence('AAA\nBBB\nCCC', false));
+    // A replay can shorten the current snapshot before the fence closes.
+    expect(shape(h.update(fence('AAA', false)))).toEqual(['0:0=streaming']);
+    expect(shape(h.update(fence('AAA') + '\n'))).toEqual(['0:1=closed']);
+    expect(shape(h.update(fence('AAA'), completeDelivery('g2', 'success'))))
+      .toEqual(['0:1=complete']);
+  });
+
   it('keeps the epoch when the same text replays from a prefix under a new generation', () => {
     const h = harness();
     const full = `Intro\n\n${fence('const a = 1;\nreturn <A />;')}\n\nEnd`;
@@ -270,7 +280,7 @@ describe('createMessageParts', () => {
     // The longest source of the epoch is longer than the one it closed with.
     const h = harness();
     const open = '```answer-ui-v1\n';
-    expect(shape(h.update(open + 'AAA\nBBB\nCCC\nDDD\n'))).toEqual(['0:0=streaming']);
+    expect(shape(h.update(open + 'AAA\nBBB'))).toEqual(['0:0=streaming']);
     expect(shape(h.update(open + 'AAA\n```\n\ntail'))).toEqual(['0:0=closed', 'md:1']);
     const grown = h.update(open + 'AAA\nBBB\n```\n\ntail');
     expect(shape(grown)).toEqual(['0:1=closed', 'md:1']);
